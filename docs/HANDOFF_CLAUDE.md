@@ -9,6 +9,143 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-004 — Primeiro Contrato: perfil do atleta, competições e seleção
+
+Status: APROVADO (Murilo, 29/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em a3ec9ac,
+#178). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega, como
+estão descritos abaixo.
+
+Origem: handoff do Murilo (26/11/2026), versionado em
+`docs/primeiro-contrato/v4/LEIA_PRIMEIRO_CLAUDE.md`, e decisão do Murilo de
+29/11/2026 para o Brasil: Séries A, B, C e D com 20 clubes, os 4 primeiros
+sobem e os 4 últimos descem (referência: livro de regras CBF 2025-2026).
+
+Especificação (chapéu PM) e o que foi entregue:
+
+1. **Perfil** (`src/engine/perfil.ts`):
+   - pé dominante (direito ou esquerdo) na criação, com seletor de toque
+     entre nacionalidade e número;
+   - save antigo: o pé é definido uma vez, na abertura da próxima janela
+     (tela "Seu pé dominante"); até lá, encaixe neutro;
+   - país de origem = nacionalidade do save (seleção elegível);
+   - encaixe por clube (estilo estável por ID: ponta aberto ou invertido em
+     cada lado, zagueiro e lateral canhotos pela esquerda) entra no papel
+     previsto, na chance e na ordem das propostas, nas sugestões iniciais e
+     na conversa de adaptação (frase do técnico na tela). Peso 1,5 ponto só
+     na disputa daquela vaga; nenhum bônus geral de nível;
+   - mercado: doméstico com peso 1,5 no início; o internacional cresce com
+     reputação, minutos e passagem anterior por outro país; o catálogo
+     inteiro continua disponível na escolha de clube. Sem regra de
+     estrangeiro (não há dado verificado);
+   - até dois motivos concretos por proposta, sem contar o mesmo sinal duas
+     vezes.
+
+2. **Competições** (`src/engine/competicoes.ts`, dados em
+   `primeiro-contrato/public/competicoes/2026.11-1.json`, gerados por
+   `scripts/importar-competicoes.mjs`):
+   - 24 ligas com edição oficial, todas jogáveis com tabela e título:
+     - 10 europeias em pontos corridos, com o desempate oficial de cada
+       regulamento (`desempate.js` do Touchline);
+     - 10 sul-americanas (Argentina, Chile, Colômbia, Equador e Uruguai, 1ª
+       e 2ª divisões) com zonas, grupos, quadrangulares, mata-mata, finais,
+       prorrogação e pênaltis pelo `formatos.js` do Touchline;
+     - 4 séries brasileiras pela decisão de 29/11: 20 clubes, turno e
+       returno, 4 sobem e 4 descem. Na Série D (40 clubes no catálogo),
+       jogam os 20 mais fortes no primeiro ano; os 4 últimos saem e entram
+       os 4 mais fortes de fora. A série do clube muda de ano para ano pela
+       pirâmide, inclusive a do clube do atleta;
+   - ficam simplificadas, sem título: as terceiras divisões fora do Brasil
+     e o clube da Série D que não está entre os 20 do ano;
+   - calendário: a agenda real do pacote (2026 e 2026-27) como modelo de
+     semanas, com confrontos gerados para cada temporada da carreira
+     (`relogio.js` do Touchline). Brasil: agenda gerada, uma rodada por
+     domingo a partir de abril;
+   - todos os jogos da edição são simulados de uma vez pela semente. A tela,
+     a tabela, a chave, o card do jogo e os títulos leem o mesmo registro;
+     assistir, acelerar ou pular dá o mesmo resultado (teste);
+   - Tabela (posição, J, V, E, D, GP, GC, SG, Pts; uma por zona ou grupo) e
+     Chave (confrontos por etapa, com pênaltis e prorrogação) em Sua
+     temporada, parcial até o último jogo exibido, e no balanço, final; o
+     clube do atleta destacado. O card mostra a fase ("Apertura · Oitavas
+     de final");
+   - título por ID da edição e torneio (Apertura, Clausura, Intermedio,
+     Competencia, campeonato), gravado uma vez, para o atleta com minutos
+     pelo clube campeão nas fases daquele torneio (inclusive emprestado),
+     com jogos, minutos e fases. Aparece no balanço, na trajetória e no
+     legado. Títulos antigos do save ficam como "registro de versão
+     anterior", sem recálculo.
+
+3. **Seleção** (`src/engine/selecao.ts`, configuração `ESTRELA`, versão
+   `estrela-v1`):
+   - classificação de estrela centralizada (janelas e fim de temporada):
+     últimos 76 jogos do clube, atravessando temporadas; minutos e jogos
+     mínimos; minutos recentes; nota ajustada à força da liga; produção da
+     função contra a referência por posição; reputação (a nacional
+     considera a tradição do país); a mundial exige liga de nível alto. Um
+     título na janela vale pouco, sem substituir consistência;
+   - convocação só numa janela da seleção (março, junho, setembro, outubro
+     e novembro, pelas datas da edição), com o atleta sem lesão e com vaga
+     na função (sorteio determinístico, mais fácil para estrela mundial e
+     para quem já foi chamado);
+   - primeira convocação: tela com a razão esportiva. As seguintes: registro
+     e manchete. Marco só quando há convocação;
+   - removidos os caminhos antigos (overall + reputação no checkpoint e no
+     fim da temporada). Convocação legada ainda não exibida sai da fila na
+     migração e só volta se passar pelo critério novo; convocações antigas
+     ficam como histórico.
+
+4. **Save v4**: pé (null em save antigo), títulos, estado da seleção e
+   edição da temporada. A temporada em andamento numa versão anterior
+   termina no calendário em que começou.
+
+Resultado da entrega (29/11/2026):
+- Testes do motor: 53/53 (`npm test` em `primeiro-contrato/`), com os novos
+  `competicoes.test.ts` (liga, grupos, zonas e mata-mata, pontos e
+  desempate recalculados pela lista de placares, pirâmide brasileira,
+  título uma vez depois de recarregar, simplificada sem título, saves
+  antigos) e `selecao.test.ts` (boa fase abaixo do patamar, estrela
+  nacional e mundial, sem vaga, lesão, janela fechada, convocação legada,
+  determinismo, perfil de pé e país).
+- Tipos e build ok; smoke E2E `tests/e2e/test_primeiro_contrato.js` ok.
+- Navegação pela interface em 390 e 360 px (Argentina e Flamengo, seis
+  temporadas cada), sem erro de página. Capturas em
+  `docs/primeiro-contrato/v4/evidencia/`.
+- Calibração (150 carreiras automáticas): ~22% chegam a ser convocadas ao
+  menos uma vez; estrela mundial é rara (exige as cinco grandes ligas).
+- Bug achado e corrigido na validação: a folha (Tabela/Chave) aberta de
+  dentro de Sua temporada ficava sob o header; agora abre por portal.
+
+Fontes dos regulamentos por edição: no próprio arquivo de competições
+(`fontes.regulamento` e `fontes.calendario` de cada liga), herdadas do
+catálogo Touchline (Premier League, EFL, RFEF, Lega Serie A, Lega B, DFL,
+LFP, AFA, ANFP, Dimayor, LigaPro e AUF). Brasil: livro de regras da CBF
+2025-2026 (link do Murilo) e o critério de desempate do REC 2026 como
+noticiado (Trivela, NetVasco): pontos, vitórias, saldo, gols pró, confronto
+direto só entre dois clubes, cartões e sorteio. O site da CBF não abre
+deste ambiente; o jogo não registra cartões, então depois do confronto
+direto vale sorteio determinístico.
+
+Pontos para o PM decidir:
+1. Brasil: o formato de 29/11 é regra do jogo. Na vida real, as Séries C e
+   D têm fases com grupos e mata-mata. Manter assim?
+2. Série D: começar com os 20 mais fortes dos 40 do catálogo e repor os 4
+   que caem com os 4 mais fortes de fora. Ok, ou prefere outro critério
+   (sorteio, região)?
+3. Playoffs e barragens de acesso na Europa (EFL, LaLiga Hypermotion,
+   Serie B, 2. Bundesliga, Ligue 2) não entram nesta entrega: título e
+   tabela da liga sim, acesso e queda fora do Brasil não mudam a liga do
+   clube (o catálogo é fixo).
+4. Tabela anual e líder anual (Argentina, Uruguai) não contam como título.
+   Torneo Intermedio conta.
+5. Faixas de estrela (`ESTRELA`): ~22% das carreiras convocadas. Subir ou
+   baixar?
+
+Validação pendente do Murilo (fora do bloqueio da aprovação): Safari do iPhone (seletor de pé, Tabela,
+Chave e histórico de conquistas).
+
+⸻
+
 PC-003 — Primeiro Contrato: relações (diretoria, técnico, imprensa, torcida) e evolução de carreira
 
 Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na

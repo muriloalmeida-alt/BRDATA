@@ -40,13 +40,13 @@ export function CardPartida({ cat, p, clubeId, ligaNome, simplificada, funcao }:
   const nome = (id: string) => cat.clube(id)?.nome ?? "";
   return (
     <article className={`partida${destaque ? " partida--marco" : ""}`} aria-label={`Rodada ${p.rodada}: ${nome(casa)} ${gc} a ${gf} ${nome(fora)}. ${situacaoTexto(p)}.`}>
-      <p className="partida-kicker">Rodada {p.rodada} · {ligaNome}{simplificada ? " · simulada" : ""}</p>
+      <p className="partida-kicker">{p.etapa ?? `Rodada ${p.rodada}`} · {ligaNome}{simplificada ? " · simulada" : ""}</p>
       <div className="placar" aria-hidden="true">
         <span className="placar-time"><Escudo cat={cat} clubeId={casa} tamanho={44} /><span>{sig(casa)}</span></span>
         <span className="placar-num">{gc}<small>×</small>{gf}</span>
         <span className="placar-time"><Escudo cat={cat} clubeId={fora} tamanho={44} /><span>{sig(fora)}</span></span>
       </div>
-      <p className="partida-adv">{resultado} {p.mandante ? "em casa" : "fora"} contra o {p.adversarioNome}</p>
+      <p className="partida-adv">{resultado} {p.mandante ? "em casa" : "fora"} contra o {p.adversarioNome}{p.decisao ? ` · ${p.decisao}` : ""}</p>
       <p className={`partida-sit partida-sit--${p.situacao}`}>{situacaoTexto(p)}</p>
       {p.minutos > 0 && <p className="partida-dest">{destaquesTexto(p, funcao)}</p>}
       {(destaque || p.recepcao) && (
@@ -66,7 +66,7 @@ export function LinhaPartida({ p, funcao }: { p: Partida; funcao: Posicao }) {
     <li className="linha-partida">
       <span className={`res res--${res}`} aria-label={res === "V" ? "Vitória" : res === "D" ? "Derrota" : "Empate"}>{res}</span>
       <span className="lp-corpo">
-        <b>R{p.rodada} · {p.mandante ? "" : "@ "}{p.adversarioNome} {p.golsPro}×{p.golsContra}</b>
+        <b>{p.etapa ?? `R${p.rodada}`} · {p.mandante ? "" : "@ "}{p.adversarioNome} {p.golsPro}×{p.golsContra}{p.decisao ? ` (${p.decisao})` : ""}</b>
         <span>{situacaoTexto(p)}{p.minutos > 0 ? ` · ${destaquesTexto(p, funcao)}` : ""}</span>
       </span>
     </li>

@@ -86,6 +86,8 @@ export type Atleta = {
   reputacao: number; // 0..100, efeito lento de feitos, competição e cobertura
   cobertura: number; // entrevistas e repercussão acumuladas
   expectativa: number; // expectativa pública (0..3)
+  // PC-004: pé dominante (null em saves antigos até o atleta definir)
+  pe?: "D" | "E" | null;
 };
 
 export function nomeExibicao(a: Atleta): string {
@@ -95,7 +97,7 @@ export function nomeExibicao(a: Atleta): string {
 export const IDADE_INICIAL = 16;
 
 /** Perfis próprios de goleiro e de linha (nível inicial e potencial). */
-export function criarAtleta(semente: string, p: { apelido?: string | null; nacionalidade: string; numero: number; posicao: Posicao; anoInicio: number }): Atleta {
+export function criarAtleta(semente: string, p: { apelido?: string | null; nacionalidade: string; numero: number; posicao: Posicao; anoInicio: number; pe?: "D" | "E" | null }): Atleta {
   const r = rngFrom(semente, "atleta");
   const goleiro = POS[p.posicao].setor === "GOL";
   const nivel = Math.round(goleiro ? r.range(42, 52) : r.range(45, 56));
@@ -111,6 +113,7 @@ export function criarAtleta(semente: string, p: { apelido?: string | null; nacio
     nivel, potencial, forma: 0,
     familiaridade: { [p.posicao]: 1 },
     confianca: 0.5, reputacao: 5, cobertura: 0, expectativa: 0,
+    pe: p.pe ?? null,
   };
 }
 

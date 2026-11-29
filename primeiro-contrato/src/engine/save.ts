@@ -43,6 +43,29 @@ const MIGRACOES: Record<number, Migracao> = {
       temporada: t ? { ...t, ausencia: t.ausencia ?? null, reforco: t.reforco ?? false } : t,
     };
   },
+  // v3 → v4 (PC-004): pé dominante indefinido (neutro até o atleta definir);
+  // títulos oficiais começam vazios (os feitos antigos ficam no histórico e
+  // nos marcos, sem recálculo); seleção sem classificação até a próxima
+  // avaliação, com as convocações antigas preservadas como legado. A
+  // temporada em andamento segue no calendário em que começou.
+  3: (s) => {
+    const atleta = (s.atleta ?? {}) as Record<string, unknown>;
+    const marcos = Array.isArray(s.marcos) ? (s.marcos as Array<Record<string, unknown>>) : [];
+    const t = s.temporada as Record<string, unknown> | null;
+    return {
+      ...s, schema: 4,
+      atleta: { ...atleta, pe: atleta.pe === "D" || atleta.pe === "E" ? atleta.pe : null },
+      titulos: Array.isArray(s.titulos) ? s.titulos : [],
+      selecao: s.selecao && typeof s.selecao === "object" ? s.selecao : {
+        nivel: "nenhuma", motivo: null, avaliadoEm: null, convocacoes: [],
+        legado: marcos.filter((m) => m.tipo === "convocacao").length,
+      },
+      temporada: t ? { ...t, edicao: t.edicao ?? null } : t,
+      // Convocação legada ainda não exibida: sai da fila e passa pelo critério
+      // novo na próxima janela da seleção.
+      pendente: (s.pendente as Record<string, unknown> | null)?.tipo === "convocacao" ? null : s.pendente,
+    };
+  },
 };
 
 export function migrarSave(bruto: unknown): Carreira | null {

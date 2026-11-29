@@ -7,6 +7,8 @@ import { gerarConcorrentes, intervaloMinutos, papelPorParticipacao, participacao
 import type { Carreira, Oferta, TipoOferta } from "./estado.ts";
 import { faixaSalarial } from "./financas.ts";
 import { rodadaDaVaga } from "./relacoes.ts";
+import { domestico, encaixeNoClube, paisDoClube, pesoMercado, PESO_ENCAIXE } from "./perfil.ts";
+import { NAC } from "./atleta.ts";
 import { metricaPrincipal, POS, type Posicao } from "./posicoes.ts";
 import { clamp, rngFrom } from "./rng.ts";
 
@@ -28,13 +30,14 @@ export function projetarPapel(cat: Catalogo, c: Carreira, clubeId: string, ano: 
   const conc = gerarConcorrentes(cat, c.semente, clubeId, funcao, ano);
   // Em outro clube a confiança é neutra (a do clube atual não se transfere).
   const atual = (c.emprestimo?.clubeId ?? c.vinculo?.clubeId) === clubeId;
-  const ef = nivelNaFuncao(atual ? c.atleta : { ...c.atleta, confianca: 0.5 }, funcao);
+  const enc = encaixeNoClube(c.atleta.pe, funcao, clubeId);
+  const ef = nivelNaFuncao(atual ? c.atleta : { ...c.atleta, confianca: 0.5 }, funcao) + PESO_ENCAIXE * enc.valor;
   const part = participacaoEsperada(ef, conc);
   const previsao = intervaloMinutos(part);
   const clube = cat.clube(clubeId);
   const { jogos } = jogosDaTemporada(clube && cat.liga(clube.ligaId));
   const mins = (p: number) => Math.round((p / 100) * jogos * 90 / 100) * 100;
-  return { conc, part, previsao, papel: papelPorParticipacao(part), minutosPrevistos: [mins(previsao[0]), mins(previsao[1])] as [number, number] };
+  return { conc, part, previsao, papel: papelPorParticipacao(part), minutosPrevistos: [mins(previsao[0]), mins(previsao[1])] as [number, number], encaixe: enc };
 }
 
 const FRASE_PAPEL: Record<string, string> = { Titular: "ser titular", "Rotação": "a rotação", Reserva: "compor o elenco", Promessa: "o futuro" };
@@ -65,22 +68,51 @@ function montarOferta(cat: Catalogo, c: Carreira, tipo: TipoOferta, clubeId: str
     taxa: Math.round(taxa * 100) / 100,
     ...(salarioDestino !== undefined ? { salarioDestino } : {}),
     salario: faixa.ref, bonus: null, revisaoRodada: null, validaAte: anoNovo - 1,
-    vaga: textoVaga(clubeNome, c.atleta.posicao, p.papel),
+    vaga: textoVaga(clubeNome, c.atleta.posicao, p.papel), encaixe: p.encaixe.valor,
   };
 }
 
-function motivoInteresse(cat: Catalogo, c: Carreira, clubeId: string, anoNovo: number): string {
+/** Até dois motivos concretos para o interesse (PC-004): encaixe do pé na
+ *  função, trajetória/observação (mercado de origem) e a vaga com o fato da
+ *  temporada. Cada sinal conta uma vez. */
+export function motivosDoInteresse(cat: Catalogo, c: Carreira, clubeId: string, anoNovo: number): string[] {
   const a = c.atleta;
   const conc = gerarConcorrentes(cat, c.semente, clubeId, a.posicao, anoNovo);
   const top = principalConcorrente(conc);
   const idade = idadeEm(a, anoNovo);
   const fato = fatoDaTemporada(c);
   const p = projetarPapel(cat, c, clubeId, anoNovo);
-  const vaga = textoVaga(cat.clube(clubeId)?.nome ?? clubeId, a.posicao, p.papel);
-  const necessidade = top && top.nivel < nivelNaFuncao({ ...a, confianca: 0.5 }, a.posicao) ? ` O titular simulado tem nível ${top.nivel}.` : "";
-  if (fato) return `${fato} ${vaga}${necessidade}`;
-  if (idade <= 21 && a.potencial - a.nivel >= 8) return `Aposta no seu potencial. ${vaga}`;
-  return `${vaga}${necessidade}`;
+  const nome = cat.clube(clubeId)?.nome ?? clubeId;
+  const vaga = textoVaga(nome, a.posicao, p.papel);
+  const out: string[] = [];
+  if (p.encaixe.valor > 0 && p.encaixe.motivo) out.push(p.encaixe.motivo);
+  const trajetoria = motivoTrajetoria(cat, c, clubeId);
+  if (trajetoria) out.push(`${trajetoria}${out.length ? "" : ` ${vaga}`}`);
+  if (out.length < 2) {
+    const necessidade = top && top.nivel < nivelNaFuncao({ ...a, confianca: 0.5 }, a.posicao) ? ` O titular simulado tem nível ${top.nivel}.` : "";
+    if (fato) out.push(`${fato}${trajetoria ? "" : ` ${vaga}`}${necessidade}`);
+    else if (idade <= 21 && a.potencial - a.nivel >= 8) out.push(`Aposta no seu potencial. ${vaga}`);
+    else if (!out.length) out.push(`${vaga}${necessidade}`);
+  }
+  return out.slice(0, 2);
+}
+
+/** Observação pela trajetória: liga onde o atleta jogou, ou mudança de país. */
+function motivoTrajetoria(cat: Catalogo, c: Carreira, clubeId: string): string | null {
+  const pais = paisDoClube(cat, clubeId);
+  const nac = NAC[c.atleta.nacionalidade]?.nome;
+  const ult = c.historico[c.historico.length - 1];
+  if (!ult) return null;
+  const destinoLiga = cat.clube(clubeId)?.ligaId;
+  const jogouNaLiga = c.historico.find((h) => h.ligaId && cat.liga(h.ligaId)?.pais === pais && h.jogos > 0);
+  if (ult.pais && ult.pais !== nac && pais === nac) return `Proposta para voltar a jogar no ${nac}.`;
+  if (pais && pais !== ult.pais && ult.pais === nac && ult.jogos > 0) return `Primeira chance de jogar fora, ${pais === "Inglaterra" ? "na" : "em"} ${pais}.`;
+  if (jogouNaLiga && jogouNaLiga.ligaId !== destinoLiga) return `O clube acompanha você desde a ${jogouNaLiga.ligaNome}.`;
+  return null;
+}
+
+function motivoInteresse(cat: Catalogo, c: Carreira, clubeId: string, anoNovo: number): string {
+  return motivosDoInteresse(cat, c, clubeId, anoNovo).join(" ");
 }
 
 /**
@@ -148,13 +180,21 @@ export function gerarOfertas(cat: Catalogo, c: Carreira): Oferta[] {
     .filter((x) => x.f >= piso && x.f <= teto)
     .sort((x, y) => x.sorte - y.sorte);
   let transf = 0;
+  const minutosCarreira = c.historico.reduce((x, h) => x + h.minutos, 0);
+  const nac = NAC[a.nacionalidade]?.nome;
+  const jaJogouFora = c.historico.some((h) => h.pais && h.pais !== nac && h.jogos > 0);
   for (const { cl, f, sorte } of candidatos) {
     if (transf + ofertas.filter((o) => o.tipo === "transferencia").length >= 2 || idade >= 39) break;
     const interesse = c.clubesDeInteresse.includes(cl.id) ? 0.35 : 0;
-    if (sorte > 0.08 * desempenho + interesse + (idade > 33 ? -0.03 : 0)) continue;
+    // PC-004: mercado de origem pesa mais no início; encaixe do pé na função.
+    const mercado = pesoMercado(domestico(cat, a.nacionalidade, cl.id), rep, minutosCarreira, jaJogouFora);
+    const enc = encaixeNoClube(a.pe, a.posicao, cl.id).valor;
+    if (sorte > 0.08 * desempenho * mercado * (1 + 0.35 * enc) + interesse + (idade > 33 ? -0.03 : 0)) continue;
     const taxa = restante >= 1 ? valor : 0;
     if (taxa > capacidadeClube(f) * 0.8) continue;
-    const of = montarOferta(cat, c, "transferencia", cl.id, anoNovo, idade >= 31 ? 1 : idade >= 27 ? 2 : 3, motivoInteresse(cat, c, cl.id, anoNovo), taxa);
+    const motivos = motivosDoInteresse(cat, c, cl.id, anoNovo);
+    const of = montarOferta(cat, c, "transferencia", cl.id, anoNovo, idade >= 31 ? 1 : idade >= 27 ? 2 : 3, motivos.join(" "), taxa);
+    of.motivos = motivos;
     if (of.papel === "Promessa" && idade >= 21) continue; // ninguém contrata veterano para não jogar
     ofertas.push(of);
     usados.add(cl.id);
@@ -176,7 +216,10 @@ export function gerarOfertas(cat: Catalogo, c: Carreira): Oferta[] {
       .sort((x, y) => x.d - y.d || x.sorte - y.sorte)[Math.floor(r.next() * 5)];
     if (alvo) ofertas.push(montarOferta(cat, c, "transferencia", alvo.cl.id, anoNovo, 1, "Oferece contrato a um atleta livre.", 0));
   }
-  return ofertas;
+  // Classificação das propostas: renovação/compra primeiro, depois encaixe e papel previsto.
+  const ordemPapel: Record<string, number> = { Titular: 0, "Rotação": 1, Reserva: 2, Promessa: 3 };
+  const fixa = (o: Oferta) => (o.tipo === "renovacao" || o.tipo === "compra" ? 0 : 1);
+  return ofertas.map((o, i) => ({ o, i })).sort((x, y) => fixa(x.o) - fixa(y.o) || (y.o.encaixe ?? 0) - (x.o.encaixe ?? 0) || ordemPapel[x.o.papel] - ordemPapel[y.o.papel] || x.i - y.i).map((x) => x.o);
 }
 
 /** Destinos de empréstimo elegíveis: vaga (Titular/Rotação) e orçamento.
@@ -188,9 +231,10 @@ export function ofertasDeEmprestimo(cat: Catalogo, c: Carreira, usados: Set<stri
   const ef = nivelNaFuncao(a, a.posicao);
   const valor = valorMercado(a, idadeEm(a, anoNovo));
   const out: Oferta[] = [];
+  const prefereCasa = (a.reputacao ?? 0) < 30;
   const destinos = cat.clubes
     .filter((cl) => !usados.has(cl.id))
-    .map((cl) => ({ cl, f: forcaClube(cat, cl.id), sorte: r.next() }))
+    .map((cl) => ({ cl, f: forcaClube(cat, cl.id), sorte: r.next() - (prefereCasa && domestico(cat, a.nacionalidade, cl.id) ? 0.5 : 0) - encaixeNoClube(a.pe, a.posicao, cl.id).valor * 0.15 }))
     .filter((x) => x.f <= ef + 3 && x.f >= ef - 10)
     .sort((x, y) => x.sorte - y.sorte);
   for (const { cl, f } of destinos.slice(0, 60)) {
@@ -198,7 +242,9 @@ export function ofertasDeEmprestimo(cat: Catalogo, c: Carreira, usados: Set<stri
     const of = montarOferta(cat, c, "emprestimo", cl.id, anoNovo, 1, "", 0);
     const custo = valor * 0.1 * (of.salarioDestino ?? 1);
     if ((of.papel === "Titular" || of.papel === "Rotação") && custo <= capacidadeClube(f)) {
-      of.motivo = `${of.vaga} Tem vaga na posição e o empréstimo cabe no orçamento.`;
+      const enc = encaixeNoClube(a.pe, a.posicao, cl.id);
+      of.motivos = [enc.valor > 0 && enc.motivo ? enc.motivo : of.vaga!, "Tem vaga na posição e o empréstimo cabe no orçamento."];
+      of.motivo = of.motivos.join(" ");
       out.push(of);
       usados.add(cl.id);
     }

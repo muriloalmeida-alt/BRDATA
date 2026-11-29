@@ -8,12 +8,15 @@
 import { confiancaInicial, criarAtleta, evoluir, nivelNaFuncao, NAC, nomeExibicao, type Atleta } from "./atleta.ts";
 import { forcaClube, jogosDaTemporada, nivelLiga, type Catalogo } from "./catalogo.ts";
 import { classificacao, jogoDoClube, montarCalendario, participantes, type Calendario } from "./calendario.ts";
+import { chaveDaEdicao, edicaoDa, ligaDoClubeNoAno, jogosDoClube, rotuloFase, tabelasDaEdicao, type Edicao } from "./competicoes.ts";
 import { chanceEntrar, chanceTitular, gerarConcorrentes, intervaloMinutos, papelPorParticipacao, participacaoEsperada, principalConcorrente } from "./elenco.ts";
-import { SCHEMA_VERSAO, statsVazias, type Campanha, type Carreira, type Compromisso, type Decisao, type Declaracao, type Lesao, type Oferta, type Partida, type Pedido, type Pendente, type Plano, type RegistroTemporada, type Temporada } from "./estado.ts";
+import { SCHEMA_VERSAO, statsVazias, type Campanha, type Carreira, type Compromisso, type Decisao, type Declaracao, type Lesao, type Oferta, type Partida, type Pedido, type Pendente, type Plano, type RegistroTemporada, type Temporada, type TituloCarreira, type NivelEstrela } from "./estado.ts";
 import { gerarOfertas, idadeEm, interesseConcreto, projetarPapel } from "./mercado.ts";
 import { aplicarNegociacao } from "./negociacao.ts";
 import { ajustarIdentificacao, avaliarPlano, compromissoAtivo, criarPlano, declarar, encerrarCompromissos, manchete, planoAtivo, planoCompleto, recepcaoNoReencontro, rodadaDaVaga, torcidaDe } from "./relacoes.ts";
 import { classico } from "./rivalidades.ts";
+import { encaixeNoClube, PESO_ENCAIXE, type Pe } from "./perfil.ts";
+import { avaliarEstrela, decidirJanela, janelasDaTemporada } from "./selecao.ts";
 import { faixaSalarial, formatarDinheiro } from "./financas.ts";
 export { rodadaDaVaga };
 import { metricaPrincipal, POS, RELACIONADAS, type Posicao } from "./posicoes.ts";
@@ -30,17 +33,18 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 // ───────────────────────── criação e primeiro contrato ─────────────────────────
 
-export type DadosCriacao = { semente: string; apelido?: string | null; nacionalidade: string; numero: number; posicao: Posicao; anoInicial?: number; agora?: string };
+export type DadosCriacao = { semente: string; apelido?: string | null; nacionalidade: string; numero: number; posicao: Posicao; pe?: Pe | null; anoInicial?: number; agora?: string };
 
 export function novaCarreira(cat: Catalogo, d: DadosCriacao): Carreira {
   const anoInicial = d.anoInicial ?? CONFIG.anoInicial;
   return {
     schema: SCHEMA_VERSAO, catalogo: cat.versao, semente: d.semente,
     criadaEm: d.agora ?? new Date(0).toISOString(), anoInicial, ano: anoInicial, fase: "contrato",
-    atleta: criarAtleta(d.semente, { apelido: d.apelido, nacionalidade: d.nacionalidade, numero: d.numero, posicao: d.posicao, anoInicio: anoInicial }),
+    atleta: criarAtleta(d.semente, { apelido: d.apelido, nacionalidade: d.nacionalidade, numero: d.numero, posicao: d.posicao, anoInicio: anoInicial, pe: d.pe ?? null }),
     vinculo: null, emprestimo: null, temporada: null, historico: [], marcos: [], pendente: null,
     decisoes: [], chavesUsadas: [], interesseEmprestimo: false, clubesDeInteresse: [], ultimaConsequencia: null, convocado: false,
     rumor: null, compromissos: [], planos: [], declaracoes: [], torcida: {}, manchetes: [],
+    titulos: [], selecao: { nivel: "nenhuma", motivo: null, avaliadoEm: null, convocacoes: [], legado: 0 },
   };
 }
 
@@ -64,8 +68,9 @@ export function sugestoesIniciais(cat: Catalogo, c: Carreira): string[] {
   const doPais = cat.clubes.filter((cl) => cat.liga(cl.ligaId)?.pais === nac?.nome);
   const base = doPais.length >= 20 ? doPais : cat.clubes;
   const ef = nivelNaFuncao(c.atleta, c.atleta.posicao);
+  // PC-004: o encaixe do pé na posição pesa nas sugestões (sem esconder as demais).
   const alvo = (delta: number, pool: typeof base) => {
-    const ord = pool.map((cl) => ({ id: cl.id, d: Math.abs(forcaClube(cat, cl.id) - (ef + delta)) + r.next() * 3 })).sort((a, b) => a.d - b.d);
+    const ord = pool.map((cl) => ({ id: cl.id, d: Math.abs(forcaClube(cat, cl.id) - (ef + delta)) + r.next() * 3 - encaixeNoClube(c.atleta.pe, c.atleta.posicao, cl.id).valor * 2.5 })).sort((a, b) => a.d - b.d);
     return ord[0]?.id;
   };
   // Promessa (clube forte, em qualquer país do catálogo), Rotação (parelho)
@@ -93,12 +98,19 @@ export function clubeAtualId(c: Carreira): string {
 function iniciarTemporada(cat: Catalogo, c: Carreira, ano: number) {
   const clubeId = clubeAtualId(c);
   const clube = cat.clube(clubeId);
-  const liga = clube ? cat.liga(clube.ligaId) : undefined;
+  // Brasil: a série do clube no ano sai da pirâmide (acesso e descenso).
+  const ligaId = clube ? ligaDoClubeNoAno(cat, c.semente, clubeId, ano) : "";
+  const liga = cat.liga(ligaId);
   const anterior = c.temporada;
   const mesmoClube = !!anterior && anterior.clubeId === clubeId;
   const funcao: Posicao = mesmoClube ? anterior!.funcao : c.atleta.posicao;
   const conc = gerarConcorrentes(cat, c.semente, clubeId, funcao, ano);
-  const { jogos, simplificada } = jogosDaTemporada(liga);
+  // PC-004: edição oficial quando a liga tem regulamento confirmado; senão,
+  // temporada simplificada (sem título oficial).
+  const edLiga = clube ? edicaoDa(cat, c.semente, ligaId, ano) : null;
+  const ed = edLiga && edLiga.participantes.includes(clubeId) ? edLiga : null;
+  const jogos = ed ? jogosDoClube(ed, clubeId).length : jogosDaTemporada(liga).jogos;
+  const simplificada = !ed;
   if (!mesmoClube) {
     // Clube novo: a confiança recomeça pelo papel previsto; compromissos e
     // planos do clube anterior deixam de valer (com o motivo registrado).
@@ -122,13 +134,14 @@ function iniciarTemporada(cat: Catalogo, c: Carreira, ano: number) {
   c.fase = "temporada";
   if (c.rumor && c.rumor.ano < ano) c.rumor = null;
   c.temporada = {
-    ano, clubeId, ligaId: clube?.ligaId ?? "", funcao, jogosTotal: jogos, simplificada, jogoAtual: 0,
+    ano, clubeId, ligaId, funcao, jogosTotal: jogos, simplificada, jogoAtual: 0,
     jogos: 0, titularidades: 0, minutos: 0, stats: statsVazias(), notas: 0, minutosPorJogo: [],
     concorrentes: conc, previsao: intervaloMinutos(part), papel: papelPorParticipacao(part),
     nivelInicio: c.atleta.nivel, lesao: null, riscoRecaida: 0, bonusTreino: 0, bonusAvaliacao: 0, lesoes: 0,
-    participantes: participantes(cat, liga, clubeId, jogos, c.semente, ano),
+    participantes: ed ? ed.participantes.slice() : participantes(cat, liga, clubeId, jogos, c.semente, ano),
     partidas: [], exibidos: 0, interrupcoes: 0, origemParcial: 0,
     ausencia: agendarAusencia(c.semente, ano, clubeId, conc, jogos), reforco,
+    edicao: ed ? ed.id : null,
   };
 }
 
@@ -166,6 +179,39 @@ export function calendarioDa(cat: Catalogo, semente: string, t: Temporada): Cale
   return cal;
 }
 
+/** Edição oficial da temporada (null = calendário simplificado/legado). */
+export function edicaoDaTemporada(cat: Catalogo, semente: string, t: Temporada): Edicao | null {
+  if (!t.edicao) return null;
+  const ed = edicaoDa(cat, semente, t.ligaId, t.ano);
+  return ed && ed.id === t.edicao ? ed : null;
+}
+
+export type JogoDaRodada = {
+  adversarioId: string; mandante: boolean; golsPro: number; golsContra: number;
+  data?: string; fase?: string; etapa?: string; decisao?: string | null;
+};
+
+/** Jogo `i` do clube na temporada: da edição oficial ou do calendário
+ *  simplificado. Placar, tabela e atuação saem deste mesmo registro. */
+export function jogoDaRodada(cat: Catalogo, semente: string, t: Temporada, i: number): JogoDaRodada | null {
+  const ed = edicaoDaTemporada(cat, semente, t);
+  if (!ed) return jogoDoClube(cat, semente, calendarioDa(cat, semente, t), i, t.clubeId);
+  const j = jogosDoClube(ed, t.clubeId)[i];
+  if (!j) return null;
+  const mandante = j.casa === t.clubeId;
+  let decisao: string | null = null;
+  if (j.extra?.prorrogacao) {
+    const pr = j.extra.prorrogacao as { gh: number; ga: number };
+    decisao = `Prorrogação ${mandante ? pr.gh : pr.ga}–${mandante ? pr.ga : pr.gh}`;
+  }
+  if (j.extra?.penaltis) decisao = `${decisao ? decisao + " · " : ""}${j.extra.penaltis === t.clubeId ? "vitória" : "derrota"} nos pênaltis`;
+  return {
+    adversarioId: mandante ? j.fora : j.casa, mandante,
+    golsPro: mandante ? j.gh : j.ga, golsContra: mandante ? j.ga : j.gh,
+    data: j.data, fase: j.fase, etapa: j.conf ? rotuloFase(j.fase) + (j.perna && j.perna > 1 ? " · volta" : "") : `${rotuloFase(j.fase)} · Rodada ${j.rodada}`, decisao,
+  };
+}
+
 function poisson(r: Rng, lambda: number): number {
   const L = Math.exp(-lambda);
   let k = 0, p = 1;
@@ -198,8 +244,7 @@ function simularJogo(cat: Catalogo, c: Carreira, t: Temporada) {
   const i = t.jogoAtual;
   const r = rngFrom(c.semente, "jogo", t.ano, i);
   const a = c.atleta;
-  const cal = calendarioDa(cat, c.semente, t);
-  const jogo = jogoDoClube(cat, c.semente, cal, i, t.clubeId);
+  const jogo = jogoDaRodada(cat, c.semente, t, i);
   const vinhaDeLesao = !!t.lesao;
   if (t.lesao && i >= t.lesao.retorno) t.lesao = null;
   const f = forcaClube(cat, t.clubeId);
@@ -211,10 +256,11 @@ function simularJogo(cat: Catalogo, c: Carreira, t: Temporada) {
     mandante: jogo?.mandante ?? true, golsPro, golsContra, situacao, minutos, nota: null,
     gols: 0, assistencias: 0, desarmes: 0, defesas: 0, semSofrer: false, marcos: [],
   };
+  if (jogo?.fase) { p.data = jogo.data; p.fase = jogo.fase; p.etapa = jogo.etapa; p.decisao = jogo.decisao ?? null; }
   if (!t.lesao) {
     const plano = planoAtivo(c);
     const bonusPlano = plano && plano.tipo === "missaoTitular" && plano.clubeId === t.clubeId ? 3 : 0;
-    const ef = nivelNaFuncao(a, t.funcao) + t.bonusAvaliacao + bonusPlano;
+    const ef = nivelNaFuncao(a, t.funcao) + t.bonusAvaliacao + bonusPlano + PESO_ENCAIXE * encaixeNoClube(a.pe, t.funcao, t.clubeId).valor;
     const concJogo = concorrentesNoJogo(t, i);
     if (r.chance(chanceTitular(ef, concJogo))) {
       minutos = r.chance(0.25) ? r.int(62, 85) : 90;
@@ -345,20 +391,52 @@ const participacaoRecente = (t: Temporada, n = 8) => {
 /** Função relacionada onde o clube tem necessidade e o atleta adaptado
  *  disputaria a vaga. */
 function funcaoComNecessidade({ cat, c, t }: Ctx): Posicao | null {
-  for (const rel of RELACIONADAS[t.funcao]) {
+  const rels = [...RELACIONADAS[t.funcao]].sort((x, y) => encaixeNoClube(c.atleta.pe, y, t.clubeId).valor - encaixeNoClube(c.atleta.pe, x, t.clubeId).valor);
+  for (const rel of rels) {
     if (rel === t.funcao) continue;
     const conc = gerarConcorrentes(cat, c.semente, t.clubeId, rel, t.ano);
     const top = principalConcorrente(conc);
     const famFutura = Math.max(c.atleta.familiaridade[rel] ?? 0, 0.35);
-    const efAdaptado = c.atleta.nivel - (1 - famFutura) * 9 + c.atleta.forma * 3;
+    const efAdaptado = c.atleta.nivel - (1 - famFutura) * 9 + c.atleta.forma * 3 + PESO_ENCAIXE * encaixeNoClube(c.atleta.pe, rel, t.clubeId).valor;
     if (top && efAdaptado >= top.nivel - 2) return rel;
   }
   return null;
 }
 
-function exigenciaSelecao(c: Carreira): number {
+function registrarConvocacao(c: Carreira, t: Temporada, janela: number, nivel: NivelEstrela, motivo: string) {
+  if (c.selecao.convocacoes.some((x) => x.ano === t.ano && x.janela === janela)) return;
+  c.selecao.convocacoes.push({ ano: t.ano, janela, jogoIdx: janela, nivel, motivo, funcao: t.funcao });
+  c.atleta.reputacao = clamp((c.atleta.reputacao ?? 0) + (c.selecao.convocacoes.length === 1 ? 5 : 1), 0, 100);
+}
+
+/**
+ * Janela da seleção antes do jogo `t.jogoAtual` (uma vez por janela). Avalia
+ * a classificação de estrela e, se houver convocação, grava. A primeira
+ * convocação vira tela; as seguintes entram no histórico e na imprensa.
+ */
+function janelaDaSelecao(cat: Catalogo, c: Carreira, t: Temporada): boolean {
+  const idx = t.jogoAtual;
+  const chave = `selecao:${t.ano}:${idx}`;
+  if (c.chavesUsadas.includes(chave) || !janelasDaTemporada(t, edicaoDaTemporada(cat, c.semente, t)).includes(idx)) return false;
+  c.chavesUsadas.push(chave);
+  const r = decidirJanela(cat, c, t, idx);
+  c.selecao.nivel = r.nivel;
+  c.selecao.motivo = r.motivo;
+  c.selecao.avaliadoEm = t.ano;
+  c.selecao.ultima = { ano: t.ano, janela: idx, convocado: r.convocado, motivo: r.motivo };
+  if (!r.convocado) return false;
   const nac = NAC[c.atleta.nacionalidade];
-  return 79 - 9 * (1 - (nac?.tradicao ?? 0.5));
+  const primeira = c.selecao.convocacoes.length === 0 && c.selecao.legado === 0 && !c.convocado;
+  if (primeira) {
+    c.pendente = {
+      tipo: "convocacao", chave: `convocacao:${t.ano}:${idx}`, ano: t.ano, opcoes: [{ id: "ok", rotulo: "Continuar" }],
+      contexto: { selecao: nac?.selecao ?? "Seleção", ano: t.ano, janela: idx, nivel: r.nivel, motivo: r.motivo },
+    };
+    return true;
+  }
+  registrarConvocacao(c, t, idx, r.nivel, r.motivo);
+  manchete(c, t.ano, idx, t.clubeId, `${nomeExibicao(c.atleta)} é chamado de novo para a ${nac?.selecao ?? "seleção"}.`, 0);
+  return false;
 }
 
 const OPCOES_ADAPTACAO = [
@@ -646,8 +724,7 @@ export const EVENTOS: readonly DefEvento[] = [
     chave: ({ t }) => `recuperacao:${t.ano}:${t.lesao?.inicio ?? -1}`,
     condicao: ({ t }) => !!t.lesao && t.lesao.liberacao === t.jogoAtual && t.jogoAtual < t.lesao.retorno && t.jogoAtual < t.jogosTotal,
     criar: ({ cat, c, t }) => {
-      const cal = calendarioDa(cat, c.semente, t);
-      const prox = jogoDoClube(cat, c.semente, cal, t.jogoAtual, t.clubeId);
+      const prox = jogoDaRodada(cat, c.semente, t, t.jogoAtual);
       const rival = prox ? cat.clube(prox.adversarioId)?.nome ?? "o adversário" : "o adversário";
       return {
         opcoes: [
@@ -675,7 +752,7 @@ export const EVENTOS: readonly DefEvento[] = [
     condicao: (x) => x.t.funcao !== "GOL" && x.t.jogoAtual === 0 && funcaoComNecessidade(x) !== null,
     criar: (x) => {
       const rel = funcaoComNecessidade(x)!;
-      return { opcoes: OPCOES_ADAPTACAO, contexto: { funcao: rel, pergunta: `Aceita jogar ${POS[rel].funcao}?`, plano: true } };
+      return { opcoes: OPCOES_ADAPTACAO, contexto: { funcao: rel, pergunta: `Aceita jogar ${POS[rel].funcao}?`, plano: true, detalhe: encaixeNoClube(x.c.atleta.pe, rel, x.t.clubeId).motivo } };
     },
     aplicar: aplicarAdaptacao,
   },
@@ -718,7 +795,7 @@ export const EVENTOS: readonly DefEvento[] = [
       && participacaoRecente(x.t) < 0.5 && !x.t.lesao && funcaoComNecessidade(x) !== null,
     criar: (x) => {
       const rel = funcaoComNecessidade(x)!;
-      return { opcoes: OPCOES_ADAPTACAO, contexto: { funcao: rel, pergunta: `Aceita jogar ${POS[rel].funcao}?` } };
+      return { opcoes: OPCOES_ADAPTACAO, contexto: { funcao: rel, pergunta: `Aceita jogar ${POS[rel].funcao}?`, detalhe: encaixeNoClube(x.c.atleta.pe, rel, x.t.clubeId).motivo } };
     },
     aplicar: aplicarAdaptacao,
   },
@@ -800,21 +877,13 @@ export const EVENTOS: readonly DefEvento[] = [
   {
     id: "convocacao", prioridade: 10, momento: "checkpoint",
     chave: () => "convocacao",
-    condicao: ({ cat, c, t }) => {
-      if (c.convocado || idadeEm(c.atleta, t.ano) < 18) return false;
-      const part = t.jogoAtual >= 8 ? t.minutos / (90 * t.jogoAtual) : (c.historico[c.historico.length - 1]?.participacao ?? 0);
-      return c.atleta.nivel + (c.atleta.reputacao ?? 0) / 25 >= exigenciaSelecao(c) && part >= 0.5 && nivelLiga(cat.liga(t.ligaId)) >= 60;
-    },
-    criar: ({ c, t }) => {
-      const nac = NAC[c.atleta.nacionalidade];
-      return {
-        opcoes: [{ id: "ok", rotulo: "Continuar" }],
-        contexto: { selecao: nac?.selecao ?? "Seleção", ano: t.ano, nivel: c.atleta.nivel, exigencia: Math.round(exigenciaSelecao(c)), reputacao: Math.round(c.atleta.reputacao ?? 0) },
-      };
-    },
+    // PC-004: a convocação só nasce numa janela da seleção, para estrelas
+    // (janelaDaSelecao). Nenhum caminho por overall, idade ou fim de temporada.
+    condicao: () => false,
+    criar: () => ({ opcoes: [{ id: "ok", rotulo: "Continuar" }], contexto: {} }),
     aplicar: ({ c, t }, _o, p) => {
+      registrarConvocacao(c, t, Number(p.contexto.janela), p.contexto.nivel as NivelEstrela, String(p.contexto.motivo));
       c.convocado = true;
-      c.atleta.reputacao = clamp((c.atleta.reputacao ?? 0) + 5, 0, 100);
       c.marcos.push({ tipo: "convocacao", ano: t.ano, texto: `Primeira convocação · ${p.contexto.selecao}` });
       return "Convocação registrada na sua trajetória (+5 de reputação).";
     },
@@ -857,6 +926,7 @@ export function avancar(cat: Catalogo, entrada: Carreira): Carreira {
     const momentos: Momento[] = ["sempre"];
     if (t.jogoAtual === 0) momentos.push("pre");
     if (checkpoints(t).includes(t.jogoAtual)) momentos.push("checkpoint");
+    if (janelaDaSelecao(cat, c, t)) return c;
     if (avaliarEventos(cat, c, momentos)) return c;
     simularJogo(cat, c, t);
     if (avaliarEventos(cat, c, ["posJogo"])) return c;
@@ -894,13 +964,11 @@ function encerrarTemporada(cat: Catalogo, c: Carreira) {
   // participação; a liga calibra a exigência, sem ganho por prestígio (saiu o
   // "ambiente de treino" da PC-002).
   evoluir(a, idade, clamp(part * qualidade, 0, 1), t.bonusTreino, c.semente, t.ano);
-  // Classificação e campanha da mesma fonte dos placares.
-  const cal = calendarioDa(cat, c.semente, t);
-  const tabela = classificacao(cat, c.semente, cal, t.jogosTotal);
-  const linha = tabela.find((l) => l.clubeId === t.clubeId);
-  const campanha: Campanha | null = linha ? { v: linha.v, e: linha.e, d: linha.d, gp: linha.gp, gc: linha.gc, pts: linha.pts } : null;
-  const posicaoLiga = !t.simplificada && linha ? tabela.indexOf(linha) + 1 : null;
-  const titulo = posicaoLiga === 1;
+  // Classificação, campanha e títulos da mesma fonte dos placares.
+  const ed = edicaoDaTemporada(cat, c.semente, t);
+  const fech = ed ? fechamentoDaEdicao(cat, c, t, ed) : fechamentoSimplificado(cat, c.semente, t);
+  const { campanha, posicaoLiga, colocacao, novosTitulos } = fech;
+  const titulo = novosTitulos.length > 0;
   const anterior = c.historico[c.historico.length - 1];
   const top = principalConcorrente(t.concorrentes);
   let resultado: RegistroTemporada["resultado"];
@@ -942,6 +1010,7 @@ function encerrarTemporada(cat: Catalogo, c: Carreira) {
     posicaoLiga, titulo, simplificada: t.simplificada, lesoes: t.lesoes, fato, resultado,
     origem: t.origemParcial > 0 ? "resumo" : "jogo-a-jogo", titularidades: t.titularidades, partidas: t.partidas,
     campanha, participantesTotal: t.participantes.length, reputacaoDelta: Math.round((a.reputacao - repAntes) * 10) / 10,
+    edicao: t.edicao ?? null, colocacao, titulos: novosTitulos.map((x) => x.id),
   };
   void m;
   // Bônus por jogos: pagamento único quando a condição é cumprida.
@@ -964,7 +1033,13 @@ function encerrarTemporada(cat: Catalogo, c: Carreira) {
   reg.salario = c.emprestimo ? null : c.vinculo?.salario ?? null;
   reg.manchetes = c.manchetes.filter((x) => x.ano === t.ano).map((x) => x.texto).slice(-3);
   c.historico.push(reg);
-  if (titulo) c.marcos.push({ tipo: "titulo", ano: t.ano, texto: `Campeão · ${liga?.nome ?? ""}`, clubeId: t.clubeId });
+  // Títulos: uma vez por edição e torneio (reabrir ou repetir o fechamento
+  // não duplica).
+  for (const x of novosTitulos) {
+    if (c.titulos.some((y) => y.id === x.id)) continue;
+    c.titulos.push(x);
+    c.marcos.push({ tipo: "titulo", ano: t.ano, texto: `Campeão · ${x.nome} ${x.temporada}`, clubeId: x.clubeId });
+  }
   // Empréstimo termina: o atleta volta ao clube de origem.
   if (c.emprestimo && c.emprestimo.fim <= t.ano) {
     registrarSaida(c, c.emprestimo.clubeId);
@@ -973,16 +1048,64 @@ function encerrarTemporada(cat: Catalogo, c: Carreira) {
   }
   c.interesseEmprestimo = c.interesseEmprestimo && part < 0.5;
   c.fase = "balanco";
-  avaliarConvocacaoFinal(cat, c);
+  // Classificação de estrela no fechamento (a mesma regra das janelas); a
+  // convocação em si só acontece numa janela da seleção.
+  const av = avaliarEstrela(cat, c);
+  c.selecao.nivel = av.nivel;
+  c.selecao.motivo = av.motivo;
+  c.selecao.avaliadoEm = t.ano;
 }
 
-function avaliarConvocacaoFinal(cat: Catalogo, c: Carreira) {
-  const t = c.temporada!;
-  const x: Ctx = { cat, c, t };
-  const ev = EVENTO.convocacao;
-  const chave = ev.chave(x);
-  if (!c.chavesUsadas.includes(chave) && ev.condicao(x)) c.pendente = { tipo: "convocacao", chave, ano: t.ano, ...ev.criar(x) };
+type Fechamento = { campanha: Campanha | null; posicaoLiga: number | null; colocacao: string | null; novosTitulos: TituloCarreira[] };
+
+function fechamentoSimplificado(cat: Catalogo, semente: string, t: Temporada): Fechamento {
+  const cal = calendarioDa(cat, semente, t);
+  const tabela = classificacao(cat, semente, cal, t.jogosTotal);
+  const linha = tabela.find((l) => l.clubeId === t.clubeId);
+  const campanha: Campanha | null = linha ? { v: linha.v, e: linha.e, d: linha.d, gp: linha.gp, gc: linha.gc, pts: linha.pts } : null;
+  // Temporada simplificada (ou legada, sem edição): sem posição oficial nem título.
+  return { campanha, posicaoLiga: null, colocacao: null, novosTitulos: [] };
 }
+
+function fechamentoDaEdicao(cat: Catalogo, c: Carreira, t: Temporada, ed: Edicao): Fechamento {
+  const jogos = jogosDoClube(ed, t.clubeId);
+  const campanha: Campanha = { v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0 };
+  for (const j of jogos) {
+    const m = j.casa === t.clubeId;
+    const gp = m ? j.gh : j.ga, gc = m ? j.ga : j.gh;
+    campanha.gp += gp; campanha.gc += gc;
+    if (gp > gc) { campanha.v++; campanha.pts += 3; } else if (gp === gc) { campanha.e++; campanha.pts++; } else campanha.d++;
+  }
+  const tabelas = tabelasDaEdicao(cat, ed, null);
+  let posicaoLiga: number | null = null;
+  let colocacao: string | null = null;
+  if (ed.regiao !== "america_sul") {
+    posicaoLiga = tabelas[0].linhas.findIndex((l) => l.clubeId === t.clubeId) + 1 || null;
+    const mov = ed.sobem.includes(t.clubeId) ? " · acesso" : ed.descem.includes(t.clubeId) ? " · rebaixado" : "";
+    colocacao = posicaoLiga ? `${posicaoLiga}º na ${ed.nome} ${ed.rotulo}${mov}` : null;
+  } else {
+    const ult = [...tabelas].reverse().find((x) => x.linhas.some((l) => l.clubeId === t.clubeId));
+    if (ult) colocacao = `${ult.linhas.findIndex((l) => l.clubeId === t.clubeId) + 1}º · ${ult.titulo}`;
+  }
+  // Atribuição do jogo (documentada): título para o atleta com minutos
+  // oficiais pelo clube campeão nas fases daquele torneio, inclusive
+  // emprestado. Registra as fases em que ele jogou.
+  const nomeClube = cat.clube(t.clubeId)?.nome ?? c.emprestimo?.clubeNome ?? c.vinculo?.clubeNome ?? "";
+  const novosTitulos: TituloCarreira[] = [];
+  for (const ti of ed.titulos) {
+    if (ti.campeao !== t.clubeId) continue;
+    const comMinutos = t.partidas.filter((p) => p.minutos > 0 && p.fase && ti.fases.includes(p.fase));
+    if (!comMinutos.length) continue;
+    novosTitulos.push({
+      id: `${ed.id}:${ti.torneio}`, edicaoId: ed.id, competicaoId: ed.ligaId, competicao: ed.nome, torneio: ti.torneio,
+      nome: ti.nome, temporada: ed.rotulo, ano: t.ano, clubeId: t.clubeId, clubeNome: nomeClube, emprestimo: !!c.emprestimo,
+      fases: [...new Set(comMinutos.map((p) => p.fase!))].map(rotuloFase),
+      jogos: comMinutos.length, minutos: comMinutos.reduce((s, p) => s + p.minutos, 0),
+    });
+  }
+  return { campanha, posicaoLiga, colocacao, novosTitulos };
+}
+
 
 /** Totais das partidas já mostradas (ou de todas). */
 export function resumoTemporada(c: Carreira, ate?: number) {
@@ -1005,7 +1128,27 @@ export function resumoTemporada(c: Carreira, ate?: number) {
 export function tabelaDaTemporada(cat: Catalogo, c: Carreira, ate?: number) {
   const t = c.temporada;
   if (!t) return [];
-  return classificacao(cat, c.semente, calendarioDa(cat, c.semente, t), ate ?? t.jogoAtual);
+  const n = ate ?? t.jogoAtual;
+  const ed = edicaoDaTemporada(cat, c.semente, t);
+  if (!ed) return classificacao(cat, c.semente, calendarioDa(cat, c.semente, t), n);
+  // Edição oficial: a tabela da fase do último jogo do clube até `n` (pontos
+  // corridos: a tabela da liga), com os jogos de todos até aquela data.
+  const meus = jogosDoClube(ed, t.clubeId);
+  const ult = n > 0 ? meus[Math.min(n, meus.length) - 1] : null;
+  const tabs = tabelasDaEdicao(cat, ed, ult ? ult.data : "0000-00-00");
+  const daFase = ult ? tabs.filter((x) => x.fase === ult.fase && x.linhas.some((l) => l.clubeId === t.clubeId)) : [];
+  return (daFase[0] ?? tabs[0] ?? { linhas: [] }).linhas;
+}
+
+/** Tabelas e chave da temporada em andamento até o jogo exibido `ate`
+ *  (sem adiantar resultados que a tela ainda não mostrou). */
+export function competicaoDaTemporada(cat: Catalogo, semente: string, t: Temporada, ate: number) {
+  const ed = edicaoDaTemporada(cat, semente, t);
+  if (!ed) return null;
+  const meus = jogosDoClube(ed, t.clubeId);
+  const ult = ate > 0 ? meus[Math.min(ate, meus.length) - 1] : null;
+  const data = ult ? ult.data : null;
+  return { edicao: ed, data, tabelas: data ? tabelasDaEdicao(cat, ed, data) : [], chave: data ? chaveDaEdicao(ed, data) : [] };
 }
 
 // ─────────────────────────── janela e aposentadoria ───────────────────────────
@@ -1014,6 +1157,16 @@ export function tabelaDaTemporada(cat: Catalogo, c: Carreira, ate?: number) {
 export function abrirJanela(cat: Catalogo, entrada: Carreira): Carreira {
   if (entrada.fase !== "balanco" || entrada.pendente) return entrada;
   const c = clone(entrada);
+  // PC-004: save antigo sem pé dominante define o pé uma vez, aqui (ponto
+  // natural da jornada). Até lá, o encaixe é neutro.
+  if (!c.atleta.pe && !c.chavesUsadas.includes("perfil:pe")) {
+    c.pendente = {
+      tipo: "perfil", chave: "perfil:pe", ano: c.ano,
+      opcoes: [{ id: "D", rotulo: "Direito", detalhe: "Destro" }, { id: "E", rotulo: "Esquerdo", detalhe: "Canhoto" }],
+      contexto: { pergunta: "Qual é o seu pé dominante?" },
+    };
+    return c;
+  }
   const ofertas = gerarOfertas(cat, c);
   const idade = idadeEm(c.atleta, c.ano);
   const restante = c.vinculo ? c.vinculo.fim - c.ano : 0;
@@ -1169,6 +1322,13 @@ export function decidir(cat: Catalogo, entrada: Carreira, opcao: string): Carrei
       }
     }
     iniciarTemporada(cat, c, c.ano + 1);
+  } else if (pend.tipo === "perfil") {
+    c.atleta.pe = opcao === "E" ? "E" : "D";
+    consequencia = `Pé dominante: ${c.atleta.pe === "E" ? "esquerdo" : "direito"}. Clubes e técnicos passam a considerar o encaixe nas funções de lado.`;
+    const d: Decisao = { chave: pend.chave, tipo: pend.tipo, opcao, ano: pend.ano, consequencia };
+    c.decisoes.push(d);
+    c.ultimaConsequencia = consequencia;
+    return abrirJanela(cat, c);
   } else if (pend.tipo === "aposentadoria") {
     if (opcao === "encerrar") {
       c.fase = "encerrada";
@@ -1203,8 +1363,11 @@ export function totais(c: Carreira) {
     metrica: regs.reduce((s, r) => s + r.stats[m.chave], 0),
     rotulo: m.rotulo,
     gols: regs.reduce((s, r) => s + r.stats.gols, 0),
-    titulos: regs.filter((r) => r.titulo).length,
+    // Títulos oficiais (PC-004) + feitos antigos do save (temporadas legadas
+    // marcadas como título, preservadas sem recálculo).
+    titulos: (c.titulos?.length ?? 0) + regs.filter((r) => r.titulo && !r.titulos).length,
     temporadas: regs.length,
+    convocacoes: (c.selecao?.convocacoes.length ?? 0) + (c.selecao?.legado ?? 0),
   };
 }
 

@@ -8,5 +8,6 @@ export default defineConfig({
   plugins: [react()],
   base: "/primeiro-contrato/",
   build: { outDir: "../public/primeiro-contrato", emptyOutDir: true, assetsDir: "assets" },
-  server: { proxy: { "/img": "http://localhost:8787" } },
+  // PC-004: o motor reaproveita módulos puros do Touchline (public/js/motor).
+  server: { proxy: { "/img": "http://localhost:8787" }, fs: { allow: [".."] } },
 });

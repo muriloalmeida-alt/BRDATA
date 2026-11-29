@@ -79,6 +79,24 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-11-29 — v13.3.0  (PC-004, branch `claude/new-session-ygru7q`)
+
+- **Primeiro Contrato: perfil do atleta, competições e seleção** (PC-004,
+  aprovado pelo Murilo em 29/11/2026).
+  - **Perfil:** pé dominante na criação (save antigo escolhe na próxima
+    janela); encaixe tático por clube no papel, nas propostas e na
+    conversa; país de origem pesa no mercado doméstico.
+  - **Competições:** arquivo versionado `public/competicoes/2026.11-1.json`
+    (24 competições) com regulamento, desempate, grupos e agenda real;
+    edições determinísticas; Tabela e Chave na temporada e no balanço;
+    título uma vez por edição, com participação.
+  - **Brasil:** Séries A a D com 20 clubes, 4 sobem e 4 descem, desempate
+    do REC 2026 (decisão do Murilo, 29/11/2026).
+  - **Seleção:** convocação só para estrela nacional ou mundial
+    (configuração `estrela-v1`), nas janelas, com disponibilidade e vaga.
+  - **Save v4** com migração.
+  - **Testes:** 53 do motor (17 novos).
+
 ### 2026-11-26 (3) — v13.2.0  (PC-003, branch `claude/new-session-ygru7q`)
 
 - **Primeiro Contrato: relações e evolução de carreira** (PC-003, aprovado
