@@ -1,6 +1,7 @@
 // Componentes do Primeiro Contrato (PC-001): header só com o símbolo T,
 // CTA Touchline, respostas de decisão, escudo por ID, fundos e camisa.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Catalogo } from "../engine/catalogo.ts";
 
 const BASE = import.meta.env.BASE_URL;
@@ -145,11 +146,14 @@ export function Folha({ titulo, onFechar, children }: { titulo: string; onFechar
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onFechar]);
-  return (
+  // Portal no body: a folha fica acima do header e de qualquer contexto de
+  // empilhamento da tela que a abriu (Sua temporada, balanço).
+  return createPortal(
     <div className="folha" role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
       <div className="folha-topo"><h2>{titulo}</h2><button type="button" className="fechar" onClick={onFechar}>Fechar</button></div>
       <div className="folha-lista">{children}</div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

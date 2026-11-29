@@ -11,7 +11,7 @@ import { novaSemente } from "./engine/rng.ts";
 import { catalogoAtivo, catalogoDoSave } from "./store/catalogo.ts";
 import { apagarSave, carregarSave, gravarSave } from "./store/persistencia.ts";
 import { TelaClube, TelaContrato, TelaInicio, TelaJogador, TelaPosicao, type Rascunho } from "./screens/Entrada.tsx";
-import { TelaArquibancada, TelaBalanco, TelaConvocacao, TelaEntrevista, TelaPerdaEspaco, TelaRecuperacao, TelaRevisao, TelaRumor, TelaTemporada, TelaTreinador } from "./screens/Carreira.tsx";
+import { TelaArquibancada, TelaPerfil, TelaBalanco, TelaConvocacao, TelaEntrevista, TelaPerdaEspaco, TelaRecuperacao, TelaRevisao, TelaRumor, TelaTemporada, TelaTreinador } from "./screens/Carreira.tsx";
 import { TelaAposentadoria, TelaComparar, TelaJanela, TelaNegociar } from "./screens/Mercado.tsx";
 import { TelaLegado, TelaTrajetoria } from "./screens/Legado.tsx";
 import { Dialogo } from "./ui/componentes.tsx";
@@ -19,7 +19,7 @@ import { Dialogo } from "./ui/componentes.tsx";
 type Rota = "inicio" | "jogador" | "posicao" | "clube" | "contrato" | "carreira" | "trajetoria" | "comparar" | "negociar";
 
 const rascunhoNovo = (): Rascunho => ({
-  semente: novaSemente(), apelido: "", numero: 10, posicao: null, clubeId: null,
+  semente: novaSemente(), apelido: "", numero: 10, posicao: null, clubeId: null, pe: "D",
   nacionalidade: sugerirNacionalidade(typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : []),
 });
 
@@ -122,7 +122,7 @@ export function App() {
     if (!rascunho.posicao || !rascunho.clubeId) { voltar(); return null; }
     return (
       <TelaContrato cat={cat} r={rascunho} onAssinar={async () => {
-        let c = novaCarreira(cat, { semente: rascunho.semente, apelido: rascunho.apelido, nacionalidade: rascunho.nacionalidade, numero: rascunho.numero, posicao: rascunho.posicao!, agora: new Date().toISOString() });
+        let c = novaCarreira(cat, { semente: rascunho.semente, apelido: rascunho.apelido, nacionalidade: rascunho.nacionalidade, numero: rascunho.numero, posicao: rascunho.posicao!, pe: rascunho.pe, agora: new Date().toISOString() });
         c = assinarPrimeiroContrato(cat, c, rascunho.clubeId!);
         await atualizar(c);
         raiz("carreira");
@@ -160,6 +160,7 @@ export function App() {
   }
   if (p?.tipo === "aposentadoria") return <TelaAposentadoria c={c} p={p} onDecidir={(id) => void decidirEm(id)} />;
   if (p?.tipo === "adaptacao" || p?.tipo === "planoTreinador" || p?.tipo === "vagaAberta" || p?.tipo === "boasEntradas" || p?.tipo === "reforco") return <TelaTreinador key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;
+  if (p?.tipo === "perfil") return <TelaPerfil key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;
   if (p?.tipo === "revisaoPlano" || p?.tipo === "revisaoCompromisso") return <TelaRevisao key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;
   if (p?.tipo === "classico") return <TelaEntrevista key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;
   if (p?.tipo === "arquibancada") return <TelaArquibancada key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;

@@ -40,7 +40,8 @@ export function TelaTrajetoria({ cat, c, onVoltar, rotuloVoltar }: { cat: Catalo
                         <b>{t.ano} · {t.ligaNome}</b>
                         <span>{t.jogos} jogos · {t.minutos.toLocaleString("pt-BR")} min · {t.stats[m.chave]} {m.rotulo.toLowerCase()} · média {t.media.toLocaleString("pt-BR")}</span>
                         <span>{t.papel}{t.funcao !== c.atleta.posicao ? ` · jogou como ${POS[t.funcao].nome.toLowerCase()}` : ""}{t.emprestimo && t.origemNome ? ` · emprestado pelo ${t.origemNome}` : ""}</span>
-                        {t.posicaoLiga && <span>{t.posicaoLiga}º lugar na liga</span>}
+                        {t.colocacao ? <span>{t.colocacao}</span> : t.posicaoLiga ? <span>{t.posicaoLiga}º lugar na liga</span> : null}
+                        {(c.titulos ?? []).filter((x) => (t.titulos ?? []).includes(x.id)).map((x) => <span key={x.id} className="marco">Campeão · {x.nome} {x.temporada}</span>)}
                         {t.origem === "resumo" && <span className="estimativa" style={{ margin: 0 }}>Resumo de versão anterior (sem jogo a jogo)</span>}
                       </li>
                     ))}
@@ -54,6 +55,8 @@ export function TelaTrajetoria({ cat, c, onVoltar, rotuloVoltar }: { cat: Catalo
         <div className="totais">
           <div><b>{tot.jogos}</b><span>Jogos</span></div>
           <div><b>{tot.metrica}</b><span>{tot.rotulo}</span></div>
+          {tot.titulos > 0 && <div><b>{tot.titulos}</b><span>{tot.titulos === 1 ? "Título" : "Títulos"}</span></div>}
+          {tot.convocacoes > 0 && <div><b>{tot.convocacoes}</b><span>Seleção</span></div>}
         </div>
       </div>
       <div className="acoes"><Cta onClick={onVoltar}>{rotuloVoltar}</Cta></div>
@@ -90,6 +93,15 @@ export function TelaLegado({ cat, c, onNova, onTrajetoria }: { cat: Catalogo; c:
             </div>
           </figcaption>
         </figure>
+        {tot.titulos > 0 && (
+          <section className="conquistas" aria-label="Conquistas">
+            <h2 className="tabela-titulo">{tot.titulos} {tot.titulos === 1 ? "título" : "títulos"}</h2>
+            <ul className="lista-titulos">
+              {(c.titulos ?? []).map((x) => <li key={x.id}><b>{x.nome} {x.temporada}</b> {x.clubeNome}{x.emprestimo ? " (emprestado)" : ""}</li>)}
+              {c.historico.filter((r) => r.titulo && !r.titulos).map((r) => <li key={`legado-${r.ano}`}><b>{r.ligaNome} {r.ano}</b> {r.clubeNome} · registro de versão anterior</li>)}
+            </ul>
+          </section>
+        )}
         <button type="button" className="link" style={{ marginTop: 6 }} onClick={onTrajetoria}>Ver trajetória</button>
         <div role="status" aria-live="polite">{aviso && <p className="estimativa" style={{ textAlign: "center" }}>{aviso}</p>}</div>
       </div>

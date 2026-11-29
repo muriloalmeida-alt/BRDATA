@@ -1,14 +1,37 @@
 // Carregamento do catálogo publicado (PC-001). O ponteiro `ativo.json` indica a
 // versão vigente; versões antigas continuam publicadas para saves antigos.
 import { indexarCatalogo, type Catalogo, type Snapshot } from "../engine/catalogo.ts";
+import type { DadosCompeticoes } from "../engine/competicoes.ts";
 
 const BASE = `${import.meta.env.BASE_URL}catalogo/`;
+const BASE_COMP = `${import.meta.env.BASE_URL}competicoes/`;
 const cache = new Map<string, Promise<Catalogo>>();
+let competicoes: Promise<DadosCompeticoes | null> | null = null;
+
+/** Regulamentos confirmados (PC-004). Sem o arquivo, as temporadas seguem
+ *  simplificadas: a carreira nunca trava por isso. */
+function competicoesAtivas(): Promise<DadosCompeticoes | null> {
+  if (!competicoes) {
+    competicoes = (async () => {
+      try {
+        const p = await fetch(BASE_COMP + "ativo.json", { cache: "no-cache" });
+        if (!p.ok) return null;
+        const { arquivo } = (await p.json()) as { arquivo: string };
+        const r = await fetch(BASE_COMP + arquivo, { cache: "force-cache" });
+        return r.ok ? ((await r.json()) as DadosCompeticoes) : null;
+      } catch {
+        return null;
+      }
+    })();
+    competicoes.then((x) => { if (!x) competicoes = null; });
+  }
+  return competicoes;
+}
 
 async function baixar(arquivo: string): Promise<Catalogo> {
-  const r = await fetch(BASE + arquivo, { cache: "force-cache" });
+  const [r, comps] = await Promise.all([fetch(BASE + arquivo, { cache: "force-cache" }), competicoesAtivas()]);
   if (!r.ok) throw new Error(`catálogo ${arquivo}: HTTP ${r.status}`);
-  return indexarCatalogo((await r.json()) as Snapshot);
+  return indexarCatalogo((await r.json()) as Snapshot, comps);
 }
 
 export async function catalogoAtivo(): Promise<Catalogo> {

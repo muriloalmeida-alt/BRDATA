@@ -9,7 +9,7 @@ import { formatarDinheiro } from "../engine/financas.ts";
 import { Abaixo, Camisa, Check, Cta, Direita, Escudo, Folha, Fundo, Header, Lupa, Mais, Menos, Titulo } from "../ui/componentes.tsx";
 import { CampoPosicoes } from "../ui/campo.tsx";
 
-export type Rascunho = { semente: string; apelido: string; nacionalidade: string; numero: number; posicao: Posicao | null; clubeId: string | null };
+export type Rascunho = { semente: string; apelido: string; nacionalidade: string; numero: number; posicao: Posicao | null; clubeId: string | null; pe: "D" | "E" };
 
 export function TelaInicio({ temSave, onNova, onContinuar }: { temSave: boolean; onNova: () => void; onContinuar: () => void }) {
   return (
@@ -46,7 +46,13 @@ export function TelaJogador({ r, onMudar, onAvancar }: { r: Rascunho; onMudar: (
         <button type="button" className="linha-form" onClick={() => setFolha(true)} aria-haspopup="dialog">
           <span>Nacionalidade</span><span>{nac?.nome}<Direita /></span>
         </button>
-        <span className="rotulo" id="num-rot" style={{ marginTop: 16 }}>Número da camisa</span>
+        <span className="rotulo" id="pe-rot" style={{ marginTop: 14 }}>Pé dominante</span>
+        <div className="segmentado" role="radiogroup" aria-labelledby="pe-rot">
+          {(["D", "E"] as const).map((x) => (
+            <button key={x} type="button" role="radio" aria-checked={r.pe === x} onClick={() => onMudar({ pe: x })}>{x === "D" ? "Direito" : "Esquerdo"}</button>
+          ))}
+        </div>
+        <span className="rotulo" id="num-rot" style={{ marginTop: 14 }}>Número da camisa</span>
         <div className="stepper" role="group" aria-labelledby="num-rot">
           <button type="button" aria-label="Diminuir número" onClick={() => onMudar({ numero: r.numero <= 1 ? 99 : r.numero - 1 })}><Menos /></button>
           <output aria-live="polite">{r.numero}</output>
@@ -102,7 +108,7 @@ export function TelaClube({ cat, r, lista, onLista, onMudar, onAvancar }: {
   const filtrando = !!(lista.texto.trim() || lista.pais || lista.ligaId);
   const sugestoes = useMemo(() => {
     if (!r.posicao) return [];
-    const c = novaCarreira(cat, { semente: r.semente, nacionalidade: r.nacionalidade, numero: r.numero, posicao: r.posicao });
+    const c = novaCarreira(cat, { semente: r.semente, nacionalidade: r.nacionalidade, numero: r.numero, posicao: r.posicao, pe: r.pe });
     return sugestoesIniciais(cat, c);
   }, [cat, r.semente, r.nacionalidade, r.numero, r.posicao]);
   const resultado = useMemo(() => buscarClubes(cat, { texto: lista.texto, pais: lista.pais || undefined, ligaId: lista.ligaId || undefined }), [cat, lista.texto, lista.pais, lista.ligaId]);
@@ -186,7 +192,7 @@ export function TelaClube({ cat, r, lista, onLista, onMudar, onAvancar }: {
 
 export function TelaContrato({ cat, r, onAssinar }: { cat: Catalogo; r: Rascunho; onAssinar: () => void }) {
   const of = useMemo(() => {
-    const c = novaCarreira(cat, { semente: r.semente, nacionalidade: r.nacionalidade, numero: r.numero, posicao: r.posicao! });
+    const c = novaCarreira(cat, { semente: r.semente, nacionalidade: r.nacionalidade, numero: r.numero, posicao: r.posicao!, pe: r.pe });
     return propostaInicial(cat, c, r.clubeId!);
   }, [cat, r]);
   const enviando = useRef(false);

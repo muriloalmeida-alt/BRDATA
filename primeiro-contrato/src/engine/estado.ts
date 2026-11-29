@@ -5,7 +5,7 @@ import type { Atleta } from "./atleta.ts";
 import type { Concorrente, Papel } from "./elenco.ts";
 import type { ChaveMetrica, Posicao } from "./posicoes.ts";
 
-export const SCHEMA_VERSAO = 3;
+export const SCHEMA_VERSAO = 4;
 
 export type Estatisticas = {
   gols: number;
@@ -75,6 +75,11 @@ export type Partida = {
   passes?: number; // passes decisivos
   intercept?: number;
   recepcao?: "aplausos" | "vaias" | "dividida"; // jogo no estádio do ex-clube
+  // PC-004 (só em temporadas com edição oficial)
+  data?: string; // data do jogo na edição
+  fase?: string; // fase do regulamento ("Apertura", "Apertura-oitavas"...)
+  etapa?: string; // rótulo da fase para a tela
+  decisao?: string | null; // "Prorrogação 1–0", "Pênaltis"
 };
 
 export type Campanha = { v: number; e: number; d: number; gp: number; gc: number; pts: number };
@@ -120,6 +125,8 @@ export type Temporada = {
   // PC-003
   ausencia?: { concorrenteId: string; nome: string; de: number; ate: number } | null; // vaga aberta (índices de jogo)
   reforco?: boolean; // o clube contratou um reforço na posição nesta temporada
+  // PC-004: edição oficial da competição (null/ausente = calendário simplificado)
+  edicao?: string | null;
 };
 
 export type RegistroTemporada = {
@@ -161,6 +168,28 @@ export type RegistroTemporada = {
   bonusPago?: Dinheiro | null;
   identificacao?: number; // identificação da torcida no fim da temporada
   manchetes?: string[];
+  // PC-004
+  edicao?: string | null;
+  colocacao?: string | null; // "3º na Zona A do Clausura"
+  titulos?: string[]; // IDs em Carreira.titulos conquistados nesta temporada
+};
+
+/** Título oficial da carreira (PC-004): gravado uma vez por edição e torneio. */
+export type TituloCarreira = {
+  id: string; // `${edicaoId}:${torneio}`
+  edicaoId: string;
+  competicaoId: string;
+  competicao: string;
+  torneio: string;
+  nome: string;
+  temporada: string; // "2027" ou "2027-28"
+  ano: number;
+  clubeId: string;
+  clubeNome: string;
+  emprestimo: boolean;
+  fases: string[]; // fases em que o atleta teve minutos
+  jogos: number;
+  minutos: number;
 };
 
 export type Marco = { tipo: "estreia" | "convocacao" | "titulo" | "transferencia" | "emprestimo" | "retorno" | "aposentadoria"; ano: number; texto: string; clubeId?: string };
@@ -186,6 +215,8 @@ export type Oferta = {
   emprestimoAutorizado?: boolean;
   validaAte?: number; // ano da janela em que a proposta vale
   vaga?: string; // qual vaga existe no clube
+  motivos?: string[]; // PC-004: até dois motivos concretos (encaixe, trajetória, vaga)
+  encaixe?: -1 | 0 | 1;
   manterVinculo?: boolean; // "ficar" negociado: mantém o contrato vigente
 };
 
@@ -251,7 +282,8 @@ export type Manchete = { ano: number; rodada: number | null; clubeId: string; te
 export type Opcao = { id: string; rotulo: string; detalhe?: string };
 
 export type TipoEvento = "planoTreinador" | "adaptacao" | "recuperacao" | "perdaEspaco" | "entrevista" | "rumor" | "convocacao" | "janela" | "aposentadoria"
-  | "vagaAberta" | "boasEntradas" | "reforco" | "revisaoPlano" | "revisaoCompromisso" | "classico" | "arquibancada";
+  | "vagaAberta" | "boasEntradas" | "reforco" | "revisaoPlano" | "revisaoCompromisso" | "classico" | "arquibancada"
+  | "perfil";
 
 export type Pendente = {
   tipo: TipoEvento;
@@ -295,6 +327,21 @@ export type Carreira = {
   declaracoes: Declaracao[];
   torcida: Record<string, TorcidaClube>;
   manchetes: Manchete[];
+  // PC-004
+  titulos: TituloCarreira[];
+  selecao: EstadoSelecao;
+};
+
+/** Classificação esportiva para a seleção (PC-004). */
+export type NivelEstrela = "nenhuma" | "nacional" | "mundial";
+export type Convocacao = { ano: number; janela: number; jogoIdx: number; nivel: NivelEstrela; motivo: string; funcao: string };
+export type EstadoSelecao = {
+  nivel: NivelEstrela;
+  motivo: string | null; // razão esportiva da última avaliação
+  avaliadoEm: number | null; // ano da última avaliação
+  convocacoes: Convocacao[];
+  legado: number; // convocações de saves antigos (preservadas, sem detalhe)
+  ultima?: { ano: number; janela: number; convocado: boolean; motivo: string } | null; // última janela avaliada
 };
 
 export type Resumo = { jogos: number; minutos: number; metrica: number; chave: ChaveMetrica };

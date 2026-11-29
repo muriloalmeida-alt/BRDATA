@@ -61,12 +61,17 @@ function poisson(r: Rng, lambda: number): number {
 }
 
 /** Placar pelo perfil de ataque/defesa do catálogo e pela força relativa. */
-export function placar(cat: Catalogo, c: Confronto, r: Rng): ResultadoJogo {
+export function lambdas(cat: Catalogo, c: Confronto): [number, number] {
   const m = cat.clube(c.mandante), v = cat.clube(c.visitante);
   const dif = (forcaClube(cat, c.mandante) - forcaClube(cat, c.visitante)) / 25;
   const lm = 1.38 * (m?.atk ?? 1) * (v?.def ?? 1) * Math.exp(dif);
   const lv = 1.08 * (v?.atk ?? 1) * (m?.def ?? 1) * Math.exp(-dif);
-  return { ...c, golsMandante: poisson(r, Math.min(lm, 4)), golsVisitante: poisson(r, Math.min(lv, 4)) };
+  return [Math.min(lm, 4), Math.min(lv, 4)];
+}
+
+export function placar(cat: Catalogo, c: Confronto, r: Rng, fator = 1): ResultadoJogo {
+  const [lm, lv] = lambdas(cat, c);
+  return { ...c, golsMandante: poisson(r, lm * fator), golsVisitante: poisson(r, lv * fator) };
 }
 
 export type Calendario = { ano: number; ligaId: string; participantes: string[]; rodadas: Confronto[][] };

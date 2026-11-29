@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { catalogoDeTeste } from "./teste-catalogo.ts";
+import { edicaoDa, jogosDoClube } from "./competicoes.ts";
 import { abrirJanela, assinarPrimeiroContrato, avancar, decidir, novaCarreira, propostaInicial, sugestoesIniciais, totais, CONFIG } from "./carreira.ts";
 import { buscarClubes, forcaClube, jogosDaTemporada } from "./catalogo.ts";
 import { POSICOES, POS } from "./posicoes.ts";
@@ -100,7 +101,8 @@ test("temporada: jogos e minutos limitados ao calendário; métricas por posiç�
     c = ate(c, (x) => x.historico.length >= 3);
     for (const h of c.historico) {
       const liga = cat.liga(h.ligaId);
-      assert.equal(h.jogosTotal, jogosDaTemporada(liga).jogos);
+      const ed = h.edicao ? edicaoDa(cat, c.semente, h.ligaId, h.ano) : null;
+      assert.equal(h.jogosTotal, ed ? jogosDoClube(ed, h.clubeId).length : jogosDaTemporada(liga).jogos);
       assert.ok(h.jogos <= h.jogosTotal && h.minutos <= h.jogosTotal * 90);
       if (pos === "GOL") { assert.equal(h.stats.gols, 0); assert.ok(h.stats.defesas > 0 || h.jogos === 0); }
       if (h.simplificada) assert.equal(h.posicaoLiga, null, "sem formato verificado, sem classificação nem título");
@@ -181,7 +183,7 @@ test("save: migra v0, recusa versão futura e lixo", () => {
   const v0 = JSON.parse(JSON.stringify(c));
   delete v0.schema; delete v0.chavesUsadas;
   const m = migrarSave(v0)!;
-  assert.equal(m.schema, 3);
+  assert.equal(m.schema, 4);
   assert.deepEqual(m.chavesUsadas, []);
   assert.equal(migrarSave({ ...c, schema: 99 }), null);
   assert.equal(migrarSave("x"), null);

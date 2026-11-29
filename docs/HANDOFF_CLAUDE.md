@@ -11,10 +11,10 @@ Demandas vigentes
 
 PC-004 — Primeiro Contrato: perfil do atleta, competições e seleção
 
-Status: REVISÃO DO PM NECESSÁRIA (29/11/2026), branch
-`claude/new-session-ygru7q`, recriada a partir de `main` em a3ec9ac (#178).
-Código pronto e testado, ainda não commitado (commit só depois do
-"Aprovado").
+Status: APROVADO (Murilo, 29/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em a3ec9ac,
+#178). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega, como
+estão descritos abaixo.
 
 Origem: handoff do Murilo (26/11/2026), versionado em
 `docs/primeiro-contrato/v4/LEIA_PRIMEIRO_CLAUDE.md`, e decisão do Murilo de
@@ -141,7 +141,7 @@ Pontos para o PM decidir:
 5. Faixas de estrela (`ESTRELA`): ~22% das carreiras convocadas. Subir ou
    baixar?
 
-Validação pendente do Murilo: Safari do iPhone (seletor de pé, Tabela,
+Validação pendente do Murilo (fora do bloqueio da aprovação): Safari do iPhone (seletor de pé, Tabela,
 Chave e histórico de conquistas).
 
 ⸻

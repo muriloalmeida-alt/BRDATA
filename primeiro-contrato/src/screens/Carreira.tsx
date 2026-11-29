@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import { nomeExibicao } from "../engine/atleta.ts";
 import type { Catalogo } from "../engine/catalogo.ts";
-import { idadeAtual, resumoTemporada, situacao, tabelaDaTemporada } from "../engine/carreira.ts";
+import { competicaoDaTemporada, idadeAtual, resumoTemporada, situacao } from "../engine/carreira.ts";
+import { edicaoDa } from "../engine/competicoes.ts";
+import { FolhaCompeticao } from "../ui/competicao.tsx";
 import type { Carreira, Partida, Pendente } from "../engine/estado.ts";
 import { metricaPrincipal, POS } from "../engine/posicoes.ts";
 import { Consequencia, Cta, Escudo, Foto, Fundo, Header, Opcoes, Titulo, type NomeFundo } from "../ui/componentes.tsx";
@@ -69,6 +71,8 @@ export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, ocupa
   // totais (o detalhe de cada jogo fica no balanço).
   const card = emReproducao ? t.partidas[atual] : undefined;
   const iniciar = t.jogoAtual === 0 && total === 0;
+  const [folha, setFolha] = useState<"tabela" | "chave" | null>(null);
+  const comp = !emReproducao && !iniciar ? competicaoDaTemporada(cat, c.semente, t, mostrados) : null;
   return (
     // Em reprodução a tela segue o fluxo normal da página: a foto é fundo
     // decorativo e os controles vêm depois do card, sem posição fixa (nada
@@ -82,7 +86,14 @@ export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, ocupa
         <p className="meta" style={{ margin: "4px 0 0", fontSize: 17 }}>{idadeAtual(c)} anos · {clube}</p>
         <p className="situacao">{situacao(c, mostrados)}</p>
         <Numeros itens={[[res.jogos, "Jogos"], [res.minutos.toLocaleString("pt-BR"), "Minutos"], [res.metrica, res.rotulo]]} />
-        <p className="estimativa">Temporada {t.ano} · rodada {mostrados} de {t.jogosTotal}{t.simplificada ? " · temporada simplificada (calendário e resultados simulados)" : ""}</p>
+        <p className="estimativa">{comp ? `${comp.edicao.nome} ${comp.edicao.rotulo} · jogo ${mostrados} de ${t.jogosTotal}` : `Temporada ${t.ano} · rodada ${mostrados} de ${t.jogosTotal}`}{t.simplificada ? " · temporada simplificada (calendário e resultados simulados, sem título oficial)" : ""}</p>
+        {comp && comp.tabelas.length > 0 && (
+          <div className="links-competicao">
+            <button type="button" className="link link--esq" onClick={() => setFolha("tabela")}>Tabela</button>
+            {comp.chave.length > 0 && <button type="button" className="link link--esq" onClick={() => setFolha("chave")}>Chave</button>}
+          </div>
+        )}
+        {folha && comp && <FolhaCompeticao cat={cat} ed={comp.edicao} ate={comp.data} clubeId={t.clubeId} inicial={folha} onFechar={() => setFolha(null)} />}
         {card ? (
           <>
             <div className="espaco-flex" />
@@ -154,6 +165,7 @@ export function TelaTreinador({ p, onDecidir }: { p: Pendente; onDecidir: (id: s
         {plano && <p className="meta" style={{ margin: "4px 0 0", fontSize: 17 }}>{SUBTITULO_TECNICO[p.tipo] ?? `Plano para a temporada ${p.ano}`}</p>}
         <div className="espaco-foto" />
         <h2 className="titulo" style={{ fontSize: 30 }}>{String(p.contexto.pergunta)}</h2>
+        {p.contexto.detalhe && <p className="apoio" style={{ marginTop: 6, fontSize: 17 }}>{String(p.contexto.detalhe)}</p>}
       </div>
       <Decisao p={p} onDecidir={onDecidir} rotulo={String(p.contexto.pergunta)} />
     </main>
@@ -204,6 +216,22 @@ export function TelaEntrevista({ p, onDecidir }: { p: Pendente; onDecidir: (id: 
         <p className="apoio" style={{ fontWeight: 500 }}>O que você diz?</p>
       </div>
       <Decisao p={p} onDecidir={onDecidir} rotulo="O que você diz na entrevista?" />
+    </main>
+  );
+}
+
+/** Pé dominante de saves antigos: definido uma vez, antes da janela. */
+export function TelaPerfil({ p, onDecidir }: { p: Pendente; onDecidir: (id: string) => void }) {
+  return (
+    <main className="tela tela--fixa">
+      <Header />
+      <div className="tela-corpo" style={{ paddingTop: 14 }}>
+        <Titulo grande>Seu pé dominante</Titulo>
+        <span className="barra" aria-hidden="true" />
+        <p className="apoio">Antes da janela, defina seu pé dominante. Clubes e técnicos passam a considerar o encaixe em funções de lado, como lateral, zagueiro pela esquerda e ponta aberto ou invertido.</p>
+        <div className="espaco-foto" />
+      </div>
+      <Decisao p={p} onDecidir={onDecidir} rotulo="Qual é o seu pé dominante?" />
     </main>
   );
 }
@@ -274,7 +302,10 @@ export function TelaBalanco({ cat, c, onAbrirJanela }: { cat: Catalogo; c: Carre
   const h = c.historico[c.historico.length - 1];
   const m = metricaPrincipal(c.atleta.posicao);
   const delta = h.nivelFim - h.nivelInicio;
-  const [aberto, setAberto] = useState<"jogos" | "tabela" | null>(null);
+  const [aberto, setAberto] = useState<"jogos" | null>(null);
+  const [folha, setFolha] = useState<"tabela" | "chave" | null>(null);
+  const ed = h.edicao ? edicaoDa(cat, c.semente, h.ligaId, h.ano) : null;
+  const titulos = (c.titulos ?? []).filter((x) => (h.titulos ?? []).includes(x.id));
   const pct = Math.round(h.participacao * 100);
   const fmt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const setor = POS[c.atleta.posicao].setor;
@@ -283,7 +314,6 @@ export function TelaBalanco({ cat, c, onAbrirJanela }: { cat: Catalogo; c: Carre
     : setor === "ATA" || c.atleta.posicao === "MEI"
       ? [["Gols e assistências", `${h.stats.gols} e ${h.stats.assistencias}`]]
       : [["Desarmes e interceptações", `${h.stats.desarmes} e ${h.stats.interceptacoes}`]];
-  const tabela = aberto === "tabela" && c.temporada && c.temporada.ano === h.ano && !h.simplificada ? tabelaDaTemporada(cat, c, h.jogosTotal) : [];
   const ESTADO: Record<string, string> = { cumprido: "Cumprido", naoCumprido: "Não cumprido", encerrado: "Encerrado", atingido: "Meta atingida", naoAtingido: "Meta não atingida", amostraInsuficiente: "Amostra insuficiente" };
   const relacoes = [
     ...c.compromissos.filter((x) => x.ano === h.ano && x.estado !== "ativo").map((x) => ({ id: x.id, titulo: `Diretoria · ${ESTADO[x.estado] ?? x.estado}.`, texto: `${x.termos}${x.evidencia ? ` ${x.evidencia}` : ""}${x.motivo ? ` ${x.motivo}` : ""}` })),
@@ -312,12 +342,29 @@ export function TelaBalanco({ cat, c, onAbrirJanela }: { cat: Catalogo; c: Carre
             {relacoes.map((r) => <li key={r.id}><b>{r.titulo}</b> {r.texto}</li>)}
           </ul>
         )}
+        {c.selecao && (() => {
+          const conv = c.selecao.convocacoes.filter((x) => x.ano === h.ano).length;
+          const ult = c.selecao.ultima && c.selecao.ultima.ano === h.ano ? c.selecao.ultima : null;
+          // Só quando pesa: convocado, estrela, ou estrela fora por lesão/vaga.
+          if (!conv && c.selecao.nivel === "nenhuma") return null;
+          return (
+            <p className="estimativa">
+              <b>Seleção.</b> {conv ? `${conv} ${conv === 1 ? "convocação" : "convocações"} na temporada. ` : ""}
+              {ult && !ult.convocado && c.selecao.nivel !== "nenhuma" ? ult.motivo : c.selecao.nivel !== "nenhuma" ? c.selecao.motivo : ""}
+            </p>
+          );
+        })()}
         {(h.manchetes?.length ?? 0) > 0 && <p className="manchete">“{h.manchetes![h.manchetes!.length - 1]}”</p>}
+        {titulos.length > 0 && (
+          <ul className="lista-titulos" aria-label="Títulos da temporada">
+            {titulos.map((x) => <li key={x.id}><b>Campeão · {x.nome} {x.temporada}</b> {x.clubeNome}{x.emprestimo ? " (emprestado)" : ""} · {x.jogos} {x.jogos === 1 ? "jogo" : "jogos"}, {x.minutos.toLocaleString("pt-BR")} min{x.fases.length > 1 ? ` · jogou até: ${x.fases[x.fases.length - 1]}` : ""}</li>)}
+          </ul>
+        )}
         {h.campanha && (
           <p className="estimativa">
-            {h.posicaoLiga ? `${h.clubeNome} terminou em ${h.posicaoLiga}º na ${h.ligaNome}${h.titulo ? " · campeão" : ""}` : `Campanha simulada do ${h.clubeNome}`}
+            {h.colocacao ? `${h.clubeNome}: ${h.colocacao}` : h.posicaoLiga ? `${h.clubeNome} terminou em ${h.posicaoLiga}º na ${h.ligaNome}${h.titulo ? " · campeão" : ""}` : `Campanha simulada do ${h.clubeNome}`}
             {` · ${h.campanha.v}V ${h.campanha.e}E ${h.campanha.d}D, ${h.campanha.pts} pontos`}
-            {h.simplificada ? " · temporada simplificada, sem classificação oficial" : ""}. Nível, nota e reputação são simulações.
+            {h.simplificada ? " · temporada simplificada, sem classificação oficial nem título" : ""}. Nível, nota e reputação são simulações.
           </p>
         )}
         {h.origem === "resumo" && <p className="estimativa">Parte desta temporada veio de uma versão anterior do jogo, sem registro jogo a jogo.</p>}
@@ -326,24 +373,11 @@ export function TelaBalanco({ cat, c, onAbrirJanela }: { cat: Catalogo; c: Carre
           {h.partidas && h.partidas.length > 0 && (
             <button type="button" className="link link--esq" aria-expanded={aberto === "jogos"} onClick={() => setAberto(aberto === "jogos" ? null : "jogos")}>Jogos da temporada ({h.partidas.length})</button>
           )}
-          {!h.simplificada && c.temporada?.ano === h.ano && (
-            <button type="button" className="link link--esq" aria-expanded={aberto === "tabela"} onClick={() => setAberto(aberto === "tabela" ? null : "tabela")}>Classificação</button>
-          )}
+          {ed && <button type="button" className="link link--esq" onClick={() => setFolha("tabela")}>Tabela</button>}
+          {ed && ed.confrontos.length > 0 && <button type="button" className="link link--esq" onClick={() => setFolha("chave")}>Chave</button>}
           </div>
+          {folha && ed && <FolhaCompeticao cat={cat} ed={ed} ate={null} clubeId={h.clubeId} inicial={folha} onFechar={() => setFolha(null)} />}
           {aberto === "jogos" && <ol className="lista-partidas">{h.partidas!.map((p) => <LinhaPartida key={p.chave} p={p} funcao={h.funcao} />)}</ol>}
-          {aberto === "tabela" && (
-            <table className="tabela-liga">
-              <caption className="sr-only">Classificação final da {h.ligaNome}</caption>
-              <thead><tr><th scope="col">#</th><th scope="col">Clube</th><th scope="col">J</th><th scope="col">V</th><th scope="col">SG</th><th scope="col">Pts</th></tr></thead>
-              <tbody>
-                {tabela.map((l, i) => (
-                  <tr key={l.clubeId} aria-current={l.clubeId === h.clubeId ? "true" : undefined}>
-                    <td>{i + 1}</td><td>{cat.clube(l.clubeId)?.nome}</td><td>{l.j}</td><td>{l.v}</td><td>{l.gp - l.gc}</td><td>{l.pts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
         </div>
       </div>
       <div className="acoes"><Cta onClick={onAbrirJanela}>Abrir janela</Cta></div>
@@ -365,7 +399,8 @@ export function TelaConvocacao({ c, p, onContinuar }: { c: Carreira; p: Pendente
         {aberto && (
           <div className="detalhes" id="conv-det">
             <p><b>{nomeExibicao(c.atleta)}</b> · {idadeAtual(c)} anos · {clube}</p>
-            <p>Temporada {String(p.contexto.ano)}. Critérios: nível {String(p.contexto.nivel)} (exigência da seleção: {String(p.contexto.exigencia)}), reputação {String(p.contexto.reputacao ?? "—")}, titularidade no clube e liga de nível competitivo.</p>
+            <p>{String(p.contexto.motivo ?? "")}</p>
+            <p>A seleção só avalia estrelas: minutos, desempenho ajustado à força da liga e à função, e reputação, numa janela que atravessa temporadas. A convocação ainda depende da janela da seleção, de você estar disponível e de haver vaga na função.</p>
             <p>O marco entra na sua trajetória uma única vez.</p>
           </div>
         )}

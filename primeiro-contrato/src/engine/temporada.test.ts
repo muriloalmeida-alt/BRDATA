@@ -63,13 +63,14 @@ test("temporada inteira: totais = soma das partidas; gols do atleta cabem no pla
     assert.equal(h.campanha!.v, camp.v); assert.equal(h.campanha!.e, camp.e); assert.equal(h.campanha!.d, camp.d);
     assert.equal(h.campanha!.gp, ps.reduce((s, p) => s + p.golsPro, 0));
     // Classificação: 3 pontos por vitória, posição do clube, título só com formato verificado.
-    const tab = tabelaDaTemporada(cat, { ...c, temporada: c.temporada! }, h.jogosTotal);
-    const totalJogos = tab.reduce((s, l) => s + l.j, 0);
-    assert.equal(totalJogos, (tab.length / 2) * 2 * h.jogosTotal);
-    assert.equal(tab.reduce((s, l) => s + l.v, 0), tab.reduce((s, l) => s + l.d, 0));
-    if (h.simplificada) assert.equal(h.posicaoLiga, null);
-    else assert.equal(h.posicaoLiga, tab.findIndex((l) => l.clubeId === h.clubeId) + 1);
-    assert.equal(h.titulo, h.posicaoLiga === 1);
+    if (h.simplificada) {
+      const tab = tabelaDaTemporada(cat, { ...c, temporada: c.temporada! }, h.jogosTotal);
+      assert.equal(tab.reduce((s, l) => s + l.j, 0), (tab.length / 2) * 2 * h.jogosTotal);
+      assert.equal(tab.reduce((s, l) => s + l.v, 0), tab.reduce((s, l) => s + l.d, 0));
+      assert.equal(h.posicaoLiga, null);
+      assert.equal(h.titulo, false, "formato simplificado não gera título oficial");
+    }
+    assert.equal(h.titulo, (h.titulos ?? []).length > 0);
   }
 });
 
@@ -179,13 +180,14 @@ test("migração v1 → v2: temporada em andamento continua sem perder pendênci
   for (const h of v1.historico) { delete h.origem; delete h.partidas; delete h.campanha; delete h.titularidades; }
   for (const k of ["participantes", "partidas", "exibidos", "interrupcoes", "origemParcial"]) delete v1.temporada[k];
   const m = migrarSave(v1)!;
-  assert.equal(m.schema, 3);
+  assert.equal(m.schema, 4);
   assert.equal(m.historico[0].origem, "resumo");
   assert.equal(m.temporada!.origemParcial, c.temporada!.jogoAtual);
   assert.ok(m.atleta.reputacao >= 0 && m.atleta.confianca === 0.5);
   assert.deepEqual(m.pendente, JSON.parse(JSON.stringify(c.pendente)));
-  const fim = ate(m, (x) => x.historico.length >= 2);
-  const h = fim.historico[1];
+  const n = c.historico.length;
+  const fim = ate(m, (x) => x.historico.length > n);
+  const h = fim.historico[n];
   assert.equal(h.origem, "resumo", "temporada que começou antes da migração mantém a origem parcial");
   assert.equal(h.partidas!.length, h.jogosTotal - c.temporada!.jogoAtual);
 });

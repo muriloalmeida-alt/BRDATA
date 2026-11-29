@@ -270,7 +270,7 @@ test("migração v2 → v3: relações neutras, vínculo sem salário (não mape
   for (const k of ["compromissos", "planos", "declaracoes", "torcida", "manchetes"]) delete v2[k];
   delete v2.vinculo.salario; delete v2.vinculo.bonus; delete v2.temporada.ausencia; delete v2.temporada.reforco;
   const m = migrarSave(v2)!;
-  assert.equal(m.schema, 3);
+  assert.equal(m.schema, 4);
   assert.deepEqual(m.compromissos, []); assert.deepEqual(m.torcida, {});
   assert.equal(m.vinculo!.salario, null);
   assert.deepEqual(m.pendente, JSON.parse(JSON.stringify(c.pendente)));
