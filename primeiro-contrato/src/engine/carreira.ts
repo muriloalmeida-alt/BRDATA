@@ -527,16 +527,19 @@ const EVENTOS_PC003: DefEvento[] = [
   {
     id: "reforco", prioridade: 85, momento: "pre",
     chave: ({ t }) => `reforco:${t.ano}:${t.clubeId}`,
-    condicao: ({ t }) => !!t.reforco && t.jogoAtual === 0,
+    // O reforço disputa a função de origem: se o atleta já mudou de função
+    // (adaptação antes do 1º jogo), ele não é mais concorrente e o evento
+    // não acontece.
+    condicao: ({ t }) => !!t.reforco && t.jogoAtual === 0 && t.concorrentes.some((x) => x.id.endsWith("-reforco")),
     criar: ({ t }) => {
-      const r = t.concorrentes.find((x) => x.id.endsWith("-reforco"));
+      const r = t.concorrentes.find((x) => x.id.endsWith("-reforco"))!;
       return {
         opcoes: [
           { id: "disputar", rotulo: "Disputar espaço", detalhe: "Plano de 4 jogos contra o reforço" },
           { id: "segunda", rotulo: "Treinar segunda função", detalhe: "Familiaridade em função compatível" },
           { id: "emprestimo", rotulo: "Conversar sobre empréstimo", detalhe: "Interesse registrado para a janela" },
         ],
-        contexto: { reforco: r?.nome ?? "um reforço", nivel: r?.nivel ?? 0, pergunta: `O clube contratou ${r?.nome ?? "um reforço"} (nível ${r?.nivel}) para a sua posição.` },
+        contexto: { reforco: r.nome, nivel: r.nivel, pergunta: `O clube contratou ${r.nome} (nível ${r.nivel}) para a sua posição.` },
       };
     },
     aplicar: ({ c, t }, opcao, p) => {

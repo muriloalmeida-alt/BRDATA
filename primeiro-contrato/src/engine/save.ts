@@ -81,5 +81,11 @@ export function migrarSave(bruto: unknown): Carreira | null {
   }
   const c = s as unknown as Carreira;
   if (typeof c.semente !== "string" || !c.atleta || typeof c.ano !== "number" || !Array.isArray(c.historico)) return null;
+  // Correção de texto gravado: o evento de reforço podia ser criado sem o
+  // reforço entre os concorrentes e guardar "(nível undefined)" na pergunta.
+  const p = c.pendente;
+  if (p?.tipo === "reforco" && typeof p.contexto?.pergunta === "string" && p.contexto.pergunta.includes("undefined")) {
+    p.contexto.pergunta = `O clube contratou ${p.contexto.reforco ?? "um reforço"} para a sua posição.`;
+  }
   return c;
 }
