@@ -88,7 +88,13 @@ jobs:
         run: node .github/scripts/verificar-tela-antiga.js
       - name: Rodar rota rápida
         working-directory: tests/e2e
-        run: node run_parallel.js --suite=fast --isolated-server
+        # Concorrência 6 (e não o padrão 2,5 × CPUs = 10 nos runners de 4 CPUs):
+        # com a suíte de hoje, 10 testes com navegador saturam a CPU e os
+        # relógios das partidas atrasam (timeouts intermitentes nos PRs
+        # #179 a #182: test_motor_hospedeiro, test_v2_offline, test_v2_mercado,
+        # test_v2_dados_reais, test_v2_pausa). A Fase A mediu 55% de CPU
+        # com concorrência 6.
+        run: node run_parallel.js --suite=fast --isolated-server --concurrency=6
       - name: Resumo
         if: always()
         working-directory: tests/e2e
@@ -133,7 +139,8 @@ jobs:
       - uses: ./.github/actions/preparar-testes
       - name: Rodar parte ${{ matrix.shard }} de 4
         working-directory: tests/e2e
-        run: node run_parallel.js --isolated-server --shard=${{ matrix.shard }}/4
+        # Concorrência 6: ver o comentário da rota rápida.
+        run: node run_parallel.js --isolated-server --shard=${{ matrix.shard }}/4 --concurrency=6
       - name: Resumo
         if: always()
         working-directory: tests/e2e
