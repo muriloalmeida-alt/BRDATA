@@ -9,6 +9,46 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+TOUCHLINE-002 — Ícones e nomes no celular: TL Manager e TL Player
+
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em 7d87b4e,
+#179). Os pontos 1 e 2 de revisão foram aprovados junto com a entrega.
+
+Origem: pedido do Murilo (30/11/2026), com as duas logos (originais em
+`docs/marca/`): "Alterar as logos para facilitar a identificação no
+celular. 1. A logo em Azul Escuro é a do TL Manager e esse deve ser o nome
+que vai aparecer no celular. 2. A logo em lima é a do TL Player."
+
+Entregue:
+1. **TL Manager** (carreira de treinador, `/`): ícones de
+   `public/img/touchline/` trocados pela logo azul-escuro (apple-touch 180,
+   favicons 16/32/48, 192 e 512, maskable 192 e 512 com margem de
+   segurança); `manifest-treinador.json` com name e short_name
+   "TL Manager"; `apple-mobile-web-app-title` e `application-name`
+   "TL Manager" na v2. O `id` do manifest não muda: quem já instalou não
+   ganha um segundo ícone.
+2. **TL Player** (Primeiro Contrato, `/primeiro-contrato`): ícones trocados
+   pela logo lima e manifest próprio novo (`/primeiro-contrato/manifest.json`,
+   name e short_name "TL Player", escopo `/primeiro-contrato`), mais as
+   mesmas tags do iPhone.
+3. Símbolo do header dentro dos apps e títulos das abas não mudaram.
+4. Teste `tests/e2e/test_pwa_manifest.js` atualizado (nome TL Manager,
+   título do iPhone e o app TL Player com ícones 200). Passam também
+   `test_sw_offline_carreira.js` e `test_primeiro_contrato.js`.
+   Prévia: `docs/marca/evidencia/tela_inicial_previa.png`.
+
+Pontos para o PM decidir:
+1. Nome no celular do Primeiro Contrato: assumi "TL Player" (o pedido
+   nomeia a logo). Ok?
+2. No iPhone, o ícone e o nome ficam gravados quando o atalho é criado:
+   quem já adicionou à Tela de Início precisa remover e adicionar de novo
+   para ver a mudança (Android atualiza sozinho com o tempo).
+
+Validação pendente do Murilo: adicionar os dois à Tela de Início no iPhone.
+
+⸻
+
 PC-004 — Primeiro Contrato: perfil do atleta, competições e seleção
 
 Status: APROVADO (Murilo, 29/11/2026, "Aprovado"). Código commitado na
