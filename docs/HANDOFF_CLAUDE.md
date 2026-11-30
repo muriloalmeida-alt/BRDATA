@@ -11,9 +11,9 @@ Demandas vigentes
 
 PC-006 — TL Player: resumo do fim da carreira (títulos, convocações e notícia)
 
-Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
-`claude/new-session-ygru7q`. Código pronto e testado, ainda não commitado
-(commit só depois do "Aprovado").
+Status: APROVADO (Murilo, 30/11/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q`. Os pontos 1 e 2 de revisão foram
+aprovados como estão (notícia só na tela; ídolo com identificação 70+).
 
 Origem: pedido do Murilo (30/11/2026): "Ao final da carreira, deve-se
 trazer um resumo com os títulos, convocações e uma notícia contando como

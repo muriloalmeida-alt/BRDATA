@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-11-30 (3) — v13.5.0  (PC-006, branch `claude/new-session-ygru7q`)
+
+- **TL Player: resumo do fim da carreira** (PC-006, aprovado pelo Murilo em
+  30/11/2026). "Seu legado" mostra os títulos (competição, temporada e
+  clube), as convocações por ano pela seleção do país e uma notícia de
+  despedida escrita a partir dos dados da carreira (começo, auge, títulos,
+  seleção, clube e ídolo, despedida). `engine/resumo.ts`, derivado do save,
+  determinístico. Testes: 61 (3 novos).
+
 ### 2026-11-30 (2) — v13.4.0  (PC-005, branch `claude/new-session-ygru7q`)
 
 - **TL Player: decisão de carreira e comparação de propostas** (PC-005,
