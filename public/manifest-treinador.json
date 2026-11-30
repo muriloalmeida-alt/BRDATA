@@ -1,7 +1,7 @@
 {
   "id": "/carreira.html",
-  "name": "Touchline — Modo Carreira",
-  "short_name": "Touchline",
+  "name": "TL Manager",
+  "short_name": "TL Manager",
   "description": "Touchline, modo carreira de futebol: assuma o comando de um clube no Brasil, na Europa ou na América do Sul — escalação, mercado, copas continentais e temporadas inteiras.",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -11,13 +11,44 @@
   "dir": "ltr",
   "background_color": "#060D1A",
   "theme_color": "#060D1A",
-  "categories": ["sports", "games"],
+  "categories": [
+    "sports",
+    "games"
+  ],
   "icons": [
-    { "src": "img/touchline/favicon-16.png", "sizes": "16x16", "type": "image/png" },
-    { "src": "img/touchline/favicon-32.png", "sizes": "32x32", "type": "image/png" },
-    { "src": "img/touchline/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "img/touchline/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "img/touchline/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "img/touchline/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "img/touchline/favicon-16.png",
+      "sizes": "16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "img/touchline/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "img/touchline/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/touchline/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/touchline/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "img/touchline/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

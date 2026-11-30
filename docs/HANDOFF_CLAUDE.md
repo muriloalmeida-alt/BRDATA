@@ -11,10 +11,9 @@ Demandas vigentes
 
 TOUCHLINE-002 — Ícones e nomes no celular: TL Manager e TL Player
 
-Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
-`claude/new-session-ygru7q` (recriada a partir de `main` em 7d87b4e, #179).
-Código pronto e testado, ainda não commitado (commit só depois do
-"Aprovado").
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em 7d87b4e,
+#179). Os pontos 1 e 2 de revisão foram aprovados junto com a entrega.
 
 Origem: pedido do Murilo (30/11/2026), com as duas logos (originais em
 `docs/marca/`): "Alterar as logos para facilitar a identificação no

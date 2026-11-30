@@ -31,8 +31,11 @@ const { check } = require("./_check");
     return { ok: res.ok, contentType: res.headers.get("content-type"), body: await res.json() };
   }, manifestUrl);
   check("2) manifest-treinador.json responde 200:", manifestRes.ok);
-  // Touchline (25/11/2026): o novo nome do jogo; ícones próprios (os do site seguem os de sempre).
-  check("2a) name/short_name = Touchline e ícones da marca do jogo:", manifestRes.body.name === "Touchline — Modo Carreira" && manifestRes.body.short_name === "Touchline" && manifestRes.body.icons.every((i) => i.src.startsWith("img/touchline/")), JSON.stringify({ name: manifestRes.body.name, short: manifestRes.body.short_name }));
+  // TOUCHLINE-002 (30/11/2026): no celular o app se chama "TL Manager" (logo
+  // azul-escuro); ícones próprios (os do site seguem os de sempre).
+  check("2a) name/short_name = TL Manager e ícones da marca do jogo:", manifestRes.body.name === "TL Manager" && manifestRes.body.short_name === "TL Manager" && manifestRes.body.icons.every((i) => i.src.startsWith("img/touchline/")), JSON.stringify({ name: manifestRes.body.name, short: manifestRes.body.short_name }));
+  const tituloIos = await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute("content"));
+  check("2c) no iPhone, \"Adicionar à Tela de Início\" sugere TL Manager:", tituloIos === "TL Manager", tituloIos);
   // Fase 11: o app instalado abre a v2 (raiz); o id continua o mesmo para
   // quem já instalou não ganhar um 2º ícone.
   check("2b) start_url abre a v2 na raiz e o id continua /carreira.html:", manifestRes.body.start_url === "/?source=pwa" && manifestRes.body.id === "/carreira.html", JSON.stringify({ start_url: manifestRes.body.start_url, id: manifestRes.body.id }));
@@ -60,6 +63,18 @@ const { check } = require("./_check");
   console.log("   manifest.json do site principal continua 'BR Data' (intacto):", mainManifest.name === "BR Data — Brasileirão 2026" && mainManifest.short_name === "BR Data");
   check("5) o app do site abre em /brasileirao:", mainManifest.start_url === "/brasileirao?source=pwa", mainManifest.start_url);
 
+
+  // 6) Primeiro Contrato: app próprio no celular, "TL Player" (logo lima),
+  // com manifest e ícones dele, separado do TL Manager.
+  await page.goto(base + "/primeiro-contrato", { waitUntil: "domcontentloaded" });
+  const pc = await page.evaluate(async () => {
+    const href = document.querySelector('link[rel="manifest"]')?.getAttribute("href");
+    const m = href ? await (await fetch(href)).json() : null;
+    const icones = m ? await Promise.all(m.icons.map(async (i) => (await fetch(i.src)).ok)) : [];
+    return { href, nome: m?.name, curto: m?.short_name, ios: document.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute("content"), toque: (await fetch(document.querySelector('link[rel="apple-touch-icon"]').getAttribute("href"))).ok, icones };
+  });
+  check("6) Primeiro Contrato instala como TL Player, com ícones próprios (200):",
+    pc.href === "/primeiro-contrato/manifest.json" && pc.nome === "TL Player" && pc.curto === "TL Player" && pc.ios === "TL Player" && pc.toque && pc.icones.length > 0 && pc.icones.every(Boolean), JSON.stringify(pc));
 
   await browser.close();
 })().catch((e) => { console.error("FATAL:", e); process.exit(1); });

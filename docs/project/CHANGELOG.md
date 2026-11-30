@@ -79,6 +79,13 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-11-30 — v13.3.1  (TOUCHLINE-002, branch `claude/new-session-ygru7q`)
+
+- **Ícones e nomes no celular** (TOUCHLINE-002, aprovado pelo Murilo em
+  30/11/2026): carreira de treinador instala como **TL Manager** (logo
+  azul-escuro); Primeiro Contrato ganha manifest próprio e instala como
+  **TL Player** (logo lima). Teste `test_pwa_manifest.js` atualizado.
+
 ### 2026-11-29 — v13.3.0  (PC-004, branch `claude/new-session-ygru7q`)
 
 - **Primeiro Contrato: perfil do atleta, competições e seleção** (PC-004,
