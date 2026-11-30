@@ -89,8 +89,8 @@ maior" acima).
 
 Configuração em `suites.json` (nada lá pula teste):
 - `fast` — lista da rota rápida;
-- `long` — testes com timeout próprio (180 s), escolhidos pela duração
-  máxima medida (≥ 60 s);
+- `long` — testes com timeout próprio (240 s desde 30/11/2026; antes
+  180 s), escolhidos pela duração máxima medida (≥ 60 s);
 - `exclusive` — testes que rodam sozinhos, depois dos demais: hoje o
   `unit/test_motor_hospedeiro.js`, que é só CPU e, disputando com outros
   9 testes no CI, passava do limite de 180 s (sozinho leva ~35 s).

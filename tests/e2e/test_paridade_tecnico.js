@@ -107,12 +107,14 @@ const { abrirPagina, ate } = require("./_sem_tela");
       return { cpuXI: xi, cpuBench: banco, cpuSubs: 0, ids: [les.id, c1.id, c2.id, c3.id], grupoLes: les.group }; };
     const lm = monta();
     const aos30 = F.substituicoesDaCpu(lm, 30, false, 5);
+    // Quem entrou pelo lesionado é conferido já aos 30': aos 75', perdendo, o
+    // plano pode tirar justamente ele (o pior defensor/meia) para pôr um atacante.
+    const entrouLes = lm.cpuXI.find((p) => p.name === (aos30[0] || {}).entra);
     const aos45 = F.substituicoesDaCpu(lm, 45, false, 5);
     const aos75 = F.substituicoesDaCpu(lm, 75, true, 5);
     const depois = F.substituicoesDaCpu(lm, 75, true, 5);
     const lm2 = monta(); const igual = JSON.stringify([F.substituicoesDaCpu(lm2, 30, false, 5), F.substituicoesDaCpu(lm2, 45, false, 5)]) === JSON.stringify([aos30, aos45]);
     const lm3 = monta(); F.substituicoesDaCpu(lm3, 30, false, 5); const cota = F.substituicoesDaCpu(lm3, 45, false, 1);
-    const entrouLes = lm.cpuXI.find((p) => p.name === (aos30[0] || {}).entra);
     return { aos30: aos30.map((e) => e.saiu), aos45: aos45.length, aos75: aos75.length, depois: depois.length, total: lm.cpuSubs, xi: lm.cpuXI.length,
       saiuLes: aos30.length === 1 && !lm.cpuXI.some((p) => p.id === lm.ids[0]), mesmaPos: entrouLes && entrouLes.group === lm.grupoLes,
       atacante: aos75.length === 1 && lm.cpuXI.filter((p) => p.group === "F").length, igual, cota: cota.length, totalCota: lm3.cpuSubs };`);
