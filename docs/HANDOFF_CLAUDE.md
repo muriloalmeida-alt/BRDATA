@@ -9,6 +9,100 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-005 — TL Player: decisão de carreira e comparação de propostas
+
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c6ae009, #180).
+Os pontos 1 a 4 de revisão foram aprovados junto com a entrega.
+
+Origem: handoff do Murilo (30/11/2026), versionado em
+`docs/primeiro-contrato/v5/LEIA_PRIMEIRO_CLAUDE.md`. As duas pranchas citadas
+são links da biblioteca do ChatGPT e não abrem deste ambiente: a tela segue
+o texto do handoff e o design system atual do jogo (header, tipografia,
+botões, painel inferior do Dialogo, tokens).
+
+Entregue:
+1. **Comparação direta** (`src/screens/Decisao.tsx`): substitui "Janela
+   aberta", "Qual caminho você escolhe?" com 4 respostas e a tela de
+   negociação. Dois clubes lado a lado, papel e minutos em destaque,
+   salário mensal (moeda da proposta), vínculo e prazo nas mesmas linhas;
+   bônus e compromisso só quando algum dos dois tem. Abre com a primeira
+   proposta na ordem do jogo e o clube atual; sem clube atual, as duas
+   primeiras; uma opção, uma coluna.
+2. **Seletor por coluna** (mais de duas opções): botão "Trocar" acima de
+   cada coluna abre painel inferior com escudo, nome, tipo e papel; marca
+   "Nesta coluna", bloqueia o da outra com "Já na comparação"; troca só a
+   coluna e fecha. Duas propostas externas podem ser comparadas.
+3. **Seleção para agir**: abre sem seleção; tocar na coluna seleciona
+   (contorno de 3 px, "✓ Selecionado" e aria-checked). Trocar a outra
+   coluna mantém; tirar o clube selecionado limpa. Rodapé: "Aceitar
+   proposta do {clube}" ou "Continuar no {clube}" e, quando elegível,
+   "Negociar com o {clube}".
+4. **Confirmação em painel inferior**: clube, consequência em uma frase e
+   termos; "Confirmar transferência" ou "Confirmar permanência". Voltar,
+   Fechar, Esc ou toque no fundo preservam comparação e seleção. A decisão
+   só é gravada na confirmação, pela operação existente (`decidir`), com o
+   botão bloqueado durante o envio; termos que mudaram entre abrir e
+   confirmar pedem nova conferência; falha mantém o painel com "Tente de
+   novo".
+5. **Negociação em painel inferior** (`negociar` do motor, um pedido por
+   proposta): resposta do clube; com contraproposta, "Usar os novos termos"
+   ou "Manter a proposta original". Os termos negociados entram na própria
+   coluna, com os campos alterados em lima e "· novo"; a outra coluna fica
+   como estava. Proposta retirada sai da comparação e a coluna é completada
+   com a próxima opção.
+6. **Clube atual com renovação**: renovação e contrato vigente viram uma
+   coluna só (um clube nunca aparece duas vezes). A coluna mostra a
+   renovação; a confirmação de permanência deixa escolher "Renovar · Até
+   2031" ou "Cumprir o contrato atual · Até 2029".
+7. **Empréstimo**: salário mostra o valor e quem paga ("metade pelo
+   destino"); prazo "Só 2029, volta ao {clube}".
+8. **Texto**: "Primeira chance de jogar fora, na Itália/na Espanha/no
+   Chile" (antes "em Itália"). Saves já abertos guardam o texto antigo até
+   a próxima janela.
+9. Painel inferior reutilizável (`Painel` em `src/ui/componentes.tsx`), no
+   visual do Dialogo: foco no item marcado ao abrir e de volta ao controle
+   de origem ao fechar, Tab preso no painel, rolagem própria.
+
+Motor, regras de elegibilidade, validade das ofertas e save não mudam.
+
+Arquivos: `primeiro-contrato/src/screens/Decisao.tsx` (novo),
+`src/ui/decisao.ts` e `src/ui/decisao.test.ts` (novos), `src/App.tsx`,
+`src/screens/Mercado.tsx` (só "Mais uma temporada?"),
+`src/ui/componentes.tsx`, `src/styles/app.css`, `src/engine/mercado.ts`
+(preposição do país), build em `public/primeiro-contrato/` e
+`tests/e2e/test_pc_decisao.js` (novo).
+
+Validação (30/11/2026):
+- Testes do motor e da decisão: 58/58 (`npm test`), 5 novos.
+- E2E novo `test_pc_decisao.js` (joga até a janela pela tela, 360 px):
+  comparação direta, seletor, ação, confirmação, voltar sem gravar,
+  confirmar grava uma vez e avança. Smoke `test_primeiro_contrato.js` e
+  `test_pwa_manifest.js` continuam passando.
+- Cenários pela interface em 390, 360 e 320 px, sem erro de página e sem
+  rolagem horizontal: três opções (empréstimo, transferência para a Itália,
+  CRB com renovação), duas externas lado a lado, troca da coluna
+  selecionada, permanência com escolha de contrato, negociação com
+  contraproposta, Esc, transferência confirmada; duas opções (sem seletor);
+  uma opção. Capturas em `docs/primeiro-contrato/v5/evidencia/`.
+
+Pontos para o PM decidir:
+1. Clube atual com renovação: uma coluna só, mostrando a renovação, e a
+   escolha "Renovar / Cumprir o contrato atual" dentro da confirmação. Ok?
+2. Empréstimo confirma como "Confirmar transferência" (o handoff só define
+   transferência e permanência). Prefere "Confirmar empréstimo"?
+3. A ordem do jogo põe a renovação e a compra primeiro, depois encaixe e
+   papel; por isso a comparação pode abrir com um empréstimo à frente de
+   uma transferência. Manter?
+4. Depois de negociar, o mesmo clube não mostra mais "Negociar" (regra
+   atual: um pedido por proposta); a escolha entre termos novos e originais
+   fica na confirmação.
+
+Validação pendente do Murilo: Safari do iPhone (nomes longos, rolagem dos
+painéis, rodapé).
+
+⸻
+
 TOUCHLINE-002 — Ícones e nomes no celular: TL Manager e TL Player
 
 Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na

@@ -157,6 +157,43 @@ export function Folha({ titulo, onFechar, children }: { titulo: string; onFechar
   );
 }
 
+/** Painel inferior (PC-005), no padrão visual do Dialogo: título, corpo com
+ *  rolagem própria e rodapé fixo. Foco vai para o painel ao abrir e volta
+ *  ao controle que o abriu ao fechar; Esc e o fundo fecham. */
+export function Painel({ titulo, onFechar, children, rodape }: { titulo: string; onFechar: () => void; children: ReactNode; rodape?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const idTitulo = useId();
+  const fechar = useRef(onFechar);
+  fechar.current = onFechar;
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    const r = ref.current;
+    (r?.querySelector<HTMLElement>(".painel-corpo [aria-checked='true']:not([disabled])") ?? r?.querySelector<HTMLElement>(".painel-corpo button:not([disabled])") ?? r?.querySelector<HTMLElement>("button:not([disabled])"))?.focus();
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); fechar.current(); return; }
+      if (e.key !== "Tab" || !ref.current) return;
+      const f = [...ref.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])")];
+      if (!f.length) return;
+      const [a, z] = [f[0], f[f.length - 1]];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    window.addEventListener("keydown", tecla);
+    document.body.classList.add("com-painel");
+    return () => { window.removeEventListener("keydown", tecla); document.body.classList.remove("com-painel"); antes?.focus?.({ preventScroll: true }); };
+  }, []);
+  return createPortal(
+    <div className="dialogo-fundo painel-fundo" onClick={() => fechar.current()}>
+      <div className="dialogo painel" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref} onClick={(e) => e.stopPropagation()}>
+        <div className="painel-topo"><h2 id={idTitulo}>{titulo}</h2><button type="button" className="fechar" onClick={() => fechar.current()}>Fechar</button></div>
+        <div className="painel-corpo">{children}</div>
+        {rodape && <div className="painel-rodape">{rodape}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function Dialogo({ titulo, texto, confirmar, onConfirmar, onCancelar }: { titulo: string; texto: string; confirmar: string; onConfirmar: () => void; onCancelar: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.querySelector<HTMLElement>("button")?.focus(); }, []);

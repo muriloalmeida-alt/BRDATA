@@ -332,3 +332,57 @@ button, input, select { font: inherit; color: inherit; }
 .lista-titulos { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.35; }
 .lista-titulos b { font-family: var(--bd-font-display); font-weight: 600; font-size: 16px; color: var(--bd-accent); }
 .conquistas { margin-top: 14px; }
+
+/* PC-005: decisão de carreira (comparação, seletor, confirmação, negociação). */
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; margin-top: 16px; }
+.cmp--uma { grid-template-columns: minmax(0, 1fr); }
+.cmp-trocar { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--bd-touch); margin-bottom: 8px; padding: 0 8px; border: 1px solid rgba(245,247,250,.45); border-radius: 22px; background: transparent; color: var(--bd-text); font-family: var(--bd-font-display); font-weight: 600; font-size: 18px; cursor: pointer; }
+.cmp-trocar svg { width: 18px; height: 18px; }
+.cmp-col { position: relative; z-index: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 1.5px solid rgba(245,247,250,.3); border-radius: 14px; background: rgba(7,15,24,.72); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cmp-col--sel { border: 3px solid var(--bd-accent); background: rgba(180,230,75,.07); }
+.cmp-cab, .cmp-cel, .cmp-estado { position: relative; z-index: 1; pointer-events: none; min-width: 0; padding: 0 10px; text-align: center; }
+.cmp-cab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 14px; }
+.cmp-nome { font-family: var(--bd-font-display); font-weight: 700; font-size: 22px; line-height: 1.08; overflow-wrap: anywhere; }
+.cmp-tag { padding: 2px 8px; border-radius: 10px; background: rgba(245,247,250,.12); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; }
+.cmp-cel { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; }
+.cmp-rot { font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: var(--bd-muted); }
+.cmp-val { font-size: 16px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.cmp-nota { font-size: 13px; color: var(--bd-muted); }
+.acoes--decisao .cta { min-height: 56px; padding: 6px 44px; font-size: 22px; line-height: 1.1; }
+.cmp-cel--forte .cmp-val { font-family: var(--bd-font-display); font-weight: 600; font-size: 22px; line-height: 1.1; }
+.cmp-cel--mudou .cmp-rot, .cmp-cel--mudou .cmp-val { color: var(--bd-accent); }
+.cmp-estado { padding: 12px 10px 14px; font-size: 14px; color: var(--bd-muted); }
+.cmp-estado--sel { color: var(--bd-accent); font-weight: 600; }
+.cmp-marca { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 4px; border-radius: 50%; background: var(--bd-accent); color: var(--bd-on-accent); font-size: 13px; font-weight: 700; }
+.cmp-contexto { margin: 14px 0 0; font-size: 15px; line-height: 1.4; }
+.cmp-contexto + .cmp-contexto { margin-top: 8px; }
+.cmp-dica { display: flex; align-items: center; justify-content: center; min-height: var(--bd-touch); margin: 0; font-size: 16px; color: var(--bd-muted); text-align: center; }
+body.com-painel { overflow: hidden; }
+.painel { max-height: 88dvh; padding-top: 14px; gap: 0; }
+.painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.painel-topo h2 { margin: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.painel-corpo { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 0 4px; }
+.painel-rodape { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.painel-clube { display: flex; align-items: center; gap: 12px; }
+.painel-clube strong { font-family: var(--bd-font-display); font-weight: 700; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
+.painel-aviso { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid #f0b429; border-radius: 0 8px 8px 0; background: rgba(240,180,41,.1); font-size: 15px; line-height: 1.4; }
+.painel-resposta { margin: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 24px; }
+.painel .opcoes { margin-top: 12px; }
+.dado--mudou dt, .dado--mudou dd { color: var(--bd-accent); }
+.seletor { display: flex; flex-direction: column; gap: 10px; }
+.seletor-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 1.5px solid rgba(245,247,250,.5); border-radius: 12px; background: transparent; color: var(--bd-text); text-align: left; cursor: pointer; }
+.seletor-item[aria-checked="true"] { border: 3px solid var(--bd-accent); }
+.seletor-item:disabled { opacity: .55; cursor: not-allowed; }
+.seletor-texto { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.seletor-nome { font-family: var(--bd-font-display); font-weight: 600; font-size: 22px; line-height: 1.1; overflow-wrap: anywhere; }
+.seletor-meta { font-size: 14px; color: var(--bd-muted); }
+.seletor-estado { flex: none; font-size: 13px; font-weight: 600; color: var(--bd-muted); }
+.seletor-item[aria-checked="true"] .seletor-estado { color: var(--bd-accent); }
+@media (max-width: 340px) {
+  .cmp { column-gap: 8px; }
+  .cmp-cab, .cmp-cel, .cmp-estado { padding-left: 8px; padding-right: 8px; }
+  .cmp-nome { font-size: 20px; }
+  .cmp-cel--forte .cmp-val { font-size: 19px; }
+  .cmp-val { font-size: 15px; }
+}
+.painel-rodape .cta { min-height: 56px; padding: 6px 44px; font-size: 22px; line-height: 1.1; }
