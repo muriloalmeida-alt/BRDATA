@@ -9,6 +9,56 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-006 — TL Player: resumo do fim da carreira (títulos, convocações e notícia)
+
+Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
+`claude/new-session-ygru7q`. Código pronto e testado, ainda não commitado
+(commit só depois do "Aprovado").
+
+Origem: pedido do Murilo (30/11/2026): "Ao final da carreira, deve-se
+trazer um resumo com os títulos, convocações e uma notícia contando como
+foi a carreira do atleta."
+
+Entregue (tela "Seu legado", depois do cartão):
+1. **Títulos**: todos, em ordem de temporada, com competição, temporada e
+   clube ("emprestado" quando for o caso; registros de versões anteriores
+   marcados).
+2. **Seleção**: total de convocações pela seleção do país do atleta, ano
+   da primeira e quantas por ano. Convocações de saves antigos entram no
+   total, com aviso de que não têm o ano detalhado.
+3. **Notícia de despedida**: manchete pelo feito mais forte (títulos e
+   convocações, títulos, campeão, seleção ou jogos), linha fina com
+   temporadas, clubes, jogos e a métrica da posição, e parágrafos com o
+   começo (clube, liga e idade), o auge (melhor média com 10+ jogos e a
+   colocação do clube), os títulos agrupados por clube, a seleção, o clube
+   em que mais jogou e o ídolo (identificação 70+ com a torcida) e a
+   despedida (último clube e totais). Cada frase sai de um dado do save;
+   sem título ou convocação, a notícia não fala neles.
+4. Motor: `src/engine/resumo.ts` (`resumoDaCarreira`), derivado do save,
+   sem campo novo e determinístico.
+
+Arquivos: `primeiro-contrato/src/engine/resumo.ts` e
+`src/engine/resumo.test.ts` (novos), `src/screens/Legado.tsx`,
+`src/styles/app.css` e o build em `public/primeiro-contrato/`.
+
+Validação (30/11/2026):
+- Testes: 61/61 (`npm test`), 3 novos: 16 carreiras encerradas (títulos e
+  convocações batem com o save, a notícia cita começo, despedida, totais,
+  clubes dos títulos e seleção, sem "undefined", determinística), save
+  antigo (título e convocações legadas) e plural/goleiro.
+- Tela "Seu legado" em 390 e 320 px com uma carreira de 10 títulos e 11
+  convocações, sem erro de página e sem rolagem horizontal. Capturas em
+  `docs/primeiro-contrato/v6/evidencia/`.
+
+Pontos para o PM decidir:
+1. A notícia fica na própria tela "Seu legado", abaixo do resumo. Deve
+   entrar também no cartão compartilhável (imagem)?
+2. "Ídolo" = identificação da torcida 70+ de 100. Ok?
+
+Validação pendente do Murilo: Safari do iPhone.
+
+⸻
+
 PC-005 — TL Player: decisão de carreira e comparação de propostas
 
 Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
