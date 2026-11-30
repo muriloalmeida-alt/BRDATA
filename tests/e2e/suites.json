@@ -19,8 +19,8 @@
     "includeUnit": true
   },
   "long": {
-    "_doc": "Timeout por classe. Critério objetivo: duração MÁXIMA >= 60s medida em alguma execução — revisão de 17/11/2026: 3 execuções completas locais (166 testes, 4 CPUs, concorrência 10) + as execuções do CI do PR #131 (rota rápida e as 4 partes). O CI é mais lento que a máquina local (ex.: test_motor_hospedeiro ~55s aqui e 90s lá), por isso conta o maior dos dois. O limite destes é timeoutMs; os demais seguem o --timeout (padrão 90s). Testes que já estavam na classe e hoje medem menos de 60s ficam (tirar só com novas medições).",
-    "timeoutMs": 180000,
+    "_doc": "Timeout por classe. Critério objetivo: duração MÁXIMA >= 60s medida em alguma execução — revisão de 17/11/2026: 3 execuções completas locais (166 testes, 4 CPUs, concorrência 10) + as execuções do CI do PR #131 (rota rápida e as 4 partes). O CI é mais lento que a máquina local (ex.: test_motor_hospedeiro ~55s aqui e 90s lá), por isso conta o maior dos dois. O limite destes é timeoutMs; os demais seguem o --timeout (padrão 90s). Testes que já estavam na classe e hoje medem menos de 60s ficam (tirar só com novas medições). Revisão de 30/11/2026 (suíte com 207 testes): no CI, execuções VERDES de main já mediam test_v2_offline 142s, test_v2_modulo 132-177s e test_v2_gravacao 128-161s, colados no limite de 180s, e duas delas passaram dele no PR #181 sem falha de conteúdo (todas as verificações true até o corte). O limite da classe subiu para 240s; test_v2_mercado (68s no CI) entrou na classe pelo critério de 60s.",
+    "timeoutMs": 240000,
     "tests": [
       "test_events.js",
       "test_tickets.js",
@@ -50,12 +50,15 @@
       "unit/test_motor_jogo.js",
       "unit/test_motor_ponte.js",
       "unit/test_motor_semana.js",
-      "unit/test_motor_virada.js"
+      "unit/test_motor_virada.js",
+      "test_v2_mercado.js"
     ]
   },
   "exclusive": {
-    "_doc": "Testes que precisam rodar SOZINHOS, depois dos demais (estado compartilhado que não dá pra isolar). Vazio desde a Fase B: test_save_limit_001_careerstore.js, que lia/gravava o server/data/careers.json do repositório enquanto o servidor o regravava, passou a usar uma cópia do careerStore num diretório temporário próprio.",
-    "tests": []
+    "_doc": "Testes que precisam rodar SOZINHOS, depois dos demais. unit/test_motor_hospedeiro.js (30/11/2026): é dominado por CPU (40 mundos jogados duas vezes, página e hospedeiro) e, disputando CPU com outros 9 testes no CI, passou do limite da classe longa (180s) em 2 de 4 execuções de main e nos PRs #179 e #180, com a mesma parte passando na outra execução; sozinho leva ~38s local. Antes (Fase B) a lista ficou vazia quando test_save_limit_001_careerstore.js passou a usar uma cópia do careerStore num diretório temporário próprio.",
+    "tests": [
+      "unit/test_motor_hospedeiro.js"
+    ]
   },
   "serverProfiles": {
     "_doc": "Testes que precisam de um servidor configurado de outro jeito. Com --isolated-server, cada perfil sobe um servidor isolado PRÓPRIO (dados vazios), depois de todos os outros testes, aplicando env (variáveis do servidor), preBoot (script rodado ANTES do boot com SERVER_DIR apontando pra cópia isolada) e testEnv (variáveis passadas ao teste). {email} vira um e-mail único por servidor. Sem --isolated-server esses testes rodam contra o servidor que estiver de pé, como antes (e falham se ele não estiver configurado assim). Antes da Fase B nenhum runner fazia isso e os 2 testes falhavam em toda execução.",

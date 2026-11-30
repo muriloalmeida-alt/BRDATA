@@ -9,6 +9,111 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-007 — TL Player: propostas para encerrar a carreira em casa
+
+Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
+`claude/new-session-ygru7q`. Código pronto e testado, ainda não commitado
+(commit só depois do "Aprovado").
+
+Origem: pedido do Murilo (30/11/2026): "Perto do final da carreira devem
+chegar propostas do país de origem para que o atleta possa encerrar a
+carreira em casa."
+
+Entregue:
+1. **Regra** (`ofertasDeCasa` em `src/engine/mercado.ts`): atleta jogando
+   fora do país de origem (pelo clube do vínculo) e com 31 anos ou mais na
+   temporada seguinte recebe, em toda janela, uma proposta de clube do país
+   de origem; em 35% das janelas, duas. Vale até os 39 (limite da carreira
+   é 40). Quem já joga em casa, ou está emprestado por um clube de casa,
+   não recebe.
+2. **Quem propõe**: primeiro ex-clubes do país (maior identificação com a
+   torcida, depois o clube onde a carreira começou); depois clubes de nível
+   próximo ao do atleta. Só entra proposta com papel em campo (nunca
+   "Promessa"). Contrato de 2 anos até os 33 e de 1 ano depois.
+3. **Texto**: "O {clube} quer você para encerrar a carreira no {país}." e,
+   quando for verdade, "A torcida ainda lembra de você: identificação X de
+   100." ou "Foi lá que a sua carreira começou.".
+4. **Tela**: etiqueta "Volta para casa" na comparação e no seletor;
+   confirmação "Você volta ao Brasil e assina com o {clube}, até {ano}.";
+   em "Mais uma temporada?" (33+), aviso da proposta de casa antes da
+   escolha.
+5. Save: campo opcional `casa` na oferta, sem migração.
+6. Texto: preposição de direção do país ("ao Brasil", "à Argentina").
+
+Arquivos: `primeiro-contrato/src/engine/mercado.ts`, `src/engine/estado.ts`
+(campo opcional), `src/engine/casa.test.ts` (novo), `src/ui/decisao.ts`,
+`src/screens/Mercado.tsx` e o build em `public/primeiro-contrato/`.
+
+Validação (30/11/2026):
+- Testes: 65/65 (`npm test`), 4 novos: brasileiro, argentino e uruguaio
+  fora com 31, 33 e 36 anos recebem 1 ou 2 propostas de casa (país certo,
+  papel em campo, duração, motivo); antes dos 31 ou já em casa, nenhuma;
+  ex-clube com torcida tem prioridade; 6 carreiras inteiras na França:
+  toda janela elegível tem proposta de casa e a volta pode ser aceita.
+- Tela em 390 px: comparação com "Volta para casa", confirmação e "Mais
+  uma temporada?" com o aviso. Capturas em
+  `docs/primeiro-contrato/v7/evidencia/`.
+
+Pontos para o PM decidir:
+1. Idade de início: 31 (temporada seguinte). Ok, ou prefere 32/33?
+2. Uma proposta garantida por janela (duas em 35%). Ok?
+3. A proposta de casa entra além das transferências normais (não ocupa a
+   vaga delas). Ok?
+
+Validação pendente do Murilo: Safari do iPhone.
+
+⸻
+
+PC-006 — TL Player: resumo do fim da carreira (títulos, convocações e notícia)
+
+Status: APROVADO (Murilo, 30/11/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q`. Os pontos 1 e 2 de revisão foram
+aprovados como estão (notícia só na tela; ídolo com identificação 70+).
+
+Origem: pedido do Murilo (30/11/2026): "Ao final da carreira, deve-se
+trazer um resumo com os títulos, convocações e uma notícia contando como
+foi a carreira do atleta."
+
+Entregue (tela "Seu legado", depois do cartão):
+1. **Títulos**: todos, em ordem de temporada, com competição, temporada e
+   clube ("emprestado" quando for o caso; registros de versões anteriores
+   marcados).
+2. **Seleção**: total de convocações pela seleção do país do atleta, ano
+   da primeira e quantas por ano. Convocações de saves antigos entram no
+   total, com aviso de que não têm o ano detalhado.
+3. **Notícia de despedida**: manchete pelo feito mais forte (títulos e
+   convocações, títulos, campeão, seleção ou jogos), linha fina com
+   temporadas, clubes, jogos e a métrica da posição, e parágrafos com o
+   começo (clube, liga e idade), o auge (melhor média com 10+ jogos e a
+   colocação do clube), os títulos agrupados por clube, a seleção, o clube
+   em que mais jogou e o ídolo (identificação 70+ com a torcida) e a
+   despedida (último clube e totais). Cada frase sai de um dado do save;
+   sem título ou convocação, a notícia não fala neles.
+4. Motor: `src/engine/resumo.ts` (`resumoDaCarreira`), derivado do save,
+   sem campo novo e determinístico.
+
+Arquivos: `primeiro-contrato/src/engine/resumo.ts` e
+`src/engine/resumo.test.ts` (novos), `src/screens/Legado.tsx`,
+`src/styles/app.css` e o build em `public/primeiro-contrato/`.
+
+Validação (30/11/2026):
+- Testes: 61/61 (`npm test`), 3 novos: 16 carreiras encerradas (títulos e
+  convocações batem com o save, a notícia cita começo, despedida, totais,
+  clubes dos títulos e seleção, sem "undefined", determinística), save
+  antigo (título e convocações legadas) e plural/goleiro.
+- Tela "Seu legado" em 390 e 320 px com uma carreira de 10 títulos e 11
+  convocações, sem erro de página e sem rolagem horizontal. Capturas em
+  `docs/primeiro-contrato/v6/evidencia/`.
+
+Pontos para o PM decidir:
+1. A notícia fica na própria tela "Seu legado", abaixo do resumo. Deve
+   entrar também no cartão compartilhável (imagem)?
+2. "Ídolo" = identificação da torcida 70+ de 100. Ok?
+
+Validação pendente do Murilo: Safari do iPhone.
+
+⸻
+
 PC-005 — TL Player: decisão de carreira e comparação de propostas
 
 Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na

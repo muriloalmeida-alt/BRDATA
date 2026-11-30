@@ -365,6 +365,9 @@ async function main() {
       // — no CI o log do job é o que se lê primeiro.
       const rotulos = linhas.filter((l) => l.startsWith("  - ")).map((l) => l.slice(4).trim());
       const cheias = rotulos.map((rot) => linhas.find((l) => l.startsWith(rot))).filter(Boolean);
+      // Testes com contador próprio ("N) ...: false", "9/10 ok") não usam o
+      // resumo do _check: a linha que falhou também entra aqui.
+      for (const l of linhas) if (/^\d+[a-z]?\) .*: false\b/.test(l) && !cheias.includes(l)) cheias.push(l);
       if (cheias.length) console.log("Verificações que falharam:\n" + cheias.map((l) => "  " + l.slice(0, 600)).join("\n"));
       console.log(linhas.slice(-8).join("\n"));
     });

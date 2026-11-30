@@ -71,6 +71,10 @@ const { carreiraV2, noMotor, saveNoServidor, base } = require("./_v2_carreira");
 
   // 4) Envia (papel de rotação, salário atual) e a negociação resolve.
   await page.click('[role="radio"]:has-text("Rotação")').catch(() => {});
+  // Sem proposta rival desde o envio: ela pode nascer já no envio (não só ao
+  // resolver) e levar o jogador, o que fazia os itens 4 e 6 falharem de vez
+  // em quando no CI (rival "Palmeiras", 30/11/2026).
+  await page.evaluate(() => { window.__randomOriginal = Math.random; Math.random = () => 0.99; });
   await page.click(".cal-foot .cta");
   await page.waitForFunction(() => /Proposta enviada/i.test(document.body.innerText) || !!document.querySelector(".inline-error"), null, { timeout: 30000 });
   const r4 = await page.evaluate(async ({ id }) => {
@@ -88,6 +92,7 @@ const { carreiraV2, noMotor, saveNoServidor, base } = require("./_v2_carreira");
     try { while (fica && o.status === "pending" && voltas++ < 6) fica = N.resolverProposta(o, C.currentRound); } finally { Math.random = r; }
     return { status: o.status, fica, motivo: o.motivo || null, papel, salario, comprado: C.squad.some((p) => String(p.id) === id), resultado: o.resultado || null, wage, rival: o.rivalOffer ? o.rivalOffer.clubName : null, noClube: (C.leagueSquads[o.clubId] || []).some((p) => String(p.id) === id) };
   }, { id: a.id });
+  await page.evaluate(() => { if (window.__randomOriginal) Math.random = window.__randomOriginal; });
   check("4) Com papel de rotação e o salário atual, o clube aceita sem contraproposta e o jogador chega ao seu elenco:",
     r4.comprado && r4.fica === false && r4.status === "pending", JSON.stringify(r4));
 

@@ -386,3 +386,15 @@ body.com-painel { overflow: hidden; }
   .cmp-val { font-size: 15px; }
 }
 .painel-rodape .cta { min-height: 56px; padding: 6px 44px; font-size: 22px; line-height: 1.1; }
+
+/* PC-006: resumo do fim da carreira e notícia de despedida. */
+.resumo-carreira { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--bd-line); }
+.resumo-total { margin: 0; font-size: 16px; }
+.resumo-total b { font-family: var(--bd-font-display); font-weight: 700; font-size: 24px; color: var(--bd-accent); }
+.resumo-anos { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--bd-muted); }
+.resumo-anos b { color: var(--bd-text); font-weight: 600; }
+.noticia { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--bd-bg-deep); border-left: 3px solid var(--bd-gold); }
+.noticia-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-gold); }
+.noticia-manchete { margin: 6px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
+.noticia-fina { margin: 6px 0 0; font-size: 15px; color: var(--bd-muted); }
+.noticia-p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; }

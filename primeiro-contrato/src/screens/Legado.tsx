@@ -3,6 +3,7 @@ import { useState } from "react";
 import { nomeExibicao } from "../engine/atleta.ts";
 import type { Catalogo } from "../engine/catalogo.ts";
 import { passagens, totais } from "../engine/carreira.ts";
+import { resumoDaCarreira } from "../engine/resumo.ts";
 import type { Carreira } from "../engine/estado.ts";
 import { metricaPrincipal, POS } from "../engine/posicoes.ts";
 import { Cta, Direita, Escudo, Header, Titulo } from "../ui/componentes.tsx";
@@ -66,6 +67,7 @@ export function TelaTrajetoria({ cat, c, onVoltar, rotuloVoltar }: { cat: Catalo
 
 export function TelaLegado({ cat, c, onNova, onTrajetoria }: { cat: Catalogo; c: Carreira; onNova: () => void; onTrajetoria: () => void }) {
   const tot = totais(c);
+  const resumo = resumoDaCarreira(c);
   const [aviso, setAviso] = useState<string | null>(null);
   const compartilhar = async () => {
     setAviso(null);
@@ -93,15 +95,35 @@ export function TelaLegado({ cat, c, onNova, onTrajetoria }: { cat: Catalogo; c:
             </div>
           </figcaption>
         </figure>
-        {tot.titulos > 0 && (
-          <section className="conquistas" aria-label="Conquistas">
-            <h2 className="tabela-titulo">{tot.titulos} {tot.titulos === 1 ? "título" : "títulos"}</h2>
+        {/* PC-006: resumo da carreira (títulos e convocações) e a notícia de despedida. */}
+        <section className="resumo-carreira" aria-labelledby="resumo-titulos">
+          <h2 className="tabela-titulo" id="resumo-titulos">{resumo.titulos.length ? `${resumo.titulos.length} ${resumo.titulos.length === 1 ? "título" : "títulos"}` : "Títulos"}</h2>
+          {resumo.titulos.length ? (
             <ul className="lista-titulos">
-              {(c.titulos ?? []).map((x) => <li key={x.id}><b>{x.nome} {x.temporada}</b> {x.clubeNome}{x.emprestimo ? " (emprestado)" : ""}</li>)}
-              {c.historico.filter((r) => r.titulo && !r.titulos).map((r) => <li key={`legado-${r.ano}`}><b>{r.ligaNome} {r.ano}</b> {r.clubeNome} · registro de versão anterior</li>)}
+              {resumo.titulos.map((x, i) => <li key={`${x.nome}-${x.temporada}-${i}`}><b>{x.nome} {x.temporada}</b> {x.clubeNome}{x.emprestimo ? " (emprestado)" : ""}{x.legado ? " · registro de versão anterior" : ""}</li>)}
             </ul>
-          </section>
-        )}
+          ) : <p className="apoio apoio--muted" style={{ marginTop: 0 }}>Nenhum título na carreira.</p>}
+        </section>
+        <section className="resumo-carreira" aria-labelledby="resumo-selecao">
+          <h2 className="tabela-titulo" id="resumo-selecao">{resumo.convocacoes.selecao}</h2>
+          {resumo.convocacoes.total ? (
+            <>
+              <p className="resumo-total"><b>{resumo.convocacoes.total}</b> {resumo.convocacoes.total === 1 ? "convocação" : "convocações"}{resumo.convocacoes.primeira ? ` · a primeira em ${resumo.convocacoes.primeira}` : ""}</p>
+              {resumo.convocacoes.porAno.length > 0 && (
+                <ul className="resumo-anos">
+                  {resumo.convocacoes.porAno.map((a) => <li key={a.ano}><b>{a.ano}</b> {a.vezes} {a.vezes === 1 ? "convocação" : "convocações"}</li>)}
+                </ul>
+              )}
+              {resumo.convocacoes.legado > 0 && <p className="estimativa" style={{ marginTop: 4 }}>{resumo.convocacoes.legado} {resumo.convocacoes.legado === 1 ? "convocação" : "convocações"} de versão anterior, sem o ano detalhado.</p>}
+            </>
+          ) : <p className="apoio apoio--muted" style={{ marginTop: 0 }}>Nenhuma convocação na carreira.</p>}
+        </section>
+        <article className="noticia" aria-labelledby="noticia-manchete">
+          <p className="noticia-kicker">Notícia</p>
+          <h2 className="noticia-manchete" id="noticia-manchete">{resumo.noticia.manchete}</h2>
+          <p className="noticia-fina">{resumo.noticia.linhaFina}</p>
+          {resumo.noticia.paragrafos.map((t, i) => <p key={i} className="noticia-p">{t}</p>)}
+        </article>
         <button type="button" className="link" style={{ marginTop: 6 }} onClick={onTrajetoria}>Ver trajetória</button>
         <div role="status" aria-live="polite">{aviso && <p className="estimativa" style={{ textAlign: "center" }}>{aviso}</p>}</div>
       </div>
