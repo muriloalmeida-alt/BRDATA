@@ -106,7 +106,7 @@ function motivoTrajetoria(cat: Catalogo, c: Carreira, clubeId: string): string |
   const destinoLiga = cat.clube(clubeId)?.ligaId;
   const jogouNaLiga = c.historico.find((h) => h.ligaId && cat.liga(h.ligaId)?.pais === pais && h.jogos > 0);
   if (ult.pais && ult.pais !== nac && pais === nac) return `Proposta para voltar a jogar no ${nac}.`;
-  if (pais && pais !== ult.pais && ult.pais === nac && ult.jogos > 0) return `Primeira chance de jogar fora, ${pais === "Inglaterra" ? "na" : "em"} ${pais}.`;
+  if (pais && pais !== ult.pais && ult.pais === nac && ult.jogos > 0) return `Primeira chance de jogar fora, ${emPais(pais)}.`;
   if (jogouNaLiga && jogouNaLiga.ligaId !== destinoLiga) return `O clube acompanha você desde a ${jogouNaLiga.ligaNome}.`;
   return null;
 }
@@ -250,6 +250,13 @@ export function ofertasDeEmprestimo(cat: Catalogo, c: Carreira, usados: Set<stri
     }
   }
   return out;
+}
+
+/** "na Itália", "no Chile", "em Portugal": preposição com o artigo do país. */
+export function emPais(pais: string): string {
+  const no = ["Brasil", "Chile", "Equador", "Uruguai", "Paraguai", "Peru", "México", "Japão", "Catar"];
+  const em = ["Portugal", "Israel"];
+  return `${no.includes(pais) ? "no" : em.includes(pais) ? "em" : "na"} ${pais}`;
 }
 
 export function descricaoTipo(o: Oferta): string {

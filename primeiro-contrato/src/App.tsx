@@ -12,11 +12,12 @@ import { catalogoAtivo, catalogoDoSave } from "./store/catalogo.ts";
 import { apagarSave, carregarSave, gravarSave } from "./store/persistencia.ts";
 import { TelaClube, TelaContrato, TelaInicio, TelaJogador, TelaPosicao, type Rascunho } from "./screens/Entrada.tsx";
 import { TelaArquibancada, TelaPerfil, TelaBalanco, TelaConvocacao, TelaEntrevista, TelaPerdaEspaco, TelaRecuperacao, TelaRevisao, TelaRumor, TelaTemporada, TelaTreinador } from "./screens/Carreira.tsx";
-import { TelaAposentadoria, TelaComparar, TelaJanela, TelaNegociar } from "./screens/Mercado.tsx";
+import { TelaAposentadoria } from "./screens/Mercado.tsx";
+import { TelaDecisao } from "./screens/Decisao.tsx";
 import { TelaLegado, TelaTrajetoria } from "./screens/Legado.tsx";
 import { Dialogo } from "./ui/componentes.tsx";
 
-type Rota = "inicio" | "jogador" | "posicao" | "clube" | "contrato" | "carreira" | "trajetoria" | "comparar" | "negociar";
+type Rota = "inicio" | "jogador" | "posicao" | "clube" | "contrato" | "carreira" | "trajetoria";
 
 const rascunhoNovo = (): Rascunho => ({
   semente: novaSemente(), apelido: "", numero: 10, posicao: null, clubeId: null, pe: "D",
@@ -33,8 +34,6 @@ export function App() {
   const [pilha, setPilha] = useState<Rota[]>(["inicio"]);
   const [rascunho, setRascunho] = useState<Rascunho>(rascunhoNovo);
   const [lista, setLista] = useState(listaInicial);
-  const [janelaSel, setJanelaSel] = useState<string | null>(null);
-  const [negociando, setNegociando] = useState<string | null>(null);
   const [confirmarNova, setConfirmarNova] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const pilhaRef = useRef(pilha);
@@ -136,7 +135,7 @@ export function App() {
   if (rota === "trajetoria") {
     return <TelaTrajetoria cat={cat} c={c} onVoltar={voltar} rotuloVoltar={c.fase === "encerrada" ? "Voltar ao legado" : "Voltar à carreira"} />;
   }
-  const decidirEm = async (id: string) => { await atualizar(decidir(cat, c, id)); setJanelaSel(null); raiz("carreira"); };
+  const decidirEm = async (id: string) => { await atualizar(decidir(cat, c, id)); raiz("carreira"); };
   const telaTemporada = (
     <TelaTemporada key={`${c.temporada?.ano}:${c.temporada?.partidas.length}`} cat={cat} c={c} ocupado={ocupado}
       onTrajetoria={() => ir("trajetoria")}
@@ -150,13 +149,12 @@ export function App() {
   if (reproducaoPendente(c) && c.fase !== "encerrada") return telaTemporada;
   const p = c.pendente;
   if (p?.tipo === "janela") {
-    if (rota === "negociar" && negociando) {
-      return <TelaNegociar key={negociando} cat={cat} c={c} p={p} caminhoId={negociando}
-        onPedir={(pedido) => void atualizar(negociar(cat, c, negociando, pedido))}
-        onDecidir={(id) => void decidirEm(id)} onVoltar={voltar} />;
-    }
-    if (rota === "comparar") return <TelaComparar cat={cat} c={c} p={p} selecionado={janelaSel} onDecidir={(id) => void decidirEm(id)} onNegociar={(id) => { setNegociando(id); ir("negociar"); }} />;
-    return <TelaJanela cat={cat} c={c} p={p} selecionado={janelaSel} onSelecionar={setJanelaSel} onComparar={() => ir("comparar")} />;
+    // PC-005: comparação, confirmação e negociação na mesma tela. A decisão
+    // só é gravada na confirmação final; uma operação recusada pelo motor
+    // (opção que não vale mais) volta como erro recuperável.
+    return <TelaDecisao key={p.chave} cat={cat} c={c} p={p}
+      onDecidir={async (id) => { const n = decidir(cat, c, id); if (n === c) throw new Error("decisão não aplicada"); await atualizar(n); raiz("carreira"); }}
+      onNegociar={async (id, pedido) => { const n = negociar(cat, c, id, pedido); if (n === c) throw new Error("pedido não aplicado"); await atualizar(n); }} />;
   }
   if (p?.tipo === "aposentadoria") return <TelaAposentadoria c={c} p={p} onDecidir={(id) => void decidirEm(id)} />;
   if (p?.tipo === "adaptacao" || p?.tipo === "planoTreinador" || p?.tipo === "vagaAberta" || p?.tipo === "boasEntradas" || p?.tipo === "reforco") return <TelaTreinador key={p.chave} p={p} onDecidir={(id) => void decidirEm(id)} />;

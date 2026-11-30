@@ -79,6 +79,21 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-11-30 (2) — v13.4.0  (PC-005, branch `claude/new-session-ygru7q`)
+
+- **TL Player: decisão de carreira e comparação de propostas** (PC-005,
+  aprovado pelo Murilo em 30/11/2026).
+  - Comparação direta de dois clubes na janela, com seletor por coluna em
+    painel inferior quando há mais de duas opções.
+  - Seleção da coluna para agir: "Aceitar proposta do …" ou "Continuar no
+    …", e "Negociar com o …" quando elegível.
+  - Confirmação e negociação em painel inferior; termos negociados na
+    própria coluna, com os campos alterados destacados.
+  - Clube atual com renovação numa coluna só, com a escolha entre renovar
+    e cumprir o contrato na confirmação.
+  - "Primeira chance de jogar fora, na Itália" (antes "em Itália").
+  - Testes: 58 do motor e da decisão (5 novos) e E2E `test_pc_decisao.js`.
+
 ### 2026-11-30 — v13.3.1  (TOUCHLINE-002, branch `claude/new-session-ygru7q`)
 
 - **Ícones e nomes no celular** (TOUCHLINE-002, aprovado pelo Murilo em

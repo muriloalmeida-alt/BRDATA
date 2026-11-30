@@ -11,9 +11,9 @@ Demandas vigentes
 
 PC-005 — TL Player: decisão de carreira e comparação de propostas
 
-Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
-`claude/new-session-ygru7q` (a partir de `main` em c6ae009, #180). Código
-pronto e testado, ainda não commitado (commit só depois do "Aprovado").
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c6ae009, #180).
+Os pontos 1 a 4 de revisão foram aprovados junto com a entrega.
 
 Origem: handoff do Murilo (30/11/2026), versionado em
 `docs/primeiro-contrato/v5/LEIA_PRIMEIRO_CLAUDE.md`. As duas pranchas citadas
