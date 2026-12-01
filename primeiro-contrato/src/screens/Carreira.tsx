@@ -4,12 +4,12 @@
 import { useEffect, useRef, useState } from "react";
 import { nomeExibicao } from "../engine/atleta.ts";
 import type { Catalogo } from "../engine/catalogo.ts";
-import { competicaoDaTemporada, idadeAtual, resumoTemporada, situacao } from "../engine/carreira.ts";
+import { competicaoDaTemporada, idadeAtual, previaVoltaPosicao, resumoTemporada, situacao } from "../engine/carreira.ts";
 import { edicaoDa } from "../engine/competicoes.ts";
 import { FolhaCompeticao } from "../ui/competicao.tsx";
 import type { Carreira, Partida, Pendente } from "../engine/estado.ts";
 import { metricaPrincipal, POS } from "../engine/posicoes.ts";
-import { Consequencia, Cta, Escudo, Foto, Fundo, Header, Opcoes, Titulo, type NomeFundo } from "../ui/componentes.tsx";
+import { Consequencia, Cta, Dialogo, Escudo, Foto, Fundo, Header, Opcoes, Titulo, type NomeFundo } from "../ui/componentes.tsx";
 import { CardPartida, LinhaPartida } from "../ui/partida.tsx";
 import { formatarDinheiro } from "../engine/financas.ts";
 
@@ -41,10 +41,14 @@ function fundoDaPartida(p: Partida | undefined): NomeFundo {
  * decidiu tudo); Pausar, Acelerar e Ir à próxima decisão só mudam a
  * exibição. O ponteiro `exibidos` é persistido a cada jogo.
  */
-export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, ocupado }: {
-  cat: Catalogo; c: Carreira; onAvancar: () => void; onExibir: (n: number) => void; onTrajetoria: () => void; ocupado: boolean;
+export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, onVoltarPosicao, ocupado }: {
+  cat: Catalogo; c: Carreira; onAvancar: () => void; onExibir: (n: number) => void; onTrajetoria: () => void; onVoltarPosicao: () => void; ocupado: boolean;
 }) {
   const t = c.temporada!;
+  // PC-010: jogando em outra função por sugestão do treinador, o atleta pode
+  // pedir para voltar à posição de origem (com a prévia da disputa).
+  const volta = previaVoltaPosicao(cat, c);
+  const [confirmarVolta, setConfirmarVolta] = useState(false);
   const total = t.partidas.length;
   const emReproducao = t.exibidos < total;
   const [atual, setAtual] = useState(t.exibidos); // índice do jogo no card
@@ -83,7 +87,7 @@ export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, ocupa
       <Header />
       <div className="tela-corpo" style={{ paddingTop: 14 }}>
         <Titulo grande>Sua temporada</Titulo>
-        <p className="meta" style={{ margin: "4px 0 0", fontSize: 17 }}>{idadeAtual(c)} anos · {clube}</p>
+        <p className="meta" style={{ margin: "4px 0 0", fontSize: 17 }}>{idadeAtual(c)} anos · {clube}{t.funcao !== c.atleta.posicao ? ` · jogando como ${POS[t.funcao].nome.toLowerCase()}` : ""}</p>
         <p className="situacao">{situacao(c, mostrados)}</p>
         <Numeros itens={[[res.jogos, "Jogos"], [res.minutos.toLocaleString("pt-BR"), "Minutos"], [res.metrica, res.rotulo]]} />
         <p className="estimativa">{comp ? `${comp.edicao.nome} ${comp.edicao.rotulo} · jogo ${mostrados} de ${t.jogosTotal}` : `Temporada ${t.ano} · rodada ${mostrados} de ${t.jogosTotal}`}{t.simplificada ? " · temporada simplificada (calendário e resultados simulados, sem título oficial)" : ""}</p>
@@ -118,7 +122,14 @@ export function TelaTemporada({ cat, c, onAvancar, onExibir, onTrajetoria, ocupa
           <>
             <Consequencia texto={c.ultimaConsequencia} />
             <Cta onClick={onAvancar} desabilitado={ocupado}>{iniciar ? "Iniciar temporada" : "Continuar temporada"}</Cta>
+            {volta && <button type="button" className="link" onClick={() => setConfirmarVolta(true)}>Voltar a jogar como {POS[volta.funcao].nome.toLowerCase()}</button>}
             <button type="button" className="link" onClick={onTrajetoria}>Ver trajetória</button>
+            {confirmarVolta && volta && (
+              <Dialogo titulo={`Voltar a jogar como ${POS[volta.funcao].nome.toLowerCase()}?`}
+                texto={`Hoje você joga como ${POS[volta.atual].nome.toLowerCase()}. Na posição de origem, a disputa é ${volta.top ? `com ${volta.top.nome} (nível ${volta.top.nivel})` : "aberta"} e a previsão é de ${volta.previsao[0]}–${volta.previsao[1]}% dos minutos.${volta.planoAtivo ? " O plano de adaptação do treinador será encerrado e a confiança dele cai um pouco." : ""}`}
+                confirmar="Voltar à posição" onCancelar={() => setConfirmarVolta(false)}
+                onConfirmar={() => { setConfirmarVolta(false); onVoltarPosicao(); }} />
+            )}
           </>
         )}
       </div>

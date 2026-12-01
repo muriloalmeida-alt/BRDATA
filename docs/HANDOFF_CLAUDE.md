@@ -11,9 +11,9 @@ Demandas vigentes
 
 PC-010 — TL Player: voltar à posição de origem
 
-Status: REVISÃO DO PM NECESSÁRIA (01/12/2026), branch
-`claude/new-session-ygru7q` (a partir de `main` em 0552183, #185). Código
-pronto e testado, ainda não commitado (commit só depois do "Aprovado").
+Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em 0552183, #185).
+Ponto 1 aprovado como está (confiança −3 com plano ativo).
 
 Origem: pedido do Murilo (01/12/2026): "Quando o jogador muda de posição
 por sugestão do treinador ele deve ter a opção de voltar a posição

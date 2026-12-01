@@ -79,6 +79,14 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-01 (4) — v13.7.1  (PC-010, branch `claude/new-session-ygru7q`)
+
+- **TL Player: voltar à posição de origem** (PC-010, aprovado pelo Murilo
+  em 01/12/2026). Jogando em outra função por sugestão do treinador, "Sua
+  temporada" mostra a função atual e "Voltar a jogar como {posição}", com
+  prévia da disputa e da previsão; plano de adaptação ativo é encerrado
+  (confiança −3). Testes: 75 (2 novos).
+
 ### 2026-12-01 (3) — v13.7.0  (PC-009, branch `claude/new-session-ygru7q`)
 
 - **TL Player: elencos reais do Touchline** (PC-009, aprovado pelo Murilo

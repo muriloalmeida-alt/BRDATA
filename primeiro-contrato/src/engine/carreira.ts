@@ -445,6 +445,46 @@ function janelaDaSelecao(cat: Catalogo, c: Carreira, t: Temporada): boolean {
   return false;
 }
 
+/** PC-010: prévia da volta à posição de origem (atleta jogando em outra
+ *  função por sugestão do treinador). Não muda o save. */
+export function previaVoltaPosicao(cat: Catalogo, c: Carreira): { funcao: Posicao; atual: Posicao; top: ReturnType<typeof principalConcorrente>; previsao: [number, number]; papel: string; planoAtivo: boolean } | null {
+  const t = c.temporada;
+  if (c.fase !== "temporada" || !t || c.pendente || t.funcao === c.atleta.posicao) return null;
+  const funcao = c.atleta.posicao;
+  const conc = gerarConcorrentes(cat, c.semente, t.clubeId, funcao, t.ano);
+  const part = participacaoEsperada(nivelNaFuncao(c.atleta, funcao), conc);
+  const planoAtivo = c.planos.some((x) => x.estado === "ativo" && x.ano === t.ano && x.clubeId === t.clubeId && x.funcao !== funcao);
+  return { funcao, atual: t.funcao, top: principalConcorrente(conc), previsao: intervaloMinutos(part), papel: papelPorParticipacao(part), planoAtivo };
+}
+
+/** PC-010: o atleta pede para voltar à posição de origem. Recalcula
+ *  concorrentes, previsão e papel; um plano de adaptação ativo é encerrado
+ *  (o treinador perde um pouco de confiança). A familiaridade fica. */
+export function voltarPosicaoOriginal(cat: Catalogo, entrada: Carreira): Carreira {
+  const pv = previaVoltaPosicao(cat, entrada);
+  if (!pv) return entrada;
+  const c = clone(entrada);
+  const t = c.temporada!;
+  t.funcao = pv.funcao;
+  t.concorrentes = gerarConcorrentes(cat, c.semente, t.clubeId, pv.funcao, t.ano);
+  t.previsao = pv.previsao;
+  t.papel = pv.papel as Temporada["papel"];
+  let extra = "";
+  if (pv.planoAtivo) {
+    for (const pl of c.planos) if (pl.estado === "ativo" && pl.ano === t.ano && pl.clubeId === t.clubeId && pl.funcao !== pv.funcao) {
+      pl.estado = "encerrado";
+      pl.resultado = { jogos: 0, minutos: 0, valor90: 0, texto: "Encerrado: o atleta pediu para voltar à posição de origem." };
+    }
+    c.atleta.confianca = clamp((c.atleta.confianca ?? 0.5) - 0.03, 0.05, 0.95);
+    extra = " O treinador encerrou o plano de adaptação, e a confiança dele caiu um pouco.";
+  }
+  const quem = pv.top ? ` com ${pv.top.nome} (${rotuloNivel(pv.top)})` : "";
+  const consequencia = `Você volta a jogar como ${POS[pv.funcao].nome.toLowerCase()} e disputa a vaga${quem}. Previsão: ${pv.previsao[0]}–${pv.previsao[1]}% dos minutos.${extra}`;
+  c.decisoes.push({ chave: `volta:${t.ano}:${t.jogoAtual}`, tipo: "adaptacao", opcao: "voltar", ano: t.ano, consequencia });
+  c.ultimaConsequencia = consequencia;
+  return c;
+}
+
 const OPCOES_ADAPTACAO = [
   { id: "aceitar", rotulo: "Aceitar a adaptação", detalhe: "Mais chances de jogar" },
   { id: "manter", rotulo: "Manter minha posição", detalhe: "Evolução na função atual" },
