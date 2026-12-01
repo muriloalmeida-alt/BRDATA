@@ -70,7 +70,11 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   }));
   check("3) \"Faça sua oferta.\" tem salário, papel (Titular/Rotação/Reserva), duração (1–5) e o resumo antes de enviar:",
     Number(f3.salario) === a3.wage && f3.papeis.join() === "Titular,Rotação,Reserva" && f3.anos.join() === "1,2,3,4,5"
-    && ["Pago no fechamento", "Salário assumido", "Caixa", "Folha salarial mensal", "Teto da folha"].every((x) => f3.resumo.includes(x)), JSON.stringify(f3));
+    // Etapa 4 do mercado (economia v5, carreiras novas): o resumo passou a ser
+    // Paga agora / Custo mensal / Compromisso e os espaços; carreiras antigas
+    // seguem com o resumo anterior.
+    && (["Paga agora", "Custo mensal total", "Compromisso total", "Caixa livre para entradas", "Espaço na folha (mês)"].every((x) => f3.resumo.includes(x))
+      || ["Pago no fechamento", "Salário assumido", "Caixa", "Folha salarial mensal", "Teto da folha"].every((x) => f3.resumo.includes(x))), JSON.stringify(f3));
 
   // 4) Titular, 4 temporadas, salário 40% maior; toque duplo no enviar.
   await page.locator('[aria-labelledby="pp-r"] [role="radio"]', { hasText: "Titular" }).click();
