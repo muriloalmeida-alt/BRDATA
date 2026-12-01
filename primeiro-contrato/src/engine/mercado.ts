@@ -201,6 +201,9 @@ export function gerarOfertas(cat: Catalogo, c: Carreira): Oferta[] {
     transf++;
   }
 
+  // PC-007: perto do fim da carreira, quem joga fora recebe proposta de casa.
+  ofertas.push(...ofertasDeCasa(cat, c, usados, anoNovo, restante >= 1 ? valor * 0.5 : 0));
+
   // Empréstimo: pedido pelo atleta ou pouco espaço num clube acima do nível.
   const fAtual = forcaClube(cat, clubeAtual);
   const precisaJogar = c.interesseEmprestimo || (part < 0.3 && fAtual > ef + 3);
@@ -220,6 +223,62 @@ export function gerarOfertas(cat: Catalogo, c: Carreira): Oferta[] {
   const ordemPapel: Record<string, number> = { Titular: 0, "Rotação": 1, Reserva: 2, Promessa: 3 };
   const fixa = (o: Oferta) => (o.tipo === "renovacao" || o.tipo === "compra" ? 0 : 1);
   return ofertas.map((o, i) => ({ o, i })).sort((x, y) => fixa(x.o) - fixa(y.o) || (y.o.encaixe ?? 0) - (x.o.encaixe ?? 0) || ordemPapel[x.o.papel] - ordemPapel[y.o.papel] || x.i - y.i).map((x) => x.o);
+}
+
+/** Idade (na temporada seguinte) a partir da qual chegam propostas de casa. */
+export const IDADE_CASA = 31;
+
+/**
+ * PC-007: propostas do país de origem para encerrar a carreira em casa.
+ * Atleta fora do país (pelo clube atual; sem clube, pela última temporada)
+ * e com IDADE_CASA+ na temporada seguinte recebe uma proposta por janela,
+ * às vezes duas. Prioridade: ex-clubes do país (maior identificação da
+ * torcida, depois o clube onde começou) e, depois, clubes de nível
+ * compatível. Só entra proposta com papel em campo (nunca "Promessa").
+ * Determinístico por semente e ano.
+ */
+export function ofertasDeCasa(cat: Catalogo, c: Carreira, usados: Set<string>, anoNovo: number, taxa: number): Oferta[] {
+  const a = c.atleta;
+  const idade = idadeEm(a, anoNovo);
+  const pais = NAC[a.nacionalidade]?.nome;
+  if (!pais || idade < IDADE_CASA || idade >= 40) return [];
+  const ult = c.historico[c.historico.length - 1];
+  const ondeJoga = c.vinculo ? paisDoClube(cat, c.emprestimo?.clubeId ?? c.vinculo.clubeId) : ult?.pais ?? null;
+  if (!ondeJoga || ondeJoga === pais || (c.vinculo && paisDoClube(cat, c.vinculo.clubeId) === pais)) return [];
+  const doPais = cat.clubes.filter((cl) => cat.liga(cl.ligaId)?.pais === pais && !usados.has(cl.id));
+  if (!doPais.length) return [];
+  const r = rngFrom(c.semente, "casa", anoNovo);
+  const ef = nivelNaFuncao(a, a.posicao);
+  const primeiro = c.historico[0]?.clubeId ?? null;
+  const exClubes = new Set(c.historico.map((h) => h.clubeId));
+  const ident = (id: string) => c.torcida?.[id]?.identificacao ?? 0;
+  const candidatos = doPais
+    .map((cl) => {
+      const ex = exClubes.has(cl.id);
+      const dist = Math.abs(forcaClube(cat, cl.id) - (ef - 4));
+      // Ex-clube vem primeiro (identificação, depois o clube de origem); os
+      // demais pela proximidade de nível, com sorteio só no desempate.
+      const peso = (ex ? 1000 + ident(cl.id) * 5 + (cl.id === primeiro ? 50 : 0) : 0) - dist + r.next();
+      return { cl, ex, peso };
+    })
+    .sort((x, y) => y.peso - x.peso);
+  const out: Oferta[] = [];
+  const quantas = r.chance(0.35) ? 2 : 1;
+  for (const { cl, ex } of candidatos) {
+    if (out.length >= quantas) break;
+    const duracao = idade >= 33 ? 1 : 2;
+    const motivo = [
+      `O ${cl.nome} quer você para encerrar a carreira ${emPais(pais)}.`,
+      ex && ident(cl.id) >= 50 ? `A torcida ainda lembra de você: identificação ${Math.round(ident(cl.id))} de 100.`
+        : cl.id === primeiro ? "Foi lá que a sua carreira começou." : ex ? "Você já jogou no clube." : null,
+    ].filter(Boolean).join(" ");
+    const of = montarOferta(cat, c, "transferencia", cl.id, anoNovo, duracao, motivo, taxa);
+    if (of.papel === "Promessa") continue;
+    of.casa = true;
+    out.push(of);
+    usados.add(cl.id);
+  }
+  return out;
 }
 
 /** Destinos de empréstimo elegíveis: vaga (Titular/Rotação) e orçamento.
@@ -257,6 +316,12 @@ export function emPais(pais: string): string {
   const no = ["Brasil", "Chile", "Equador", "Uruguai", "Paraguai", "Peru", "México", "Japão", "Catar"];
   const em = ["Portugal", "Israel"];
   return `${no.includes(pais) ? "no" : em.includes(pais) ? "em" : "na"} ${pais}`;
+}
+
+/** Direção: "ao Brasil", "à Argentina", "a Portugal". */
+export function aoPais(pais: string): string {
+  const em = emPais(pais);
+  return em.startsWith("no ") ? `ao ${pais}` : em.startsWith("na ") ? `à ${pais}` : `a ${pais}`;
 }
 
 export function descricaoTipo(o: Oferta): string {

@@ -8,6 +8,8 @@ import type { Catalogo } from "../engine/catalogo.ts";
 import type { Carreira, Oferta, Pendente } from "../engine/estado.ts";
 import { formatarDinheiro } from "../engine/financas.ts";
 import { pedidosDisponiveis, termosDoCaminho } from "../engine/negociacao.ts";
+import { aoPais } from "../engine/mercado.ts";
+import { NAC } from "../engine/atleta.ts";
 
 /** Uma opção da comparação = um clube. O clube atual junta, numa opção só,
  *  a renovação proposta (se houver) e o contrato vigente ("ficar"). */
@@ -136,8 +138,8 @@ export function termosDe(cat: Catalogo, c: Carreira, p: Pendente, id: string): T
   const ficar = !!of.manterVinculo;
   const volta = !!p.contexto.voltaDeEmprestimo;
   const restante = c.vinculo ? c.vinculo.fim - c.ano : 0;
-  const tipo = ficar ? (volta ? "Retorno" : "Contrato atual") : of.tipo === "renovacao" ? "Renovação" : of.tipo === "emprestimo" ? "Empréstimo" : of.tipo === "compra" ? "Compra" : "Transferência";
-  const vinculo = ficar ? `Contrato atual · ${anos(restante)}` : of.tipo === "emprestimo" ? "Empréstimo · 1 ano" : `${tipo} · ${anos(of.duracao)}`;
+  const tipo = ficar ? (volta ? "Retorno" : "Contrato atual") : of.casa ? "Volta para casa" : of.tipo === "renovacao" ? "Renovação" : of.tipo === "emprestimo" ? "Empréstimo" : of.tipo === "compra" ? "Compra" : "Transferência";
+  const vinculo = ficar ? `Contrato atual · ${anos(restante)}` : of.tipo === "emprestimo" ? "Empréstimo · 1 ano" : `${of.casa ? "Transferência" : tipo} · ${anos(of.duracao)}`;
   const prazo = ficar ? `Até ${c.vinculo?.fim ?? c.ano}` : of.tipo === "emprestimo" ? `Só ${c.ano + 1}, volta ao ${c.vinculo?.clubeNome ?? "clube"}` : `Até ${c.ano + of.duracao}`;
   return {
     id, tipo, negociado, oferta: of,
@@ -190,6 +192,7 @@ export function consequenciaDe(c: Carreira, op: OpcaoDecisao, t: Termos): string
     if (t.tipo === "Contrato atual") return `Você segue no ${op.clubeNome} sem renovar. O contrato termina em ${c.vinculo?.fim}.`;
     return `Você renova com o ${op.clubeNome}. Novo vínculo ${t.prazo.toLowerCase()}.`;
   }
+  if (t.oferta.casa) return `Você volta ${aoPais(NAC[c.atleta.nacionalidade]?.nome ?? "")} e assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.`;
   if (t.oferta.tipo === "emprestimo") return `Você joga ${c.ano + 1} emprestado ao ${op.clubeNome} e volta ao ${atual} no fim da temporada.`;
   return atual ? `Você deixa o ${atual} e assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.` : `Você assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.`;
 }

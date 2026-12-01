@@ -11,9 +11,10 @@ Demandas vigentes
 
 PC-007 — TL Player: propostas para encerrar a carreira em casa
 
-Status: REVISÃO DO PM NECESSÁRIA (30/11/2026), branch
-`claude/new-session-ygru7q`. Código pronto e testado, ainda não commitado
-(commit só depois do "Aprovado").
+Status: APROVADO (Murilo, 01/12/2026, "Commit e PR"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c24b1bc, #182).
+Os pontos 1 a 3 de revisão foram aprovados como estão (31 anos, uma
+proposta garantida por janela, além das transferências normais).
 
 Origem: pedido do Murilo (30/11/2026): "Perto do final da carreira devem
 chegar propostas do país de origem para que o atleta possa encerrar a
