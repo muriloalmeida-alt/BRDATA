@@ -5,7 +5,7 @@
 // válida na janela.
 import { nivelNaFuncao } from "./atleta.ts";
 import { forcaClube, jogosDaTemporada, type Catalogo } from "./catalogo.ts";
-import { gerarConcorrentes, principalConcorrente } from "./elenco.ts";
+import { gerarConcorrentes, principalConcorrente, rotuloNivel } from "./elenco.ts";
 import type { Carreira, Negociacao, Oferta, Pedido, Pendente } from "./estado.ts";
 import { arredondar, faixaSalarial, formatarDinheiro } from "./financas.ts";
 import { capacidadeClube, idadeEm, ofertasDeEmprestimo, projetarPapel, valorMercado } from "./mercado.ts";
@@ -74,14 +74,14 @@ export function avaliarPedido(cat: Catalogo, c: Carreira, p: Pendente, of: Ofert
     if (gap >= -4) {
       const rod = revisao(cat, of);
       return { ...base, resposta: "aceita", termos: nova({ revisaoRodada: rod }),
-        razao: `Há espaço plausível: ${top ? `o titular simulado ${top.nome} tem nível ${top.nivel} e o seu é ${Math.round(ef)}` : "a posição está aberta"}. O clube oferece um plano de rotação com revisão do seu papel na rodada ${rod}. A escalação continua com o técnico.` };
+        razao: `Há espaço plausível: ${top ? `o titular ${top.nome} tem nível ${top.nivel} e o seu é ${Math.round(ef)}` : "a posição está aberta"}. O clube oferece um plano de rotação com revisão do seu papel na rodada ${rod}. A escalação continua com o técnico.` };
     }
     if (idade <= 21 && ehClubeAtual(c, of.clubeId) && of.tipo !== "emprestimo") {
       return { ...base, resposta: "alternativa", termos: nova({ emprestimoAutorizado: true }),
         razao: `${top?.nome ?? "O titular"} (nível ${top?.nivel}) está à frente. Em vez de espaço agora, o clube autoriza procurar um empréstimo com minutos.` };
     }
     return { ...base, resposta: "recusa", termos: null,
-      razao: `${top?.nome ?? "O titular"} (concorrente simulado, nível ${top?.nivel}) está à frente; seu nível hoje é ${Math.round(ef)}. O clube não vê espaço para prometer revisão agora.` };
+      razao: `${top?.nome ?? "O titular"} (${top ? rotuloNivel(top) : "nível desconhecido"}) está à frente; seu nível hoje é ${Math.round(ef)}. O clube não vê espaço para prometer revisão agora.` };
   }
 
   if (pedido === "curto") {

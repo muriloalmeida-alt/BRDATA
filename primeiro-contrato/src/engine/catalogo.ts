@@ -1,4 +1,8 @@
 import type { DadosCompeticoes } from "./competicoes.ts";
+
+/** Elencos reais (PC-009): por clube, [id, nome, setor G/D/M/A, idade, jogos, gols, assistências] na temporada de referência. */
+export type JogadorReal = [number, string, "G" | "D" | "M" | "A", number, number, number, number];
+export type DadosElencos = { versao: string; anoReferencia: number; clubes: Record<string, JogadorReal[]> };
 // Catálogo imutável por versão (PC-001, CATALOGO.md). O motor recebe o
 // snapshot pronto; quem baixa é a camada de dados da interface.
 
@@ -39,12 +43,13 @@ export type Snapshot = {
 
 export type Catalogo = Snapshot & {
   competicoes?: DadosCompeticoes | null; // PC-004: regulamentos confirmados (arquivo próprio, versionado)
+  elencos?: DadosElencos | null; // PC-009: elencos reais (arquivo próprio, versionado); sem ele, concorrentes gerados
   liga: (id: string) => Liga | undefined;
   clube: (id: string) => Clube | undefined;
   clubesDaLiga: (ligaId: string) => Clube[];
 };
 
-export function indexarCatalogo(s: Snapshot, competicoes: DadosCompeticoes | null = null): Catalogo {
+export function indexarCatalogo(s: Snapshot, competicoes: DadosCompeticoes | null = null, elencos: DadosElencos | null = null): Catalogo {
   const ligas = new Map(s.ligas.map((l) => [l.id, l]));
   const clubes = new Map(s.clubes.map((c) => [c.id, c]));
   const porLiga = new Map<string, Clube[]>();
@@ -56,6 +61,7 @@ export function indexarCatalogo(s: Snapshot, competicoes: DadosCompeticoes | nul
   return {
     ...s,
     competicoes,
+    elencos,
     liga: (id) => ligas.get(id),
     clube: (id) => clubes.get(id),
     clubesDaLiga: (id) => porLiga.get(id) ?? [],

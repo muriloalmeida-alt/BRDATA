@@ -1,12 +1,14 @@
 // Carregamento do catálogo publicado (PC-001). O ponteiro `ativo.json` indica a
 // versão vigente; versões antigas continuam publicadas para saves antigos.
-import { indexarCatalogo, type Catalogo, type Snapshot } from "../engine/catalogo.ts";
+import { indexarCatalogo, type Catalogo, type DadosElencos, type Snapshot } from "../engine/catalogo.ts";
 import type { DadosCompeticoes } from "../engine/competicoes.ts";
 
 const BASE = `${import.meta.env.BASE_URL}catalogo/`;
 const BASE_COMP = `${import.meta.env.BASE_URL}competicoes/`;
+const BASE_EL = `${import.meta.env.BASE_URL}elencos/`;
 const cache = new Map<string, Promise<Catalogo>>();
 let competicoes: Promise<DadosCompeticoes | null> | null = null;
+let elencos: Promise<DadosElencos | null> | null = null;
 
 /** Regulamentos confirmados (PC-004). Sem o arquivo, as temporadas seguem
  *  simplificadas: a carreira nunca trava por isso. */
@@ -28,10 +30,29 @@ function competicoesAtivas(): Promise<DadosCompeticoes | null> {
   return competicoes;
 }
 
+/** Elencos reais (PC-009). Sem o arquivo, os concorrentes seguem gerados. */
+function elencosAtivos(): Promise<DadosElencos | null> {
+  if (!elencos) {
+    elencos = (async () => {
+      try {
+        const p = await fetch(BASE_EL + "ativo.json", { cache: "no-cache" });
+        if (!p.ok) return null;
+        const { arquivo } = (await p.json()) as { arquivo: string };
+        const r = await fetch(BASE_EL + arquivo, { cache: "force-cache" });
+        return r.ok ? ((await r.json()) as DadosElencos) : null;
+      } catch {
+        return null;
+      }
+    })();
+    elencos.then((x) => { if (!x) elencos = null; });
+  }
+  return elencos;
+}
+
 async function baixar(arquivo: string): Promise<Catalogo> {
-  const [r, comps] = await Promise.all([fetch(BASE + arquivo, { cache: "force-cache" }), competicoesAtivas()]);
+  const [r, comps, els] = await Promise.all([fetch(BASE + arquivo, { cache: "force-cache" }), competicoesAtivas(), elencosAtivos()]);
   if (!r.ok) throw new Error(`catálogo ${arquivo}: HTTP ${r.status}`);
-  return indexarCatalogo((await r.json()) as Snapshot, comps);
+  return indexarCatalogo((await r.json()) as Snapshot, comps, els);
 }
 
 export async function catalogoAtivo(): Promise<Catalogo> {

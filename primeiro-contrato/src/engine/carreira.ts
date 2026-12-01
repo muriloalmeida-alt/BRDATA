@@ -9,7 +9,7 @@ import { confiancaInicial, criarAtleta, evoluir, nivelNaFuncao, NAC, nomeExibica
 import { forcaClube, jogosDaTemporada, nivelLiga, type Catalogo } from "./catalogo.ts";
 import { classificacao, jogoDoClube, montarCalendario, participantes, type Calendario } from "./calendario.ts";
 import { chaveDaEdicao, edicaoDa, ligaDoClubeNoAno, jogosDoClube, rotuloFase, tabelasDaEdicao, type Edicao } from "./competicoes.ts";
-import { chanceEntrar, chanceTitular, gerarConcorrentes, intervaloMinutos, papelPorParticipacao, participacaoEsperada, principalConcorrente } from "./elenco.ts";
+import { chanceEntrar, chanceTitular, gerarConcorrentes, intervaloMinutos, papelPorParticipacao, participacaoEsperada, principalConcorrente, reforcoReal, rotuloNivel } from "./elenco.ts";
 import { SCHEMA_VERSAO, statsVazias, type Campanha, type Carreira, type Compromisso, type Decisao, type Declaracao, type Lesao, type Oferta, type Partida, type Pedido, type Pendente, type Plano, type RegistroTemporada, type Temporada, type TituloCarreira, type NivelEstrela } from "./estado.ts";
 import { gerarOfertas, idadeEm, interesseConcreto, projetarPapel } from "./mercado.ts";
 import { aplicarNegociacao } from "./negociacao.ts";
@@ -126,7 +126,13 @@ function iniciarTemporada(cat: Catalogo, c: Carreira, ano: number) {
   let reforco = false;
   if (mesmoClube && funcao !== "GOL" && (ultReg?.participacao ?? 0) >= 0.6 && rr.chance(0.3)) {
     const nivelRef = Math.round(nivelNaFuncao(c.atleta, funcao)) + 1;
-    conc.push({ id: `${clubeId}-${funcao}-${ano}-reforco`, nome: `${["L.", "M.", "R.", "T."][rr.int(0, 3)]} ${["Arantes", "Vergara", "Holt", "Sardi", "Pires"][rr.int(0, 4)]}`, idade: rr.int(22, 29), nivel: nivelRef, simulado: true });
+    // PC-009: o reforço é um jogador real de outro clube do país, quando houver.
+    const nomeGerado = `${["L.", "M.", "R.", "T."][rr.int(0, 3)]} ${["Arantes", "Vergara", "Holt", "Sardi", "Pires"][rr.int(0, 4)]}`;
+    const idadeGerada = rr.int(22, 29);
+    const rr2 = reforcoReal(cat, c.semente, clubeId, funcao, ano);
+    conc.push(rr2
+      ? { id: `${clubeId}-${funcao}-${ano}-reforco`, nome: rr2.nome, idade: rr2.idade, nivel: nivelRef, simulado: false, realId: rr2.realId, origem: rr2.clubeNome }
+      : { id: `${clubeId}-${funcao}-${ano}-reforco`, nome: nomeGerado, idade: idadeGerada, nivel: nivelRef, simulado: true });
     reforco = true;
   }
   const part = participacaoEsperada(nivelNaFuncao(c.atleta, funcao), conc);
@@ -539,7 +545,7 @@ const EVENTOS_PC003: DefEvento[] = [
           { id: "segunda", rotulo: "Treinar segunda função", detalhe: "Familiaridade em função compatível" },
           { id: "emprestimo", rotulo: "Conversar sobre empréstimo", detalhe: "Interesse registrado para a janela" },
         ],
-        contexto: { reforco: r.nome, nivel: r.nivel, pergunta: `O clube contratou ${r.nome} (nível ${r.nivel}) para a sua posição.` },
+        contexto: { reforco: r.nome, nivel: r.nivel, pergunta: `O clube contratou ${r.nome}${r.origem ? `, que estava no ${r.origem},` : ""} (nível ${r.nivel}) para a sua posição.` },
       };
     },
     aplicar: ({ c, t }, opcao, p) => {
@@ -576,7 +582,7 @@ const EVENTOS_PC003: DefEvento[] = [
       let txt = String(p.contexto.texto);
       const top = principalConcorrente(concorrentesNoJogo(t, t.jogoAtual));
       if (estado === "atingido") { revisarPapel(c, t, 2); c.atleta.confianca = clamp(c.atleta.confianca + 0.06, 0.05, 0.95); txt += ` Meta atingida: o técnico amplia seu papel para ${t.papel.toLowerCase()} (previsão de ${t.previsao[0]}–${t.previsao[1]}%).`; }
-      else if (estado === "naoAtingido") { c.atleta.confianca = clamp(c.atleta.confianca - 0.02, 0.05, 0.95); txt += ` Meta não atingida: o papel continua como ${t.papel.toLowerCase()}${top ? `; ${top.nome} (concorrente simulado, nível ${top.nivel}) segue à frente` : ""}.`; }
+      else if (estado === "naoAtingido") { c.atleta.confianca = clamp(c.atleta.confianca - 0.02, 0.05, 0.95); txt += ` Meta não atingida: o papel continua como ${t.papel.toLowerCase()}${top ? `; ${top.nome} (${rotuloNivel(top)}) segue à frente` : ""}.`; }
       // (amostra insuficiente: o texto da devolutiva já diz "sem penalização")
       if (opcao === "seguir" && estado !== "atingido") { const novo = criarPlano(c, t, "revisado", pl.funcao, p.chave); txt += ` Novo plano: mais ${novo.partidas} jogos.`; }
       if (opcao === "conversar") c.atleta.forma = clamp(c.atleta.forma + 0.1, -1, 1);
@@ -650,7 +656,7 @@ const EVENTOS_PC003: DefEvento[] = [
       c.atleta.familiaridade[melhor] = Math.max(c.atleta.familiaridade[melhor] ?? 0, 0.35);
       t.funcao = melhor; t.concorrentes = gerarConcorrentes(cat, c.semente, t.clubeId, melhor, t.ano);
       const pl = criarPlano(c, t, "ajusteFuncao", melhor, p.chave);
-      return `Ajuste aceito: você passa a disputar ${POS[melhor].nome.toLowerCase()} (titular simulado nível ${menor}). Plano: ${pl.partidas} jogos, meta de ${pl.criterio.rotulo}.`;
+      return `Ajuste aceito: você passa a disputar ${POS[melhor].nome.toLowerCase()} (titular com nível ${menor}). Plano: ${pl.partidas} jogos, meta de ${pl.criterio.rotulo}.`;
     },
   },
   {
@@ -779,7 +785,7 @@ export const EVENTOS: readonly DefEvento[] = [
         const ef = Math.round(nivelNaFuncao(c.atleta, t.funcao));
         const fam = c.atleta.familiaridade[t.funcao] ?? 0;
         if (fam < 0.7) return `O treinador explicou: você ainda está se adaptando à função de ${POS[t.funcao].nome.toLowerCase()}. A conversa deu confiança.`;
-        return top ? `O treinador explicou: ${top.nome} (concorrente simulado, nível ${top.nivel}) está à frente; seu nível hoje é ${ef}. A conversa deu confiança.` : "O treinador pediu paciência.";
+        return top ? `O treinador explicou: ${top.nome} (${rotuloNivel(top)}) está à frente; seu nível hoje é ${ef}. A conversa deu confiança.` : "O treinador pediu paciência.";
       }
       if (opcao === "treinar") {
         t.bonusAvaliacao += 2;
@@ -986,10 +992,10 @@ function encerrarTemporada(cat: Catalogo, c: Carreira) {
   const fora = t.partidas.filter((p) => p.situacao === "indisponivel").length;
   const fato = resultado === "ganhou"
     ? (vagaG ? `Você ganhou a vaga na rodada ${vagaG} e terminou com ${pct}% dos minutos (previsão: ${t.previsao[0]}–${t.previsao[1]}%).`
-      : top ? `Você superou ${top.nome} (concorrente simulado, nível ${top.nivel}) e jogou ${pct}% dos minutos; a previsão era ${t.previsao[0]}–${t.previsao[1]}%.` : `Você jogou ${pct}% dos minutos.`)
+      : top ? `Você superou ${top.nome} (${rotuloNivel(top)}) e jogou ${pct}% dos minutos; a previsão era ${t.previsao[0]}–${t.previsao[1]}%.` : `Você jogou ${pct}% dos minutos.`)
     : resultado === "perdeu"
       ? (vagaP ? `Você perdeu a vaga na rodada ${vagaP} e terminou com ${pct}% dos minutos, abaixo da previsão de ${t.previsao[0]}–${t.previsao[1]}%.`
-        : `${top ? `${top.nome} (concorrente simulado, nível ${top.nivel}) ficou com a vaga` : "A concorrência ficou com a vaga"}: você jogou ${pct}% dos minutos, abaixo da previsão de ${t.previsao[0]}–${t.previsao[1]}%.`)
+        : `${top ? `${top.nome} (${rotuloNivel(top)}) ficou com a vaga` : "A concorrência ficou com a vaga"}: você jogou ${pct}% dos minutos, abaixo da previsão de ${t.previsao[0]}–${t.previsao[1]}%.`)
       : resultado === "lesao"
         ? (primeiraLesao ? `Uma lesão na rodada ${primeiraLesao.rodada} tirou você de ${fora} jogos.` : `As lesões tiraram você de ${t.minutosPorJogo.filter((m) => m === 0).length} jogos.`)
         : `Média ${media.toLocaleString("pt-BR")} em ${t.jogos} jogos, dentro da previsão de ${t.previsao[0]}–${t.previsao[1]}% dos minutos.`;

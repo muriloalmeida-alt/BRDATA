@@ -89,7 +89,7 @@ export function motivosDoInteresse(cat: Catalogo, c: Carreira, clubeId: string, 
   const trajetoria = motivoTrajetoria(cat, c, clubeId);
   if (trajetoria) out.push(`${trajetoria}${out.length ? "" : ` ${vaga}`}`);
   if (out.length < 2) {
-    const necessidade = top && top.nivel < nivelNaFuncao({ ...a, confianca: 0.5 }, a.posicao) ? ` O titular simulado tem nível ${top.nivel}.` : "";
+    const necessidade = top && top.nivel < nivelNaFuncao({ ...a, confianca: 0.5 }, a.posicao) ? ` O titular${top.simulado ? " simulado" : ", " + top.nome + ","} tem nível ${top.nivel}.` : "";
     if (fato) out.push(`${fato}${trajetoria ? "" : ` ${vaga}`}${necessidade}`);
     else if (idade <= 21 && a.potencial - a.nivel >= 8) out.push(`Aposta no seu potencial. ${vaga}`);
     else if (!out.length) out.push(`${vaga}${necessidade}`);

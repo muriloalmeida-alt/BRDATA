@@ -11,9 +11,10 @@ Demandas vigentes
 
 PC-009 — TL Player: elencos reais do Touchline
 
-Status: REVISÃO DO PM NECESSÁRIA (01/12/2026), branch
-`claude/new-session-ygru7q` (a partir de `main` em c01182c, #184). Código
-pronto e testado, ainda não commitado (commit só depois do "Aprovado").
+Status: APROVADO (Murilo, 01/12/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c01182c, #184).
+Ponto 1 aprovado como está (2ª metade de carreira longa volta a nomes
+gerados); a 2ª etapa (ponto 2) fica para uma demanda nova, quando pedida.
 
 Origem: pedido do Murilo (01/12/2026): "Quero que os elencos reais do
 Touchline sejam melhor explorados no TL Player". Escopo aprovado ("Ok") com
