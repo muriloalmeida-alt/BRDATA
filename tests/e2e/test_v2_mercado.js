@@ -3,7 +3,7 @@
 // propostas pelo anúncio, proposta por um jogador seu) são preparadas no save
 // pelo servidor, porque o motor só as gera ao simular rodadas.
 //  1) Mercado: lista de reforços (sem os seus), janela aberta, filtro Goleiro.
-//  2) Perfil do alvo → Fazer proposta (valor livre, 2x) → "Proposta enviada.";
+//  2) Perfil do alvo → Fazer proposta (valor livre, parcelado) → "Proposta enviada.";
 //     save com a proposta.
 //  3) Negociação: aumentar com valor livre (também na contraproposta) grava;
 //     aceitar a contraproposta abre "Confirme seu reforço." com o impacto e,
@@ -97,14 +97,26 @@ const base = "http://localhost:8787";
   await v2.click(".pr .cal-foot .cta");
   await waitH1("Faça sua oferta.");
   await v2.fill("#pp-v", String(offerValue));
-  await v2.locator('[aria-labelledby="pp-n"] .pr-seg-btn', { hasText: "2x" }).click();
+  // Etapa 4 do mercado (economia v5): carreira nova parcela em "Editar
+  // condições" (entrada + meses); carreira antiga segue com "2x".
+  if (await v2.locator(".mk-terms .pr-row").count()) {
+    await v2.click(".mk-terms .pr-row");
+    await v2.waitForSelector("#ts-t");
+    await v2.locator('[aria-labelledby="ts-m"] .pr-seg-btn', { hasText: "Parcelado" }).click();
+    await v2.locator('[aria-labelledby="ts-e"] .pr-seg-btn', { hasText: "30%" }).click();
+    await v2.locator('[aria-labelledby="ts-n"] .pr-seg-btn', { hasText: "12m" }).click();
+    await v2.locator(".sp-sheet-cta", { hasText: "Aplicar" }).click();
+    await v2.waitForSelector("#ts-t", { state: "detached" });
+  } else {
+    await v2.locator('[aria-labelledby="pp-n"] .pr-seg-btn', { hasText: "2x" }).click();
+  }
   await at360("proposta");
   await v2.click(".pr .cal-foot .cta");
   await waitH1("Proposta enviada.");
   const s2 = await serverCareer(v2);
   const o2 = (s2.pendingOffersOut || []).find((o) => o.playerId === prep.a.id);
-  check("2) Perfil do alvo → Fazer proposta (valor livre, 2x) → 'Proposta enviada.'; save com a proposta:",
-    !!o2 && o2.offerValue === offerValue && o2.installments === 2 && o2.status === "pending", JSON.stringify(o2));
+  check("2) Perfil do alvo → Fazer proposta (valor livre, parcelado) → 'Proposta enviada.'; save com a proposta:",
+    !!o2 && o2.offerValue === offerValue && (o2.installments === 2 || (o2.meses === 12 && o2.entrada > 0)) && o2.status === "pending", JSON.stringify(o2));
 
   // 3) Contraproposta: aumentar (valor livre) e depois aceitar com confirmação.
   const counter = Math.round(prep.a.value * 1.1 / 1000) * 1000;
@@ -129,11 +141,13 @@ const base = "http://localhost:8787";
   await v2.click('[role="dialog"] .sp-sheet-cta');
   await v2.waitForFunction(() => ["Reforço contratado.", "Sua vez de falar."].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });
   const s3 = await serverCareer(v2);
-  const per = Math.round(counter / 2 / 1000) * 1000;
+  // Economia v5: o primeiro débito é a entrada gravada na proposta; antes, a
+  // 1ª de 2 parcelas.
+  const per = o3.meses ? o3.entrada : Math.round(counter / 2 / 1000) * 1000;
   check("3) Negociação: aumentar com valor livre grava; contraproposta aceita → 'Confirme seu reforço.' com o impacto → jogador no elenco, caixa −1ª parcela:",
     o3.offerValue === raised && o3.status === "pending" && sheet3.includes("Caixa") && sheet3.includes("Folha salarial mensal")
     && s3.squad.some((p) => p.id === prep.a.id) && s3.finances.cash === cash0 - per && !(s3.pendingOffersOut || []).some((o) => o.id === o2.id),
-    JSON.stringify({ o3: [o3.offerValue, o3.status], sheet3, cash: [cash0, s3.finances.cash, per] }));
+    JSON.stringify({ o3: [o3.offerValue, o3.status, o3.entrada, o3.meses], sheet3, cash: [cash0, s3.finances.cash, per] }));
 
   // 4) Desistir.
   await go(`/mercado/proposta?clube=${encodeURIComponent(prep.b.club)}&id=${encodeURIComponent(prep.b.id)}`, "Faça sua oferta.");

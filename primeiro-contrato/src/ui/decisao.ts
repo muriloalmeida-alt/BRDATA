@@ -96,7 +96,7 @@ export function caminhoEfetivo(op: OpcaoDecisao, escolha: Record<string, string>
   return e && op.variantes.includes(e) ? e : op.variantes[0];
 }
 
-export type Acoes = { primaria: string; confirmar: string; negociar: string | null };
+export type Acoes = { primaria: string; negociar: string | null };
 
 /** Ações do rodapé para a coluna selecionada. Negociar só quando o caminho
  *  base ainda não foi negociado e há pedido possível (regras do motor). */
@@ -106,7 +106,6 @@ export function acoesDa(cat: Catalogo, c: Carreira, p: Pendente, op: OpcaoDecisa
   const pode = !!of && !p.negociacoes?.[b] && pedidosDisponiveis(c, of).length > 0;
   return {
     primaria: op.atual ? `Continuar no ${op.clubeNome}` : `Aceitar proposta do ${op.clubeNome}`,
-    confirmar: op.atual ? "Confirmar permanência" : "Confirmar transferência",
     negociar: pode ? `Negociar com o ${op.clubeNome}` : null,
   };
 }
@@ -175,16 +174,17 @@ export function termosOriginais(cat: Catalogo, c: Carreira, p: Pendente, id: str
   return id.endsWith(NEG) ? termosDe(cat, c, p, base(id)) : null;
 }
 
-/** Rótulo de cada variante no painel de confirmação. */
+/** Rótulo curto de cada variante, na própria coluna (PC-008). */
 export function rotuloVariante(t: Termos): string {
-  if (t.negociado) return `Termos negociados · ${t.prazo}`;
-  if (t.tipo === "Contrato atual") return `Cumprir o contrato atual · ${t.prazo}`;
-  if (t.tipo === "Retorno") return `Voltar ao clube · ${t.prazo}`;
-  if (t.tipo === "Renovação") return `Renovar · ${t.prazo}`;
-  return `Proposta original · ${t.prazo}`;
+  const ano = t.prazo.replace(/^Até /, "");
+  if (t.negociado) return `Negociado · ${ano}`;
+  if (t.tipo === "Contrato atual") return `Cumprir · ${ano}`;
+  if (t.tipo === "Retorno") return `Voltar · ${ano}`;
+  if (t.tipo === "Renovação") return `Renovar · ${ano}`;
+  return `Original · ${ano}`;
 }
 
-/** Consequência da decisão, em uma frase, para a confirmação. */
+/** Consequência da decisão, em uma frase, abaixo da comparação. */
 export function consequenciaDe(c: Carreira, op: OpcaoDecisao, t: Termos): string {
   const atual = c.vinculo?.clubeNome;
   if (op.atual) {
@@ -195,9 +195,4 @@ export function consequenciaDe(c: Carreira, op: OpcaoDecisao, t: Termos): string
   if (t.oferta.casa) return `Você volta ${aoPais(NAC[c.atleta.nacionalidade]?.nome ?? "")} e assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.`;
   if (t.oferta.tipo === "emprestimo") return `Você joga ${c.ano + 1} emprestado ao ${op.clubeNome} e volta ao ${atual} no fim da temporada.`;
   return atual ? `Você deixa o ${atual} e assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.` : `Você assina com o ${op.clubeNome}, ${t.prazo.toLowerCase()}.`;
-}
-
-/** Assinatura dos termos para detectar mudança entre exibir e confirmar. */
-export function assinaturaTermos(t: Termos | null): string {
-  return t ? JSON.stringify([t.id, t.oferta]) : "";
 }

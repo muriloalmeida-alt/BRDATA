@@ -9,6 +9,36 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-008 — TL Player: decisão sem tela de confirmação
+
+Status: APROVADO (Murilo, 01/12/2026, "Sim" à proposta). Código commitado na
+branch `claude/new-session-ygru7q`.
+
+Origem: pergunta do Murilo sobre o painel "Confirmar permanência" (print
+com Termos negociados / Renovar / Cumprir): "Essa tela é necessária? A
+decisão foi tomada na tela anterior". Proposta aceita: tirar a
+confirmação e levar a escolha do contrato para a coluna.
+
+Entregue (`src/screens/Decisao.tsx`, `src/ui/decisao.ts`, CSS):
+1. Sem painel de confirmação: "Aceitar proposta do {clube}" / "Continuar no
+   {clube}" grava direto pelo `decidir` do motor, uma vez, travado
+   ("Salvando…") enquanto salva; falha mantém a tela com "Tente de novo".
+2. Escolha do contrato na própria coluna quando há mais de uma variante
+   (ex.: "Negociado · 2042", "Renovar · 2042", "Cumprir · 2041"); a coluna
+   mostra os termos da opção marcada; tocar numa opção também seleciona o
+   clube.
+3. A consequência ("Você segue no CRB sem renovar. O contrato termina em
+   2029.") aparece abaixo da comparação para o clube selecionado.
+4. A negociação continua em painel inferior.
+
+Validação (01/12/2026): `npm test` 67/67; E2E `test_pc_decisao.js`
+atualizado (sem confirmação, consequência na tela, selecionar não grava,
+botão grava uma vez e avança); tela em 390 e 320 px com renovação e
+contrato atual, sem rolagem horizontal. Capturas em
+`docs/primeiro-contrato/v8/evidencia/`.
+
+⸻
+
 PC-007 — TL Player: propostas para encerrar a carreira em casa
 
 Status: APROVADO (Murilo, 01/12/2026, "Commit e PR"). Código commitado na

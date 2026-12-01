@@ -42,11 +42,9 @@ test("renovação + contrato atual viram uma opção só do clube atual; abre co
   assert.deepEqual(colunasIniciais(ops), [externas(c)[0], "atual"]);
   const a = acoesDa(cat, c, c.pendente!, atual);
   assert.equal(a.primaria, `Continuar no ${c.vinculo!.clubeNome}`);
-  assert.equal(a.confirmar, "Confirmar permanência");
   assert.equal(a.negociar, `Negociar com o ${c.vinculo!.clubeNome}`);
   const ext = ops.find((o) => !o.atual)!;
   assert.equal(acoesDa(cat, c, c.pendente!, ext).primaria, `Aceitar proposta do ${ext.clubeNome}`);
-  assert.equal(acoesDa(cat, c, c.pendente!, ext).confirmar, "Confirmar transferência");
   // Termos do contrato vigente e consequência explicada.
   const t = termosDe(cat, c, c.pendente!, "ficar")!;
   assert.equal(t.prazo, `Até ${c.vinculo!.fim}`);

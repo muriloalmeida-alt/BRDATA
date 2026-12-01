@@ -48,13 +48,25 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // 2) 70% em 2x: vira proposta pendente; o caixa não muda.
   const cashBefore = (await saveNoServidor(page)).finances.cash;
   await page.fill("#pp-v", String(Math.round(sugerido * 0.7)));
-  await page.locator('[aria-labelledby="pp-n"] .pr-seg-btn', { hasText: "2x" }).click();
+  // Etapa 4 do mercado (economia v5): carreira nova parcela em "Editar
+  // condições" (entrada + meses); carreira antiga segue com "2x".
+  if (await page.locator(".mk-terms .pr-row").count()) {
+    await page.click(".mk-terms .pr-row");
+    await page.waitForSelector("#ts-t");
+    await page.locator('[aria-labelledby="ts-m"] .pr-seg-btn', { hasText: "Parcelado" }).click();
+    await page.locator('[aria-labelledby="ts-e"] .pr-seg-btn', { hasText: "30%" }).click();
+    await page.locator('[aria-labelledby="ts-n"] .pr-seg-btn', { hasText: "12m" }).click();
+    await page.locator(".sp-sheet-cta", { hasText: "Aplicar" }).click();
+    await page.waitForSelector("#ts-t", { state: "detached" });
+  } else {
+    await page.locator('[aria-labelledby="pp-n"] .pr-seg-btn', { hasText: "2x" }).click();
+  }
   await page.click(".pr .cal-foot .cta");
   await h1("Proposta enviada.");
   let career = await saveNoServidor(page);
   const o2 = (career.pendingOffersOut || []).find((x) => String(x.playerId) === String(t1.playerId));
-  check("2) Propor 70% em 2x cria a proposta pendente e o caixa não muda:",
-    !!o2 && o2.installments === 2 && o2.status === "pending" && career.finances.cash === cashBefore, JSON.stringify({ o2, cash: [cashBefore, career.finances.cash] }));
+  check("2) Propor 70% parcelado (2x, ou entrada + 12 meses na economia v5) cria a proposta pendente e o caixa não muda:",
+    !!o2 && (o2.installments === 2 || (o2.meses === 12 && o2.entrada > 0)) && o2.status === "pending" && career.finances.cash === cashBefore, JSON.stringify({ o2, cash: [cashBefore, career.finances.cash] }));
 
   // 3) Mercado: "Minhas propostas" com 1 e o jogador marcado.
   const mercado = async () => {

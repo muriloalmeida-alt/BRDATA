@@ -398,3 +398,9 @@ body.com-painel { overflow: hidden; }
 .noticia-manchete { margin: 6px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
 .noticia-fina { margin: 6px 0 0; font-size: 15px; color: var(--bd-muted); }
 .noticia-p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; }
+
+/* PC-008: escolha do contrato na própria coluna e consequência abaixo. */
+.cmp-contrato { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 10px 0; }
+.cmp-chip { min-height: var(--bd-touch); padding: 4px 8px; border: 1px solid rgba(245,247,250,.45); border-radius: 22px; background: rgba(7,15,24,.9); color: var(--bd-text); font-family: var(--bd-font-text); font-weight: 600; font-size: 14px; line-height: 1.15; cursor: pointer; }
+.cmp-chip[aria-checked="true"] { background: var(--bd-accent); border-color: var(--bd-accent); color: var(--bd-on-accent); }
+.cmp-consequencia { margin-top: 14px; }
