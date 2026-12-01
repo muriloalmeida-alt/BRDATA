@@ -9,6 +9,71 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-009 — TL Player: elencos reais do Touchline
+
+Status: APROVADO (Murilo, 01/12/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c01182c, #184).
+Ponto 1 aprovado como está (2ª metade de carreira longa volta a nomes
+gerados); a 2ª etapa (ponto 2) fica para uma demanda nova, quando pedida.
+
+Origem: pedido do Murilo (01/12/2026): "Quero que os elencos reais do
+Touchline sejam melhor explorados no TL Player". Escopo aprovado ("Ok") com
+as recomendações: 1ª etapa nos concorrentes, vaga aberta, reforço e textos
+do mercado; posição só por setor; envelhecer e aposentar aos 35.
+
+Entregue:
+1. **Arquivo versionado** `primeiro-contrato/public/elencos/2026.12-1.json`
+   (script `scripts/importar-elencos.mjs`, imutável por versão): 450 clubes
+   do catálogo, 11.057 jogadores com setor (nome, setor G/D/M/A, idade,
+   jogos, gols, assistências da temporada 2026), dos retratos congelados do
+   Touchline (`server/frozen-catalog`, Sportmonks). Ficam de fora a Série D e
+   as terceiras divisões (sem elenco real) e 3.229 jogadores sem setor.
+   516 KB (~180 KB compactado), carregado junto com o catálogo; sem o
+   arquivo, tudo segue gerado.
+2. **Concorrentes reais** (`src/engine/elenco.ts`): o dono da vaga e o
+   reserva são jogadores reais do setor do clube, ordenados por jogos,
+   gols e assistências na temporada de referência; os titulares do setor se
+   distribuem entre as funções (cada função da defesa, do meio e do ataque
+   tem o seu). Nível pela força do clube (titular ≈ força, reserva 7 abaixo,
+   como antes), com ajuste pela idade. Faltando jogador real, nome gerado
+   (marcado como simulado).
+3. **Tempo**: a idade sobe a cada temporada e quem passa dos 35 sai. Medido:
+   titular real em ~76% das vagas até 2031, 70% em 2036, 60% em 2038, 32%
+   em 2041 e 0% em 2046.
+4. **Reforço real**: jogador de outro clube do mesmo país, 22 a 29 anos na
+   temporada, com 10+ jogos na referência ("O clube contratou X, que estava
+   no Y, (nível N) para a sua posição.").
+5. **Vaga aberta e textos do mercado/negociação/balanço** passam a citar o
+   jogador real; "simulado" só aparece para nome gerado.
+6. Carreiras salvas: a temporada em andamento não muda; a próxima já usa os
+   elencos reais.
+
+Arquivos: `primeiro-contrato/scripts/importar-elencos.mjs`,
+`public/elencos/`, `src/engine/elenco.ts`, `catalogo.ts`, `carreira.ts`,
+`mercado.ts`, `negociacao.ts`, `teste-catalogo.ts`, `src/store/catalogo.ts`,
+`src/engine/elencos.test.ts` (novo) e o build em `public/primeiro-contrato/`.
+
+Validação (01/12/2026):
+- Testes: 73/73 (`npm test`), 6 novos (arquivo, concorrentes reais por
+  função, clube sem elenco, envelhecimento e aposentadoria, reforço real,
+  textos sem "simulado" em clube real). E2E `test_primeiro_contrato.js` e
+  `test_pc_decisao.js` ok.
+- Equilíbrio (120 carreiras automáticas, gerados × reais): participação
+  média 43,7% × 44,8%, titular 30,2% × 31,6%, nível máximo 73,0 × 73,1,
+  convocados 25% × 30%, títulos 0,72 × 0,63 por carreira (variação dentro
+  do ruído da amostra; o ajuste de idade foi recentrado para isso).
+- Tela: "Vinícius Barata está fora até a rodada 12. A vaga está aberta."
+  (390 px). Captura em `docs/primeiro-contrato/v9/evidencia/`.
+
+Pontos para o PM decidir:
+1. Com o envelhecimento, a 2ª metade de uma carreira longa volta a ter
+   nomes gerados (2041: 32% reais; 2046: nenhum). Ok, ou prefere que os
+   elencos reais "renovem" (jovens da base reais não existem no dado)?
+2. Segunda etapa (companheiros nas partidas e notícias: artilheiro,
+   capitão, quem fez os gols): sigo depois desta?
+
+⸻
+
 PC-008 — TL Player: decisão sem tela de confirmação
 
 Status: APROVADO (Murilo, 01/12/2026, "Sim" à proposta). Código commitado na

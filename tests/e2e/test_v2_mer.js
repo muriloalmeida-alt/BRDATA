@@ -98,7 +98,10 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   }, a5);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await globaisDoMotor(page);
-  await page.evaluate(async () => { resolvePendingOffersOutRound(CAREER.currentRound); await persistCareer(); });
+  // Sem proposta rival nesta resolução (sorteio alto): o item mede a recusa
+  // da proposta baixíssima; um rival às vezes levava o jogador e a tela
+  // mudava (falha intermitente no CI, 01/12/2026).
+  await page.evaluate(async () => { const r = Math.random; Math.random = () => 0.99; try { resolvePendingOffersOutRound(CAREER.currentRound); } finally { Math.random = r; } await persistCareer(); });
   await page.goto(base + `/mercado/negociacao?id=${encodeURIComponent(id5)}`, { waitUntil: "domcontentloaded" });
   await h1("A negociação continua.");
   await page.waitForSelector("#ng-why", { timeout: 20000 });

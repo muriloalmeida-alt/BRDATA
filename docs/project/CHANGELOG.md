@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-01 (3) — v13.7.0  (PC-009, branch `claude/new-session-ygru7q`)
+
+- **TL Player: elencos reais do Touchline** (PC-009, aprovado pelo Murilo
+  em 01/12/2026). Arquivo versionado `primeiro-contrato/public/elencos/`
+  (450 clubes, 11.057 jogadores da temporada 2026, dos retratos congelados
+  do Touchline). Concorrentes da posição, vaga aberta, reforço e textos do
+  mercado/negociação/balanço com jogadores reais; nível pela força do clube
+  (equilíbrio medido), idade sobe a cada temporada e saem depois dos 35;
+  clubes sem elenco real seguem com nomes gerados. Testes: 73 (6 novos).
+
 ### 2026-12-01 (2) — v13.6.1  (PC-008, branch `claude/new-session-ygru7q`)
 
 - **TL Player: decisão sem tela de confirmação** (PC-008, aprovado pelo
