@@ -218,6 +218,7 @@ export type Oferta = {
   motivos?: string[]; // PC-004: até dois motivos concretos (encaixe, trajetória, vaga)
   encaixe?: -1 | 0 | 1;
   manterVinculo?: boolean; // "ficar" negociado: mantém o contrato vigente
+  casa?: boolean; // PC-007: proposta do país de origem para encerrar a carreira em casa
 };
 
 export type Pedido = "espaco" | "curto" | "condicoes" | "emprestimo";

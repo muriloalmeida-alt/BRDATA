@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-01 — v13.6.0  (PC-007, branch `claude/new-session-ygru7q`)
+
+- **TL Player: propostas para encerrar a carreira em casa** (PC-007,
+  aprovado pelo Murilo em 01/12/2026). Atleta fora do país de origem com
+  31+ anos na temporada seguinte recebe, em toda janela, uma proposta de
+  clube de casa (às vezes duas): ex-clubes primeiro (torcida, clube de
+  origem), depois nível compatível; sempre com papel em campo; contrato de
+  2 anos até 33 e 1 depois. Etiqueta "Volta para casa", confirmação "Você
+  volta ao Brasil…" e aviso em "Mais uma temporada?". Testes: 67 (4 novos).
+- **Correções (#182):** "nível undefined" no evento de reforço; CI estável
+  (teste do hospedeiro sozinho, classe longa 240 s, concorrência 6, testes
+  intermitentes corrigidos, runner mostra a verificação que falhou).
+
 ### 2026-11-30 (3) — v13.5.0  (PC-006, branch `claude/new-session-ygru7q`)
 
 - **TL Player: resumo do fim da carreira** (PC-006, aprovado pelo Murilo em
