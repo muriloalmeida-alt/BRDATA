@@ -1,6 +1,7 @@
-// Decisão de carreira (PC-005): comparação interativa de dois clubes na
-// janela, com seletor por coluna, seleção para agir, confirmação e
-// negociação em painel inferior. As regras ficam no motor: a tela só chama
+// Decisão de carreira (PC-005, PC-008): comparação interativa de dois clubes
+// na janela, com seletor por coluna, escolha do contrato na própria coluna,
+// seleção para agir (o botão principal decide direto) e negociação em painel
+// inferior. As regras ficam no motor: a tela só chama
 // `onDecidir` (decidir) e `onNegociar` (negociar) com os ids de caminho do
 // motor. Colunas, seleção, variante escolhida e painel aberto são estado da
 // interface.
@@ -10,7 +11,7 @@ import type { Carreira, Pedido, Pendente } from "../engine/estado.ts";
 import { PEDIDOS, pedidosDisponiveis, termosDoCaminho } from "../engine/negociacao.ts";
 import { Abaixo, Cta, Escudo, Header, Opcoes, Painel, Titulo } from "../ui/componentes.tsx";
 import {
-  acoesDa, assinaturaTermos, camposAlterados, caminhoEfetivo, colunasIniciais, consequenciaDe, opcoesDaDecisao, reconciliar,
+  acoesDa, camposAlterados, caminhoEfetivo, colunasIniciais, consequenciaDe, opcoesDaDecisao, reconciliar,
   rotuloVariante, termosDe, termosOriginais, trocarColuna, type Campo, type OpcaoDecisao, type Termos,
 } from "../ui/decisao.ts";
 
@@ -19,7 +20,6 @@ const RESPOSTA: Record<string, string> = { aceita: "O clube aceitou", alternativ
 
 type PainelAberto =
   | { tipo: "seletor"; idx: number }
-  | { tipo: "confirmar"; chave: string; assinatura: string; aviso: string | null; erro: string | null }
   | { tipo: "negociar"; chave: string; erro: string | null };
 
 export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
@@ -33,6 +33,7 @@ export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
   const [escolha, setEscolha] = useState<Record<string, string>>({});
   const [painel, setPainel] = useState<PainelAberto | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   // Proposta retirada ou destinos novos depois de negociar: mantém o que
   // ainda vale e completa a comparação.
@@ -50,22 +51,19 @@ export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
   const acoes = selecionada ? acoesDa(cat, c, p, selecionada) : null;
   const trocavel = ops.length > 2;
 
-  const abrirConfirmacao = () => {
-    if (!selecionada) return;
-    setPainel({ tipo: "confirmar", chave: selecionada.chave, assinatura: assinaturaTermos(termos(selecionada)), aviso: null, erro: null });
-  };
-  const confirmar = async () => {
-    if (painel?.tipo !== "confirmar" || enviando) return;
-    const o = op(painel.chave);
-    const t = o ? termos(o) : null;
-    if (!o || !t) { setPainel({ ...painel, aviso: "Esta proposta não está mais disponível. Escolha outro caminho.", erro: null }); return; }
-    const ass = assinaturaTermos(t);
-    if (ass !== painel.assinatura) { setPainel({ ...painel, assinatura: ass, aviso: "Os termos mudaram. Confira os termos vigentes antes de confirmar.", erro: null }); return; }
-    setEnviando(true);
+  // PC-008: sem tela de confirmação. O botão grava a decisão com o caminho
+  // da coluna (a variante de contrato escolhida nela), uma vez, travado
+  // enquanto salva; falha mantém a tela e permite tentar de novo.
+  const decidirJa = async () => {
+    if (!selecionada || enviando) return;
+    const t = termos(selecionada);
+    if (!t) { setErro("Esta proposta não está mais disponível. Escolha outro caminho."); return; }
+    setEnviando(true); setErro(null);
     try { await onDecidir(t.id); }
-    catch { setPainel({ ...painel, erro: "Não foi possível salvar a decisão. Nada mudou na sua carreira. Tente de novo." }); }
+    catch { setErro("Não foi possível salvar a decisão. Nada mudou na sua carreira. Tente de novo."); }
     finally { setEnviando(false); }
   };
+  const tSel = selecionada ? termos(selecionada) : null;
 
   return (
     <main className="tela">
@@ -79,10 +77,13 @@ export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
             {visiveis.map((o, i) => (
               <Coluna key={o.chave} cat={cat} c={c} p={p} o={o} t={termos(o)} i={i} selecionada={sel === o.chave} trocavel={trocavel}
                 temBonus={visiveis.some((x) => termos(x)?.bonus)} temCompromisso={visiveis.some((x) => termos(x)?.compromisso)}
-                onSelecionar={() => setSel(o.chave)} onTrocar={() => setPainel({ tipo: "seletor", idx: i })} />
+                onSelecionar={() => { setSel(o.chave); setErro(null); }} onTrocar={() => setPainel({ tipo: "seletor", idx: i })}
+                variantes={o.variantes.length > 1 ? o.variantes.map((v) => ({ id: v, rotulo: rotuloVariante(termosDe(cat, c, p, v)!) })) : []}
+                variante={efetivo(o)} onVariante={(v) => { setEscolha((e) => ({ ...e, [o.chave]: v })); setSel(o.chave); setErro(null); }} />
             ))}
           </div>
         )}
+        {selecionada && tSel && <p className="consequencia cmp-consequencia" role="status">{consequenciaDe(c, selecionada, tSel)}</p>}
         {visiveis.map((o) => {
           const t = termos(o);
           const neg = p.negociacoes?.[o.baseNegociacao];
@@ -98,7 +99,8 @@ export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
       <div className="acoes acoes--decisao">
         {selecionada && acoes ? (
           <>
-            <Cta onClick={abrirConfirmacao}>{acoes.primaria}</Cta>
+            {erro && <p className="painel-aviso" role="alert" style={{ margin: 0 }}>{erro}</p>}
+            <Cta onClick={() => void decidirJa()} desabilitado={enviando}>{enviando ? "Salvando…" : acoes.primaria}</Cta>
             {acoes.negociar && <Cta secundario onClick={() => setPainel({ tipo: "negociar", chave: selecionada.chave, erro: null })}>{acoes.negociar}</Cta>}
           </>
         ) : visiveis.length > 0 ? <p className="cmp-dica" role="status">Toque em um clube para escolher o que fazer.</p> : null}
@@ -125,34 +127,6 @@ export function TelaDecisao({ cat, c, p, onDecidir, onNegociar }: {
         </Painel>
       )}
 
-      {painel?.tipo === "confirmar" && (() => {
-        const o = op(painel.chave);
-        const t = o ? termos(o) : null;
-        const a = o ? acoesDa(cat, c, p, o) : null;
-        return (
-          <Painel titulo={a?.confirmar ?? "Confirmar"} onFechar={() => !enviando && setPainel(null)}
-            rodape={<>
-              <Cta onClick={() => void confirmar()} desabilitado={enviando || !t}>{enviando ? "Salvando…" : a?.confirmar ?? "Confirmar"}</Cta>
-              <button type="button" className="link" onClick={() => setPainel(null)} disabled={enviando}>Voltar</button>
-            </>}>
-            {o && t ? (
-              <>
-                <div className="painel-clube"><Escudo cat={cat} clubeId={o.clubeId} nome={o.clubeNome} tamanho={44} /><strong>{o.clubeNome}</strong></div>
-                {o.variantes.length > 1 && (
-                  <Opcoes rotulo="Qual contrato?" valor={efetivo(o)}
-                    opcoes={o.variantes.map((v) => ({ id: v, rotulo: rotuloVariante(termosDe(cat, c, p, v)!) }))}
-                    onEscolher={(v) => { setEscolha((e) => ({ ...e, [o.chave]: v })); setPainel({ ...painel, assinatura: assinaturaTermos(termosDe(cat, c, p, v)), aviso: null }); }} />
-                )}
-                <p className="consequencia" style={{ marginTop: 14 }}>{consequenciaDe(c, o, t)}</p>
-                <DadosTermos t={t} mudou={camposAlterados(termosOriginais(cat, c, p, t.id), t)} />
-              </>
-            ) : <p className="apoio">Esta proposta não está mais disponível.</p>}
-            {painel.aviso && <p className="painel-aviso" role="alert">{painel.aviso}</p>}
-            {painel.erro && <p className="painel-aviso" role="alert">{painel.erro}</p>}
-          </Painel>
-        );
-      })()}
-
       {painel?.tipo === "negociar" && (() => {
         const o = op(painel.chave);
         return o ? (
@@ -178,9 +152,10 @@ function resumo(n: number, ano: number): string {
   return `${nums[n] ?? n} caminhos para ${ano}.${n > 2 ? " Use Trocar para comparar outro clube." : ""}`;
 }
 
-function Coluna({ cat, c, p, o, t, i, selecionada, trocavel, temBonus, temCompromisso, onSelecionar, onTrocar }: {
+function Coluna({ cat, c, p, o, t, i, selecionada, trocavel, temBonus, temCompromisso, onSelecionar, onTrocar, variantes, variante, onVariante }: {
   cat: Catalogo; c: Carreira; p: Pendente; o: OpcaoDecisao; t: Termos | null; i: number; selecionada: boolean; trocavel: boolean;
   temBonus: boolean; temCompromisso: boolean; onSelecionar: () => void; onTrocar: () => void;
+  variantes: Array<{ id: string; rotulo: string }>; variante: string; onVariante: (id: string) => void;
 }) {
   if (!t) return null;
   const mudou = camposAlterados(termosOriginais(cat, c, p, t.id), t);
@@ -202,20 +177,27 @@ function Coluna({ cat, c, p, o, t, i, selecionada, trocavel, temBonus, temCompro
         </button>
       )}
       <button type="button" role="radio" aria-checked={selecionada} aria-label={resumoAria}
-        className={`cmp-col${selecionada ? " cmp-col--sel" : ""}`} style={{ ...col, gridRow: "2 / 11" }} onClick={onSelecionar} />
+        className={`cmp-col${selecionada ? " cmp-col--sel" : ""}`} style={{ ...col, gridRow: "2 / 12" }} onClick={onSelecionar} />
       <div className="cmp-cab" style={{ ...col, gridRow: 2 }} aria-hidden="true">
         <Escudo cat={cat} clubeId={o.clubeId} nome={o.clubeNome} tamanho={48} />
         <span className="cmp-nome">{o.clubeNome}</span>
         <span className={`cmp-tag${o.atual ? "" : " cmp-tag--ext"}`}>{t.negociado ? `${etiqueta} · negociado` : etiqueta}</span>
       </div>
-      {celula("papel", "Papel", t.papel, 3)}
-      {celula("minutos", "Minutos previstos", `${fmt(t.minutos[0])}–${fmt(t.minutos[1])}`, 4)}
-      {celula("salario", "Salário mensal", t.salario, 5, t.salarioNota)}
-      {celula("vinculo", "Vínculo", t.vinculo, 6)}
-      {celula("prazo", "Prazo", t.prazo, 7)}
-      {temBonus && celula("bonus", "Bônus", t.bonus ?? "—", 8)}
-      {temCompromisso && celula("compromisso", "Compromisso", t.compromisso ?? "—", 9)}
-      <div className={`cmp-estado${selecionada ? " cmp-estado--sel" : ""}`} style={{ ...col, gridRow: 10 }} aria-hidden="true">
+      {variantes.length > 0 && (
+        <div className="cmp-contrato" style={{ ...col, gridRow: 3 }} role="radiogroup" aria-label={`Contrato com o ${o.clubeNome}`}>
+          {variantes.map((v) => (
+            <button key={v.id} type="button" role="radio" aria-checked={v.id === variante} className="cmp-chip" onClick={() => onVariante(v.id)}>{v.rotulo}</button>
+          ))}
+        </div>
+      )}
+      {celula("papel", "Papel", t.papel, 4)}
+      {celula("minutos", "Minutos previstos", `${fmt(t.minutos[0])}–${fmt(t.minutos[1])}`, 5)}
+      {celula("salario", "Salário mensal", t.salario, 6, t.salarioNota)}
+      {celula("vinculo", "Vínculo", t.vinculo, 7)}
+      {celula("prazo", "Prazo", t.prazo, 8)}
+      {temBonus && celula("bonus", "Bônus", t.bonus ?? "—", 9)}
+      {temCompromisso && celula("compromisso", "Compromisso", t.compromisso ?? "—", 10)}
+      <div className={`cmp-estado${selecionada ? " cmp-estado--sel" : ""}`} style={{ ...col, gridRow: 11 }} aria-hidden="true">
         {selecionada ? <><span className="cmp-marca">✓</span> Selecionado</> : "Tocar para escolher"}
       </div>
     </>

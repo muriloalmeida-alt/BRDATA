@@ -7,9 +7,9 @@
 //     troca atualiza só aquela coluna.
 //  3) Selecionar uma coluna mostra a ação primária certa ("Aceitar proposta
 //     do …" ou "Continuar no …") e, quando elegível, "Negociar com o …".
-//  4) A confirmação abre em painel inferior; Voltar preserva a comparação e
-//     a seleção, e o save continua intacto (fase janela).
-//  5) Confirmar grava a decisão uma vez e a carreira avança para a temporada.
+//  4) PC-008: sem confirmação; o contrato do clube atual é escolhido na
+//     coluna, a consequência aparece na tela e selecionar não grava.
+//  5) O botão principal grava a decisão uma vez e a carreira avança.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
 
@@ -86,21 +86,25 @@ const lerSave = (page) => page.evaluate(() => new Promise((ok) => {
   check("3) ação primária e negociação da coluna selecionada:",
     (await page.locator(".cmp-col--sel").count()) === 1 && (acoes[0] === `Aceitar proposta do ${clube}` || acoes[0] === `Continuar no ${clube}`) && (acoes.length === 1 || acoes[1] === `Negociar com o ${clube}`), acoes.join(" | "));
 
+  // 4) PC-008: sem tela de confirmação. Selecionar não grava; a escolha do
+  // contrato (quando o clube atual tem mais de uma) fica na própria coluna.
   const antes = await lerSave(page);
-  await page.locator(".acoes .cta").first().click();
-  await page.waitForSelector(".painel");
-  const titulo = (await page.locator(".painel h2").textContent()).trim();
-  check("4) confirmação em painel inferior:", /^Confirmar (transferência|permanência)$/.test(titulo) && (await page.getByRole("dialog").count()) === 1, titulo);
-  await btn("Voltar").click();
+  const chips = page.locator(".cmp-chip");
+  if (await chips.count()) {
+    const n = await chips.count();
+    await chips.nth(n - 1).click();
+    const marcado = await chips.nth(n - 1).getAttribute("aria-checked");
+    check("4) contrato escolhido na coluna:", marcado === "true" && (await page.locator(".cmp-col--sel").count()) === 1);
+  }
+  const consequencia = (await page.locator(".cmp-consequencia").textContent() || "").trim();
   const meio = await lerSave(page);
-  check("4) voltar preserva a comparação e a seleção; save intacto:",
-    (await page.locator(".painel").count()) === 0 && (await page.locator(".cmp-col--sel").count()) === 1 && meio.fase === "janela" && meio.janelas === antes.janelas, JSON.stringify(meio));
+  check("4) sem painel de confirmação; a consequência aparece na tela e selecionar não grava:",
+    (await page.locator(".painel").count()) === 0 && /^Você /.test(consequencia) && meio.fase === "janela" && meio.janelas === antes.janelas, JSON.stringify({ consequencia, meio }));
 
   await page.locator(".acoes .cta").first().click();
-  await page.getByRole("button", { name: titulo }).click();
   await page.waitForFunction(() => !document.querySelector(".cmp"), null, { timeout: 10000 }).catch(() => {});
   const fim = await lerSave(page);
-  check("5) confirmar grava uma vez e a carreira avança:", (await page.locator(".cmp").count()) === 0 && fim.fase === "temporada" && fim.janelas === antes.janelas + 1, JSON.stringify(fim));
+  check("5) o botão principal grava uma vez e a carreira avança:", (await page.locator(".cmp").count()) === 0 && fim.fase === "temporada" && fim.janelas === antes.janelas + 1, JSON.stringify(fim));
   check("sem erro de página:", erros.length === 0, erros.join(" | "));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

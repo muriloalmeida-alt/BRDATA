@@ -79,6 +79,13 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-01 (2) — v13.6.1  (PC-008, branch `claude/new-session-ygru7q`)
+
+- **TL Player: decisão sem tela de confirmação** (PC-008, aprovado pelo
+  Murilo em 01/12/2026): o botão principal decide direto; a escolha do
+  contrato (renovar, cumprir, negociado) fica na coluna do clube; a
+  consequência aparece abaixo da comparação.
+
 ### 2026-12-01 — v13.6.0  (PC-007, branch `claude/new-session-ygru7q`)
 
 - **TL Player: propostas para encerrar a carreira em casa** (PC-007,
