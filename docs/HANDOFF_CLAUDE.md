@@ -9,6 +9,51 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+PC-010 — TL Player: voltar à posição de origem
+
+Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em 0552183, #185).
+Ponto 1 aprovado como está (confiança −3 com plano ativo).
+
+Origem: pedido do Murilo (01/12/2026): "Quando o jogador muda de posição
+por sugestão do treinador ele deve ter a opção de voltar a posição
+original".
+
+Como era: aceitar a adaptação (ou cobrir/ajustar função) trocava a função
+da temporada, que no mesmo clube passava para a temporada seguinte, sem
+caminho de volta.
+
+Entregue:
+1. Motor (`src/engine/carreira.ts`): `previaVoltaPosicao` (sem mudar o
+   save) e `voltarPosicaoOriginal`: volta à `atleta.posicao`, concorrentes
+   da posição de origem, previsão e papel recalculados; plano de adaptação
+   ativo em outra função é encerrado ("o atleta pediu para voltar à posição
+   de origem") e a confiança do treinador cai 3 pontos; a familiaridade
+   ganha fica; decisão registrada; consequência explicada.
+2. Tela "Sua temporada" (fora da reprodução dos jogos, inclusive no início
+   da temporada seguinte no mesmo clube): "jogando como {função}" ao lado
+   do clube e o link "Voltar a jogar como {posição de origem}", com
+   confirmação que mostra a disputa e a previsão de minutos.
+
+Arquivos: `src/engine/carreira.ts`, `src/screens/Carreira.tsx`,
+`src/App.tsx`, `src/engine/posicao.test.ts` (novo) e o build.
+
+Validação (01/12/2026): `npm test` 75/75 (2 novos); tela em 390 e 320 px
+(ponta esquerda → centroavante), sem erro e sem rolagem horizontal.
+Capturas em `docs/primeiro-contrato/v10/evidencia/`.
+
+Ponto para o PM decidir:
+1. Custo de voltar com o plano do treinador em andamento: confiança −3
+   pontos. Ok? Sem plano ativo (temporada seguinte), não há custo.
+
+Observação: no caso testado, a sugestão do treinador (ponta esquerda,
+35–55% dos minutos) prevê menos minutos que a posição de origem
+(centroavante, 60–80%) no clube do empréstimo. A regra da sugestão não
+mudou nesta entrega; se quiser, reviso quando o treinador deve sugerir a
+troca.
+
+⸻
+
 PC-009 — TL Player: elencos reais do Touchline
 
 Status: APROVADO (Murilo, 01/12/2026, "Aprovado"). Código commitado na

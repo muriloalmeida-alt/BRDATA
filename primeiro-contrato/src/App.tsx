@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sugerirNacionalidade } from "./engine/atleta.ts";
 import type { Catalogo } from "./engine/catalogo.ts";
-import { abrirJanela, assinarPrimeiroContrato, avancar, decidir, marcarExibidos, negociar, novaCarreira, reproducaoPendente } from "./engine/carreira.ts";
+import { abrirJanela, assinarPrimeiroContrato, avancar, decidir, marcarExibidos, negociar, novaCarreira, reproducaoPendente, voltarPosicaoOriginal } from "./engine/carreira.ts";
 import type { Carreira } from "./engine/estado.ts";
 import { novaSemente } from "./engine/rng.ts";
 import { catalogoAtivo, catalogoDoSave } from "./store/catalogo.ts";
@@ -139,6 +139,7 @@ export function App() {
   const telaTemporada = (
     <TelaTemporada key={`${c.temporada?.ano}:${c.temporada?.partidas.length}`} cat={cat} c={c} ocupado={ocupado}
       onTrajetoria={() => ir("trajetoria")}
+      onVoltarPosicao={() => void atualizar(voltarPosicaoOriginal(cat, c))}
       onExibir={(n) => void atualizar(marcarExibidos(c, n))}
       onAvancar={async () => {
         setOcupado(true);
