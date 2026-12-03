@@ -21,7 +21,7 @@ function Row({ r }: { r: SquadRow }) {
       aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}. Ver perfil`}>
       <Jersey value={r.player.overall} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
-        <span className="sq-name"><ShirtNo n={r.player.camisa} />{r.short}</span>
+        <span className="no-linha"><ShirtNo n={r.player.camisa} /><span className="sq-name">{r.short}</span></span>
         <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />

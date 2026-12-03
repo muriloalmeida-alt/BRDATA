@@ -119,3 +119,8 @@ a { color: inherit; }
 
 /* CAMPO-001: número fixo da camisa ao lado do nome ("Nº 9"). */
 .shirt-no { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 6px; background: rgba(245, 247, 250, .12); color: var(--bd-text); font-family: var(--bd-font-text); font-weight: 600; font-size: .72em; line-height: 1.45; vertical-align: .12em; white-space: nowrap; }
+/* O número fica fora do elemento do nome (o nome segue só o nome). */
+.no-linha { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
+.no-linha--centro { justify-content: center; }
+.no-linha > :last-child { min-width: 0; }
+.pf-camisa { margin: 2px 0 0; font-size: 15px; color: var(--bd-muted); }

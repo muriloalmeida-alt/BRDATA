@@ -120,7 +120,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
                   <Jersey value={player.overall} gk={player.group === "G"} />
                   {out && <span className="lu-out" aria-hidden="true">!</span>}
                 </span>
-                <span className="lu-name"><ShirtNo n={player.camisa} />{shortName(player.name)}</span>
+                <span className="no-linha no-linha--centro"><ShirtNo n={player.camisa} /><span className="lu-name">{shortName(player.name)}</span></span>
               </Link>
             ))}
             {Array.from({ length: m.emptyBench }, (_, i) => (

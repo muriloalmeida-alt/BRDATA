@@ -83,7 +83,7 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
                   aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
                   <Jersey value={player.overall} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
-                    <span className="qs-name"><ShirtNo n={player.camisa} />{shortName(player.name)}</span>
+                    <span className="no-linha"><ShirtNo n={player.camisa} /><span className="qs-name">{shortName(player.name)}</span></span>
                     <span className="qs-pos">{GROUP_WORD[player.group]}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>
