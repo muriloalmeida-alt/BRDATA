@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-03 (3) — v13.9.0  (CAMPO-001 etapa 3, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: campinho ao vivo** (CAMPO-001, etapa 3, aprovada pelo
+  Murilo em 03/12/2026). Campo vertical com as peças dos dois times (camisa
+  de cada atleta, lima × azul-claro, formações), desenho por função e
+  movimentação determinística por posse e bola (`domain/pitchscene.ts`).
+  Ritmo com o campo: 4 s por bloco em 1×, 2 s em 2×; pausa e retomada da
+  fração jogada; velocidade vale no meio do bloco (`CAMPO.msPorBloco`).
+
 ### 2026-12-03 (2) — v13.8.1  (CAMPO-001 etapa 2 + adendo, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: os dois times na partida** (CAMPO-001, etapa 2, aprovada

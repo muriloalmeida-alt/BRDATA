@@ -36,6 +36,10 @@ export interface MatchSnapshot {
   // CAMPO-001 (etapa 2): o adversário — formação, XI por vaga (null = vaga
   // vazia, por expulsão) e banco, com as camisas.
   adversario?: { formacao: string | null; titulares: (LivePlayer | null)[]; banco: LivePlayer[] } | null;
+  // CAMPO-001 (etapa 3): o bloco de 15' em exibição — índice do próximo a
+  // ser resolvido, desde quando corre (relógio do aparelho; null parado),
+  // quanto já correu quando pausado e quanto dura.
+  bloco?: { indice: number; desde: number | null; decorrido: number | null; ms: number | null } | null;
   tatica?: { formacao: string; eixos: TacticAxis[]; formacoes: string[]; penalidadeBlocos: number };
   // PAUSA-EVENTO (15/11): o jogo parou sozinho por lesão ou expulsão de um
   // jogador seu (enquanto estiver parado).

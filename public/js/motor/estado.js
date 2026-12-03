@@ -266,5 +266,5 @@ export const ganchosMundo = { elencoGerado: null, convocacaoCpu: null, moralCpu:
 // CAMPO-001 (etapa 2): vagas e formação da CPU e camisas na partida ao vivo
 // (só apresentação). Desligado apenas nos testes que comparam com cópias
 // congeladas do motor de antes.
-export const CAMPO = { ativo: true };
+export const CAMPO = { ativo: true, msPorBloco: { 1: 4000, 2: 2000 } };
 export const PARIDADE_CPU = { convocacao: true, forca: true, tecnico: true, divisoes: true, financas: true, mercado: true, contratos: true, evolucao: true, troca: true };

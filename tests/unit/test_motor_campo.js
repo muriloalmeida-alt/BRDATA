@@ -102,6 +102,45 @@ const jog = (id, group, extra = {}) => ({ id, name: `Jogador ${id}`, group, over
     assert.strictEqual(G.ponteAdversario(lm).titulares.length, 10);
   });
 
+  await check("Etapa 3 — ritmo do bloco: 4 s em 1×, 2 s em 2×; pausa e retomada seguem da fração jogada; trocar a velocidade reprograma o resto", async () => {
+    const J = await motor("jogo");
+    const S = await motor("semana");
+    const timers = [];
+    S.definirAmbiente({ agendar: (fn, ms) => { timers.push(ms); return timers.length; }, cancelar: () => {}, modoPonte: () => false });
+    const realNow = Date.now;
+    let agora = 1_000_000;
+    Date.now = () => agora;
+    try {
+      const lm = { ...partida(), chunkIndex: 1, speed: 1, events: [], paused: false, finished: false };
+      E.definirPartida(lm);
+      J.scheduleNextChunk();
+      assert.strictEqual(timers.at(-1), 4000);
+      assert.strictEqual(lm.blocoIniciadoEm, agora);
+      agora += 1000;
+      J.pauseLiveMatch();
+      assert.strictEqual(lm.blocoDecorrido, 1000, "a pausa guarda o quanto do bloco já passou");
+      agora += 50_000; // fica pausado um tempão
+      J.resumeLiveMatch();
+      assert.strictEqual(timers.at(-1), 3000, "retoma com o resto do bloco");
+      assert.strictEqual(lm.blocoIniciadoEm, agora - 1000, "a cena continua da mesma fração");
+      agora += 1000; // metade do bloco
+      lm.speed = 2;
+      J.ajustarRitmoDoBloco();
+      assert.strictEqual(timers.at(-1), 1000, "em 2×, a metade que falta dura 1 s");
+      assert.strictEqual(lm.msBloco, 2000);
+      assert.strictEqual(agora - lm.blocoIniciadoEm, 1000, "na mesma fração (metade)");
+      // Desligado (cópias congeladas): o ritmo de antes.
+      E.CAMPO.ativo = false;
+      lm.timerId = null;
+      J.scheduleNextChunk();
+      assert.strictEqual(timers.at(-1), 450);
+    } finally {
+      E.CAMPO.ativo = true;
+      Date.now = realNow;
+      E.definirPartida(null);
+    }
+  });
+
   console.log(`\n${n - failed}/${n} ok`);
   if (failed) process.exit(1);
 })();

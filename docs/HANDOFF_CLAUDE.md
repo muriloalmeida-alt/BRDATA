@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: EM IMPLEMENTAÇÃO (03/12/2026; etapas 1 e 2 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
+Status: EM IMPLEMENTAÇÃO (03/12/2026; etapas 1, 2 e 3 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -161,6 +161,72 @@ Pontos para o PM:
    mostrar só os livres.
 2. Faixa de 1 a 99 para a escolha (a automática passa de 99 só em elenco
    excepcional).
+
+Etapa 3 — o campo, a movimentação e o ciclo de reprodução: APROVADA
+(Murilo, 03/12/2026, "Aprovado"; pontos 1 a 3 como estão). Código
+commitado na branch `claude/new-session-ygru7q`.
+
+Entregue:
+- Campo na partida ao vivo (v2): vertical, visto de cima, linhas
+  regulamentares simplificadas, faixas de gramado e traves; abaixo do
+  placar, que fica compacto, e ocupa a maior parte da primeira dobra
+  (514 px de altura em 390 × 844). Lances e o último evento seguem
+  abaixo. Seu time em lima, atacando para cima; o adversário em
+  azul-claro, para baixo, também quando você é visitante. As formações
+  aparecem ao lado das cores (UI-01, UI-02).
+- Peças: uma por atleta em campo, com a camisa no centro; o goleiro tem um
+  aro na cor do time; a bola é menor, branca com contorno. Tocar numa peça
+  mostra "9 · G. Silva · centroavante" por 2,5 s, sem modal. O leitor de
+  tela ouve uma descrição do campo e a lista de quem está em campo, sem
+  anunciar posição a cada movimento (UI-03, UI-05).
+- Desenho por função (CAM-04): posições-base por vaga da formação vigente,
+  com lateralidade espelhada no adversário. Volantes atrás dos meias no
+  4-2-3-1; pontas abertos e centroavante central no 4-3-3; três zagueiros
+  cobrindo o centro e alas com mais mobilidade no 3-5-2.
+- Movimento (MOV-01..03, `domain/pitchscene.ts`, puro e determinístico):
+  cada bloco de 15' é contado em 8 batidas de posse e bola; entre elas as
+  peças deslizam. Com a bola, o bloco sobe e laterais e alas apoiam por
+  fora; sem a bola, recua e fecha. Os dois times deslizam para o lado da
+  bola; o goleiro acompanha pouco, sem sair da meta; há distância mínima
+  entre as peças. A bola fica sempre com um atleta do time que tem a posse.
+  Saída de bola no começo de cada tempo (mandante no 1º, visitante no 2º).
+  O motor não muda: placar, eventos e escalações chegam prontos pela ponte.
+- Ciclo de reprodução: com o campo, cada bloco de 15' fica 4 s na tela em
+  1× e 2 s em 2× (antes, 0,9 s e 0,45 s), mais o tempo de destaque de gol
+  que já existia. O minuto anda junto com a cena. A pausa congela cena e
+  minuto e guarda o quanto do bloco já correu; a retomada segue dali, sem
+  refazer o trecho. Trocar a velocidade no meio do bloco vale na hora.
+  Substituição, expulsão e troca de formação redesenham na hora, com as
+  camisas presas aos atletas. "Pular para o fim" vai direto ao resultado.
+  O campo só pede quadros com o bloco correndo (nada em segundo plano).
+  Com movimento reduzido, a cena muda a cada batida, sem deslizar.
+- Motor: só o ritmo (`CAMPO.msPorBloco` em estado.js, `ajustarRitmoDoBloco`
+  em jogo.js) e o estado do bloco na ponte (`bloco`). Com a chave
+  desligada, o ritmo antigo; os testes que comparam com as cópias
+  congeladas do motor rodam assim (`test_motor_jogo`, `test_motor_aovivo`).
+
+Validação:
+- `carreira-v2/src/domain/pitchscene.test.ts` (novo, 11 testes): QA-01 com
+  4-2-3-1 × 4-3-3, espelhamento, QA-02 com 3-5-2 → 4-3-3, QA-04,
+  determinismo, bola com o time da posse, QA-05 com a bola nos dois
+  corredores, saídas de bola, distância mínima e o ciclo do bloco.
+- `tests/unit/test_motor_campo.js` (+1): ritmo de 4 s / 2 s, pausa e
+  retomada da fração, velocidade no meio do bloco, chave desligada.
+- `tests/e2e/test_v2_campo.js` (novo, 8 verificações pela UI): 22 peças com
+  as camisas dos dois times, peças andando, pausa congelada, substituição
+  na vaga, troca de formação com as mesmas camisas, retomada sem
+  recomeçar, sem rolagem lateral em 390 e 320 px, e pular para o fim.
+- 163 unitários da v2, e de novo as suítes de partida da v2, de motor,
+  de equivalência e de paridade.
+
+Pontos para o PM:
+1. Ritmo: a partida em 1× passa de uns 6 s para uns 25 s, mais os destaques
+   de gol; em 2×, uns 12 s. Ajustável numa linha (`CAMPO.msPorBloco`).
+2. O campo não troca de lado no intervalo: o seu time sempre ataca para
+   cima, para a leitura ficar estável.
+3. Os destaques (ataque perigoso, falta, escanteio, pênalti e gol, com o
+   placar sincronizado à cena) e o fallback para dados antigos são a
+   etapa 4. Por enquanto, o gol aparece no placar e nos lances, como antes.
 
 ⸻
 
