@@ -34,6 +34,51 @@ Plano em 4 etapas, cada uma com revisão do PM:
 3. Campo, movimentação por função e ciclo de reprodução (CAM-04, MOV).
 4. Destaques de lances, fallback visual e QA mobile (EVT, UI, QA).
 
+Etapa 1 — numeração fixa: REVISÃO DO PM NECESSÁRIA (03/12/2026). Código
+pronto e testado, ainda não commitado (commit só depois do "Aprovado").
+
+Entregue:
+- `public/js/motor/camisas.js` (novo, puro, determinístico): camisa por
+  vínculo atleta–clube, única no elenco ativo do clube (titulares, reservas
+  e base; na CPU, junto com a base guardada em `basesCpu`), o mesmo número
+  pode existir em clubes diferentes. Ordem de atribuição: camisa válida já
+  persistida; volta a um clube onde jogou (a camisa de antes, se livre);
+  número de origem ou o que o atleta trouxe, se livre; menor número livre
+  (1–99, depois 100+), sempre na ordem estável do ID. Idempotente: nunca
+  renumera incumbentes. Não deriva de posição, vaga, ordem ou overall.
+- Save: migração 3 (`SCHEMA_VERSION` 3) numera os saves antigos; a
+  numeração roda também na carga e em toda gravação (quem entrou no elenco
+  desde a última gravação ganha número). Campos no jogador: `camisa` e, só
+  em quem já trocou de clube, `camisasAnteriores` (para o retorno de
+  empréstimo). A troca de clube é percebida em memória na sessão, sem
+  gravar o clube em cada atleta: com o clube por atleta o save de 10
+  temporadas passava de 768 KB (798 KB medidos); com só o número fica em
+  766 KB (antes 753 KB). A margem do teste de tamanho, que já era pequena,
+  ficou mínima.
+- Telas (UI-06): "Nº 28" ao lado do nome no Elenco, no banco da Escalação e
+  na lista de Substituição; "Goleiro · Camisa 28" na ficha; "camisa 28" no
+  texto acessível. O overall continua dentro do desenho da camisa, como
+  antes. Sem número confiável, nada aparece (nunca por posição).
+- `camisas.js` entrou na lista do modo offline (`public/sw.js`) e na montagem
+  do motor dos testes sem navegador (`tests/e2e/_motor_vm.js`).
+
+Validação: `tests/unit/test_motor_camisas.js` (novo, 8 verificações: QA-08,
+idempotência e reordenação, QA-09 contratação com camisa ocupada e volta de
+empréstimo, elenco acima de 99, QA-10 com base da CPU, QA-14 migração e
+gravações repetidas, rótulo neutro); 64/64 testes de motor, save,
+equivalência e paridade; `npm test` da v2 152/152 e build; testes offline
+ok; carreira real criada na v2 (Flamengo): save v3, 40/40 camisas únicas no
+seu elenco e nas da CPU. Capturas em
+`docs/carreira-v2/campinho/evidencia/etapa1/`.
+
+Pontos para o PM decidir:
+1. Os números saem pela ordem do ID do jogador (o dado real não traz a
+   camisa), então um goleiro pode ser o 28 e um centroavante o 3. Ok, ou
+   prefere uma convenção por posição só na primeira atribuição (1 para o
+   goleiro titular, 9 para o centroavante etc.)? O pacote pede não derivar
+   da posição; perguntando porque o resultado pode parecer estranho.
+2. No desenho do campinho da Escalação o número aparece na etapa 3.
+
 ⸻
 
 PC-010 — TL Player: voltar à posição de origem
