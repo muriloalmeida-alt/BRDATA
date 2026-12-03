@@ -21,6 +21,7 @@
 =================================================================== */
 import { carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, coletivaPendente } from "./estado.js";
 import { stadiumUpgradeBonusFor } from "./aovivo.js";
+import { garantirCamisas, trocarCamisa } from "./camisas.js";
 import { BOARD_REQUEST_COOLDOWN, OFFER_WAIT_ROUNDS, SCOUT_GROUP_LABEL, SCOUT_MARKET, STADIUM_UPGRADES, acceptCounterOffer, acceptListingOffer, acceptLoanOfferIn, acceptOffer, applyTalkEffect, boardRequest, canTalkTo, cancelListing, computeLeaderboardScore, createListing, declineOffer, finalizeLoanIn, finalizeLoanOut, findInterestedBuyer, fireTechnicalStaff, hireScout, hireTechnicalStaff, increaseOffer, isContractExpiring, isLoanOutRefused, listingFor, markLineupDirty, recruitProspectToBase, rejectListingOffer, rejectLoanOfferIn, releaseScout, renewalVerdict, scoutAllowedRegions, scoutingAvailableRegions, setLoanListed, signSponsorProposal, startScoutMission, startStadiumUpgrade, submitOfferOut, withdrawOffer, contratarAgenteLivre, salarioDoAgenteLivre, mesesAteORetorno } from "./clube.js";
 import { FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, TACTIC_AXES, computeHumanStrength } from "./fechamento.js";
 import { firePressConference } from "./posjogo.js";
@@ -437,6 +438,22 @@ export const comandosGestao = {
       p.contractUntil = CAREER.seasonYear + duration;
       const r = await ambiente.gravar();
       return r.ok ? { ok: true, aceita: true, salario: p.wage, anos: duration, ate: p.contractUntil } : r;
+    },
+    // CAMPO-001 (adendo): o treinador escolhe o número da camisa de um atleta
+    // do elenco. Número ocupado: os dois trocam. Fora da partida em andamento
+    // (a camisa não muda com a bola rolando).
+    async definirCamisa(id, numero) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const lm = partidaAtual();
+      if (lm && !lm.finished) return { ok: false, motivo: "partida-em-andamento" };
+      garantirCamisas(CAREER);
+      const r = trocarCamisa(CAREER.squad, id, numero);
+      if (!r.ok) return r;
+      if (r.trocadoCom && r.trocadoCom.camisa == null) garantirCamisas(CAREER);
+      const outro = r.trocadoCom && CAREER.squad.find((x) => String(x.id) === String(r.trocadoCom.id));
+      const g = await ambiente.gravar();
+      return g.ok ? { ok: true, camisa: r.camisa, trocadoCom: outro ? { id: outro.id, nome: outro.name, camisa: outro.camisa } : null } : g;
     },
     coletivaAtual() {
       const e = coletivaPendente() && coletivaPendente().entry;

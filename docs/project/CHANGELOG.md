@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-03 (2) — v13.8.1  (CAMPO-001 etapa 2 + adendo, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: os dois times na partida** (CAMPO-001, etapa 2, aprovada
+  pelo Murilo em 03/12/2026). A partida ao vivo guarda a formação e as
+  vagas do XI da CPU; substituição assume a vaga de quem sai, expulsão
+  deixa a vaga vazia; ponte com `adversario` e `camisa` dos dois lados
+  (chave `CAMPO.ativo`). Nada visível ainda (o campo é a etapa 3).
+- **TL Manager: o treinador escolhe o número da camisa** (adendo aprovado).
+  Ficha do jogador → "Trocar número" (1 a 99); número ocupado troca os dois
+  atletas; fora da partida em andamento; sem campo novo no save.
+
 ### 2026-12-03 — v13.8.0  (CAMPO-001 etapa 1, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: camisa fixa por atleta no clube** (CAMPO-001, etapa 1,

@@ -123,4 +123,14 @@ a { color: inherit; }
 .no-linha { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
 .no-linha--centro { justify-content: center; }
 .no-linha > :last-child { min-width: 0; }
-.pf-camisa { margin: 2px 0 0; font-size: 15px; color: var(--bd-muted); }
+.pf-camisa { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0 0; font-size: 15px; color: var(--bd-muted); }
+.pf-camisa-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--bd-accent); font: inherit; font-weight: 600; cursor: pointer; }
+.pf-camisa-ok { margin: 4px 0 0; font-size: 14px; color: var(--bd-text); text-align: center; }
+/* Escolha do número (CAMPO-001, adendo) */
+.sh-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; overflow-y: auto; min-height: 0; margin: 8px 0; padding: 2px; }
+.sh-num { position: relative; min-height: 44px; border: 1px solid var(--bd-line); border-radius: 10px; background: none; color: var(--bd-text); font-family: var(--bd-font-display); font-weight: 700; font-size: 18px; cursor: pointer; }
+.sh-num.is-taken::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--bd-muted); }
+.sh-num.is-mine { border-color: var(--bd-muted); }
+.sh-num.is-on { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
+.sh-num.is-on::after { background: var(--bd-on-accent); }
+.sh-note { flex-shrink: 0; margin: 4px 0 8px; font-size: 15px; color: var(--bd-muted); min-height: 1.4em; }

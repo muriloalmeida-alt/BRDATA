@@ -114,6 +114,28 @@ export function garantirCamisas(C) {
   return C;
 }
 
+/** Número escolhido pelo treinador (CAMPO-001, adendo de 03/12/2026): só
+ *  no próprio elenco, de 1 a 99. Se outro atleta do elenco já usa o número,
+ *  os dois trocam (ninguém fica sem camisa nem com número repetido). O
+ *  número escolhido vale como qualquer camisa persistida: a numeração
+ *  automática nunca o muda. */
+export function trocarCamisa(lista, id, numero) {
+  const n = Number(numero);
+  if (!Number.isInteger(n) || n < 1 || n > FAIXA_PREFERIDA) return { ok: false, motivo: "numero-invalido" };
+  const elenco = Array.isArray(lista) ? lista : [];
+  const p = elenco.find((x) => String(x.id) === String(id));
+  if (!p) return { ok: false, motivo: "jogador-invalido" };
+  if (p.camisa === n) return { ok: true, camisa: n, trocadoCom: null };
+  const dono = elenco.find((x) => x !== p && x.camisa === n) || null;
+  const anterior = valido(p.camisa) ? p.camisa : null;
+  p.camisa = n;
+  if (dono) {
+    if (anterior != null) dono.camisa = anterior;
+    else delete dono.camisa; // sem número para dar: a numeração automática dá o menor livre
+  }
+  return { ok: true, camisa: n, trocadoCom: dono ? { id: dono.id, camisa: dono.camisa ?? null } : null };
+}
+
 /** Texto da camisa para a tela: o número, ou um marcador neutro quando o
  *  dado não permite atribuição confiável (nunca inventa por posição). */
 export function rotuloCamisa(p) {

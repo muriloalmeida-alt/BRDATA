@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: EM IMPLEMENTAÇÃO (03/12/2026; etapa 1 aprovada), branch `claude/new-session-ygru7q`
+Status: EM IMPLEMENTAÇÃO (03/12/2026; etapas 1 e 2 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -88,8 +88,8 @@ liam o nome ou a posição com o número junto (`test_v2_elenco`,
 nome e a camisa da ficha para uma linha própria ("Camisa 28"); o teste usa
 a versão 3.
 
-Etapa 2 — os dois times na partida: REVISÃO DO PM NECESSÁRIA (03/12/2026).
-Código pronto e testado, ainda não commitado.
+Etapa 2 — os dois times na partida: APROVADA (Murilo, 03/12/2026,
+"Aprovado"). Código commitado na branch `claude/new-session-ygru7q`.
 
 Entregue (motor; nada visível ainda, o campo é a etapa 3):
 - Ao abrir a partida ao vivo, a partida guarda a formação da CPU
@@ -122,9 +122,8 @@ Observado: `test_sem_tela` (verificação 7, substituição pela ponte) falha
 de vez em quando com "sem-partida" e passa ao repetir; é a falha sem
 motivo vista antes no CI. Não depende desta entrega; fica para investigar.
 
-Adendo — o treinador escolhe o número: REVISÃO DO PM NECESSÁRIA
-(03/12/2026). Código pronto e testado, ainda não commitado (junto com a
-etapa 2).
+Adendo — o treinador escolhe o número: APROVADO (Murilo, 03/12/2026,
+"Aprovado"; pontos 1 e 2 como estão). Código commitado junto com a etapa 2.
 
 Origem: Murilo (03/12/2026): "A numeração pode ser definida pelo treinador.
 Todo jogador precisa de um número na camisa para o seu primeiro jogo."

@@ -19,12 +19,13 @@
    Avisos viram o evento "aviso". A perna da Copa e o amistoso ao vivo
    terminam pela página até a etapa D2.
 =================================================================== */
-import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, ganchosMundo, rodadasDaTemporada } from "./estado.js";
+import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, CAMPO, ganchosMundo, rodadasDaTemporada } from "./estado.js";
 import { ensureObjectivesFresh, bumpObjective, trailingWinStreak, rankByPoints } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
 import { ambiente, avisar, leagueSquadFor } from "./semana.js";
 import { applyConditionRecovery, applyMatchWearChunk, attributeGoals, computeHumanStrength, finishRoundTail, freshCareerTotals, escalacaoDaCpu, forcaDaCpu, freshMatchBucket, pickCpuXI, posturaDaCpu, posturaNoIntervalo, recuperarCpu, resolveCpuFixture, resolveRoundInstant, substituicoesDaCpu, tacticModDe, xiDaCpu, fecharSuspensoesCpu, depoisDoJogoDaCpu } from "./fechamento.js";
 import * as financas from "./financas.js";
+import { atribuirCamisas, garantirCamisas, memoriaDaCarreira } from "./camisas.js";
 import * as partida from "./partida.js";
 import * as tabela from "./tabela.js";
 import * as treino from "./treino.js";
@@ -536,9 +537,15 @@ export function iniciarPartida(round, fixtures, humanFx, standingsBefore) {
   const cpuXI = cpuEsc.starters;
   // E1b, PR2: o banco da CPU, para as substituições dela (substituicoesDaCpu).
   const cpuBanco = PARIDADE_CPU.tecnico ? { cpuBench: cpuEsc.bench.slice(), cpuSubs: 0 } : {};
+  // CAMPO-001 (etapa 2): camisas dos dois elencos antes de publicar as peças
+  // (a base convocada pela CPU para o jogo entra no conjunto do clube dela) e
+  // as vagas do XI da CPU na formação dela, guardadas à parte: o motor segue
+  // usando cpuXI como sempre; a vaga do expulso fica vazia (null).
+  if (CAMPO.ativo) camisasDoJogo(CAREER, cpuTeamId, cpuXI, cpuBanco.cpuBench || cpuEsc.bench);
+  const campoCpu = CAMPO.ativo ? { cpuFormacao: cpuEsc.formation || (cpuPostura ? cpuPostura.formation : null), cpuVagas: cpuXI.map((p) => p.id) } : {};
   const otherResults = fixtures.filter((fx) => fx !== humanFx).map((fx) => resolveCpuFixture(fx, round));
   return definirPartida({
-    round, humanFx, isHome, home, away, cpuXI, ...(cpuPostura ? { cpuPostura } : {}), ...cpuBanco, otherResults, standingsBefore,
+    round, humanFx, isHome, home, away, cpuXI, ...(cpuPostura ? { cpuPostura } : {}), ...cpuBanco, ...campoCpu, otherResults, standingsBefore,
     chunkIndex: 0, gh: 0, ga: 0, events: [], appeared: new Set(),
     subsUsed: 0, subsBonus: 0, formationPenaltyChunksLeft: 0,
     // EXPULSAO (17/11): seus expulsos (ids, a vaga fica vazia) e quantos o adversário perdeu.
@@ -580,6 +587,8 @@ export function registrarExpulsoes(lm, meusIds, cpuIds) {
   if (meusIds && meusIds.length) lm.expulsos = [...(lm.expulsos || []), ...meusIds];
   if (cpuIds && cpuIds.length) {
     lm.cpuXI = (lm.cpuXI || []).filter((p) => !cpuIds.includes(p.id));
+    // CAMPO-001: a vaga do expulso fica vazia (os vizinhos não andam).
+    if (Array.isArray(lm.cpuVagas)) lm.cpuVagas = lm.cpuVagas.map((id) => (id != null && cpuIds.includes(id) ? null : id));
     lm.expulsosCpu = (lm.expulsosCpu || 0) + cpuIds.length;
   }
 }
@@ -825,4 +834,17 @@ export function simulateRound(abrirAoVivo) {
   if (!humanFx) return resolveRoundInstant(round, fixtures, standingsBefore);
   abrirAoVivo(round, fixtures, humanFx, standingsBefore);
   return "live";
+}
+
+// CAMPO-001 (etapa 2): numera os dois elencos antes de abrir a partida. O seu
+// e os da CPU pelo save (garantirCamisas); a base convocada pela CPU só para
+// o jogo recebe número livre no conjunto do clube dela (nunca pelos 11
+// titulares: NUM-04), sem mudar quem já tem número.
+export function camisasDoJogo(CAREER, cpuId, cpuXI, cpuBench) {
+  garantirCamisas(CAREER);
+  const id = String(cpuId);
+  const vistos = new Set();
+  const pool = [...(CAREER.leagueSquads && CAREER.leagueSquads[id] || []), ...(CAREER.basesCpu && CAREER.basesCpu[id] || []), ...(cpuXI || []), ...(cpuBench || [])]
+    .filter((p) => p && !vistos.has(p) && vistos.add(p));
+  atribuirCamisas(pool, id, memoriaDaCarreira(CAREER));
 }

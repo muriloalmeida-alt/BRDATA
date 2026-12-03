@@ -636,6 +636,8 @@ export function substituicoesDaCpu(lm, minuto, perdendo, limite) {
     const i = lm.cpuXI.indexOf(sai);
     if (i < 0 || !entra || lm.cpuSubs >= limite) return false;
     lm.cpuXI[i] = entra;
+    // CAMPO-001: quem entra assume a vaga de quem sai.
+    if (Array.isArray(lm.cpuVagas)) lm.cpuVagas = lm.cpuVagas.map((id) => (id === sai.id ? entra.id : id));
     lm.cpuBench = lm.cpuBench.filter((p) => p !== entra);
     lm.cpuSubs++;
     lances.push({ type: "substituicao", minute: minuto, mine: false, entra: entra.name, saiu: sai.name });

@@ -438,7 +438,7 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/elenco`, { replace: true }));
       return null;
     }
-    return <Profile key={pr.player.id} m={pr} />;
+    return <Profile key={pr.player.id} m={pr} onChanged={reloadCareer} />;
   }
   if (loc.path === `${BASE}/calendario`) {
     return <Calendar m={buildCalendar(data.career, data.teamById, home.competition)} cta={home.cta} />;

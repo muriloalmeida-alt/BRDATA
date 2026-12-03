@@ -263,4 +263,8 @@ export const ganchosMundo = { elencoGerado: null, convocacaoCpu: null, moralCpu:
 // depois do jogo, como o seu.
 // E1b (20/11): `tecnico` — o técnico da CPU (perfil, postura no pré-jogo e
 // mudança no intervalo, fechamento.posturaDaCpu).
+// CAMPO-001 (etapa 2): vagas e formação da CPU e camisas na partida ao vivo
+// (só apresentação). Desligado apenas nos testes que comparam com cópias
+// congeladas do motor de antes.
+export const CAMPO = { ativo: true };
 export const PARIDADE_CPU = { convocacao: true, forca: true, tecnico: true, divisoes: true, financas: true, mercado: true, contratos: true, evolucao: true, troca: true };
