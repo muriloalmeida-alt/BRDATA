@@ -1046,6 +1046,10 @@ export function ponteEstado() {
     },
     // CAMPO-001 (etapa 2): o adversário (formação, XI por vaga e banco).
     adversario: ponteAdversario(lm),
+    // CAMPO-001 (etapa 3): o bloco em exibição — desde quando (relógio do
+    // aparelho) e quanto dura; null quando nenhum está correndo (pausa,
+    // intervalo, destaque de gol). O campo anda por isto, não por timer próprio.
+    bloco: { indice: lm.chunkIndex, desde: lm.paused ? null : lm.blocoIniciadoEm ?? null, decorrido: lm.paused ? lm.blocoDecorrido ?? null : null, ms: lm.msBloco ?? null },
     tatica: {
       formacao: CAREER.lineup.formation,
       eixos: TACTIC_AXES.map((ax) => ({ id: ax.id, nome: ax.label, baixo: ax.lowLabel, alto: ax.highLabel, nivel: (CAREER.lineup.tactics || {})[ax.id] || 3 })),

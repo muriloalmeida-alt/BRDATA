@@ -196,6 +196,10 @@ const ROTEIRO = (seed) => `(async () => {
     // PARIDADE-CPU · E1a, PR2 (19/11): a cópia congelada usa a força do clube
     // para a CPU; aqui a regra nova (força pelo XI) fica desligada.
     rodar("window.BRDATA_MOTOR.estado.PARIDADE_CPU.forca = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.tecnico = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.divisoes = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.financas = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.mercado = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.contratos = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.evolucao = false;", "forca");
+    // CAMPO-001 (etapa 3): a cópia congelada revela cada bloco em 0,9 s; com o
+    // campo o bloco fica mais tempo na tela (só ritmo). Aqui a chave fica
+    // desligada, para comparar os mesmos timers.
+    rodar("window.BRDATA_MOTOR.estado.CAMPO.ativo = false;", "campo");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_jogo_antes.js");

@@ -79,6 +79,8 @@ function paginaComoAntes(src, rev, so) {
     .replace(/\bambiente\.contaCriadaEm\(\)/g, "ME && ME.createdAt")
     // etapa G1b: relógio, gravar, modo ponte, botão Simular, overlays, espelhos e resumo da rodada
     .replace(/\bambiente\.agendar\(/g, "setTimeout(").replace(/\bambiente\.cancelar\(/g, "clearTimeout(")
+    // CAMPO-001 (etapa 3): a chave do campinho mora no estado do motor.
+    .replace(/(^|[^\w.])CAMPO\./gm, "$1window.BRDATA_MOTOR.estado.CAMPO.")
     .replace(/\bambiente\.persistir\(\)/g, "persistCareer()").replace(/\bambiente\.modoPonte\(\)/g, "V2_PONTE")
     .replace(/\bambiente\.botaoSimular\(\)/g, 'document.getElementById("btnSimulate")')
     .replace(/tela\("abrirOverlay", "(\w+)"\);/g, 'document.getElementById("$1").classList.add("open");')

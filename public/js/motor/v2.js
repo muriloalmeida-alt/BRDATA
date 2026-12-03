@@ -126,7 +126,9 @@ export async function abrirMotor() {
         ultimo = null;
         return;
       }
-      const chave = [lm.round, lm.chunkIndex, !!lm.halftime, lm.subsUsed, car && car.lineup ? car.lineup.formation : "", car ? JSON.stringify(car.tactics || null) : ""].join("|");
+      // CAMPO-001 (etapa 3): pausado no meio do bloco, o ponto do bloco também
+      // entra no checkpoint (a retomada volta no mesmo minuto da tela).
+      const chave = [lm.round, lm.chunkIndex, !!lm.halftime, lm.subsUsed, lm.paused ? Math.round(lm.blocoDecorrido || 0) : "", car && car.lineup ? car.lineup.formation : "", car ? JSON.stringify(car.tactics || null) : ""].join("|");
       if (chave === ultimo) return;
       ultimo = chave;
       checkpointPartida();

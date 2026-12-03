@@ -19,7 +19,7 @@
      renderLiveMatch e commitLineupTactics) têm aqui um espelho que faz a
      mesma lógica no modo ponte e, fora dele, pede o desenho.
 =================================================================== */
-import { carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
+import { CAMPO, carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { LIVE_MATCH_CHUNK_MINUTES, MAX_SUBS_PER_MATCH, applyLiveSub, applyLiveTactics, opponentMotivationMod } from "./aovivo.js";
 import { acceptOffer, declineOffer } from "./clube.js";
@@ -131,14 +131,46 @@ export function scheduleNextChunk() {
   // REVELAÇÃO dos tempos (ver .mt-live-speed), não o motor por trás —
   // o cálculo de cada tempo continua sendo o mesmo de sempre, só o
   // atraso real entre um tempo e o próximo muda.
-  const delay = lm.speed === 2 ? 450 : 900;
-  lm.timerId = ambiente.agendar(resolveLiveChunk, delay);
+  if (!CAMPO.ativo) {
+    const delay = lm.speed === 2 ? 450 : 900;
+    lm.timerId = ambiente.agendar(resolveLiveChunk, delay);
+    return;
+  }
+  // CAMPO-001 (etapa 3): com o campo, cada bloco de 15' fica na tela o
+  // bastante para a movimentação ser lida (CAMPO.msPorBloco). Só o ritmo de
+  // exibição: o bloco é resolvido do mesmo jeito. A pausa guarda o quanto do
+  // bloco já passou, e a retomada segue dali (a cena não volta).
+  const ms = CAMPO.msPorBloco[lm.speed === 2 ? 2 : 1];
+  const passou = Math.min(ms, Math.max(0, lm.blocoDecorrido || 0) * (ms / (lm.msBloco || ms)));
+  delete lm.blocoDecorrido;
+  lm.msBloco = ms;
+  lm.blocoIniciadoEm = Date.now() - passou;
+  lm.timerId = ambiente.agendar(resolveLiveChunk, ms - passou);
+  // A tela do campo anda pelo início do bloco: avisa que ele começou.
+  ponteAvisar();
+}
+
+// CAMPO-001 (etapa 3): troca de velocidade no meio do bloco reprograma o
+// resto dele na nova velocidade, da mesma fração em diante.
+export function ajustarRitmoDoBloco() {
+  const lm = partidaAtual();
+  if (!CAMPO.ativo || !lm || lm.finished || lm.paused || lm.skipping || lm.blocoIniciadoEm == null || lm.timerId == null) return;
+  ambiente.cancelar(lm.timerId);
+  lm.blocoDecorrido = Date.now() - lm.blocoIniciadoEm;
+  scheduleNextChunk();
 }
 
 export function pauseLiveMatch() {
   if (!partidaAtual()) return;
-  partidaAtual().paused = true;
-  ambiente.cancelar(partidaAtual().timerId);
+  const lm = partidaAtual();
+  if (CAMPO.ativo && !lm.paused && lm.blocoIniciadoEm != null && lm.timerId != null) lm.blocoDecorrido = Date.now() - lm.blocoIniciadoEm;
+  lm.paused = true;
+  ambiente.cancelar(lm.timerId);
+  if (CAMPO.ativo) {
+    lm.timerId = null;
+    // O campo congela no ponto do bloco; o checkpoint guarda esse ponto.
+    ponteAvisar();
+  }
 }
 
 export function resumeLiveMatch() {
@@ -170,6 +202,7 @@ export function resolveLiveChunk() {
   // Força, gols, chances, cartões, lesões, desgaste e estatísticas do bloco:
   // motor/aovivo.js (resolverBloco), com o texto e os comentários de antes.
   const { minute, chunkEvents } = aovivo.resolverBloco();
+  if (CAMPO.ativo) { lm.timerId = null; lm.blocoIniciadoEm = null; delete lm.blocoDecorrido; }
   // PAUSA-EVENTO (15/11): lesão ou expulsão de um jogador SEU para o jogo
   // como a pausa manual (com o motivo), para o técnico mexer no time.
   // `lm.pararEmEvento === false` desliga (só o teste de equivalência com a
@@ -241,7 +274,9 @@ export function retomarPartidaSalva(dados) {
   // O checkpoint é tirado logo depois do bloco: se foi o dos 45', a
   // partida volta no intervalo (o 2º tempo espera "Prosseguir").
   const ultimoMinuto = dados.lm.chunkIndex > 0 ? LIVE_MATCH_CHUNK_MINUTES[dados.lm.chunkIndex - 1] : 0;
-  if (ultimoMinuto === 45) dados.lm.halftime = true;
+  // CAMPO-001 (etapa 3): checkpoint de uma pausa no meio do 2º tempo já
+  // jogado (com o ponto do bloco) não volta ao intervalo.
+  if (ultimoMinuto === 45 && !(dados.lm.blocoDecorrido > 0)) dados.lm.halftime = true;
   definirPartida({ ...dados.lm, paused: true, timerId: null, goalHighlightQueue: [], goalHighlightOnDone: null, goalHighlightTimer: null, skipping: false, retomada: true });
   ponte.fim = null;
   ponteAvisar();
@@ -657,7 +692,7 @@ export const comandosJogo = {
     pausar() { if (partidaAtual() && !partidaAtual().finished) { pauseLiveMatch(); delete partidaAtual().pausaMotivo; ponteAvisar(); } }, // pausa manual: sem motivo
     retomar() { if (partidaAtual() && !partidaAtual().finished && !partidaAtual().halftime) { resumeLiveMatch(); ponteAvisar(); } },
     continuarIntervalo() { if (partidaAtual() && partidaAtual().halftime) continueFromHalftime(); },
-    velocidade(v) { if (partidaAtual()) { partidaAtual().speed = v === 2 ? 2 : 1; ponteAvisar(); } },
+    velocidade(v) { if (partidaAtual()) { partidaAtual().speed = v === 2 ? 2 : 1; ajustarRitmoDoBloco(); ponteAvisar(); } },
     pularParaFim() { if (partidaAtual() && !partidaAtual().finished) skipLiveMatch(); },
     substituir(saiId, entraId) {
       const CAREER = carreiraAtual();

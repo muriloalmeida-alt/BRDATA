@@ -25,6 +25,7 @@ import { Crest, Wordmark } from "../ui/components.tsx";
 import { IconBall, IconPause, IconPlay, IconSliders, IconArrow, IconBack, IconChevron, IconSwap, IconTactic, IconUsers, IconList } from "../ui/icons.tsx";
 import { BASE, goBackTo, navigate, refocusIfLost } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
+import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
 import { Jersey } from "../ui/components.tsx";
 import { shortName } from "../domain/lineup.ts";
 import "./lineup.css";
@@ -333,8 +334,12 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
     return <ResultView m={m} res={res} teamById={teamById} status={status} ready={ready} friendly={friendly} cupLeg={cupLeg || continental} onContinue={cont} onRetry={retry} onLogin={() => setLogin(true)} />;
   }
 
+  // CAMPO-001 (etapa 3): o campinho, quando a ponte traz as escalações.
+  const campo = !!sceneInputOf(snap);
+  const mineName = snap.souMandante ? m.home.name : m.away.name;
+  const oppName = snap.souMandante ? m.away.name : m.home.name;
   return (
-    <div className="mt">
+    <div className={`mt${campo ? " mt--campo" : ""}`}>
       <header className="mt-head">
         <Wordmark />
         <span className="sub-head-ctx">Partida</span>
@@ -345,16 +350,18 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
         <div className="home-match-photo" aria-hidden="true" />
         <p className="mt-kicker">{m.kicker}</p>
         <div className="mt-score" aria-live="polite" aria-label={`${m.home.name} ${m.gh}, ${m.away.name} ${m.ga}. ${m.period}${ended || m.phase === "intervalo" ? "" : `, ${m.minute.replace("’", "")} minutos`}`}>
-          <span className="mt-team"><Crest team={teamById(m.home.id)} size={70} /><b>{m.home.name}</b></span>
+          <span className="mt-team"><Crest team={teamById(m.home.id)} size={campo ? 30 : 70} /><b>{m.home.name}</b></span>
           <span className="mt-center" aria-hidden="true">
             <span className="mt-goals">{m.gh} - {m.ga}</span>
-            <span className="mt-min">{ended ? "90’" : m.minute}</span>
+            <span className="mt-min">{ended ? "90’" : campo ? <LiveMinute snap={snap} official={m.minute} /> : m.minute}</span>
             <span className="mt-period">{m.period}</span>
           </span>
-          <span className="mt-team"><Crest team={teamById(m.away.id)} size={70} /><b>{m.away.name}</b></span>
+          <span className="mt-team"><Crest team={teamById(m.away.id)} size={campo ? 30 : 70} /><b>{m.away.name}</b></span>
         </div>
         {m.cup?.aggregate && <p className="mt-cupline">{m.cup.aggregate}</p>}
       </section>
+
+      {campo && <LivePitch snap={snap} mineName={mineName} oppName={oppName} />}
 
       <section className="mt-last" aria-labelledby="mt-last-t">
         <h2 className="kicker-caps" id="mt-last-t">Último evento</h2>
