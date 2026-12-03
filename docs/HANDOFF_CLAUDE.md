@@ -9,6 +9,33 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
+
+Status: EM IMPLEMENTAÇÃO (03/12/2026), branch `claude/new-session-ygru7q`
+(a partir de `main` em a43e754, #186).
+
+Origem: pacote do Murilo (03/12/2026), versionado em
+`docs/carreira-v2/campinho/` (`00_Leia_Primeiro_Claude.md`, produto e design,
+regras e integração, aceite e QA, pranchas e cenários de validação).
+
+Escopo: na partida ao vivo do TL Manager (Liga, Copa do Brasil, amistosos e
+continentais), campo vertical estilo futebol de botão com os 22 atletas em
+campo (formações vigentes dos dois times, camisa fixa de cada atleta),
+movimentação por função e destaques de ataque perigoso, falta, escanteio,
+pênalti e gol, sem mudar o motor (probabilidades, placar, desgaste). Camisa
+fixa por vínculo atleta–clube, persistida no save, para o seu elenco e os
+da CPU. Fora: edição manual da camisa, motor físico, áudio, replay, TL
+Player e redesign da navegação.
+
+Plano em 4 etapas, cada uma com revisão do PM:
+1. Numeração persistida, migração e exibição no elenco (NUM-01..05).
+2. As duas escalações e formações vigentes na ponte da partida, com
+   substituições e expulsões (CAM-01..03).
+3. Campo, movimentação por função e ciclo de reprodução (CAM-04, MOV).
+4. Destaques de lances, fallback visual e QA mobile (EVT, UI, QA).
+
+⸻
+
 PC-010 — TL Player: voltar à posição de origem
 
 Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na

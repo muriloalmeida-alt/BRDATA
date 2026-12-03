@@ -1,0 +1,48 @@
+{
+  "finalidade": "Dados de referência para testes, com IDs fictícios.",
+  "cenarios": [
+    {
+      "id": "QA-01",
+      "formacaoTreinador": "4-2-3-1",
+      "formacaoCPU": "4-3-3",
+      "camisasTreinadorPorVaga": [12, 2, 4, 14, 6, 5, 18, 7, 10, 11, 9],
+      "camisasCPUPorVaga": [1, 22, 3, 15, 16, 8, 17, 20, 7, 19, 21],
+      "vagasTreinador": ["GOL", "LAT D", "ZAG", "ZAG", "LAT E", "VOL", "VOL", "MEIA D", "MEIA C", "MEIA E", "CENTROAV."],
+      "esperado": {"pecasTreinador": 11, "pecasCPU": 11, "trocarMandoMantemCamisas": true}
+    },
+    {
+      "id": "QA-03",
+      "estadoInicial": {"vaga": "CENTROAV.", "id": "hum-09", "camisa": 9},
+      "troca": {"sai": "hum-09", "entra": "hum-23", "camisaEntrante": 23},
+      "esperado": {"vaga": "CENTROAV.", "id": "hum-23", "camisa": 23, "pecasTreinador": 11}
+    },
+    {
+      "id": "QA-04",
+      "vagasDefesaAntes": ["lat-d", "zag-1", "zag-2", "lat-e"],
+      "expulso": "zag-1",
+      "vagasDefesaDepois": ["lat-d", null, "zag-2", "lat-e"],
+      "esperado": {"pecasTimeExpulso": 10, "pecasOutroTime": 11, "preservaAposCheckpoint": true}
+    },
+    {
+      "id": "QA-08",
+      "vinculosAntes": [
+        {"atleta": "a", "camisaPersistida": 7},
+        {"atleta": "b", "camisaOrigem": 7},
+        {"atleta": "c", "camisaOrigem": 10},
+        {"atleta": "d"}
+      ],
+      "camisasEsperadas": {"a": 7, "b": 1, "c": 10, "d": 2}
+    },
+    {
+      "id": "QA-07",
+      "placarAntes": [1, 1],
+      "lancesMesmoMinuto": [
+        {"minuto": 90, "tipo": "penalti_marcado", "lado": "visitante"},
+        {"minuto": 90, "tipo": "gol_de_penalti", "lado": "visitante"},
+        {"minuto": 90, "tipo": "gol", "lado": "mandante"}
+      ],
+      "placaresEmOrdem": [[1, 1], [1, 2], [2, 2]],
+      "placarAoPular": [2, 2]
+    }
+  ]
+}
