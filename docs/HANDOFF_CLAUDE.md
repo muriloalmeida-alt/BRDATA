@@ -24,8 +24,9 @@ campo (formações vigentes dos dois times, camisa fixa de cada atleta),
 movimentação por função e destaques de ataque perigoso, falta, escanteio,
 pênalti e gol, sem mudar o motor (probabilidades, placar, desgaste). Camisa
 fixa por vínculo atleta–clube, persistida no save, para o seu elenco e os
-da CPU. Fora: edição manual da camisa, motor físico, áudio, replay, TL
-Player e redesign da navegação.
+da CPU. Fora: motor físico, áudio, replay, TL Player e redesign da
+navegação. A edição manual da camisa saiu do "fora" por pedido do Murilo
+(03/12/2026, adendo abaixo).
 
 Plano em 4 etapas, cada uma com revisão do PM:
 1. Numeração persistida, migração e exibição no elenco (NUM-01..05).
@@ -120,6 +121,47 @@ lados, banco do adversário com 11.
 Observado: `test_sem_tela` (verificação 7, substituição pela ponte) falha
 de vez em quando com "sem-partida" e passa ao repetir; é a falha sem
 motivo vista antes no CI. Não depende desta entrega; fica para investigar.
+
+Adendo — o treinador escolhe o número: REVISÃO DO PM NECESSÁRIA
+(03/12/2026). Código pronto e testado, ainda não commitado (junto com a
+etapa 2).
+
+Origem: Murilo (03/12/2026): "A numeração pode ser definida pelo treinador.
+Todo jogador precisa de um número na camisa para o seu primeiro jogo."
+Muda o escopo do pacote, que deixava a edição manual de fora.
+
+Entregue:
+- Número garantido: todo atleta do seu elenco (com a base) e dos elencos da
+  CPU já tem número antes de qualquer jogo (regra da etapa 1: carga,
+  gravação e abertura da partida); quem chega recebe o menor livre. A
+  escolha do treinador só troca esse número.
+- Ficha do jogador (v2): "Camisa 27 · Trocar número" abre uma folha com os
+  números de 1 a 99; os que já têm dono no elenco têm um ponto. Número
+  livre: "Usar este número". Número ocupado: a folha avisa "A 2 é de
+  G. Silva. Os dois trocam: G. Silva fica com a 27." e o botão vira
+  "Trocar os números". Depois, a ficha confirma o que mudou.
+- Motor: `trocarCamisa` (camisas.js, pura) e o comando `definirCamisa` da
+  ponte, que grava o save. A escolha vale como qualquer camisa persistida:
+  a numeração automática nunca a desfaz. Só no seu elenco (a CPU continua
+  automática), só de 1 a 99, e recusada com a partida em andamento (a
+  camisa não muda com a bola rolando).
+- Save: sem campo novo e sem migração (usa o `camisa` da etapa 1).
+
+Validação: `test_motor_camisas` (2 verificações novas: livre, troca,
+respeito à escolha, recusas), `tests/e2e/test_v2_camisa.js` (novo, 6
+verificações pela UI em 360 px: elenco todo numerado antes do 1º jogo,
+grade 1–99 com donos, número livre, troca, escolha no save após recarga,
+recusa com partida em andamento), e de novo `test_v2_elenco`,
+`test_v2_elenco_avancado`, `test_v2_escalacao`, `test_motor_ponte`,
+`test_motor_carga`, `test_motor_aovivo`, `test_motor_campo` e os 152
+unitários da v2. Capturas em
+`docs/carreira-v2/campinho/evidencia/adendo_camisa/`.
+
+Pontos para o PM:
+1. Número ocupado troca os dois atletas (não bloqueia). Alternativa:
+   mostrar só os livres.
+2. Faixa de 1 a 99 para a escolha (a automática passa de 99 só em elenco
+   excepcional).
 
 ⸻
 
