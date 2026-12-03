@@ -7,7 +7,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { FORMATION_IDS, shortName, type LineupModel } from "../domain/lineup.ts";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import type { HomeModel } from "../domain/home.ts";
-import { CtaLink, Jersey, TabBar, Wordmark } from "../ui/components.tsx";
+import { CtaLink, Jersey, ShirtNo, TabBar, Wordmark, camisaAria } from "../ui/components.tsx";
 import { IconArrow, IconBack, IconCheck, IconChevron, IconDown } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { Sheet } from "../ui/dialog.tsx";
@@ -115,12 +115,12 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
           <div className="lu-bench-grid">
             {m.bench.map(({ player, out }) => (
               <Link key={player.id} to={`${BASE}/escalacao/trocar?reserva=${encodeURIComponent(player.id)}`} className="lu-res"
-                aria-label={`Reserva: ${player.name}, overall ${player.overall}${out ? `, ${out.toLowerCase()}` : ""}. Trocar`}>
+                aria-label={`Reserva: ${player.name}${camisaAria(player)}, overall ${player.overall}${out ? `, ${out.toLowerCase()}` : ""}. Trocar`}>
                 <span className="lu-jersey">
                   <Jersey value={player.overall} gk={player.group === "G"} />
                   {out && <span className="lu-out" aria-hidden="true">!</span>}
                 </span>
-                <span className="lu-name">{shortName(player.name)}</span>
+                <span className="lu-name"><ShirtNo n={player.camisa} />{shortName(player.name)}</span>
               </Link>
             ))}
             {Array.from({ length: m.emptyBench }, (_, i) => (

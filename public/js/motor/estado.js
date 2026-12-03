@@ -24,6 +24,7 @@
 =================================================================== */
 
 import { forcaComNivel } from "./partida.js";
+import { garantirCamisas } from "./camisas.js";
 
 // ---------- A carreira atual ----------
 let carreira = null;
@@ -47,7 +48,7 @@ export function rodadasDaTemporada(c = carreira) {
 
 // ---------- Versão do save e migrações numeradas ----------
 // Versão atual do save que este jogo escreve.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 // MIGRACOES[n] leva o save da versão n-1 para a n (altera no lugar).
 export const MIGRACOES = {
   // 1 (08/11): marco inicial. A estrutura da versão 1 é a de hoje, que a
@@ -58,6 +59,10 @@ export const MIGRACOES = {
   // (CAREER.nivelGols), para a força de jogo. Vale da próxima partida em
   // diante; nada já jogado muda.
   2: (save) => { completarNivelGols(save); },
+  // 3 (03/12, CAMPO-001): camisa fixa de cada atleta no vínculo com o clube
+  // (o seu elenco, a base e os elencos da CPU), atribuída de forma
+  // determinística pelo ID (motor/camisas.js).
+  3: (save) => { garantirCamisas(save); },
 };
 export function versaoDoSave(save) {
   const v = Number(save && save.schemaVersion);
@@ -131,6 +136,9 @@ export async function carregarSave(pedir) {
 //   "falha"        — rede ou outro erro (tentar de novo pode resolver).
 export async function gravarSave(save, pedir, agora = Date.now) {
   if (!save) return { ok: false, motivo: "sem-carreira" };
+  // CAMPO-001: quem entrou no elenco desde a última gravação ganha camisa
+  // (idempotente; quem já tem número não muda).
+  garantirCamisas(save);
   save.updatedAt = agora();
   try {
     await pedir("/api/career", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(save) });

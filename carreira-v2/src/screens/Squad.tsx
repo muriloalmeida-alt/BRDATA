@@ -3,7 +3,7 @@
 // com o overall; situação sob o nome; toque abre o Perfil (decisões de
 // 01/11). Filtros, busca, ordenação e resumo seguem na versão atual.
 import type { SquadModel, SquadRow } from "../domain/squad.ts";
-import { Jersey, Wordmark } from "../ui/components.tsx";
+import { Jersey, ShirtNo, Wordmark, camisaAria } from "../ui/components.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { useState } from "react";
@@ -18,10 +18,10 @@ import "./squad.css";
 function Row({ r }: { r: SquadRow }) {
   return (
     <Link className="sq-row" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(r.player.id)}`}
-      aria-label={`${r.player.name}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}. Ver perfil`}>
+      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}. Ver perfil`}>
       <Jersey value={r.player.overall} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
-        <span className="sq-name">{r.short}</span>
+        <span className="sq-name"><ShirtNo n={r.player.camisa} />{r.short}</span>
         <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />

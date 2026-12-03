@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: EM IMPLEMENTAÇÃO (03/12/2026), branch `claude/new-session-ygru7q`
+Status: EM IMPLEMENTAÇÃO (03/12/2026; etapa 1 aprovada), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -34,8 +34,9 @@ Plano em 4 etapas, cada uma com revisão do PM:
 3. Campo, movimentação por função e ciclo de reprodução (CAM-04, MOV).
 4. Destaques de lances, fallback visual e QA mobile (EVT, UI, QA).
 
-Etapa 1 — numeração fixa: REVISÃO DO PM NECESSÁRIA (03/12/2026). Código
-pronto e testado, ainda não commitado (commit só depois do "Aprovado").
+Etapa 1 — numeração fixa: APROVADA (Murilo, 03/12/2026, "Aprovado").
+Código commitado na branch `claude/new-session-ygru7q`. Ponto 1 sem mudança:
+a numeração segue a regra do pacote (ordem do ID, sem derivar da posição).
 
 Entregue:
 - `public/js/motor/camisas.js` (novo, puro, determinístico): camisa por

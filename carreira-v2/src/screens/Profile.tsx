@@ -20,7 +20,7 @@ export function Profile({ m }: { m: ProfileModel }) {
       <div className="pf-hero">
         <Jersey value={m.player.overall} gk={m.player.group === "G"} size={150} />
         <h1 className="pf-name">{m.short}</h1>
-        <p className="pf-pos">{m.position}</p>
+        <p className="pf-pos">{m.position}{m.player.camisa ? ` · Camisa ${m.player.camisa}` : ""}</p>
       </div>
 
       <section className="pf-sec" aria-labelledby="pf-club">

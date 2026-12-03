@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { GROUP_WORD, shortName, type Recomposicao, type SubstituteModel } from "../domain/lineup.ts";
 import { Sheet } from "../ui/dialog.tsx";
 import type { SaveOutcome } from "../App.tsx";
-import { Jersey, Wordmark } from "../ui/components.tsx";
+import { Jersey, ShirtNo, Wordmark, camisaAria } from "../ui/components.tsx";
 import { IconArrow, IconBack, IconCheck } from "../ui/icons.tsx";
 import { BASE, goBackTo } from "../ui/router.tsx";
 import "./lineup.css";
@@ -80,10 +80,10 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
               const on = player.id === sel;
               return (
                 <button key={player.id} type="button" role="radio" aria-checked={on} className={`qs-opt${on ? " is-on" : ""}`} onClick={() => setSel(player.id)}
-                  aria-label={`${player.name}, ${GROUP_WORD[player.group]}, overall ${player.overall}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
+                  aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
                   <Jersey value={player.overall} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
-                    <span className="qs-name">{shortName(player.name)}</span>
+                    <span className="qs-name"><ShirtNo n={player.camisa} />{shortName(player.name)}</span>
                     <span className="qs-pos">{GROUP_WORD[player.group]}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>
