@@ -161,13 +161,15 @@ export function LivePitch({ snap, mineName, oppName }: { snap: MatchSnapshot; mi
 export function LiveMinute({ snap, official }: { snap: MatchSnapshot; official: string }) {
   const b = snap.bloco;
   const running = snap.fase === "jogando" && !!b && b.desde != null && !!b.ms;
+  // Pausado no meio do bloco: o minuto do ponto em que parou.
+  const frozen = snap.fase === "pausada" && !!b && b.decorrido != null && !!b.ms;
   const [, tick] = useState(0);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => tick((n) => n + 1), 250);
     return () => clearInterval(id);
   }, [running, b?.desde]);
-  if (!running || !b) return <>{official}</>;
+  if ((!running && !frozen) || !b) return <>{official}</>;
   const { t } = blockProgress(b, Date.now());
   const min = Math.min(90, b.indice * 15 + Math.floor(15 * t));
   return <>{`${min}’`}</>;

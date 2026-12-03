@@ -166,7 +166,11 @@ export function pauseLiveMatch() {
   if (CAMPO.ativo && !lm.paused && lm.blocoIniciadoEm != null && lm.timerId != null) lm.blocoDecorrido = Date.now() - lm.blocoIniciadoEm;
   lm.paused = true;
   ambiente.cancelar(lm.timerId);
-  if (CAMPO.ativo) lm.timerId = null;
+  if (CAMPO.ativo) {
+    lm.timerId = null;
+    // O campo congela no ponto do bloco; o checkpoint guarda esse ponto.
+    ponteAvisar();
+  }
 }
 
 export function resumeLiveMatch() {
@@ -270,7 +274,9 @@ export function retomarPartidaSalva(dados) {
   // O checkpoint é tirado logo depois do bloco: se foi o dos 45', a
   // partida volta no intervalo (o 2º tempo espera "Prosseguir").
   const ultimoMinuto = dados.lm.chunkIndex > 0 ? LIVE_MATCH_CHUNK_MINUTES[dados.lm.chunkIndex - 1] : 0;
-  if (ultimoMinuto === 45) dados.lm.halftime = true;
+  // CAMPO-001 (etapa 3): checkpoint de uma pausa no meio do 2º tempo já
+  // jogado (com o ponto do bloco) não volta ao intervalo.
+  if (ultimoMinuto === 45 && !(dados.lm.blocoDecorrido > 0)) dados.lm.halftime = true;
   definirPartida({ ...dados.lm, paused: true, timerId: null, goalHighlightQueue: [], goalHighlightOnDone: null, goalHighlightTimer: null, skipping: false, retomada: true });
   ponte.fim = null;
   ponteAvisar();
