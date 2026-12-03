@@ -13,7 +13,9 @@ const assert = require("assert");
 // PARIDADE-CPU · E1a (18/11): as cópias congeladas não têm a convocação da
 // CPU (11+11), a recuperação dela, o retorno de lesão/suspensão dela nem a
 // força dela pelo XI (E1a, PR2).
-const CONVOCACAO_DESLIGADA = "window.BRDATA_MOTOR.estado.PARIDADE_CPU.convocacao = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.forca = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.tecnico = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.divisoes = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.financas = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.mercado = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.contratos = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.evolucao = false;\n";
+// CAMPO-001 (etapa 3): a cópia congelada revela cada bloco no ritmo antigo;
+// a chave do campinho (só ritmo e apresentação) fica desligada.
+const CONVOCACAO_DESLIGADA = "window.BRDATA_MOTOR.estado.PARIDADE_CPU.convocacao = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.forca = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.tecnico = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.divisoes = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.financas = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.mercado = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.contratos = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.evolucao = false; window.BRDATA_MOTOR.estado.CAMPO.ativo = false;\n";
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
