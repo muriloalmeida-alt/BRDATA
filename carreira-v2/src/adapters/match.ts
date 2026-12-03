@@ -33,6 +33,9 @@ export interface MatchSnapshot {
   expulsos?: { meus: number; adversario: number };
   eventos?: MatchEvent[];
   escalacao?: { formacao: string; titulares: (LivePlayer | null)[]; banco: LivePlayer[] };
+  // CAMPO-001 (etapa 2): o adversário — formação, XI por vaga (null = vaga
+  // vazia, por expulsão) e banco, com as camisas.
+  adversario?: { formacao: string | null; titulares: (LivePlayer | null)[]; banco: LivePlayer[] } | null;
   tatica?: { formacao: string; eixos: TacticAxis[]; formacoes: string[]; penalidadeBlocos: number };
   // PAUSA-EVENTO (15/11): o jogo parou sozinho por lesão ou expulsão de um
   // jogador seu (enquanto estiver parado).
@@ -51,7 +54,7 @@ export interface CupLegInfo { fase: string; perna: number; ida?: { meus: number;
 export type SaveError = "sessao" | "outra-conta" | "falha";
 export interface TacticAxis { id: string; nome: string; baixo: string; alto: string; nivel: number }
 export type CommandResult = { ok: boolean; motivo?: string };
-export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean }
+export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; camisa?: number | null }
 export interface MatchSession {
   snapshot(): MatchSnapshot;
   subscribe(cb: (s: MatchSnapshot) => void): () => void;

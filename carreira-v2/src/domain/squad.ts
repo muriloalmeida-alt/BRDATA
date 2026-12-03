@@ -61,6 +61,8 @@ export interface ProfileModel {
   position: string;
   clubName: string;
   facts: { label: string; value: string; tone?: Tone }[];
+  /** Camisas do elenco (para o treinador escolher o número): número → atleta. */
+  shirts: { id: string; short: string; camisa: number }[];
 }
 
 export function buildProfile(career: Career, id: string): ProfileModel | null {
@@ -86,5 +88,7 @@ export function buildProfile(career: Career, id: string): ProfileModel | null {
       { label: "Gols na temporada", value: String(p.goalsSeason || 0) },
       { label: "Gols na carreira", value: String(p.goalsCareer || 0) },
     ],
+    shirts: (career.squad || []).filter((x) => Number.isInteger(x.camisa) && (x.camisa as number) > 0)
+      .map((x) => ({ id: x.id, short: shortName(x.name), camisa: x.camisa as number })),
   };
 }

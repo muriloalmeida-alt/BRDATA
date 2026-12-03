@@ -1,0 +1,107 @@
+// CAMPO-001, etapa 2 (03/12/2026): os dois times na partida ao vivo — XI por
+// vaga da formação, banco e camisas do adversário; substituição troca só a
+// vaga; expulsão deixa a vaga vazia; base convocada pela CPU com número
+// distinto; retomada de checkpoint com as mesmas vagas (CAM-01..03,
+// QA-01/03/04/10).
+// Uso: node tests/unit/test_motor_campo.js   (sai com 1 se algo falhar)
+const assert = require("assert");
+const path = require("path");
+const { pathToFileURL } = require("url");
+
+const ROOT = path.join(__dirname, "..", "..");
+let failed = 0, n = 0;
+async function check(name, fn) {
+  n++;
+  try { await fn(); console.log(`${n}) ${name}: true`); }
+  catch (e) { failed++; console.log(`${n}) ${name}: false\n   ${e.message.split("\n").slice(0, 6).join("\n   ")}`); }
+}
+const jog = (id, group, extra = {}) => ({ id, name: `Jogador ${id}`, group, overall: 70, status: "ok", condition: 100, ...extra });
+
+(async () => {
+  const motor = (m) => import(pathToFileURL(path.join(ROOT, "public", "js", "motor", `${m}.js`)).href);
+  const A = await motor("aovivo");
+  const F = await motor("fechamento");
+  const G = await motor("carga");
+  const E = await motor("estado");
+
+  // 4-3-3 da CPU: GOL, LD, ZAG, ZAG, LE, VOL, MEI, MEI, PD, CA, PE.
+  const grupos = ["G", "D", "D", "D", "D", "M", "M", "M", "F", "F", "F"];
+  const xi = () => grupos.map((g, i) => jog(`c${i + 1}`, g, { camisa: [1, 22, 3, 15, 16, 8, 17, 20, 7, 19, 21][i] }));
+  const partida = () => { const cpuXI = xi(); return { cpuXI, cpuBench: [jog("b23", "F", { camisa: 23 }), jog("b2", "D", { camisa: 2 })], cpuFormacao: "4-3-3", cpuVagas: cpuXI.map((p) => p.id), cpuSubs: 0 }; };
+
+  await check("QA-01: o adversário sai na ponte com a formação, 11 por vaga, banco e camisas", () => {
+    const lm = partida();
+    const adv = G.ponteAdversario(lm);
+    assert.strictEqual(adv.formacao, "4-3-3");
+    assert.strictEqual(adv.titulares.length, 11);
+    assert.strictEqual(new Set(adv.titulares.map((p) => p.id)).size, 11);
+    assert.deepStrictEqual(adv.titulares.map((p) => p.camisa), [1, 22, 3, 15, 16, 8, 17, 20, 7, 19, 21]);
+    assert.deepStrictEqual(adv.banco.map((p) => p.camisa), [23, 2]);
+  });
+
+  await check("QA-03 (CPU): substituição troca o ID e a camisa só na vaga de quem saiu", () => {
+    const lm = partida();
+    lm.cpuXI[9].status = "contundido"; // o centroavante (vaga 10) se machuca
+    E.PARIDADE_CPU.tecnico = true;
+    const lances = F.substituicoesDaCpu(lm, 30, false, 5);
+    assert.strictEqual(lances.length, 1);
+    const adv = G.ponteAdversario(lm);
+    assert.strictEqual(adv.titulares[9].id, "b23");
+    assert.strictEqual(adv.titulares[9].camisa, 23);
+    assert.strictEqual(adv.titulares.filter((p) => p.camisa === 23).length, 1, "a 23 aparece uma vez");
+    assert.deepStrictEqual(adv.titulares.filter((_, i) => i !== 9).map((p) => p.id), partida().cpuVagas.filter((_, i) => i !== 9), "as demais vagas não mudam");
+  });
+
+  await check("QA-04: expulsão no meio da linha — 10 peças, a vaga fica vazia e os vizinhos não andam; o motor segue com o XI sem o expulso", () => {
+    const lm = partida();
+    A.registrarExpulsoes(lm, [], ["c3"]); // um zagueiro
+    assert.strictEqual(lm.cpuXI.length, 10, "o motor usa o XI sem o expulso (como antes)");
+    const adv = G.ponteAdversario(lm);
+    assert.strictEqual(adv.titulares.length, 11);
+    assert.strictEqual(adv.titulares[2], null, "vaga do expulso vazia");
+    assert.strictEqual(adv.titulares.filter(Boolean).length, 10);
+    assert.deepStrictEqual([adv.titulares[1].id, adv.titulares[3].id], ["c2", "c4"], "vizinhos no lugar");
+    // Retomada de checkpoint: o mesmo estado clonado dá as mesmas vagas.
+    const retomada = structuredClone(lm);
+    assert.deepStrictEqual(G.ponteAdversario(retomada), adv);
+    // Substituição depois da expulsão continua acertando a vaga certa.
+    E.PARIDADE_CPU.tecnico = true;
+    lm.cpuXI.find((p) => p.id === "c10").status = "contundido";
+    F.substituicoesDaCpu(lm, 60, false, 5);
+    const depois = G.ponteAdversario(lm);
+    assert.strictEqual(depois.titulares[2], null);
+    assert.strictEqual(depois.titulares[9].id, "b23");
+  });
+
+  await check("QA-10: base convocada pela CPU para o jogo recebe número livre no clube dela, distinto de todos", () => {
+    const C = {
+      clubId: "meu", squad: [jog("m1", "G")],
+      leagueSquads: { cpu: grupos.map((g, i) => jog(`e${i + 1}`, g)) },
+      basesCpu: { cpu: [jog("eb1", "M")] },
+    };
+    const convocado = jog("cpubase_x", "D");
+    const cpuXI = [...C.leagueSquads.cpu.slice(0, 10), convocado];
+    A.camisasDoJogo(C, "cpu", cpuXI, []);
+    const todos = [...C.leagueSquads.cpu, ...C.basesCpu.cpu, convocado];
+    assert.ok(todos.every((p) => Number.isInteger(p.camisa) && p.camisa > 0));
+    assert.strictEqual(new Set(todos.map((p) => p.camisa)).size, todos.length);
+    // Incumbentes não mudam se a convocação for outra no próximo jogo.
+    const antes = C.leagueSquads.cpu.map((p) => p.camisa);
+    A.camisasDoJogo(C, "cpu", C.leagueSquads.cpu.slice(0, 11), []);
+    assert.deepStrictEqual(C.leagueSquads.cpu.map((p) => p.camisa), antes);
+    assert.strictEqual(C.squad[0].camisa, 1, "o seu elenco também é numerado");
+  });
+
+  await check("Partida sem as vagas (criada antes desta versão): o adversário sai pelo XI na ordem dele, sem quebrar", () => {
+    const lm = partida();
+    delete lm.cpuVagas; delete lm.cpuFormacao;
+    const adv = G.ponteAdversario(lm);
+    assert.strictEqual(adv.formacao, null);
+    assert.strictEqual(adv.titulares.length, 11);
+    A.registrarExpulsoes(lm, [], ["c5"]);
+    assert.strictEqual(G.ponteAdversario(lm).titulares.length, 10);
+  });
+
+  console.log(`\n${n - failed}/${n} ok`);
+  if (failed) process.exit(1);
+})();

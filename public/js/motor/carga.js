@@ -980,7 +980,20 @@ export function migrateCareerDefaults() {
 export function ponteJogador(id) {
   const CAREER = carreiraAtual();
   const p = id ? CAREER.squad.find((x) => x.id === id) : null;
-  return p ? { id: p.id, nome: p.name, grupo: p.group, overall: p.overall, status: p.status || "ok", voltaRodada: p.outUntilRound ?? null, condicao: p.condition ?? null } : null;
+  return p ? { id: p.id, nome: p.name, grupo: p.group, overall: p.overall, status: p.status || "ok", voltaRodada: p.outUntilRound ?? null, condicao: p.condition ?? null, camisa: p.camisa ?? null } : null;
+}
+// CAMPO-001 (etapa 2): o adversário na partida ao vivo, pelo XI da CPU, com
+// as vagas da formação dela (a do expulso fica vazia), o banco e as camisas.
+export function ponteAdversario(lm) {
+  if (!lm || !Array.isArray(lm.cpuXI)) return null;
+  const porId = new Map([...(lm.cpuXI || []), ...(lm.cpuBench || [])].map((p) => [p.id, p]));
+  const jog = (p) => (p ? { id: p.id, nome: p.name, grupo: p.group, overall: p.overall, status: p.status || "ok", voltaRodada: null, condicao: p.condition ?? null, camisa: p.camisa ?? null } : null);
+  const vagas = Array.isArray(lm.cpuVagas) ? lm.cpuVagas : lm.cpuXI.map((p) => p.id);
+  return {
+    formacao: lm.cpuFormacao || null,
+    titulares: vagas.map((id) => (id == null ? null : jog(porId.get(id)))),
+    banco: (lm.cpuBench || []).map(jog),
+  };
 }
 
 export function ponteEstado() {
@@ -1031,6 +1044,8 @@ export function ponteEstado() {
       titulares: CAREER.lineup.starters.map((id) => { const j = ponteJogador(id); return j && (lm.expulsos || []).includes(id) ? { ...j, expulso: true } : j; }),
       banco: CAREER.lineup.bench.map(ponteJogador).filter(Boolean),
     },
+    // CAMPO-001 (etapa 2): o adversário (formação, XI por vaga e banco).
+    adversario: ponteAdversario(lm),
     tatica: {
       formacao: CAREER.lineup.formation,
       eixos: TACTIC_AXES.map((ax) => ({ id: ax.id, nome: ax.label, baixo: ax.lowLabel, alto: ax.highLabel, nivel: (CAREER.lineup.tactics || {})[ax.id] || 3 })),

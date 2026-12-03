@@ -125,6 +125,33 @@ const unicos = (lista) => new Set(lista.map((p) => p.camisa)).size === lista.len
     assert.deepStrictEqual(camisas(pedidos[1].squad), camisas(pedidos[0].squad));
   });
 
+  await check("Adendo: treinador escolhe número livre; ocupado troca os dois; a numeração automática respeita a escolha", () => {
+    const save = { clubId: "fla", squad: [{ id: "a" }, { id: "b" }, { id: "c" }] };
+    C.garantirCamisas(save);
+    const [a, b, c] = save.squad;
+    assert.deepStrictEqual(C.trocarCamisa(save.squad, "a", 10), { ok: true, camisa: 10, trocadoCom: null });
+    const r = C.trocarCamisa(save.squad, "c", 2); // a 2 é de "b"
+    assert.ok(r.ok);
+    assert.deepStrictEqual([b.camisa, c.camisa], [3, 2], "os dois trocam");
+    assert.deepStrictEqual(r.trocadoCom, { id: "b", camisa: 3 });
+    C.garantirCamisas(save);
+    assert.deepStrictEqual([a.camisa, b.camisa, c.camisa], [10, 3, 2], "a escolha fica");
+    assert.ok(unicos(save.squad));
+    // Contratado depois: ganha o menor livre (1), sem mexer em ninguém.
+    save.squad.push({ id: "d" });
+    C.garantirCamisas(save);
+    assert.strictEqual(save.squad[3].camisa, 1);
+  });
+
+  await check("Adendo: número fora de 1–99 ou atleta de fora do elenco é recusado sem mudar nada", () => {
+    const l = [{ id: "a", camisa: 1 }, { id: "b", camisa: 2 }];
+    for (const n of [0, 100, -3, 2.5, "x", null]) assert.deepStrictEqual(C.trocarCamisa(l, "a", n), { ok: false, motivo: "numero-invalido" });
+    assert.deepStrictEqual(C.trocarCamisa(l, "z", 5), { ok: false, motivo: "jogador-invalido" });
+    assert.deepStrictEqual(l.map((p) => p.camisa), [1, 2]);
+    // Escolher o próprio número: nada muda.
+    assert.deepStrictEqual(C.trocarCamisa(l, "b", 2), { ok: true, camisa: 2, trocadoCom: null });
+  });
+
   await check("Rótulo: número ou marcador neutro (nunca inventa por posição)", () => {
     assert.strictEqual(C.rotuloCamisa({ camisa: 23 }), "23");
     assert.strictEqual(C.rotuloCamisa({}), "–");

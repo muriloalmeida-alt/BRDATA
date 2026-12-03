@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: EM IMPLEMENTAÇÃO (03/12/2026; etapa 1 aprovada), branch `claude/new-session-ygru7q`
+Status: EM IMPLEMENTAÇÃO (03/12/2026; etapas 1 e 2 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -24,8 +24,9 @@ campo (formações vigentes dos dois times, camisa fixa de cada atleta),
 movimentação por função e destaques de ataque perigoso, falta, escanteio,
 pênalti e gol, sem mudar o motor (probabilidades, placar, desgaste). Camisa
 fixa por vínculo atleta–clube, persistida no save, para o seu elenco e os
-da CPU. Fora: edição manual da camisa, motor físico, áudio, replay, TL
-Player e redesign da navegação.
+da CPU. Fora: motor físico, áudio, replay, TL Player e redesign da
+navegação. A edição manual da camisa saiu do "fora" por pedido do Murilo
+(03/12/2026, adendo abaixo).
 
 Plano em 4 etapas, cada uma com revisão do PM:
 1. Numeração persistida, migração e exibição no elenco (NUM-01..05).
@@ -79,6 +80,87 @@ Pontos para o PM decidir:
    goleiro titular, 9 para o centroavante etc.)? O pacote pede não derivar
    da posição; perguntando porque o resultado pode parecer estranho.
 2. No desenho do campinho da Escalação o número aparece na etapa 3.
+
+Correção depois da aprovação (03/12): o CI do PR #187 pegou três testes que
+liam o nome ou a posição com o número junto (`test_v2_elenco`,
+`test_v2_escalacao`) e um que esperava a versão 2 do save
+(`test_gols_reais_catalogo`). O número passou para um elemento ao lado do
+nome e a camisa da ficha para uma linha própria ("Camisa 28"); o teste usa
+a versão 3.
+
+Etapa 2 — os dois times na partida: APROVADA (Murilo, 03/12/2026,
+"Aprovado"). Código commitado na branch `claude/new-session-ygru7q`.
+
+Entregue (motor; nada visível ainda, o campo é a etapa 3):
+- Ao abrir a partida ao vivo, a partida guarda a formação da CPU
+  (`cpuFormacao`) e as vagas do XI dela (`cpuVagas`, na ordem das vagas da
+  formação, como a escalação automática monta), à parte da lista que o motor
+  usa para a força (`cpuXI`, sem mudança).
+- Substituição da CPU: quem entra assume a vaga de quem sai. Expulsão da
+  CPU: a vaga fica vazia (`null`), os vizinhos não andam, e o motor segue
+  com o XI sem o expulso, como antes. A retomada de checkpoint guarda a
+  partida inteira, então as vagas voltam iguais.
+- Camisas antes de abrir o jogo: os dois elencos pela regra da etapa 1; a
+  base que a CPU convoca só para o jogo recebe número livre no conjunto do
+  clube dela (nunca calculado pelos 11 titulares).
+- Ponte da partida: `adversario` (formação, titulares por vaga com `null`
+  na vaga vazia, banco) e `camisa` em cada jogador dos dois lados.
+  Partida aberta antes desta versão (sem as vagas) sai pela ordem do XI.
+- Chave `CAMPO.ativo` (motor/estado.js), ligada no jogo e desligada só no
+  teste que compara o motor com a cópia congelada de antes
+  (`test_motor_aovivo`), como já é feito com a expulsão e a CPU.
+- A CPU não troca de formação durante o jogo neste motor (no intervalo só
+  muda os eixos); se um dia trocar, a ponte já publica a formação vigente.
+
+Validação: `tests/unit/test_motor_campo.js` (novo, 5 verificações: QA-01,
+QA-03 na CPU, QA-04 com retomada, QA-10, partida antiga); 57 testes de
+motor, equivalência, paridade e partida da v2; partida real pela v2
+(Flamengo 4-3-3 × adversário 5-4-1): 11 × 11 únicos, camisas dos dois
+lados, banco do adversário com 11.
+
+Observado: `test_sem_tela` (verificação 7, substituição pela ponte) falha
+de vez em quando com "sem-partida" e passa ao repetir; é a falha sem
+motivo vista antes no CI. Não depende desta entrega; fica para investigar.
+
+Adendo — o treinador escolhe o número: APROVADO (Murilo, 03/12/2026,
+"Aprovado"; pontos 1 e 2 como estão). Código commitado junto com a etapa 2.
+
+Origem: Murilo (03/12/2026): "A numeração pode ser definida pelo treinador.
+Todo jogador precisa de um número na camisa para o seu primeiro jogo."
+Muda o escopo do pacote, que deixava a edição manual de fora.
+
+Entregue:
+- Número garantido: todo atleta do seu elenco (com a base) e dos elencos da
+  CPU já tem número antes de qualquer jogo (regra da etapa 1: carga,
+  gravação e abertura da partida); quem chega recebe o menor livre. A
+  escolha do treinador só troca esse número.
+- Ficha do jogador (v2): "Camisa 27 · Trocar número" abre uma folha com os
+  números de 1 a 99; os que já têm dono no elenco têm um ponto. Número
+  livre: "Usar este número". Número ocupado: a folha avisa "A 2 é de
+  G. Silva. Os dois trocam: G. Silva fica com a 27." e o botão vira
+  "Trocar os números". Depois, a ficha confirma o que mudou.
+- Motor: `trocarCamisa` (camisas.js, pura) e o comando `definirCamisa` da
+  ponte, que grava o save. A escolha vale como qualquer camisa persistida:
+  a numeração automática nunca a desfaz. Só no seu elenco (a CPU continua
+  automática), só de 1 a 99, e recusada com a partida em andamento (a
+  camisa não muda com a bola rolando).
+- Save: sem campo novo e sem migração (usa o `camisa` da etapa 1).
+
+Validação: `test_motor_camisas` (2 verificações novas: livre, troca,
+respeito à escolha, recusas), `tests/e2e/test_v2_camisa.js` (novo, 6
+verificações pela UI em 360 px: elenco todo numerado antes do 1º jogo,
+grade 1–99 com donos, número livre, troca, escolha no save após recarga,
+recusa com partida em andamento), e de novo `test_v2_elenco`,
+`test_v2_elenco_avancado`, `test_v2_escalacao`, `test_motor_ponte`,
+`test_motor_carga`, `test_motor_aovivo`, `test_motor_campo` e os 152
+unitários da v2. Capturas em
+`docs/carreira-v2/campinho/evidencia/adendo_camisa/`.
+
+Pontos para o PM:
+1. Número ocupado troca os dois atletas (não bloqueia). Alternativa:
+   mostrar só os livres.
+2. Faixa de 1 a 99 para a escolha (a automática passa de 99 só em elenco
+   excepcional).
 
 ⸻
 
