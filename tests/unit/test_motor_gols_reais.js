@@ -97,9 +97,9 @@ function chanceDeSequencia(p, seq, jogos) {
     E.definirModoRealPorCompeticao({ brasileirao: true, serie_b: true, serie_c: false });
     E.niveisDeGolsDaCarga().brasileirao = 1.2;
     const save = { schemaVersion: 1 };
-    assert.deepStrictEqual(E.migrarSave(save), [2]);
+    assert.deepStrictEqual(E.migrarSave(save), [2, 3]);
     assert.deepStrictEqual(save.nivelGols, { brasileirao: 1.2, serie_b: E.NIVEL_GOLS_CATALOGO.serie_b });
-    assert.strictEqual(save.schemaVersion, 2);
+    assert.strictEqual(save.schemaVersion, 3);
     assert.deepStrictEqual(E.migrarSave(save), []);
     delete E.niveisDeGolsDaCarga().brasileirao;
   });
@@ -108,7 +108,7 @@ function chanceDeSequencia(p, seq, jogos) {
     const save = { schemaVersion: 1 };
     E.migrarSave(save);
     assert.strictEqual(save.nivelGols, undefined); // sem campo: o save de Modo Exemplo fica como era
-    assert.strictEqual(save.schemaVersion, 2);
+    assert.strictEqual(save.schemaVersion, 3);
     E.definirCarreira(save);
     assert.deepStrictEqual(E.forcaDeJogo({ atk: 1.4, def: 0.8, competitionId: "brasileirao" }), { atk: 1.4, def: 0.8 });
   });
@@ -143,7 +143,7 @@ function chanceDeSequencia(p, seq, jogos) {
     E.definirCarreira(null);
   });
   await check("Save novo nasce na versão do jogo (2)", () => {
-    assert.strictEqual(E.SCHEMA_VERSION, 2);
+    assert.strictEqual(E.SCHEMA_VERSION, 3);
   });
 
   console.log(failed ? `\n${failed}/${n} falharam` : `\n${n}/${n} ok`);

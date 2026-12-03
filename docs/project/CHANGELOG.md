@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-03 — v13.8.0  (CAMPO-001 etapa 1, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: camisa fixa por atleta no clube** (CAMPO-001, etapa 1,
+  aprovada pelo Murilo em 03/12/2026). `public/js/motor/camisas.js`: número
+  único no elenco do clube (com a base; CPU incluída), determinístico pelo
+  ID, sem renumerar incumbentes; volta de empréstimo recupera a camisa;
+  save v3 com migração e numeração na carga e em cada gravação. "Nº 28" no
+  Elenco, na Escalação e na Substituição; "Camisa 28" na ficha.
+
 ### 2026-12-01 (4) — v13.7.1  (PC-010, branch `claude/new-session-ygru7q`)
 
 - **TL Player: voltar à posição de origem** (PC-010, aprovado pelo Murilo

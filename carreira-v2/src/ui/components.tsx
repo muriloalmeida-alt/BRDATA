@@ -44,9 +44,10 @@ export function TabBar({ current }: { current: "inicio" | "elenco" | "jogos" | "
 }
 
 // Camisa neutra (desenho próprio, não extraído das pranchas). Dentro vai o
-// OVERALL real do jogador — o jogo não tem número de camisa (decisão de
-// 01/11). Goleiro em verde; selecionado com contorno lima; vaga vazia
-// tracejada com "+".
+// OVERALL real do jogador (decisão de 01/11); o número fixo da camisa
+// (CAMPO-001) aparece à parte, como "Nº 9" (ShirtNo), para não confundir
+// as duas leituras. Goleiro em verde; selecionado com contorno lima; vaga
+// vazia tracejada com "+".
 export function Jersey({ value, gk, selected, empty, size = 46 }: { value?: number | string; gk?: boolean; selected?: boolean; empty?: boolean; size?: number }) {
   const cls = `jersey${gk ? " jersey--gk" : ""}${selected ? " jersey--sel" : ""}${empty ? " jersey--empty" : ""}`;
   return (
@@ -69,4 +70,15 @@ export function CtaLink({ cta, className }: { cta: HomeModel["cta"]; className: 
     : cta.action === "continental" ? `${BASE}/partida?iniciar=continental`
     : `${BASE}/temporada`;
   return <Link className={className} to={to}>{inner}</Link>;
+}
+
+// CAMPO-001: número fixo da camisa no clube, com rótulo claro ("Nº 9").
+// Sem número confiável (save antigo incompleto), não mostra nada: o número
+// nunca é inventado pela posição.
+export function ShirtNo({ n }: { n?: number | null }) {
+  return n != null && n > 0 ? <span className="shirt-no">Nº {n}</span> : null;
+}
+/** Trecho do texto acessível com a camisa (", camisa 9"), ou vazio. */
+export function camisaAria(p: { camisa?: number | null }): string {
+  return p.camisa != null && p.camisa > 0 ? `, camisa ${p.camisa}` : "";
 }

@@ -37,17 +37,17 @@ function api({ status = 200, corpo = {}, rede = false } = {}) {
     assert.strictEqual(E.carreiraAtual(), null);
   });
 
-  await check("Versão do save: sem o campo (ou inválido) é 0; a atual é 2 (GOLS-REAIS, 17/11)", () => {
-    assert.strictEqual(E.SCHEMA_VERSION, 2);
+  await check("Versão do save: sem o campo (ou inválido) é 0; a atual é 3 (CAMPO-001, 03/12)", () => {
+    assert.strictEqual(E.SCHEMA_VERSION, 3);
     assert.deepStrictEqual([{}, { schemaVersion: "x" }, { schemaVersion: -1 }, { schemaVersion: 1.5 }, null].map(E.versaoDoSave), [0, 0, 0, 0, 0]);
     assert.strictEqual(E.versaoDoSave({ schemaVersion: 1 }), 1);
   });
 
-  await check("Migrações numeradas: save antigo (v0) sobe até a atual uma vez (1 e 2; sem campeonato real a 2 não cria campo); save na versão atual não muda; save de versão futura não é tocado", () => {
+  await check("Migrações numeradas: save antigo (v0) sobe até a atual uma vez (1, 2 e 3; sem campeonato real a 2 não cria campo; a 3 dá a camisa fixa); save na versão atual não muda; save de versão futura não é tocado", () => {
     const antigo = { clubId: "fla", squad: [{ id: "a" }] };
     const copia = JSON.parse(JSON.stringify(antigo));
-    assert.deepStrictEqual(E.migrarSave(antigo), [1, 2]);
-    assert.deepStrictEqual(antigo, { ...copia, schemaVersion: 2 });
+    assert.deepStrictEqual(E.migrarSave(antigo), [1, 2, 3]);
+    assert.deepStrictEqual(antigo, { ...copia, squad: [{ id: "a", camisa: 1 }], schemaVersion: 3 });
     assert.deepStrictEqual(E.migrarSave(antigo), []); // de novo: nada a fazer
     const futuro = { clubId: "fla", schemaVersion: 7 };
     assert.deepStrictEqual(E.migrarSave(futuro), []);
@@ -55,18 +55,19 @@ function api({ status = 200, corpo = {}, rede = false } = {}) {
     assert.deepStrictEqual(E.migrarSave(null), []);
   });
 
-  await check("Migrações rodam em ordem, cada uma uma vez (com as migrações 1 e 2 de teste e uma 3 que não roda)", () => {
+  await check("Migrações rodam em ordem, cada uma uma vez (com as migrações 1 a 3 de teste e uma 4 que não roda)", () => {
     const ordem = [];
-    const m1 = E.MIGRACOES[1], m2 = E.MIGRACOES[2];
+    const m1 = E.MIGRACOES[1], m2 = E.MIGRACOES[2], m3 = E.MIGRACOES[3];
     E.MIGRACOES[1] = (s) => { ordem.push(1); s.a = 1; };
     E.MIGRACOES[2] = (s) => { ordem.push(2); s.b = s.a + 1; };
-    E.MIGRACOES[3] = (s) => { ordem.push(3); s.c = 1; };
-    // SCHEMA_VERSION é 2: a 3 (de teste) não roda.
+    E.MIGRACOES[3] = (s) => { ordem.push(3); s.c = s.b + 1; };
+    E.MIGRACOES[4] = (s) => { ordem.push(4); s.d = 1; };
+    // SCHEMA_VERSION é 3 (CAMPO-001): a 4 (de teste) não roda.
     const s = {};
     E.migrarSave(s);
-    assert.deepStrictEqual(ordem, [1, 2]);
-    assert.deepStrictEqual(s, { a: 1, b: 2, schemaVersion: 2 });
-    E.MIGRACOES[1] = m1; E.MIGRACOES[2] = m2; delete E.MIGRACOES[3];
+    assert.deepStrictEqual(ordem, [1, 2, 3]);
+    assert.deepStrictEqual(s, { a: 1, b: 2, c: 3, schemaVersion: 3 });
+    E.MIGRACOES[1] = m1; E.MIGRACOES[2] = m2; E.MIGRACOES[3] = m3; delete E.MIGRACOES[4];
   });
 
   await check("Carga: devolve o save da conta; sem save ou com erro, null (cai na escolha de competição, como sempre)", async () => {

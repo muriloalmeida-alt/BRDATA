@@ -51,6 +51,8 @@ export interface Player {
   loanBuyOption?: { mandatory: boolean; value: number } | null; loanOriginalWage?: number;
   // EMPRESTIMO-DISPONIVEL (15/11): seu jogador disponível para empréstimo.
   loanListed?: boolean;
+  // CAMPO-001 (03/12): número fixo da camisa no clube (motor/camisas.js).
+  camisa?: number;
 }
 export interface Lineup {
   formation?: string;

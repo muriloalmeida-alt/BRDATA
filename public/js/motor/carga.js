@@ -31,6 +31,7 @@ import * as financas from "./financas.js";
 import * as mercado from "./mercado.js";
 import * as treino from "./treino.js";
 import * as temporada from "./temporada.js";
+import { garantirCamisas } from "./camisas.js";
 import * as partida from "./partida.js";
 import * as tabela from "./tabela.js";
 import * as registro from "./registro.js";
@@ -1134,6 +1135,9 @@ export async function enterAfterAuth() {
     // Etapa B: depois da normalização de sempre, as migrações numeradas
     // do save (schemaVersion, motor/estado.js).
     estado.migrarSave(CAREER);
+    // CAMPO-001: numera quem ainda não tem camisa e marca em que clube cada
+    // atleta está (base para perceber trocas de clube nesta sessão).
+    garantirCamisas(CAREER);
     // GOLS-REAIS: campeonato que voltou a ter dado real ganha o nível
     // (o que já está gravado não muda).
     estado.completarNivelGols(CAREER);

@@ -9,6 +9,79 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
+
+Status: EM IMPLEMENTAÇÃO (03/12/2026; etapa 1 aprovada), branch `claude/new-session-ygru7q`
+(a partir de `main` em a43e754, #186).
+
+Origem: pacote do Murilo (03/12/2026), versionado em
+`docs/carreira-v2/campinho/` (`00_Leia_Primeiro_Claude.md`, produto e design,
+regras e integração, aceite e QA, pranchas e cenários de validação).
+
+Escopo: na partida ao vivo do TL Manager (Liga, Copa do Brasil, amistosos e
+continentais), campo vertical estilo futebol de botão com os 22 atletas em
+campo (formações vigentes dos dois times, camisa fixa de cada atleta),
+movimentação por função e destaques de ataque perigoso, falta, escanteio,
+pênalti e gol, sem mudar o motor (probabilidades, placar, desgaste). Camisa
+fixa por vínculo atleta–clube, persistida no save, para o seu elenco e os
+da CPU. Fora: edição manual da camisa, motor físico, áudio, replay, TL
+Player e redesign da navegação.
+
+Plano em 4 etapas, cada uma com revisão do PM:
+1. Numeração persistida, migração e exibição no elenco (NUM-01..05).
+2. As duas escalações e formações vigentes na ponte da partida, com
+   substituições e expulsões (CAM-01..03).
+3. Campo, movimentação por função e ciclo de reprodução (CAM-04, MOV).
+4. Destaques de lances, fallback visual e QA mobile (EVT, UI, QA).
+
+Etapa 1 — numeração fixa: APROVADA (Murilo, 03/12/2026, "Aprovado").
+Código commitado na branch `claude/new-session-ygru7q`. Ponto 1 sem mudança:
+a numeração segue a regra do pacote (ordem do ID, sem derivar da posição).
+
+Entregue:
+- `public/js/motor/camisas.js` (novo, puro, determinístico): camisa por
+  vínculo atleta–clube, única no elenco ativo do clube (titulares, reservas
+  e base; na CPU, junto com a base guardada em `basesCpu`), o mesmo número
+  pode existir em clubes diferentes. Ordem de atribuição: camisa válida já
+  persistida; volta a um clube onde jogou (a camisa de antes, se livre);
+  número de origem ou o que o atleta trouxe, se livre; menor número livre
+  (1–99, depois 100+), sempre na ordem estável do ID. Idempotente: nunca
+  renumera incumbentes. Não deriva de posição, vaga, ordem ou overall.
+- Save: migração 3 (`SCHEMA_VERSION` 3) numera os saves antigos; a
+  numeração roda também na carga e em toda gravação (quem entrou no elenco
+  desde a última gravação ganha número). Campos no jogador: `camisa` e, só
+  em quem já trocou de clube, `camisasAnteriores` (para o retorno de
+  empréstimo). A troca de clube é percebida em memória na sessão, sem
+  gravar o clube em cada atleta: com o clube por atleta o save de 10
+  temporadas passava de 768 KB (798 KB medidos); com só o número fica em
+  766 KB (antes 753 KB). A margem do teste de tamanho, que já era pequena,
+  ficou mínima.
+- Telas (UI-06): "Nº 28" ao lado do nome no Elenco, no banco da Escalação e
+  na lista de Substituição; "Goleiro · Camisa 28" na ficha; "camisa 28" no
+  texto acessível. O overall continua dentro do desenho da camisa, como
+  antes. Sem número confiável, nada aparece (nunca por posição).
+- `camisas.js` entrou na lista do modo offline (`public/sw.js`) e na montagem
+  do motor dos testes sem navegador (`tests/e2e/_motor_vm.js`).
+
+Validação: `tests/unit/test_motor_camisas.js` (novo, 8 verificações: QA-08,
+idempotência e reordenação, QA-09 contratação com camisa ocupada e volta de
+empréstimo, elenco acima de 99, QA-10 com base da CPU, QA-14 migração e
+gravações repetidas, rótulo neutro); 64/64 testes de motor, save,
+equivalência e paridade; `npm test` da v2 152/152 e build; testes offline
+ok; carreira real criada na v2 (Flamengo): save v3, 40/40 camisas únicas no
+seu elenco e nas da CPU. Capturas em
+`docs/carreira-v2/campinho/evidencia/etapa1/`.
+
+Pontos para o PM decidir:
+1. Os números saem pela ordem do ID do jogador (o dado real não traz a
+   camisa), então um goleiro pode ser o 28 e um centroavante o 3. Ok, ou
+   prefere uma convenção por posição só na primeira atribuição (1 para o
+   goleiro titular, 9 para o centroavante etc.)? O pacote pede não derivar
+   da posição; perguntando porque o resultado pode parecer estranho.
+2. No desenho do campinho da Escalação o número aparece na etapa 3.
+
+⸻
+
 PC-010 — TL Player: voltar à posição de origem
 
 Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na

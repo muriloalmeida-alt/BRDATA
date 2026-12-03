@@ -21,6 +21,7 @@ export function Profile({ m }: { m: ProfileModel }) {
         <Jersey value={m.player.overall} gk={m.player.group === "G"} size={150} />
         <h1 className="pf-name">{m.short}</h1>
         <p className="pf-pos">{m.position}</p>
+        {m.player.camisa ? <p className="pf-camisa">Camisa {m.player.camisa}</p> : null}
       </div>
 
       <section className="pf-sec" aria-labelledby="pf-club">
