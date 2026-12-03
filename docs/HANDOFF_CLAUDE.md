@@ -80,6 +80,47 @@ Pontos para o PM decidir:
    da posição; perguntando porque o resultado pode parecer estranho.
 2. No desenho do campinho da Escalação o número aparece na etapa 3.
 
+Correção depois da aprovação (03/12): o CI do PR #187 pegou três testes que
+liam o nome ou a posição com o número junto (`test_v2_elenco`,
+`test_v2_escalacao`) e um que esperava a versão 2 do save
+(`test_gols_reais_catalogo`). O número passou para um elemento ao lado do
+nome e a camisa da ficha para uma linha própria ("Camisa 28"); o teste usa
+a versão 3.
+
+Etapa 2 — os dois times na partida: REVISÃO DO PM NECESSÁRIA (03/12/2026).
+Código pronto e testado, ainda não commitado.
+
+Entregue (motor; nada visível ainda, o campo é a etapa 3):
+- Ao abrir a partida ao vivo, a partida guarda a formação da CPU
+  (`cpuFormacao`) e as vagas do XI dela (`cpuVagas`, na ordem das vagas da
+  formação, como a escalação automática monta), à parte da lista que o motor
+  usa para a força (`cpuXI`, sem mudança).
+- Substituição da CPU: quem entra assume a vaga de quem sai. Expulsão da
+  CPU: a vaga fica vazia (`null`), os vizinhos não andam, e o motor segue
+  com o XI sem o expulso, como antes. A retomada de checkpoint guarda a
+  partida inteira, então as vagas voltam iguais.
+- Camisas antes de abrir o jogo: os dois elencos pela regra da etapa 1; a
+  base que a CPU convoca só para o jogo recebe número livre no conjunto do
+  clube dela (nunca calculado pelos 11 titulares).
+- Ponte da partida: `adversario` (formação, titulares por vaga com `null`
+  na vaga vazia, banco) e `camisa` em cada jogador dos dois lados.
+  Partida aberta antes desta versão (sem as vagas) sai pela ordem do XI.
+- Chave `CAMPO.ativo` (motor/estado.js), ligada no jogo e desligada só no
+  teste que compara o motor com a cópia congelada de antes
+  (`test_motor_aovivo`), como já é feito com a expulsão e a CPU.
+- A CPU não troca de formação durante o jogo neste motor (no intervalo só
+  muda os eixos); se um dia trocar, a ponte já publica a formação vigente.
+
+Validação: `tests/unit/test_motor_campo.js` (novo, 5 verificações: QA-01,
+QA-03 na CPU, QA-04 com retomada, QA-10, partida antiga); 57 testes de
+motor, equivalência, paridade e partida da v2; partida real pela v2
+(Flamengo 4-3-3 × adversário 5-4-1): 11 × 11 únicos, camisas dos dois
+lados, banco do adversário com 11.
+
+Observado: `test_sem_tela` (verificação 7, substituição pela ponte) falha
+de vez em quando com "sem-partida" e passa ao repetir; é a falha sem
+motivo vista antes no CI. Não depende desta entrega; fica para investigar.
+
 ⸻
 
 PC-010 — TL Player: voltar à posição de origem
