@@ -9,6 +9,101 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-004 — Partida: as peças com as cores dos clubes
+
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 ficam
+como estão), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Que tal se na simulação de jogo usarmos as
+cores dos times que estão jogando?"
+
+Entregue (só a tela do campinho, `domain/kits.ts` + `ui/livepitch.tsx`):
+- As peças usam as cores que os clubes já têm no cadastro (c1/c2/c3, as do
+  escudo de reserva; 140 clubes). Antes: verde-limão para o seu time e azul
+  para o adversário.
+- Mandante joga com a cor principal. Visitante também, se ela não se
+  confunde com a do mandante; senão troca para a 2ª ou a 3ª cor, e em
+  último caso branco ou grafite. Ex.: Flamengo × Internacional, o Inter de
+  branco com aro vermelho; Corinthians × Botafogo, o Botafogo de branco;
+  Palmeiras × Cuiabá, o Cuiabá de amarelo. Na Série A, o visitante troca
+  em 74 dos 380 jogos.
+- Cada peça tem um aro numa cor do próprio time, diferente do preenchimento
+  e do gramado (time verde não some na grama). Número preto ou branco, o de
+  maior contraste. Goleiro com um segundo aro, como antes.
+- A legenda acima do campo usa as mesmas cores. O texto acessível deixa de
+  citar "verde-limão/azul" e diz quem ataca para cima e para baixo.
+- Sem cor cadastrada (ou inválida): as do DS de antes.
+- Placar, motor e save não mudam.
+
+Validação: 7 testes novos em `domain/kits.test.ts` (cores diferentes, troca
+do visitante, todas parecidas, aro, contraste do número, sem cor,
+determinismo); `test_v2_campo` ganhou a verificação 9 (as suas peças na cor
+principal do seu clube, as do adversário em outra cor);
+`test_v2_lances`, `test_v2_offline`, `test_v2_nomes_lances`,
+`test_v2_partida`; 181 da v2, tipos e build. Capturas em
+`docs/carreira-v2/campinho/evidencia/cores/` (partida real Flamengo ×
+Cuiabá e prancha de confrontos).
+
+Pontos para o PM:
+1. O destaque de gol do SEU time continua verde-limão (cor do app), para
+   você saber na hora que o gol é seu. Pintar com a cor do clube?
+2. Goleiro com as cores do time (só o aro duplo o diferencia). Na vida real
+   ele usa outra cor; dá para fazer, se quiser.
+
+⸻
+
+CAMPO-003 — Partida: nada aparece antes de acontecer no campinho
+
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; o minuto dentro do bloco
+fica para outra demanda), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Na simulação de jogo, as mensagens estão
+sendo exibidas antes de acontecer em campo. Isso tira a emoção."
+
+Diagnóstico: o motor resolve o bloco de 15' inteiro e só depois os lances
+passam no campo. A tela já segurava o gol até a bola entrar (EVT-03), mas:
+1. os outros eventos do bloco (cartão, lesão, chance que não virou lance,
+   troca da CPU) entravam no feed e no "Último evento" no início da fila,
+   antes dos lances que vêm antes deles;
+2. chance perdida, defesa, escanteio e falta entravam no feed no começo da
+   cena, antes do chute/da falta;
+3. o destaque do campo dizia o desfecho desde o início ("Defesa do
+   goleiro", "Falta… Cartão amarelo para X").
+
+Entregue (só a apresentação; placar, eventos, estatísticas e save do motor
+não mudam):
+- Cada lance tem o instante do desfecho no campo (`LANCE_CLIMAX`): gol
+  quando a bola entra; pênalti marcado quando o juiz marca e cobrança
+  quando a bola sai; chance perdida quando o chute sai pela linha; defesa
+  quando o goleiro pega; escanteio quando a bola vai à bandeirinha; falta
+  quando sai a falta. Feed, "Último evento", placar e destaque só mostram o
+  lance a partir desse instante.
+- Até o desfecho, o destaque diz só "Ataque perigoso · time" em todos os
+  tipos (sem "lance ilustrativo", que entregaria a projeção).
+- Os outros eventos do bloco (cartão, lesão, chance que não virou lance,
+  troca da CPU) entram na ordem do motor: cada um espera os lances que vêm
+  antes dele. O motor passa a dizer onde terminam os eventos do bloco
+  (`apresentacao.fimEventos`); dados antigos sem esse campo seguem como
+  antes.
+
+Validação: 3 testes novos na v2 (`lances.test.ts`: desfecho por tipo,
+pênalti em dois tempos, ordem dos eventos do bloco) e 1 ajustado (o
+"Chance perdida" agora só depois do chute); `test_v2_lances` ganhou a
+verificação 9 (na UI real: "Ataque perigoso" e feed sem o lance antes do
+desfecho; os dois depois); `test_v2_offline`, `test_v2_pausa`,
+`test_v2_pausa_evento`, `test_v2_ajustes`, `test_v2_nomes_lances`,
+`test_v2_partida`; unitários do motor; 174 da v2, tipos e build. Capturas
+(antes/depois de uma chance e de um gol) em
+`docs/carreira-v2/campinho/evidencia/suspense/`.
+
+Pontos para o PM:
+1. O minuto do placar continua no fim do bloco (15', 30'…) durante os
+   lances, porque o motor dá a todos os eventos do bloco o mesmo minuto.
+   Espalhar os minutos dentro do bloco seria uma mudança no motor (outra
+   demanda), se quiser.
+
+⸻
+
 CAMPO-002 — O número da camisa no lugar do overall, em todas as telas
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch

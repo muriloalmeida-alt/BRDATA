@@ -3,7 +3,7 @@
 // blocos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LANCE_CLIMAX, lanceBanner, lanceEnd, lanceSceneAt, lanceStart, restartOf, visualSnapshot } from "./lances.ts";
+import { LANCE_CLIMAX, PENALTI_MARCADO, lanceBanner, lanceEnd, lanceSceneAt, lanceStart, restartOf, visualSnapshot } from "./lances.ts";
 import { blockBeats, type PiecePlayer, type SceneInput, type TeamInput } from "./pitchscene.ts";
 import { FORMATIONS } from "./lineup.ts";
 import type { Lance, MatchEvent, MatchSnapshot } from "../adapters/match.ts";
@@ -113,7 +113,7 @@ test("Fallback: lance sem ID nem nome conhecido monta a cena (peça plausível) 
   assert.equal(s.pieces.length, 22);
   assert.ok(Number.isFinite(s.ball.x) && Number.isFinite(s.ball.y));
   const snap = snapWith([l], 0, 1000, null, older, 0, 0);
-  const b = lanceBanner(snap, l, 0.6, "Flamengo", "Palmeiras");
+  const b = lanceBanner(snap, l, 0.8, "Flamengo", "Palmeiras");
   assert.equal(b.title, "Chance perdida");
   assert.equal(b.sub, "Flamengo");
 });
@@ -128,4 +128,50 @@ test("Texto do destaque: gol muda na hora do gol; projeção identificada; reduz
   const i = input();
   const st = lanceStart(i, [l], l, true);
   assert.deepEqual(lanceSceneAt(i, l, 0.25, st, true), lanceSceneAt(i, l, 0.3, st, true), "movimento reduzido não desliza entre chaves");
+});
+
+// CAMPO-003: nada aparece antes de acontecer no campo.
+test("CAMPO-003: chance, defesa e falta só entram no feed e no destaque no desfecho", () => {
+  for (const [tipo, evTipo] of [["ataque", "chance_perdida"], ["defesa", "defesa"], ["falta", "amarelo"]] as const) {
+    const l = lance({ tipo, convertido: false, projecao: tipo === "falta", cartao: tipo === "falta" ? "amarelo" : null });
+    const evs = [...older, ev(evTipo, true)];
+    const c = LANCE_CLIMAX[tipo];
+    const antes = visualSnapshot(snapWith([l], 0, 1000, null, evs, 0, 0), 1000 + 3000 * (c - 0.1));
+    assert.equal(antes.snap.eventos!.length, 10, tipo);
+    assert.equal(antes.next, 1000 + 3000 * c + 5, tipo);
+    const b = lanceBanner(snapWith([l], 0, 1000, null, evs, 0, 0), l, c - 0.1, "Flamengo", "Palmeiras");
+    assert.deepEqual([b.title, b.tag], ["Ataque perigoso", null], tipo);
+    assert.equal(visualSnapshot(snapWith([l], 0, 1000, null, evs, 0, 0), 1000 + 3000 * (c + 0.05)).snap.eventos!.length, 11, tipo);
+    assert.notEqual(lanceBanner(snapWith([l], 0, 1000, null, evs, 0, 0), l, c + 0.05, "Flamengo", "Palmeiras").title, "Ataque perigoso", tipo);
+  }
+});
+
+test("CAMPO-003: pênalti — a marcação entra quando o juiz marca; a cobrança, quando a bola sai", () => {
+  const l = lance({ tipo: "penalti", convertido: true, eventos: [10, 11] });
+  const evs = [...older, ev("penalty_awarded", true), ev("gol", true)];
+  const at = (t: number) => visualSnapshot(snapWith([l], 0, 1000, null, evs, 1, 0), 1000 + 3000 * t);
+  assert.deepEqual([at(0.2).snap.eventos!.length, at(0.2).snap.gh, at(0.2).next], [10, 0, 1000 + 3000 * PENALTI_MARCADO + 5]);
+  assert.deepEqual([at(0.4).snap.eventos!.length, at(0.4).snap.gh], [11, 0]);
+  assert.deepEqual([at(0.6).snap.eventos!.length, at(0.6).snap.gh], [12, 1]);
+  assert.equal(lanceBanner(snapWith([l], 0, 1000, null, evs, 1, 0), l, 0.2, "Flamengo", "Palmeiras").title, "Ataque perigoso");
+  assert.equal(lanceBanner(snapWith([l], 0, 1000, null, evs, 1, 0), l, 0.4, "Flamengo", "Palmeiras").title, "Pênalti para o Flamengo");
+});
+
+test("CAMPO-003: os outros eventos do bloco esperam os lances que vêm antes deles", () => {
+  // Bloco: [10] chance (não virou lance), [11] gol (lance), [12] cartão (não virou lance), [13] gol (lance).
+  const a = lance({ id: "2:11", eventos: [11] }), b = lance({ id: "2:13", meu: false, jogadorId: "o9", jogador: "Jogador o9", eventos: [13] });
+  const evs = [...older, ev("chance_perdida", true), ev("gol", true), ev("amarelo", false), ev("gol", false)];
+  const snap = (atual: number, t: number) => {
+    const s = snapWith([a, b], atual, 1000, null, evs, 1, 1);
+    s.apresentacao!.fimEventos = 14;
+    return visualSnapshot(s, 1000 + 3000 * t).snap;
+  };
+  const tipos = (s: MatchSnapshot) => s.eventos!.slice(10).map((e) => e.tipo);
+  assert.deepEqual(tipos(snap(0, 0.2)), ["chance_perdida"], "antes do 1º gol: só o que veio antes dele");
+  assert.deepEqual(tipos(snap(0, 0.6)), ["chance_perdida", "gol", "amarelo"], "o 1º gol entrou: o cartão, que veio depois dele, também");
+  assert.deepEqual(tipos(snap(1, 0.2)), ["chance_perdida", "gol", "amarelo"], "o 2º gol ainda não");
+  assert.deepEqual(tipos(snap(1, 0.6)), ["chance_perdida", "gol", "amarelo", "gol"]);
+  // Dados antigos (sem fimEventos): como antes, só os eventos dos lances esperam.
+  const old = visualSnapshot(snapWith([a, b], 0, 1000, null, evs, 1, 1), 1000 + 600).snap;
+  assert.deepEqual(tipos(old), ["chance_perdida", "amarelo"]);
 });

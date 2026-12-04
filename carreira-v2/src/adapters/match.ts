@@ -70,7 +70,9 @@ export interface Lance {
   jogador: string | null; jogadorId: string | null; assistencia: string | null; assistenciaId: string | null;
   eventos: number[];
 }
-export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null }
+// `fimEventos` (CAMPO-003): onde terminam os eventos do bloco em `eventos`
+// (ausente em dados antigos).
+export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null; fimEventos?: number | null }
 export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; camisa?: number | null }
 export interface MatchSession {
   snapshot(): MatchSnapshot;

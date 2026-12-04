@@ -28,9 +28,12 @@ export const LANCE_MS = {
   2: { gol: 1800, penalti: 2000, ataque: 900, defesa: 900, escanteio: 1300, falta: 1200 },
 };
 
-/** Ponto do lance (0 a 1) em que a bola entra (gol) ou a cobrança sai
- *  (pênalti): é ali que o placar muda na tela. */
-export const LANCE_CLIMAX = { gol: 0.5, penalti: 0.55 };
+/** Ponto do lance (0 a 1) em que o desfecho acontece no campo: a bola entra
+ *  (gol), a cobrança sai (pênalti), o chute sai pela linha (ataque), o
+ *  goleiro defende (defesa), a bola vai à bandeirinha (escanteio) ou sai a
+ *  falta (falta). É ali que o placar, o feed e o destaque mudam na tela
+ *  (EVT-03, CAMPO-003). Espelho de `LANCE_CLIMAX` em carreira-v2. */
+export const LANCE_CLIMAX = { gol: 0.5, penalti: 0.55, ataque: 0.76, defesa: 0.74, escanteio: 0.5, falta: 0.5 };
 
 function hash(s) {
   let h = 2166136261;

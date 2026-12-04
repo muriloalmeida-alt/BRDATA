@@ -9,8 +9,17 @@ import { shortName } from "./lineup.ts";
 
 /** Ponto do lance (0 a 1) em que a bola entra ou a cobrança sai: é ali que o
  *  placar e o feed mudam na tela. O mesmo do motor (destaques.js). */
-export const LANCE_CLIMAX: Record<"gol" | "penalti", number> = { gol: 0.5, penalti: 0.55 };
-const climaxOf = (l: Lance) => (l.tipo === "gol" || l.tipo === "penalti" ? LANCE_CLIMAX[l.tipo] : 0);
+// O ponto (0 a 1) em que o desfecho acontece no campo: a bola entra (gol),
+// a cobrança sai (pênalti), o chute sai pela linha (ataque), o goleiro
+// defende (defesa), a bola vai à bandeirinha (escanteio), sai a falta
+// (falta). Antes disso, nem o feed, nem o placar, nem o destaque contam o
+// desfecho (EVT-03, CAMPO-003). Espelho de motor/destaques.js.
+export const LANCE_CLIMAX: Record<Lance["tipo"], number> = { gol: 0.5, penalti: 0.55, ataque: 0.76, defesa: 0.74, escanteio: 0.5, falta: 0.5 };
+/** Pênalti: o instante em que o juiz marca (o cobrador já foi derrubado). */
+export const PENALTI_MARCADO = 0.3;
+const climaxOf = (l: Lance) => LANCE_CLIMAX[l.tipo] ?? LANCE_CLIMAX.falta;
+/** Quando cada evento do lance entra na tela (a marcação do pênalti antes da cobrança). */
+const revealOf = (l: Lance, k: number) => (l.tipo === "penalti" && k === 0 && l.eventos.length > 1 ? PENALTI_MARCADO : climaxOf(l));
 
 interface Key { t: number; beat: Beat; opts?: BeatOpts }
 type Side = "mine" | "opp";
@@ -220,17 +229,30 @@ export function visualSnapshot(snap: MatchSnapshot, now: number): { snap: MatchS
   const a = snap.apresentacao;
   if (!p || !a || !snap.lances) return { snap, next: null, hidden: 0 };
   const hide = new Set<number>();
+  const ofLances = new Set<number>();
   let next: number | null = null;
+  // O 1º evento do lance mais cedo ainda sem desfecho na tela: os outros
+  // eventos do bloco que vêm depois dele esperam (CAMPO-003).
+  let firstPending = Infinity;
   a.ids.forEach((id, i) => {
     const l = snap.lances!.find((x) => x.id === id);
     if (!l) return;
-    const c = climaxOf(l);
-    const shown = i < a.atual || (i === a.atual && p.t >= c);
-    if (!shown) l.eventos.forEach((e) => hide.add(e));
-    if (i === a.atual && !shown && p.running && a.desde != null) next = a.desde + c * p.ms + 5;
+    l.eventos.forEach((e, k) => {
+      ofLances.add(e);
+      const r = revealOf(l, k);
+      if (i < a.atual || (i === a.atual && p.t >= r)) return;
+      hide.add(e);
+      if (i === a.atual && p.running && a.desde != null) { const at = a.desde + r * p.ms + 5; if (next == null || at < next) next = at; }
+    });
+    const done = i < a.atual || (i === a.atual && p.t >= climaxOf(l));
+    if (!done && l.eventos.length) firstPending = Math.min(firstPending, ...l.eventos);
   });
-  if (!hide.size) return { snap, next, hidden: 0 };
   const evs = snap.eventos || [];
+  const end = a.fimEventos ?? null;
+  if (end != null && Number.isFinite(firstPending)) {
+    for (let e = firstPending + 1; e < Math.min(end, evs.length); e++) if (!ofLances.has(e)) hide.add(e);
+  }
+  if (!hide.size) return { snap, next, hidden: 0 };
   let gh = snap.gh || 0, ga = snap.ga || 0;
   evs.forEach((e, i) => {
     if (!hide.has(i) || e.tipo !== "gol") return;
@@ -264,11 +286,12 @@ export function lanceBanner(snap: MatchSnapshot, l: Lance, t: number, mineName: 
   const goal = l.meu ? "top" : "bottom";
   const tag = l.projecao ? "lance ilustrativo" : null;
   const scoredTone = l.meu ? "gol-meu" as const : "gol" as const;
+  // CAMPO-003: até o desfecho acontecer no campo, o destaque não o conta
+  // (todo lance começa como um ataque; o pênalti aparece quando é marcado).
+  if (l.tipo === "penalti" ? t < PENALTI_MARCADO : !after) return { title: "Ataque perigoso", sub: team, tone: "neutro", tag: null, goal: null };
   switch (l.tipo) {
     case "gol":
-      return after
-        ? { title: "GOL!", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, tag, goal }
-        : { title: "Ataque perigoso", sub: team, tone: "neutro", tag, goal: null };
+      return { title: "GOL!", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, tag, goal };
     case "penalti":
       if (!after) return { title: `Pênalti para o ${team}`, sub: autor ? `${autor} na cobrança` : "Cobrança", tone: "neutro", tag, goal: null };
       return l.convertido

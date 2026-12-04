@@ -371,7 +371,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
         {m.cup?.aggregate && <p className="mt-cupline">{m.cup.aggregate}</p>}
       </section>
 
-      {campo && <LivePitch snap={snap} mineName={mineName} oppName={oppName} />}
+      {campo && <LivePitch snap={snap} mineName={mineName} oppName={oppName} home={teamById(m.home.id)} away={teamById(m.away.id)} />}
 
       <section className="mt-last" aria-labelledby="mt-last-t">
         <h2 className="kicker-caps" id="mt-last-t">Último evento</h2>

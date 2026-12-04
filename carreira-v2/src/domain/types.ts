@@ -11,6 +11,7 @@ export interface Team {
   logo?: string | null;
   c1?: string;
   c2?: string;
+  c3?: string;
 }
 
 export interface Fixture { home: string | number; away: string | number }

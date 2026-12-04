@@ -108,10 +108,24 @@ const { newCareer, motorNaPagina, retomarParadasAutomaticas, base } = require(".
   await v2.setViewportSize({ width: 390, height: 844 });
 
   // 8) Pular para o fim: resultado oficial.
+  // 9) CAMPO-004: as peças com as cores dos clubes (a do seu time = cor
+  // principal do clube no save, já que você é o mandante na 1ª rodada ou
+  // não se confunde); as duas cores se distinguem.
+  const cores = await v2.evaluate(() => {
+    const s = __motor.ponte.estado();
+    const meuId = s.souMandante ? s.mandante.id : s.visitante.id;
+    const meu = (__motor.estado.todosTimes() || []).find((t) => t.id === meuId) || (__motor.estado.ligaAtual() || []).find((t) => t.id === meuId) || null;
+    const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
+    const hex = (c) => { const m = c.match(/\d+/g); return m ? "#" + m.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, "0")).join("") : c; };
+    return { meu: hex(bg(".lp-piece--mine .lp-disc")), adv: hex(bg(".lp-piece--opp .lp-disc")), c1: meu && meu.c1 ? meu.c1.toLowerCase() : null, mandante: s.souMandante };
+  });
+  check("9) Peças com as cores dos clubes: as do seu time na cor principal do seu clube (você é mandante) e as do adversário em outra cor:",
+    cores.adv !== cores.meu && !!cores.c1 && (!cores.mandante || cores.meu === cores.c1), JSON.stringify(cores));
+
   await v2.click(".mt-skip");
   await v2.waitForSelector(".rs-title", { timeout: 30000 });
   const fim = await v2.evaluate(() => { const s = __motor.ponte.estado(); return { fase: s.fase, gh: s.gh, ga: s.ga, placar: document.querySelector(".mt-goals").textContent }; });
-  check("8) Pular para o fim: vai ao Resultado com o placar oficial:", fim.fase === "encerrada" && fim.placar.replace(/\s/g, "") === `${fim.gh}-${fim.ga}`, JSON.stringify(fim));
+  check("10) Pular para o fim: vai ao Resultado com o placar oficial:", fim.fase === "encerrada" && fim.placar.replace(/\s/g, "") === `${fim.gh}-${fim.ga}`, JSON.stringify(fim));
 
   await browser.close();
   process.exit(process.exitCode || 0);
