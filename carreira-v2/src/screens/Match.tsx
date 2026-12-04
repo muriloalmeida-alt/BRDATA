@@ -26,6 +26,7 @@ import { IconBall, IconPause, IconPlay, IconSliders, IconArrow, IconBack, IconCh
 import { BASE, goBackTo, navigate, refocusIfLost } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
+import { visualSnapshot } from "../domain/lances.ts";
 import { Jersey } from "../ui/components.tsx";
 import { shortName } from "../domain/lineup.ts";
 import "./lineup.css";
@@ -71,6 +72,9 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const [attempt, setAttempt] = useState(0);
   const completing = useRef(false);
   const beginRef = useRef<((kind: "jogo" | "amistoso" | "copa" | "continental") => void) | null>(null);
+  // CAMPO-001 (etapa 4): releitura no instante em que a bola entra (o placar
+  // da tela acompanha o lance), sem laço de quadros.
+  const visTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -96,7 +100,12 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
           if (doneReads.current >= 2) { s.discard(); onFinished(); navigate(`${BASE}/`, { replace: true }); }
           return;
         }
-        const m = buildMatch(snap, competitionId, competitionName);
+        // CAMPO-001 (etapa 4): placar e lances "da tela" (o gol entra quando a
+        // bola entra); fora da fila de lances, o oficial.
+        const vis = visualSnapshot(snap, Date.now());
+        if (visTimer.current) clearTimeout(visTimer.current);
+        visTimer.current = vis.next != null ? setTimeout(() => applyRef.current?.(), Math.max(0, vis.next - Date.now())) : null;
+        const m = buildMatch(vis.snap, competitionId, competitionName);
         liveRef.current = !!m && (m.phase === "jogando" || m.phase === "pausada" || m.phase === "intervalo");
         guardRef.current = liveRef.current || (!!m && m.phase === "encerrada" && !postMatchRef.current);
         savedRef.current = m ? m.saved : null;
@@ -157,6 +166,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
     const poll = setInterval(() => { const ss = session.current; if (ss && ss.snapshot().fase === "pos-jogo") applyRef.current?.(); }, 600);
     return () => {
       alive = false; ac.abort(); clearInterval(poll); if (unsub) unsub();
+      if (visTimer.current) { clearTimeout(visTimer.current); visTimer.current = null; }
       // Ao sair da tela, a sessão continua viva, mas sem resto de partida: encerrada e gravada → descartada; pós-jogo
       // interrompido ou resultado não gravado → motor recarregado (como a
       // tela fazia antes, ao destruir a sessão). Partida em andamento segue.

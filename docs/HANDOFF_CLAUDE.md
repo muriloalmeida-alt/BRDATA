@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: REVISÃO DO PM NECESSÁRIA (03/12/2026; etapa 4 entregue; etapas 1, 2 e 3 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
+Status: APROVADO (04/12/2026; etapas 1 a 4 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -229,7 +229,8 @@ Pontos para o PM:
    etapa 4. Por enquanto, o gol aparece no placar e nos lances, como antes.
 
 Etapa 4 — os lances no campo, o placar junto com a cena e o fallback:
-REVISÃO DO PM NECESSÁRIA. Código ainda não commitado (aguarda "Aprovado").
+APROVADA (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 como estão, ponto 3
+com o Murilo). Código commitado na branch `claude/new-session-ygru7q`.
 
 Entregue:
 - Lances no campo (EVT-01): depois de cada bloco de 15', os lances que o

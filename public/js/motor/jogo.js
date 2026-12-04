@@ -41,6 +41,7 @@ import * as rodada from "./rodada.js";
 import * as semana from "./semana.js";
 import * as fechamento from "./fechamento.js";
 import * as aovivo from "./aovivo.js";
+import * as destaques from "./destaques.js";
 import * as posjogo from "./posjogo.js";
 import * as clube from "./clube.js";
 import * as virada from "./virada.js";
@@ -140,6 +141,10 @@ export function scheduleNextChunk() {
   // bastante para a movimentação ser lida (CAMPO.msPorBloco). Só o ritmo de
   // exibição: o bloco é resolvido do mesmo jeito. A pausa guarda o quanto do
   // bloco já passou, e a retomada segue dali (a cena não volta).
+  // CAMPO-001 (etapa 4): checkpoint tirado depois do bloco dos 90' (com o
+  // lance final ainda na tela) volta com os seis blocos já jogados: ao
+  // retomar, só falta encerrar.
+  if (lm.chunkIndex >= LIVE_MATCH_CHUNK_MINUTES.length) { finishLiveMatch(); return; }
   const ms = CAMPO.msPorBloco[lm.speed === 2 ? 2 : 1];
   const passou = Math.min(ms, Math.max(0, lm.blocoDecorrido || 0) * (ms / (lm.msBloco || ms)));
   delete lm.blocoDecorrido;
@@ -154,6 +159,12 @@ export function scheduleNextChunk() {
 // resto dele na nova velocidade, da mesma fração em diante.
 export function ajustarRitmoDoBloco() {
   const lm = partidaAtual();
+  // Lance na tela: o resto dele segue na nova velocidade.
+  if (CAMPO.ativo && lm && !lm.paused && lm.apresentacao && lm.apresentacao.desde != null) {
+    lm.apresentacao.decorrido = Date.now() - lm.apresentacao.desde;
+    seguirApresentacao();
+    return;
+  }
   if (!CAMPO.ativo || !lm || lm.finished || lm.paused || lm.skipping || lm.blocoIniciadoEm == null || lm.timerId == null) return;
   ambiente.cancelar(lm.timerId);
   lm.blocoDecorrido = Date.now() - lm.blocoIniciadoEm;
@@ -168,6 +179,14 @@ export function pauseLiveMatch() {
   ambiente.cancelar(lm.timerId);
   if (CAMPO.ativo) {
     lm.timerId = null;
+    // Lance na tela: congela no ponto em que está (EVT-03).
+    const a = lm.apresentacao;
+    if (a && a.desde != null) {
+      a.decorrido = Date.now() - a.desde;
+      a.desde = null;
+      ambiente.cancelar(lm.goalHighlightTimer);
+      lm.goalHighlightTimer = null;
+    }
     // O campo congela no ponto do bloco; o checkpoint guarda esse ponto.
     ponteAvisar();
   }
@@ -184,6 +203,8 @@ export function resumeLiveMatch() {
   if (partidaAtual().halftime) return;
   partidaAtual().paused = false;
   delete partidaAtual().pausaMotivo;
+  // CAMPO-001 (etapa 4): pausa no meio de um lance retoma o lance.
+  if (CAMPO.ativo && partidaAtual().apresentacao) { seguirApresentacao(); return; }
   scheduleNextChunk();
 }
 
@@ -243,9 +264,69 @@ export function resolveLiveChunk() {
   // pro próximo tempo (nunca durante "Pular pro fim" — ninguém quer
   // ver o overlay de gol travando um avanço que o próprio técnico
   // pediu pra pular).
+  // CAMPO-001 (etapa 4): com o campo, no lugar do destaque em tela cheia,
+  // os lances do bloco passam no campinho, um depois do outro, e só depois
+  // vêm o próximo bloco, o intervalo ou o fim (EVT-02). O placar da tela
+  // acompanha a cena (a v2 esconde o gol até a bola entrar).
+  if (CAMPO.ativo) {
+    const lances = destaques.montarLances(chunkEvents, {
+      bloco: lm.chunkIndex - 1,
+      semente: `${lm.home.id}|${lm.away.id}|${lm.round ?? ""}|${lm.cupContext ? "copa" : lm.friendlyContext ? "amistoso" : lm.continentalContext ? "continental" : "liga"}`,
+      primeiroIndice: lm.events.length - chunkEvents.length,
+    });
+    lm.lances = [...(lm.lances || []), ...lances];
+    // Bloco resolvido com o jogo parado (não acontece pela tela: a pausa
+    // cancela o bloco) segue sem fila, como o destaque de antes.
+    if (lances.length && !lm.skipping && !lm.paused) apresentarLances(lances, advanceAfterChunk);
+    else advanceAfterChunk();
+    return;
+  }
   const goalsThisChunk = chunkEvents.filter((e) => e.type === "gol");
   if (goalsThisChunk.length && !lm.skipping) queueGoalHighlights(goalsThisChunk, advanceAfterChunk);
   else advanceAfterChunk();
+}
+
+// CAMPO-001 (etapa 4): a fila de lances do bloco no campinho. Usa o mesmo
+// temporizador do destaque de gol (goalHighlightTimer), então "Pular para o
+// fim" e o checkpoint já o tratam. `lm.apresentacao`: qual lance está na
+// tela, desde quando (relógio do aparelho) e quanto dura; pausado, quanto
+// dele já passou.
+function apresentarLances(lances, onDone) {
+  const lm = partidaAtual();
+  lm.apresentacao = { bloco: lances[0].bloco, ids: lances.map((l) => l.id), atual: 0, desde: null, decorrido: 0, ms: null };
+  lm.goalHighlightOnDone = onDone;
+  seguirApresentacao();
+}
+
+function seguirApresentacao() {
+  const lm = partidaAtual();
+  const a = lm && lm.apresentacao;
+  if (!a || lm.paused || lm.finished) return;
+  const lance = (lm.lances || []).find((l) => l.id === a.ids[a.atual]);
+  if (!lance) { proximoLance(); return; }
+  const ms = lance.ms[lm.speed === 2 ? 2 : 1];
+  const passou = Math.min(ms, Math.max(0, a.decorrido || 0) * (ms / (a.ms || ms)));
+  a.ms = ms;
+  a.decorrido = null;
+  a.desde = Date.now() - passou;
+  ambiente.cancelar(lm.goalHighlightTimer);
+  lm.goalHighlightTimer = ambiente.agendar(proximoLance, ms - passou);
+  ponteAvisar();
+}
+
+function proximoLance() {
+  const lm = partidaAtual();
+  const a = lm && lm.apresentacao;
+  if (!a) return;
+  lm.goalHighlightTimer = null;
+  a.atual++;
+  a.desde = null; a.decorrido = 0; a.ms = null;
+  if (a.atual < a.ids.length) { seguirApresentacao(); return; }
+  lm.apresentacao = null;
+  const onDone = lm.goalHighlightOnDone;
+  lm.goalHighlightOnDone = null;
+  ponteAvisar();
+  if (onDone) onDone();
 }
 
 // OFFLINE-001 (13/11/2026): checkpoint da partida DA LIGA em andamento, a
@@ -277,7 +358,9 @@ export function retomarPartidaSalva(dados) {
   // CAMPO-001 (etapa 3): checkpoint de uma pausa no meio do 2º tempo já
   // jogado (com o ponto do bloco) não volta ao intervalo.
   if (ultimoMinuto === 45 && !(dados.lm.blocoDecorrido > 0)) dados.lm.halftime = true;
-  definirPartida({ ...dados.lm, paused: true, timerId: null, goalHighlightQueue: [], goalHighlightOnDone: null, goalHighlightTimer: null, skipping: false, retomada: true });
+  // CAMPO-001 (etapa 4): um lance que estava na tela não volta: a retomada
+  // mostra o placar oficial (EVT-03).
+  definirPartida({ ...dados.lm, paused: true, timerId: null, goalHighlightQueue: [], goalHighlightOnDone: null, goalHighlightTimer: null, apresentacao: null, skipping: false, retomada: true });
   ponte.fim = null;
   ponteAvisar();
   return true;
@@ -329,6 +412,7 @@ export function skipLiveMatch() {
   ambiente.cancelar(lm.goalHighlightTimer);
   lm.goalHighlightQueue = [];
   lm.goalHighlightOnDone = null;
+  if (CAMPO.ativo) lm.apresentacao = null;
   tela("fecharOverlay", "goalHighlightOverlay");
   while (lm.chunkIndex < LIVE_MATCH_CHUNK_MINUTES.length && !lm.finished) resolveLiveChunk();
 }

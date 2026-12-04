@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-04 — v13.10.0  (CAMPO-001 etapa 4, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: lances no campinho** (CAMPO-001, etapa 4, aprovada pelo
+  Murilo em 04/12/2026). Depois de cada bloco, os lances do motor passam no
+  campo (gol, pênalti convertido/perdido, chance, defesa; escanteio e falta
+  como projeções marcadas "lance ilustrativo"), com o placar e o feed da
+  tela entrando quando a bola entra. Pausa, 2×, pular e retomada de
+  checkpoint respeitam a fila; dados antigos mostram o oficial. Motor
+  `destaques.js` (puro), fila em `jogo.js`, v2 `domain/lances.ts`. Placar,
+  eventos e save não mudam.
+
 ### 2026-12-03 (3) — v13.9.0  (CAMPO-001 etapa 3, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: campinho ao vivo** (CAMPO-001, etapa 3, aprovada pelo

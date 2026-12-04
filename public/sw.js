@@ -93,6 +93,7 @@ const APP_SHELL = [
   "/js/motor/mercado.js",
   "/js/motor/temporada.js",
   "/js/motor/camisas.js",
+  "/js/motor/destaques.js",
   "/js/motor/estado.js",
   "/js/motor/eventos.js",
   "/js/motor/registro.js",

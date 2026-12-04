@@ -1050,6 +1050,19 @@ export function ponteEstado() {
     // aparelho) e quanto dura; null quando nenhum está correndo (pausa,
     // intervalo, destaque de gol). O campo anda por isto, não por timer próprio.
     bloco: { indice: lm.chunkIndex, desde: lm.paused ? null : lm.blocoIniciadoEm ?? null, decorrido: lm.paused ? lm.blocoDecorrido ?? null : null, ms: lm.msBloco ?? null },
+    // CAMPO-001 (etapa 4): os lances apresentados no campo (de todos os
+    // blocos já jogados; cada um aponta para os seus eventos em `eventos`) e
+    // o que está na tela agora (null fora da fila de lances).
+    lances: (lm.lances || []).map((l) => ({
+      id: l.id, bloco: l.bloco, tipo: l.tipo, meu: l.meu, convertido: !!l.convertido, projecao: !!l.projecao, var: !!l.var,
+      cartao: l.cartao || null, faltoso: l.faltoso || null, faltosoId: l.faltosoId || null,
+      jogador: l.jogador || null, jogadorId: l.jogadorId || null, assistencia: l.assistencia || null, assistenciaId: l.assistenciaId || null,
+      eventos: l.eventos.slice(),
+    })),
+    apresentacao: !encerrada && lm.apresentacao ? {
+      bloco: lm.apresentacao.bloco, ids: lm.apresentacao.ids.slice(), atual: lm.apresentacao.atual,
+      desde: lm.paused ? null : lm.apresentacao.desde ?? null, decorrido: lm.apresentacao.decorrido ?? null, ms: lm.apresentacao.ms ?? null,
+    } : null,
     tatica: {
       formacao: CAREER.lineup.formation,
       eixos: TACTIC_AXES.map((ax) => ({ id: ax.id, nome: ax.label, baixo: ax.lowLabel, alto: ax.highLabel, nivel: (CAREER.lineup.tactics || {})[ax.id] || 3 })),

@@ -117,12 +117,18 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
   // Pausa (a partida não anda enquanto o checkpoint é lido).
   await page.evaluate(async () => { const mods = await import("/js/motor/jogo.js"); mods.pauseLiveMatch(); });
   await page.waitForTimeout(600);
-  const foto = await page.evaluate(() => ({ min: document.querySelector(".mt-min").textContent, gols: document.querySelector(".mt-goals").textContent }));
+  // CAMPO-001 (etapa 4): pausado no meio de um lance, a tela pode estar um
+  // gol atrás (a bola ainda não entrou); a retomada volta com o oficial.
+  const foto = await page.evaluate(async () => {
+    const { partidaAtual } = await import("/js/motor/estado.js");
+    const lm = partidaAtual();
+    return { min: document.querySelector(".mt-min").textContent, gols: `${lm.gh} - ${lm.ga}`, tela: document.querySelector(".mt-goals").textContent };
+  });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForURL(/\/partida/, { timeout: 30000 }).catch(() => {});
   await page.waitForSelector(".mt-min", { timeout: 40000 }).catch(() => {});
   const volta = await page.evaluate(() => ({ path: location.pathname, min: document.querySelector(".mt-min")?.textContent || "", gols: document.querySelector(".mt-goals")?.textContent || "", botao: [...document.querySelectorAll("button")].map((b) => b.textContent.trim()).filter((t) => /Retomar|Começar 2º tempo/.test(t)) }));
-  check("6) Recarregar no meio da partida volta à Partida, pausada, no mesmo minuto e placar:",
+  check("6) Recarregar no meio da partida volta à Partida, pausada, no mesmo minuto e com o placar oficial:",
     volta.path === "/partida" && volta.min === foto.min && volta.gols === foto.gols && volta.botao.length > 0, JSON.stringify({ foto, volta }));
   await page.click(".mt-skip");
   await page.waitForSelector('.pz-foot .cta[data-save="saved"]', { timeout: 30000 });
