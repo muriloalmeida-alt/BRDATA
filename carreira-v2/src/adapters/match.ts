@@ -40,6 +40,11 @@ export interface MatchSnapshot {
   // ser resolvido, desde quando corre (relógio do aparelho; null parado),
   // quanto já correu quando pausado e quanto dura.
   bloco?: { indice: number; desde: number | null; decorrido: number | null; ms: number | null } | null;
+  // CAMPO-001 (etapa 4): lances apresentados no campo (de todos os blocos já
+  // jogados) e o que está na tela agora. Ausentes em partida aberta por uma
+  // versão anterior do app: a tela mostra o oficial, sem lances.
+  lances?: Lance[];
+  apresentacao?: Presentation | null;
   tatica?: { formacao: string; eixos: TacticAxis[]; formacoes: string[]; penalidadeBlocos: number };
   // PAUSA-EVENTO (15/11): o jogo parou sozinho por lesão ou expulsão de um
   // jogador seu (enquanto estiver parado).
@@ -58,6 +63,14 @@ export interface CupLegInfo { fase: string; perna: number; ida?: { meus: number;
 export type SaveError = "sessao" | "outra-conta" | "falha";
 export interface TacticAxis { id: string; nome: string; baixo: string; alto: string; nivel: number }
 export type CommandResult = { ok: boolean; motivo?: string };
+export type LanceKind = "gol" | "penalti" | "ataque" | "defesa" | "escanteio" | "falta";
+export interface Lance {
+  id: string; bloco: number; tipo: LanceKind; meu: boolean; convertido: boolean; projecao: boolean; var: boolean;
+  cartao: "amarelo" | "vermelho" | null; faltoso: string | null; faltosoId: string | null;
+  jogador: string | null; jogadorId: string | null; assistencia: string | null; assistenciaId: string | null;
+  eventos: number[];
+}
+export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null }
 export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; camisa?: number | null }
 export interface MatchSession {
   snapshot(): MatchSnapshot;

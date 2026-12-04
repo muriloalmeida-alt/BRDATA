@@ -11,7 +11,7 @@ Demandas vigentes
 
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
-Status: EM IMPLEMENTAÇÃO (03/12/2026; etapas 1, 2 e 3 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
+Status: APROVADO (04/12/2026; etapas 1 a 4 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
 (a partir de `main` em a43e754, #186).
 
 Origem: pacote do Murilo (03/12/2026), versionado em
@@ -227,6 +227,95 @@ Pontos para o PM:
 3. Os destaques (ataque perigoso, falta, escanteio, pênalti e gol, com o
    placar sincronizado à cena) e o fallback para dados antigos são a
    etapa 4. Por enquanto, o gol aparece no placar e nos lances, como antes.
+
+Etapa 4 — os lances no campo, o placar junto com a cena e o fallback:
+APROVADA (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 como estão, ponto 3
+com o Murilo). Código commitado na branch `claude/new-session-ygru7q`.
+
+Entregue:
+- Lances no campo (EVT-01): depois de cada bloco de 15', os lances que o
+  motor já calculou passam no campinho, um depois do outro, no lugar do
+  destaque de gol em tela cheia. Gol: a jogada sobe, o autor chuta, a bola
+  entra e a rede acende; depois, saída de bola de quem sofreu. Pênalti: só
+  o cobrador e o goleiro na área; convertido na rede, perdido com o goleiro
+  (o placar não muda). Chance perdida: chute para fora e tiro de meta.
+  Defesa: o goleiro fica com a bola.
+- Escanteio e falta: o motor não tem esses lances um a um, então são
+  projeções de eventos que já existem, marcadas "lance ilustrativo" no
+  destaque e contadas uma vez só: parte das defesas do goleiro sai pela
+  linha de fundo (escanteio, com a área cheia e o cruzamento); cada cartão
+  vira a falta que o gerou (barreira de três a 9 m e cobrança por cima).
+- O que entra (EVT-02): gols e pênaltis sempre, na ordem do motor (marcação
+  e cobrança juntas); dos demais, no máximo um por bloco, e nenhum se o
+  bloco já tem dois gols. O VAR vai junto do gol do mesmo lado. O resto
+  continua só no feed, como antes. Gol aos 45' e aos 90' aparece antes do
+  intervalo e do resultado.
+- Placar e lances da tela (EVT-03): o gol só entra no placar e no feed
+  quando a bola entra; ao fim de cada fila, o placar da tela é o oficial.
+  Pausa congela o lance no ponto (sem temporizador pendente) e a retomada
+  segue dali; 2× encurta o lance na hora. "Pular para o fim" encerra a
+  apresentação e vai ao resultado oficial. Retomada de um checkpoint tirado
+  no meio de um lance volta sem lance e com o placar oficial.
+- Destaque (UI-04/05): texto curto ("GOL!", "9 · Pedro · Flamengo",
+  "Pênalti para o Cuiabá", "Escanteio para o Flamengo"...), na metade do
+  campo oposta à jogada, sem modal e sem bloquear toque; borda na cor do
+  time no gol, texto além da cor. O leitor de tela ouve só o texto do
+  destaque. Movimento reduzido: um estado parado por passo do lance.
+- Dados antigos (fallback): partida aberta numa versão anterior (sem
+  lances) mostra o oficial, como antes; lance sem ID de autor usa a peça
+  mais plausível do time, sem inventar nome no texto.
+- Ritmo (1×): gol 3 s, pênalti 3,2 s, escanteio 2,6 s, falta 2,4 s, chance
+  e defesa 1,8 s; em 2×, metade, com gol e pênalti em 1,8 s e 2 s.
+- Motor: `public/js/motor/destaques.js` (novo, puro: escolhe os lances dos
+  eventos do bloco, sem consumir o sorteio do jogo), a fila em `jogo.js`
+  (`lm.lances`, `lm.apresentacao`, no mesmo temporizador do destaque de
+  gol), a ponte publica `lances` e `apresentacao`. Placar, eventos,
+  estatísticas, desgaste e save não mudam (QA-13). Com a chave desligada,
+  o comportamento antigo (testes de equivalência). Corrigido de passagem:
+  checkpoint tirado logo depois do bloco dos 90' agora termina a partida ao
+  retomar (antes tentaria um 7º bloco).
+- v2: `domain/lances.ts` (novo: coreografias, encadeamento com os blocos,
+  placar da tela e texto do destaque), bola parada em `pitchscene.ts`,
+  destaque e rede no `LivePitch`, a Partida usa o placar da tela.
+
+Validação:
+- `tests/unit/test_motor_destaques.js` (novo, 7): pênalti convertido e
+  perdido, dois gols no bloco, VAR, projeções de escanteio e falta presas a
+  um evento, determinismo, ritmo.
+- `tests/unit/test_motor_campo.js` (+2): a fila (retomar, 2×, um lance
+  depois do outro, só então o bloco seguinte, pular) e QA-13 (montar os
+  lances não toca no sorteio).
+- `carreira-v2/src/domain/lances.test.ts` (novo, 8): placar da tela antes e
+  depois da bola entrar, dois gols no bloco, pausa, cadeias de gol,
+  pênalti, escanteio e falta, fallback e texto.
+- `tests/e2e/test_v2_lances.js` (novo, 9 verificações pela UI, sorteio
+  semeado): placar um gol atrás antes da bola entrar e oficial depois, com
+  "GOL!" e a rede acesa; pausa no meio do lance; retomada do ponto; 2×;
+  convergência ao fim da fila; destaque dentro do campo em 320 px;
+  retomada de checkpoint; pular para o fim no meio de um lance.
+- `test_v2_offline` (verificação 6) agora compara a volta com o placar
+  oficial do momento da pausa: pausado no meio de um lance, a tela pode
+  estar um gol atrás e a retomada volta com o oficial (EVT-03). Bloco
+  resolvido com o jogo já parado (só por teste; a pausa da tela cancela o
+  bloco) segue sem fila, como o destaque de antes (`test_v2_pausa_evento`).
+- Suíte completa: 215/215 (e2e e unitários, servidor isolado), 171
+  unitários da v2, tipos e build.
+
+Capturas em `docs/carreira-v2/campinho/evidencia/etapa4/` (390 × 844): início
+11 × 11, gol, pênalti convertido e perdido, escanteio, falta, chance,
+defesa, troca para 3-5-2 com as mesmas camisas e substituição no campo e
+em "Revisar time".
+
+Pontos para o PM:
+1. Ritmo: uma partida em 1× passa de uns 25 s mais os gols (etapa 3) para
+   uns 40 a 45 s com os lances (medido: 45,6 s num 3 × 1); em 2×, uns 22 s.
+   Ajustável: menos lances extras por bloco ou durações menores
+   (`LANCE_MS` em destaques.js).
+2. Escanteio e falta são ilustrativos (marcados assim no destaque), porque
+   o motor não tem esses lances. Ok, ou prefere mostrar só o que o motor
+   tem (gol, pênalti, chance e defesa)?
+3. Fica com o Murilo: a passada no Safari do iPhone (aqui só o Chromium,
+   em 320 e 390 px e com movimento reduzido).
 
 ⸻
 

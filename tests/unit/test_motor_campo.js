@@ -141,6 +141,61 @@ const jog = (id, group, extra = {}) => ({ id, name: `Jogador ${id}`, group, over
     }
   });
 
+  await check("Etapa 4 — fila de lances: retoma do ponto, 2× encurta o resto, um lance depois do outro e só então o bloco seguinte; pular limpa tudo", async () => {
+    const J = await motor("jogo");
+    const S = await motor("semana");
+    const timers = [];
+    S.definirAmbiente({ agendar: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, cancelar: () => {}, modoPonte: () => false });
+    const realNow = Date.now;
+    let agora = 2_000_000;
+    Date.now = () => agora;
+    let seguiu = 0;
+    try {
+      const lances = [
+        { id: "2:10", bloco: 2, tipo: "gol", meu: true, convertido: true, eventos: [10], ms: { 1: 3000, 2: 1800 } },
+        { id: "2:11", bloco: 2, tipo: "ataque", meu: false, convertido: false, eventos: [11], ms: { 1: 1800, 2: 900 } },
+      ];
+      const lm = { ...partida(), chunkIndex: 3, speed: 1, events: [], paused: true, finished: false, lances,
+        apresentacao: { bloco: 2, ids: ["2:10", "2:11"], atual: 0, desde: null, decorrido: 1000, ms: 3000 }, goalHighlightOnDone: () => { seguiu++; } };
+      E.definirPartida(lm);
+      J.resumeLiveMatch();
+      assert.strictEqual(timers.at(-1).ms, 2000, "retoma o lance com o que falta (não agenda bloco)");
+      assert.strictEqual(lm.apresentacao.desde, agora - 1000);
+      agora += 500;
+      lm.speed = 2;
+      J.ajustarRitmoDoBloco();
+      assert.strictEqual(lm.apresentacao.ms, 1800);
+      assert.strictEqual(timers.at(-1).ms, 900, "metade do gol em 2× = 0,9 s");
+      J.pauseLiveMatch();
+      assert.deepStrictEqual([lm.apresentacao.desde, lm.apresentacao.decorrido, lm.goalHighlightTimer], [null, 900, null], "pausa congela, sem temporizador");
+      J.resumeLiveMatch();
+      timers.at(-1).fn();
+      assert.deepStrictEqual([lm.apresentacao.atual, timers.at(-1).ms, seguiu], [1, 900, 0], "o próximo lance, na velocidade atual");
+      timers.at(-1).fn();
+      assert.deepStrictEqual([lm.apresentacao, seguiu], [null, 1], "fim da fila: só então segue o jogo");
+      // Pular no meio de uma fila: nada pendente.
+      lm.apresentacao = { bloco: 5, ids: ["2:10"], atual: 0, desde: agora, decorrido: null, ms: 1800 };
+      lm.goalHighlightOnDone = () => { seguiu++; };
+      lm.chunkIndex = 6;
+      J.skipLiveMatch();
+      assert.deepStrictEqual([lm.apresentacao, lm.goalHighlightOnDone, seguiu], [null, null, 1]);
+    } finally {
+      Date.now = realNow;
+      E.definirPartida(null);
+    }
+  });
+
+  await check("QA-13: montar os lances não consome o sorteio do jogo (o resultado com e sem apresentação é o mesmo)", async () => {
+    const D = await motor("destaques");
+    const real = Math.random;
+    let chamadas = 0;
+    Math.random = () => { chamadas++; return real(); };
+    try {
+      D.montarLances([{ type: "gol", mine: true }, { type: "defesa", mine: false }, { type: "amarelo", mine: true }, { type: "penalty_awarded", mine: false }, { type: "penalty_missed", mine: false }], { bloco: 1, semente: "a|b|1|liga", primeiroIndice: 0 });
+    } finally { Math.random = real; }
+    assert.strictEqual(chamadas, 0);
+  });
+
   console.log(`\n${n - failed}/${n} ok`);
   if (failed) process.exit(1);
 })();

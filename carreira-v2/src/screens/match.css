@@ -206,3 +206,19 @@
 .lp-ball { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2px solid #111; box-shadow: 0 1px 2px rgba(0, 0, 0, .6); will-change: transform; z-index: 2; }
 .lp-tag { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(8, 14, 24, .88); color: var(--bd-text); font-size: 14px; white-space: nowrap; z-index: 3; }
 @media (max-width: 360px) { .lp-piece { width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; } .lp-disc { font-size: 14px; } }
+/* CAMPO-001 (etapa 4): destaque do lance — curto, no meio do campo, sem
+   bloquear toque; texto além da cor (UI-05). Gol: rede acesa. */
+.lp-banner { position: absolute; left: 50%; top: 74%; transform: translate(-50%, -50%); z-index: 3; margin: 0; max-width: calc(100% - 24px); padding: 8px 14px;
+  border-radius: 14px; background: rgba(8, 14, 24, .9); color: var(--bd-text); text-align: center; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; border: 2px solid rgba(255, 255, 255, .18); animation: lp-banner-in .18s ease-out; }
+.lp-banner b { font-family: var(--bd-font-display); font-weight: 800; font-size: 17px; line-height: 1.15; letter-spacing: .01em; }
+.lp-banner span { font-size: 13px; line-height: 1.25; color: var(--bd-text); opacity: .86; overflow-wrap: anywhere; }
+.lp-banner i { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.lp-banner--gol-meu { border-color: var(--bd-accent); }
+.lp-banner--gol-meu b { color: var(--bd-accent); font-size: 22px; }
+.lp-banner--gol { border-color: var(--bd-opp); }
+.lp-banner--gol b { color: var(--bd-opp); font-size: 22px; }
+.lp-banner--high { top: 26%; }
+@keyframes lp-banner-in { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.lp-goal.is-goal { height: 10px; border-color: var(--bd-gold); background: repeating-linear-gradient(90deg, rgba(240,195,90,.95) 0 2px, rgba(240,195,90,.35) 2px 5px); box-shadow: 0 0 18px 6px rgba(240, 195, 90, .6); }
+@media (prefers-reduced-motion: reduce) { .lp-banner { animation: none; } }
