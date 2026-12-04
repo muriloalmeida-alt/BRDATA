@@ -23,7 +23,7 @@ function Slot({ s, x, y, href }: { s: PitchSlot; x: number; y: number; href?: st
         {s.expelled && <span className="lu-red" aria-hidden="true" />}
       </span>
       <span className="lu-name">{s.player ? shortName(s.player.name) : s.expelled ? "Expulso" : s.label}</span>
-      {s.player && <span className="lu-ovr" aria-hidden="true">Overall {s.player.overall}</span>}
+      {s.player && <span className="lu-ovr" aria-hidden="true">O-{s.player.overall}</span>}
   </>);
   return href
     ? <Link to={href} className="lu-slot" style={style} aria-label={label}>{body}</Link>

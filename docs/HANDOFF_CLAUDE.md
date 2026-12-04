@@ -9,6 +9,81 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-007 — "O-74" também nas linhas de texto
+
+Status: EM ANDAMENTO (04/12/2026), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026), sobre o ponto 1 do CAMPO-005: "Coloca O-74
+também nas linhas de texto."
+
+Escopo: onde o overall está numa linha de texto, "O-74" no lugar de
+"Overall 74": Elenco ("Titular · O-74"), Trocar titular/Substituição e
+Ajustes da partida ("Goleiro · O-74 · 100%"), banco do "Revisar time"
+("· O-74") e a lista de escolha do Elenco avançado ("O-74 · 25 anos"). A
+tabela de dados do Perfil continua com o rótulo "Overall" (é um rótulo,
+não uma linha de texto).
+
+⸻
+
+CAMPO-006 — Partida: os times trocam de lado no 2º tempo
+
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "No segundo tempo os times devem trocar de
+lado."
+
+Entregue (só a tela do campinho; motor, placar e save não mudam):
+- 1º tempo como antes: o seu time ataca para cima. Do 2º tempo em diante
+  (a partir dos 45'), o campo gira: o seu time ataca para baixo e o
+  adversário para cima. Vale para o jogo correndo e para os lances (gol,
+  pênalti, escanteio…), com a rede certa acesa no gol e o destaque do lance
+  do lado oposto à jogada.
+- No intervalo a tela ainda mostra o fim do 1º tempo; o giro acontece ao
+  começar o 2º tempo, com a saída de bola no meio.
+- O texto acessível do campo diz quem ataca para cima e para baixo em cada
+  tempo.
+
+Validação: teste novo na v2 (`lances.test.ts`: 1º tempo para cima, intervalo
+ainda 1º tempo, 2º tempo girado, lances do 2º tempo girados);
+`test_v2_pausa` ganhou a 4b (na UI real: o seu goleiro a 94% da altura do
+campo no 1º tempo e a 9% no 2º); `test_v2_campo`, `test_v2_lances`,
+`test_v2_offline`, `test_v2_partida`, `test_v2_nomes_lances`; 182 da v2,
+tipos e build. Capturas em `docs/carreira-v2/campinho/evidencia/lados/`.
+
+⸻
+
+CAMPO-005 — Sem "lance ilustrativo" e "O-70" embaixo do jogador
+
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; ponto 1 fica como está),
+branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Tem uma mensagem de lance ilustrativo que
+aparece às vezes. Ao invés de imprimir Overall 70 abaixo do jogador coloca
+apenas O-70."
+
+Entregue:
+- O aviso "lance ilustrativo" sai do destaque do campinho (aparecia no
+  escanteio e na falta, que são projeções do motor). O lance e o texto
+  continuam iguais; só a etiqueta sai. Isso revoga a regra do pacote
+  CAMPO-001 de identificar a projeção na tela.
+- Embaixo do jogador, "O-70" no lugar de "Overall 70": campinho da
+  Escalação e banco, Pré-jogo e "Revisar time" da partida.
+- Onde o overall está numa linha de texto ("Titular · Overall 74" no
+  Elenco; "Goleiro · Overall 74" na Substituição e nos Ajustes; "· Overall
+  74" no banco do Revisar time) ficou como estava.
+
+Validação: `test_v2_escalacao` 1 atualizado; `test_v2_prejogo`,
+`test_v2_pausa`, `test_v2_ajustes`, `test_v2_campo`, `test_v2_lances`,
+`test_v2_elenco`, `test_v2_camisa`; 181 da v2, tipos e build. Captura em
+`docs/carreira-v2/campinho/evidencia/elenco_numero/398_escalacao_o70.png`.
+
+Pontos para o PM:
+1. Levar o "O-74" também para as linhas de texto (Elenco, Substituição,
+   Ajustes, banco do Revisar time)?
+
+⸻
+
 CAMPO-004 — Partida: as peças com as cores dos clubes
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 ficam

@@ -2,7 +2,8 @@
 // real, partida jogada pela ponte: Pausar abre a Pausa (?tela=pausa) e
 // segura o minuto; Revisar time mostra a escalação ao vivo (igual à do
 // save antes do jogo); voltar do sistema retorna sem perder a partida;
-// Retomar volta a jogar; no intervalo a Pausa abre sozinha com "Começar 2º
+// Retomar volta a jogar; no 2º tempo os times trocam de lado (CAMPO-006);
+// no intervalo a Pausa abre sozinha com "Começar 2º
 // tempo"; Ajustes também abre a Pausa; a partida termina e grava; 360 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
@@ -63,12 +64,25 @@ const { retomarParadasAutomaticas, newCareer, noMotor } = require("./_v2_carreir
   check("3) Voltar do sistema retorna à Partida sem perder o jogo (ainda pausada); Ajustes abre a Pausa; 'Retomar partida' volta a jogar:",
     back.search === "" && /Retomar/.test(back.btn) && back.min === p1.min && resumed.search === "" && /Pausar/.test(resumed.btn), JSON.stringify({ back, resumed }));
 
+  // CAMPO-006: altura (0 = topo, 1 = base) do seu goleiro no campinho.
+  const meuGoleiroY = () => v2.evaluate(() => {
+    const f = document.querySelector(".lp-field"), g = document.querySelector(".lp-piece--mine.is-gk");
+    if (!f || !g) return null;
+    const a = f.getBoundingClientRect(), b = g.getBoundingClientRect();
+    return Math.round(((b.top + b.height / 2 - a.top) / a.height) * 100) / 100;
+  });
+  const goleiro1 = await meuGoleiroY();
+
   // 4) Intervalo: a Pausa abre sozinha; Começar 2º tempo.
   // Espera o título do intervalo (uma parada automática antes dele é retomada pelo gancho).
   await v2.waitForFunction(() => document.querySelector(".pz-title")?.textContent === "Intervalo", null, { timeout: 60000 });
   const ht = await v2.evaluate(() => ({ title: document.querySelector(".pz-title").textContent, min: document.querySelector(".pz-min").textContent, cta: document.querySelector(".pz-foot .mt-primary").textContent }));
   await v2.click(".pz-foot .mt-primary");
   await v2.waitForFunction(() => document.querySelector(".mt-period")?.textContent === "2º tempo", null, { timeout: 20000 });
+  await v2.waitForTimeout(600);
+  const goleiro2 = await meuGoleiroY();
+  check("4b) No 2º tempo os times trocam de lado: o seu goleiro, embaixo no 1º tempo, fica em cima:",
+    goleiro1 != null && goleiro2 != null && goleiro1 > 0.75 && goleiro2 < 0.25, JSON.stringify({ goleiro1, goleiro2 }));
   check("4) No intervalo a Pausa abre sozinha ('Intervalo', 'Começar 2º tempo') e o 2º tempo começa ao tocar:", ht.title === "Intervalo" && ht.min === "Intervalo" && /Começar 2º tempo/.test(ht.cta), JSON.stringify(ht));
 
   // 5) 360 px na Pausa; fim e gravação.
