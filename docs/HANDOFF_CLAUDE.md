@@ -9,6 +9,22 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-007 — "O-74" também nas linhas de texto
+
+Status: EM ANDAMENTO (04/12/2026), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026), sobre o ponto 1 do CAMPO-005: "Coloca O-74
+também nas linhas de texto."
+
+Escopo: onde o overall está numa linha de texto, "O-74" no lugar de
+"Overall 74": Elenco ("Titular · O-74"), Trocar titular/Substituição e
+Ajustes da partida ("Goleiro · O-74 · 100%"), banco do "Revisar time"
+("· O-74") e a lista de escolha do Elenco avançado ("O-74 · 25 anos"). A
+tabela de dados do Perfil continua com o rótulo "Overall" (é um rótulo,
+não uma linha de texto).
+
+⸻
+
 CAMPO-006 — Partida: os times trocam de lado no 2º tempo
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
