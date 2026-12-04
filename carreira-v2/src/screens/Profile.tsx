@@ -7,7 +7,7 @@
 import { useState } from "react";
 import type { ProfileModel } from "../domain/squad.ts";
 import { SquadGateway } from "../adapters/squadplus.ts";
-import { Jersey, Wordmark } from "../ui/components.tsx";
+import { Jersey, Wordmark, shirtValue } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack, goBackTo } from "../ui/router.tsx";
@@ -73,7 +73,7 @@ export function Profile({ m, onChanged }: { m: ProfileModel; onChanged?: () => P
       </header>
 
       <div className="pf-hero">
-        <Jersey value={m.player.overall} gk={m.player.group === "G"} size={150} />
+        <Jersey value={shirtValue(m.player)} gk={m.player.group === "G"} size={150} />
         <h1 className="pf-name">{m.short}</h1>
         <p className="pf-pos">{m.position}</p>
         <p className="pf-camisa">{m.player.camisa ? `Camisa ${m.player.camisa}` : "Sem número"}

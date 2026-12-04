@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-04 (2) — v13.10.1  (CAMPO-002, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: número da camisa no lugar do overall** (CAMPO-002, aprovado
+  pelo Murilo em 04/12/2026). Em todas as telas da v2 (Elenco, Escalação,
+  Pré-jogo, Trocar titular, Revisar time, Ajustes da partida, Perfil) a
+  camisa desenhada mostra o número do atleta (sem número, um traço); o
+  overall vira texto em cinza perto do nome. Regra única `shirtValue`;
+  escalação ao vivo leva a camisa. Motor, filtros e save não mudam.
+
 ### 2026-12-04 — v13.10.0  (CAMPO-001 etapa 4, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: lances no campinho** (CAMPO-001, etapa 4, aprovada pelo

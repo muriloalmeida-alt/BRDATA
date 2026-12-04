@@ -39,7 +39,7 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
     path: location.pathname,
     title: document.querySelector(".screen-title").textContent,
     formation: document.querySelector("#lu-form-val").textContent,
-    slots: [...document.querySelectorAll(".lu-slot")].map((a) => ({ ovr: a.querySelector("text").textContent, name: a.querySelector(".lu-name").textContent, href: a.getAttribute("href") })),
+    slots: [...document.querySelectorAll(".lu-slot")].map((a) => ({ ovr: a.querySelector("text").textContent, sub: (a.querySelector(".lu-ovr") || {}).textContent, name: a.querySelector(".lu-name").textContent, href: a.getAttribute("href") })),
     bench: document.querySelectorAll(".lu-res").length,
     club: document.querySelector(".sub-head-ctx").textContent,
     cta: document.querySelector(".lu-foot .cta").getAttribute("href"),
@@ -48,9 +48,9 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   }));
   const gk = before.squad.find((p) => p.id === before.lineup.starters[0]);
   const gkSlot = view.slots.find((s) => s.href.endsWith("vaga=0"));
-  check("1) Início → Escalação na v2 com formação, titulares (overall/nome) e banco do save:",
+  check("1) Início → Escalação na v2 com formação, titulares (camisa, overall e nome) e banco do save:",
     view.path === "/escalacao" && view.title === "Escale seu time." && view.formation === "4-3-3" && view.slots.length === 11
-      && gkSlot && gkSlot.ovr === String(gk.overall) && view.bench === before.lineup.bench.length && view.club === "FLAMENGO"
+      && gkSlot && gkSlot.ovr === (gk.camisa > 0 ? String(gk.camisa) : "–") && gkSlot.sub === `Overall ${gk.overall}` && view.bench === before.lineup.bench.length && view.club === "FLAMENGO"
       && view.cta === "/pre-jogo" && view.legacy === "/tatica" && view.tab === "Elenco", JSON.stringify(view));
 
   // 2) Quem entra? + Cancelar: volta sem gravar.
@@ -74,7 +74,7 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   // 3) Troca com um reserva do meio-campo: grava, versão atual lê.
   await v2.click(`.lu-slot[href$="vaga=${idx}"]`);
   await v2.waitForSelector(".qs-opt", { timeout: 10000 });
-  const benchMid = v2.locator(".qs-opt", { hasText: "Meio-campo · No banco" }).first();
+  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · Overall \d+ · No banco/ }).first();
   const inName = await benchMid.locator(".qs-name").textContent();
   await benchMid.click();
   const summary = await v2.locator(".qs-summary").textContent();

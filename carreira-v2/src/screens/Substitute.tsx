@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { GROUP_WORD, shortName, type Recomposicao, type SubstituteModel } from "../domain/lineup.ts";
 import { Sheet } from "../ui/dialog.tsx";
 import type { SaveOutcome } from "../App.tsx";
-import { Jersey, ShirtNo, Wordmark, camisaAria } from "../ui/components.tsx";
+import { Jersey, Wordmark, camisaAria, shirtValue } from "../ui/components.tsx";
 import { IconArrow, IconBack, IconCheck } from "../ui/icons.tsx";
 import { BASE, goBackTo } from "../ui/router.tsx";
 import "./lineup.css";
@@ -59,8 +59,8 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
         <div className="qs-out-row">
           {out ? (
             <>
-              <Jersey value={out.overall} gk={out.group === "G"} size={52} />
-              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{GROUP_WORD[out.group]}</span></span>
+              <Jersey value={shirtValue(out)} gk={out.group === "G"} size={52} />
+              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{GROUP_WORD[out.group]} · Overall {out.overall}</span></span>
             </>
           ) : (
             <>
@@ -81,10 +81,10 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
               return (
                 <button key={player.id} type="button" role="radio" aria-checked={on} className={`qs-opt${on ? " is-on" : ""}`} onClick={() => setSel(player.id)}
                   aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
-                  <Jersey value={player.overall} gk={player.group === "G"} size={46} />
+                  <Jersey value={shirtValue(player)} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
-                    <span className="no-linha"><ShirtNo n={player.camisa} /><span className="qs-name">{shortName(player.name)}</span></span>
-                    <span className="qs-pos">{GROUP_WORD[player.group]}{where ? ` · ${WHERE[where]}` : ""}</span>
+                    <span className="qs-name">{shortName(player.name)}</span>
+                    <span className="qs-pos">{GROUP_WORD[player.group]} · Overall {player.overall}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>
                 </button>

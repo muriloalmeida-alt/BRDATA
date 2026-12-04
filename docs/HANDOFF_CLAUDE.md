@@ -9,6 +9,47 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-002 — O número da camisa no lugar do overall, em todas as telas
+
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026), com captura do Elenco: "Ao invés de deixar o
+overall em destaque coloque o número da camisa." Depois, sobre levar a
+outras telas: "Inverte em todas as telas."
+
+Regra única (`shirtValue` em `ui/components.tsx`): a camisa desenhada mostra
+o número do atleta no clube; sem número confiável, um traço (nunca pela
+posição, NUM-05). O overall vira texto, em cinza, perto do nome.
+
+Telas da v2:
+- Elenco: "Titular · Overall 74" na linha da situação; o selo "Nº 28" sai
+  do nome (o número já está na camisa).
+- Escalação (campinho e banco), Pré-jogo e "Revisar time" da partida (o
+  campinho): número na camisa e "Overall 74" pequeno sob o nome.
+- Trocar titular / Substituição (lista de quem entra e quem sai): número na
+  camisa; "Meio-campo · Overall 72 · No banco"; o selo "Nº" sai.
+- Ajustes da partida (substituição ao vivo: quem sai, os dois lados e o
+  banco): número na camisa; "Atacante · Overall 74 · 88%".
+- "Revisar time" (banco): número na camisa e "· Overall 74" ao lado do nome.
+- Perfil do atleta: camisa grande com o número (o overall já está nos
+  dados do topo; a linha "Camisa N · Trocar número" fica).
+O texto acessível segue com camisa e overall; filtros, ordenação e o motor
+não mudam. Para a partida ao vivo a escalação passa a levar a camisa
+(`buildLiveLineup`, `buildSubs`).
+
+Validação: testes de tela atualizados onde liam o overall na camisa
+(`test_v2_elenco` 2, `test_v2_escalacao` 1 e 3, `test_v2_pausa` 2,
+`test_v2_prejogo` 2); suíte completa de tela e unitários; 171 unitários da
+v2, tipos e build. Capturas em
+`docs/carreira-v2/campinho/evidencia/elenco_numero/`.
+
+Pontos para o PM:
+1. No Perfil, o overall não ganhou texto novo porque já aparece nos dados
+   do topo. Confirmar.
+
+⸻
+
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
 Status: APROVADO (04/12/2026; etapas 1 a 4 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`

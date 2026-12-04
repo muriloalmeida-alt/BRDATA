@@ -20,7 +20,7 @@ const { retomarParadasAutomaticas, newCareer, noMotor } = require("./_v2_carreir
   const email = `v2pz${Date.now()}@teste.com`;
   // Conta e carreira pelo motor da v2 (sem a tela antiga), já na rodada 1.
   await newCareer(page, email);
-  const saved = await noMotor(page, ({ CAREER }) => ({ round: CAREER.currentRound, formation: CAREER.lineup.formation, gk: CAREER.squad.find((p) => p.id === CAREER.lineup.starters[0]).overall, bench: CAREER.lineup.bench.length }));
+  const saved = await noMotor(page, ({ CAREER }) => ({ round: CAREER.currentRound, formation: CAREER.lineup.formation, gk: ((c) => (c > 0 ? String(c) : "–"))(CAREER.squad.find((p) => p.id === CAREER.lineup.starters[0]).camisa), bench: CAREER.lineup.bench.length }));
   await page.goto("about:blank");
 
   const v2 = await ctx.newPage();
@@ -49,7 +49,7 @@ const { retomarParadasAutomaticas, newCareer, noMotor } = require("./_v2_carreir
   const t = await v2.evaluate(() => ({ search: location.search, slots: document.querySelectorAll(".pm-pitch .lu-slot").length, links: document.querySelectorAll(".pm-pitch a").length,
     formation: document.querySelector(".pm-formation").getAttribute("aria-label"), gk: [...document.querySelectorAll(".pm-pitch .lu-slot")].pop().querySelector("text").textContent, bench: document.querySelectorAll(".pz-bench-row").length }));
   check("2) Revisar time: 11 titulares só leitura, formação, goleiro e banco iguais aos da escalação em campo:",
-    t.search === "?tela=time" && t.slots === 11 && t.links === 0 && t.formation === `Formação ${saved.formation}` && t.gk === String(saved.gk) && t.bench === saved.bench, JSON.stringify({ t, saved }));
+    t.search === "?tela=time" && t.slots === 11 && t.links === 0 && t.formation === `Formação ${saved.formation}` && t.gk === saved.gk && t.bench === saved.bench, JSON.stringify({ t, saved }));
 
   // 3) Voltar do sistema → Pausa → Partida (ainda pausada, mesma partida); Retomar.
   await v2.goBack(); await v2.waitForSelector(".pz-title", { timeout: 10000 });

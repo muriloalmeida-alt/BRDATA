@@ -10,7 +10,7 @@ import type { CommandResult, TacticAxis } from "../adapters/match.ts";
 import type { MatchModel, SubModel, SubPlayer } from "../domain/match.ts";
 import type { Team } from "../domain/types.ts";
 import { GROUP_WORD } from "../domain/lineup.ts";
-import { Crest, Jersey, Wordmark } from "../ui/components.tsx";
+import { Crest, Jersey, Wordmark, shirtValue } from "../ui/components.tsx";
 import { IconBack, IconBall, IconCheck, IconSwap } from "../ui/icons.tsx";
 
 type TeamById = (id: string | number) => Team;
@@ -50,8 +50,8 @@ export function SubOutView({ m, subs, teamById, onBack, onPick }: { m: MatchMode
         {subs.starters.map((p) => (
           <li key={p.id}>
             <button type="button" className="qs-opt sb-opt" onClick={() => onPick(p.id)} aria-label={`Tirar ${p.name}, ${GROUP_WORD[p.group]}, overall ${p.overall}${p.condition == null ? "" : `, condição ${Math.round(p.condition)}%`}`}>
-              <Jersey value={p.overall} gk={p.group === "G"} size={44} />
-              <span className="qs-body"><span className="qs-name">{p.short}</span><span className="qs-pos">{GROUP_WORD[p.group]}{cond(p)}{p.status !== "ok" ? " · indisponível" : ""}</span></span>
+              <Jersey value={shirtValue(p)} gk={p.group === "G"} size={44} />
+              <span className="qs-body"><span className="qs-name">{p.short}</span><span className="qs-pos">{GROUP_WORD[p.group]} · Overall {p.overall}{cond(p)}{p.status !== "ok" ? " · indisponível" : ""}</span></span>
               <span className="sb-out-tag">Sai</span>
             </button>
           </li>
@@ -76,9 +76,9 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
   const Side = ({ p, label, cls }: { p: SubPlayer | null; label: string; cls: string }) => (
     <div className="sb-side">
       <span className={`sb-label ${cls}`}>{label}</span>
-      {p ? <Jersey value={p.overall} gk={p.group === "G"} size={74} /> : <Jersey empty size={74} />}
+      {p ? <Jersey value={shirtValue(p)} gk={p.group === "G"} size={74} /> : <Jersey empty size={74} />}
       <b className="sb-name">{p ? p.short : "Escolha abaixo"}</b>
-      <span className="sb-meta">{p ? `${GROUP_WORD[p.group]}${cond(p)}` : " "}</span>
+      <span className="sb-meta">{p ? `${GROUP_WORD[p.group]} · Overall ${p.overall}${cond(p)}` : " "}</span>
     </div>
   );
   return (
@@ -99,8 +99,8 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
             {subs.bench.filter((p) => p.id !== sel).map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={false} className="qs-opt sb-opt" onClick={() => { setSel(p.id); setErr(null); }}
                 aria-label={`${p.name}, ${GROUP_WORD[p.group]}, overall ${p.overall}`}>
-                <Jersey value={p.overall} gk={p.group === "G"} size={44} />
-                <span className="qs-body"><span className="qs-name">{p.short}</span><span className="qs-pos">{GROUP_WORD[p.group]}{cond(p)}</span></span>
+                <Jersey value={shirtValue(p)} gk={p.group === "G"} size={44} />
+                <span className="qs-body"><span className="qs-name">{p.short}</span><span className="qs-pos">{GROUP_WORD[p.group]} · Overall {p.overall}{cond(p)}</span></span>
                 <span className="qs-radio" aria-hidden="true" />
               </button>
             ))}

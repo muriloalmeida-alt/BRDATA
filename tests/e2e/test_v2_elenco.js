@@ -57,8 +57,10 @@ const { newCareer, noMotor } = require("./_v2_carreira");
     const h = row(hurtId), s = row(strikerId);
     return { hurt: h.querySelector(".sq-sit").textContent, danger: h.querySelector(".sq-sit").classList.contains("sq-sit--danger"), striker: s.querySelector(".sq-sit").textContent, ovr: s.querySelector("text").textContent };
   }, { hurtId: fx.hurtId, strikerId: fx.striker.id });
-  check("2) Situação sob o nome: 'Lesionado · volta na rodada N' em vermelho; titular como 'Titular'; overall na camisa:",
-    sit.hurt === `Lesionado · volta na rodada ${fx.back}` && sit.danger && sit.striker === "Titular" && sit.ovr === String(fx.striker.overall), JSON.stringify(sit));
+  // Desde 04/12/2026 a camisa mostra o número do atleta e o overall vai
+  // para a linha da situação.
+  check("2) Situação sob o nome: 'Lesionado · volta na rodada N' em vermelho; titular como 'Titular'; número na camisa e overall na linha:",
+    sit.hurt.startsWith(`Lesionado · volta na rodada ${fx.back} · Overall `) && sit.danger && sit.striker === `Titular · Overall ${fx.striker.overall}` && sit.ovr === String(fx.striker.camisa), JSON.stringify(sit));
 
   // 3) Perfil: dados esportivos, sem idade/salário.
   await v2.click(`.sq-row[href$="id=${encodeURIComponent(fx.striker.id)}"]`);
