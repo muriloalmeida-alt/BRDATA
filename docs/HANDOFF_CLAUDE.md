@@ -11,9 +11,8 @@ Demandas vigentes
 
 CAMPO-004 — Partida: as peças com as cores dos clubes
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`. Independente do
-CAMPO-003 (outros arquivos), pode ser aprovado separado.
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 ficam
+como estão), branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "Que tal se na simulação de jogo usarmos as
 cores dos times que estão jogando?"
@@ -55,8 +54,8 @@ Pontos para o PM:
 
 CAMPO-003 — Partida: nada aparece antes de acontecer no campinho
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; o minuto dentro do bloco
+fica para outra demanda), branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "Na simulação de jogo, as mensagens estão
 sendo exibidas antes de acontecer em campo. Isso tira a emoção."

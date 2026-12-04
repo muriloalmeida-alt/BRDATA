@@ -293,7 +293,10 @@ export function resolveLiveChunk() {
 // dele já passou.
 function apresentarLances(lances, onDone) {
   const lm = partidaAtual();
-  lm.apresentacao = { bloco: lances[0].bloco, ids: lances.map((l) => l.id), atual: 0, desde: null, decorrido: 0, ms: null };
+  // CAMPO-003: `fimEventos` = onde terminam os eventos do bloco em
+  // `lm.events`; a tela solta cada um deles só depois dos lances que vêm
+  // antes dele (nada aparece antes de acontecer no campo).
+  lm.apresentacao = { bloco: lances[0].bloco, ids: lances.map((l) => l.id), atual: 0, desde: null, decorrido: 0, ms: null, fimEventos: lm.events.length };
   lm.goalHighlightOnDone = onDone;
   seguirApresentacao();
 }

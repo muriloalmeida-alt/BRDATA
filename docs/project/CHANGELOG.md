@@ -79,6 +79,21 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-04 (3) — v13.11.0  (CAMPO-003 + CAMPO-004, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: nada aparece antes de acontecer no campinho** (CAMPO-003,
+  aprovado pelo Murilo em 04/12/2026). Cada lance tem o instante do
+  desfecho no campo (`LANCE_CLIMAX` para gol, pênalti, chance, defesa,
+  escanteio e falta); feed, "Último evento", placar e destaque só o mostram
+  dali em diante, e o destaque diz "Ataque perigoso" até lá. Os outros
+  eventos do bloco entram na ordem do motor, depois dos lances que vêm
+  antes deles (`apresentacao.fimEventos`). Motor, placar e save não mudam.
+- **TL Manager: as cores dos clubes no campinho** (CAMPO-004, aprovado
+  pelo Murilo em 04/12/2026). Peças com a cor principal de cada clube e
+  aro na secundária; o visitante troca de cor quando se confunde com o
+  mandante (`domain/kits.ts`); número preto ou branco pelo contraste; sem
+  cor cadastrada, as do DS.
+
 ### 2026-12-04 (2) — v13.10.1  (CAMPO-002, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: número da camisa no lugar do overall** (CAMPO-002, aprovado

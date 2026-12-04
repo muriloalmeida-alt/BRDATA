@@ -14,6 +14,7 @@ import type { MatchSnapshot, LivePlayer } from "../adapters/match.ts";
 import { ROLE_WORD, blockProgress, type Scene, type SceneInput, type TeamInput, BEATS_PER_BLOCK } from "../domain/pitchscene.ts";
 import { lanceBanner, matchScene, presentationNow } from "../domain/lances.ts";
 import { shortName } from "../domain/lineup.ts";
+import { matchKits, type Kit, type KitTeam } from "../domain/kits.ts";
 
 const toPiece = (p: LivePlayer | null) => (p && !p.expulso ? { id: p.id, name: p.nome, camisa: p.camisa ?? null, group: p.grupo } : null);
 
@@ -49,9 +50,11 @@ function Lines() {
   );
 }
 
-export function LivePitch({ snap, mineName, oppName }: { snap: MatchSnapshot; mineName: string; oppName: string }) {
+export function LivePitch({ snap, mineName, oppName, home, away }: { snap: MatchSnapshot; mineName: string; oppName: string; home?: KitTeam | null; away?: KitTeam | null }) {
   const input = useMemo(() => sceneInputOf(snap), [snap]);
   const mineIsHome = !!snap.souMandante;
+  // CAMPO-004: as cores dos dois times (o visitante troca se confundir).
+  const kits = useMemo(() => matchKits(home, away, mineIsHome), [home?.c1, home?.c2, home?.c3, away?.c1, away?.c2, away?.c3, mineIsHome]);
   const box = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLElement>());
   const ball = useRef<HTMLSpanElement>(null);
@@ -128,7 +131,8 @@ export function LivePitch({ snap, mineName, oppName }: { snap: MatchSnapshot; mi
     .map((p) => `${shortName(p.name)}, camisa ${p.camisa ?? "sem número"}, ${ROLE_WORD[p.role]}`).join("; ");
 
   return (
-    <section className="lp" aria-label={`Campo: ${mineName}${mineF ? ` em ${mineF}` : ""}, de verde-limão, atacando para cima; ${oppName}${oppF ? ` em ${oppF}` : ""}, de azul.`}>
+    <section className="lp" style={kitVars(mineIsHome ? kits.home : kits.away, mineIsHome ? kits.away : kits.home)}
+      aria-label={`Campo: ${mineName}${mineF ? ` em ${mineF}` : ""}, atacando para cima; ${oppName}${oppF ? ` em ${oppF}` : ""}, atacando para baixo.`}>
       <div className="lp-legend" aria-hidden="true">
         <span className="lp-key lp-key--mine"><i />{mineName}{mineF ? <b>{mineF}</b> : null}</span>
         <span className="lp-key lp-key--opp"><i />{oppName}{oppF ? <b>{oppF}</b> : null}</span>
@@ -169,6 +173,11 @@ export function LivePitch({ snap, mineName, oppName }: { snap: MatchSnapshot; mi
       </div>
     </section>
   );
+}
+
+/** As cores dos times como variáveis de CSS do campinho (match.css). */
+function kitVars(mine: Kit, opp: Kit): React.CSSProperties {
+  return { "--kit-mine": mine.fill, "--kit-mine-ring": mine.ring, "--kit-mine-text": mine.text, "--kit-opp": opp.fill, "--kit-opp-ring": opp.ring, "--kit-opp-text": opp.text } as React.CSSProperties;
 }
 
 /** O minuto que anda junto com a cena enquanto o bloco corre (só visual; o

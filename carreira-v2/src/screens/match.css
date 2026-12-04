@@ -182,8 +182,8 @@
 .lp-legend { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--bd-muted); }
 .lp-key { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .lp-key i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.lp-key--mine i { background: var(--bd-accent); }
-.lp-key--opp i { background: var(--bd-opp); }
+.lp-key--mine i { background: var(--kit-mine, var(--bd-accent)); box-shadow: inset 0 0 0 2px var(--kit-mine-ring, transparent); }
+.lp-key--opp i { background: var(--kit-opp, var(--bd-opp)); box-shadow: inset 0 0 0 2px var(--kit-opp-ring, transparent); }
 .lp-key b { font-family: var(--bd-font-display); font-weight: 700; font-size: 14px; color: var(--bd-text); }
 .lp-key--opp { flex-direction: row-reverse; text-align: right; }
 .lp-field { position: relative; width: 100%; height: clamp(300px, calc(100dvh - 330px - var(--bd-safe-top) - var(--bd-safe-bottom)), 600px); overflow: hidden; border-radius: 14px;
@@ -197,12 +197,14 @@
 .lp-piece { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; will-change: transform; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lp-disc { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; font-family: var(--bd-font-display); font-weight: 800; font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums;
   box-shadow: 0 2px 3px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .18); }
-.lp-piece--mine .lp-disc { background: var(--bd-accent); color: var(--bd-on-accent); }
-.lp-piece--opp .lp-disc { background: var(--bd-opp); color: var(--bd-on-opp); }
-/* Goleiro: mesma cor do time, com aro (UI-03). */
-.lp-piece.is-gk .lp-disc { box-shadow: 0 0 0 2px var(--bd-bg), 0 0 0 4px currentColor, 0 2px 3px rgba(0, 0, 0, .45); }
-.lp-piece--mine.is-gk .lp-disc { color: var(--bd-on-accent); box-shadow: 0 0 0 2px var(--bd-on-accent), 0 0 0 3.5px var(--bd-accent), 0 2px 3px rgba(0,0,0,.45); }
-.lp-piece--opp.is-gk .lp-disc { color: var(--bd-on-opp); box-shadow: 0 0 0 2px var(--bd-on-opp), 0 0 0 3.5px var(--bd-opp), 0 2px 3px rgba(0,0,0,.45); }
+/* CAMPO-004: as cores dos times (variáveis no .lp, domain/kits.ts); aro na
+   cor secundária. Sem cor cadastrada, as do DS. */
+.lp-piece--mine .lp-disc { background: var(--kit-mine, var(--bd-accent)); color: var(--kit-mine-text, var(--bd-on-accent)); border: 2.5px solid var(--kit-mine-ring, var(--bd-on-accent)); }
+.lp-piece--opp .lp-disc { background: var(--kit-opp, var(--bd-opp)); color: var(--kit-opp-text, var(--bd-on-opp)); border: 2.5px solid var(--kit-opp-ring, var(--bd-on-opp)); }
+.lp-disc { box-sizing: border-box; }
+/* Goleiro: mesmas cores do time, com um segundo aro por fora (UI-03). */
+.lp-piece--mine.is-gk .lp-disc { box-shadow: 0 0 0 2px var(--kit-mine, var(--bd-accent)), 0 0 0 4px var(--kit-mine-ring, var(--bd-on-accent)), 0 2px 3px rgba(0,0,0,.45); }
+.lp-piece--opp.is-gk .lp-disc { box-shadow: 0 0 0 2px var(--kit-opp, var(--bd-opp)), 0 0 0 4px var(--kit-opp-ring, var(--bd-on-opp)), 0 2px 3px rgba(0,0,0,.45); }
 .lp-piece.is-picked .lp-disc { outline: 2px solid var(--bd-text); outline-offset: 2px; }
 .lp-ball { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2px solid #111; box-shadow: 0 1px 2px rgba(0, 0, 0, .6); will-change: transform; z-index: 2; }
 .lp-tag { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(8, 14, 24, .88); color: var(--bd-text); font-size: 14px; white-space: nowrap; z-index: 3; }

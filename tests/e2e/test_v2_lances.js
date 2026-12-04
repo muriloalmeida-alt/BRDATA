@@ -4,7 +4,8 @@
 // mesmo ponto; 2× encurta o lance; ao fim de cada fila o placar da tela é o
 // oficial; retomar um checkpoint tirado no meio de um lance mostra o oficial;
 // destaque cabe em 320 px; "Pular para o fim" no meio de um lance encerra a
-// apresentação e vai ao resultado oficial.
+// apresentação e vai ao resultado oficial. CAMPO-003: nada aparece no feed
+// nem no destaque antes de acontecer no campo.
 // O sorteio da página é semeado (Math.random), para a partida ter gol.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
@@ -125,12 +126,21 @@ const SEMENTE = 20261203;
     !!r8 && r8.ok && r8.apresentacao === null && r8.fase === "pausada" && t8.th === r8.gh && t8.ta === r8.ga, JSON.stringify({ r8, tela: [t8.th, t8.ta] }));
   await v2.evaluate(() => __motor.ponte.retomar());
 
-  // 9) Pular para o fim no meio de um lance: resultado oficial, nada pendente.
+  // 9) CAMPO-003: lance sem gol antes do desfecho — o destaque não o conta
+  // e o feed ainda não o tem (nem os eventos do bloco que vêm depois dele).
+  const CLIMAX = { ataque: 0.76, defesa: 0.74, escanteio: 0.5, falta: 0.5 };
+  const l9 = await ate((st) => st.lance && CLIMAX[st.lance.tipo] != null && st.t != null && st.t > 0.15 && st.t < CLIMAX[st.lance.tipo] - 0.12 && !!st.banner, 120000);
+  const d9 = l9 && await ate((st) => st.lance && st.lance.id === l9.lance.id && st.t >= CLIMAX[l9.lance.tipo] + 0.03, 8000);
+  check("9) Chance, defesa, escanteio ou falta: até o desfecho no campo o destaque diz só 'Ataque perigoso' e o feed não tem o lance; no desfecho, os dois mostram:",
+    !!l9 && l9.banner === "Ataque perigoso" && l9.feed - 1 < l9.n && !!d9 && d9.banner !== "Ataque perigoso" && d9.feed > l9.feed,
+    JSON.stringify({ l9: l9 && { tipo: l9.lance.tipo, t: l9.t, banner: l9.banner, feed: l9.feed, n: l9.n }, d9: d9 && { t: d9.t, banner: d9.banner, feed: d9.feed } }));
+
+  // 10) Pular para o fim no meio de um lance: resultado oficial, nada pendente.
   await ate((st) => !!st.lance, 40000);
   await v2.click(".mt-skip");
   await v2.waitForSelector(".rs-title", { timeout: 30000 });
   const fim = await v2.evaluate(() => { const s = __motor.ponte.estado(); const lm = __motor.estado.partidaAtual(); return { fase: s.fase, gh: s.gh, ga: s.ga, apresentacao: s.apresentacao, timer: lm ? lm.goalHighlightTimer ?? null : null, placar: document.querySelector(".mt-goals").textContent }; });
-  check("9) Pular para o fim no meio de um lance: vai ao Resultado com o placar oficial, sem lance nem temporizador pendente:",
+  check("10) Pular para o fim no meio de um lance: vai ao Resultado com o placar oficial, sem lance nem temporizador pendente:",
     fim.fase === "encerrada" && fim.apresentacao === null && fim.placar.replace(/\s/g, "") === `${fim.gh}-${fim.ga}`, JSON.stringify(fim));
 
   await browser.close();

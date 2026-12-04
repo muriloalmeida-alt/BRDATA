@@ -1061,7 +1061,7 @@ export function ponteEstado() {
     })),
     apresentacao: !encerrada && lm.apresentacao ? {
       bloco: lm.apresentacao.bloco, ids: lm.apresentacao.ids.slice(), atual: lm.apresentacao.atual,
-      desde: lm.paused ? null : lm.apresentacao.desde ?? null, decorrido: lm.apresentacao.decorrido ?? null, ms: lm.apresentacao.ms ?? null,
+      desde: lm.paused ? null : lm.apresentacao.desde ?? null, decorrido: lm.apresentacao.decorrido ?? null, ms: lm.apresentacao.ms ?? null, fimEventos: lm.apresentacao.fimEventos ?? null,
     } : null,
     tatica: {
       formacao: CAREER.lineup.formation,
