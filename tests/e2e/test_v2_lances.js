@@ -61,13 +61,15 @@ const SEMENTE = 20261203;
 
   // 1) Gol: antes da bola entrar, o placar e o feed da tela ainda não o têm.
   const antes = await ate((st) => st.lance && st.lance.convertido && st.t != null && st.t < 0.35);
-  check("1) Lance de gol começando: o placar da tela está um gol atrás do oficial e o destaque ainda não diz GOL:",
-    !!antes && antes.th + antes.ta === antes.gh + antes.ga - 1 && antes.banner !== "GOL!" && !antes.rede, JSON.stringify(antes && { ...antes, a: undefined }));
+  // (Com dois gols no bloco, a tela fica dois atrás antes do primeiro.)
+  check("1) Lance de gol começando: o placar da tela está atrás do oficial e o destaque ainda não diz GOL:",
+    !!antes && antes.th + antes.ta < antes.gh + antes.ga && antes.banner !== "GOL!" && !antes.rede, JSON.stringify(antes && { ...antes, a: undefined }));
 
   // 2) Depois de a bola entrar: placar oficial, GOL!, rede acesa, o lance no feed.
   const depois = antes && await ate((st) => st.lance && st.lance.id === antes.lance.id && st.t >= 0.62, 8000);
-  check("2) A bola entra: o placar da tela vira o oficial, o destaque diz GOL! e a rede acende; o gol entra no feed junto:",
-    !!depois && depois.th === depois.gh && depois.ta === depois.ga && /^GOL!/.test(depois.banner || "") && depois.rede && depois.feed > antes.feed, JSON.stringify(depois && { ...depois, a: undefined }));
+  check("2) A bola entra: o placar da tela ganha esse gol (no lado certo), o destaque diz GOL! e a rede acende; o gol entra no feed junto:",
+    !!depois && depois.th + depois.ta === antes.th + antes.ta + 1 && depois.th <= depois.gh && depois.ta <= depois.ga
+      && /^GOL!/.test(depois.banner || "") && depois.rede && depois.feed > antes.feed, JSON.stringify(depois && { ...depois, a: undefined }));
 
   // 3) Pausa no meio de um lance: congela (sem temporizador), o destaque fica.
   const meio = await ate((st) => st.lance && st.t != null && st.t > 0.15 && st.t < 0.5);
