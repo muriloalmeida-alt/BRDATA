@@ -79,7 +79,7 @@ const { retomarParadasAutomaticas, newCareer, noMotor, motorNaPagina } = require
   await v2.click(".pz-row[href$='tela=time']");
   await v2.waitForSelector(".pm-pitch", { timeout: 10000 });
   const onPitch = await v2.evaluate(() => [...document.querySelectorAll(".pm-pitch .lu-name")].map((n) => n.textContent));
-  const onBench = await v2.evaluate(() => [...document.querySelectorAll(".pz-bench-name")].map((n) => n.textContent));
+  const onBench = await v2.evaluate(() => [...document.querySelectorAll(".pz-bench-name")].map((n) => n.firstChild.textContent));
   await v2.goBack(); await v2.waitForSelector(".pz-title", { timeout: 10000 });
   await v2.click(".pz-row[href$='tela=lances']");
   await v2.waitForSelector(".ev-list", { timeout: 10000 });
