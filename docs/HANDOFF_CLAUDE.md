@@ -9,6 +9,44 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-008 — Partida de Copa: o campinho volta a caber na primeira dobra
+
+Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
+(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Quando aparece a informação 'Agregado' em
+jogos de copas o campinho fica fora da primeira dobra."
+
+Diagnóstico: a altura do campinho é calculada para caber na tela junto com
+o placar e os controles, mas a linha "Agregado: …" (volta da Copa) entra
+acima dele com ~34 px que a conta não previa. Medido em 390 × 844: o campo
+terminava 25 px abaixo do topo dos controles (o goleiro de baixo ficava
+atrás deles); o mesmo em 375 × 667 e 360 × 740.
+
+Entregue (só a tela da partida com o campinho):
+- A linha do agregado fica compacta no modo campinho (13 px, uma linha; se
+  não couber, termina em "…").
+- O campo desconta a altura dessa linha quando ela existe (`--mt-extra`).
+  Depois: o campo termina no mesmo ponto de um jogo sem Copa, 9 px acima
+  dos controles, em 390 × 844, 375 × 667 e 360 × 740.
+
+Validação: `test_v2_campo` ganhou a verificação 10 (volta da Copa com o
+agregado: campo inteiro acima dos controles, sem rolar, em 390 × 844);
+`test_v2_partida`, `test_v2_lances`; tipos e build. Capturas antes/depois
+em `docs/carreira-v2/campinho/evidencia/copa_agregado/`.
+
+Pontos para o PM:
+1. Em 320 × 568 (iPhone SE de 1ª geração) o campinho não cabe nem em jogo
+   sem Copa: a altura mínima dele é 300 px. Encolher abaixo disso deixa as
+   peças muito juntas. Fica assim?
+
+Observação (CI): `test_v2_tabela_partida` 4 (perna da Copa depois do
+pós-jogo) falhou 2 vezes no CI desde o CAMPO-003 (PR #192 e #194) e passou
+ao repetir só o job. Não reproduz aqui (nem com Postgres, nem com a
+máquina carregada). Fica registrado para investigar se voltar.
+
+⸻
+
 CAMPO-007 — "O-74" também nas linhas de texto
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
