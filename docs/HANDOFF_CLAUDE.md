@@ -9,6 +9,50 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-004 — Partida: as peças com as cores dos clubes
+
+Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
+(aguarda "Aprovado"), branch `claude/new-session-ygru7q`. Independente do
+CAMPO-003 (outros arquivos), pode ser aprovado separado.
+
+Origem: Murilo (04/12/2026): "Que tal se na simulação de jogo usarmos as
+cores dos times que estão jogando?"
+
+Entregue (só a tela do campinho, `domain/kits.ts` + `ui/livepitch.tsx`):
+- As peças usam as cores que os clubes já têm no cadastro (c1/c2/c3, as do
+  escudo de reserva; 140 clubes). Antes: verde-limão para o seu time e azul
+  para o adversário.
+- Mandante joga com a cor principal. Visitante também, se ela não se
+  confunde com a do mandante; senão troca para a 2ª ou a 3ª cor, e em
+  último caso branco ou grafite. Ex.: Flamengo × Internacional, o Inter de
+  branco com aro vermelho; Corinthians × Botafogo, o Botafogo de branco;
+  Palmeiras × Cuiabá, o Cuiabá de amarelo. Na Série A, o visitante troca
+  em 74 dos 380 jogos.
+- Cada peça tem um aro numa cor do próprio time, diferente do preenchimento
+  e do gramado (time verde não some na grama). Número preto ou branco, o de
+  maior contraste. Goleiro com um segundo aro, como antes.
+- A legenda acima do campo usa as mesmas cores. O texto acessível deixa de
+  citar "verde-limão/azul" e diz quem ataca para cima e para baixo.
+- Sem cor cadastrada (ou inválida): as do DS de antes.
+- Placar, motor e save não mudam.
+
+Validação: 7 testes novos em `domain/kits.test.ts` (cores diferentes, troca
+do visitante, todas parecidas, aro, contraste do número, sem cor,
+determinismo); `test_v2_campo` ganhou a verificação 9 (as suas peças na cor
+principal do seu clube, as do adversário em outra cor);
+`test_v2_lances`, `test_v2_offline`, `test_v2_nomes_lances`,
+`test_v2_partida`; 181 da v2, tipos e build. Capturas em
+`docs/carreira-v2/campinho/evidencia/cores/` (partida real Flamengo ×
+Cuiabá e prancha de confrontos).
+
+Pontos para o PM:
+1. O destaque de gol do SEU time continua verde-limão (cor do app), para
+   você saber na hora que o gol é seu. Pintar com a cor do clube?
+2. Goleiro com as cores do time (só o aro duplo o diferencia). Na vida real
+   ele usa outra cor; dá para fazer, se quiser.
+
+⸻
+
 CAMPO-003 — Partida: nada aparece antes de acontecer no campinho
 
 Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
