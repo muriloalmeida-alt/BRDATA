@@ -50,7 +50,7 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   const gkSlot = view.slots.find((s) => s.href.endsWith("vaga=0"));
   check("1) Início → Escalação na v2 com formação, titulares (camisa, overall e nome) e banco do save:",
     view.path === "/escalacao" && view.title === "Escale seu time." && view.formation === "4-3-3" && view.slots.length === 11
-      && gkSlot && gkSlot.ovr === (gk.camisa > 0 ? String(gk.camisa) : "–") && gkSlot.sub === `Overall ${gk.overall}` && view.bench === before.lineup.bench.length && view.club === "FLAMENGO"
+      && gkSlot && gkSlot.ovr === (gk.camisa > 0 ? String(gk.camisa) : "–") && gkSlot.sub === `O-${gk.overall}` && view.bench === before.lineup.bench.length && view.club === "FLAMENGO"
       && view.cta === "/pre-jogo" && view.legacy === "/tatica" && view.tab === "Elenco", JSON.stringify(view));
 
   // 2) Quem entra? + Cancelar: volta sem gravar.

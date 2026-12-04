@@ -216,7 +216,6 @@
   display: flex; flex-direction: column; gap: 2px; border: 2px solid rgba(255, 255, 255, .18); animation: lp-banner-in .18s ease-out; }
 .lp-banner b { font-family: var(--bd-font-display); font-weight: 800; font-size: 17px; line-height: 1.15; letter-spacing: .01em; }
 .lp-banner span { font-size: 13px; line-height: 1.25; color: var(--bd-text); opacity: .86; overflow-wrap: anywhere; }
-.lp-banner i { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
 .lp-banner--gol-meu { border-color: var(--bd-accent); }
 .lp-banner--gol-meu b { color: var(--bd-accent); font-size: 22px; }
 .lp-banner--gol { border-color: var(--bd-opp); }

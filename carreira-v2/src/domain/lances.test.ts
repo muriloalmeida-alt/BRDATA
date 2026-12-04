@@ -3,8 +3,8 @@
 // blocos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LANCE_CLIMAX, PENALTI_MARCADO, lanceBanner, lanceEnd, lanceSceneAt, lanceStart, restartOf, visualSnapshot } from "./lances.ts";
-import { blockBeats, type PiecePlayer, type SceneInput, type TeamInput } from "./pitchscene.ts";
+import { LANCE_CLIMAX, PENALTI_MARCADO, flipScene, matchScene, secondHalf, lanceBanner, lanceEnd, lanceSceneAt, lanceStart, restartOf, visualSnapshot } from "./lances.ts";
+import { blockBeats, sceneAt, type PiecePlayer, type SceneInput, type TeamInput } from "./pitchscene.ts";
 import { FORMATIONS } from "./lineup.ts";
 import type { Lance, MatchEvent, MatchSnapshot } from "../adapters/match.ts";
 
@@ -118,13 +118,14 @@ test("Fallback: lance sem ID nem nome conhecido monta a cena (peça plausível) 
   assert.equal(b.sub, "Flamengo");
 });
 
-test("Texto do destaque: gol muda na hora do gol; projeção identificada; reduzido = estados parados", () => {
+test("Texto do destaque: gol muda na hora do gol; sem aviso de projeção; reduzido = estados parados", () => {
   const l = lance({});
   const snap = snapWith([l], 0, 1000, null, older, 1, 0);
   assert.equal(lanceBanner(snap, l, 0.3, "Flamengo", "Palmeiras").title, "Ataque perigoso");
   const g = lanceBanner(snap, l, 0.6, "Flamengo", "Palmeiras");
   assert.deepEqual([g.title, g.tone, g.goal], ["GOL!", "gol-meu", "top"]);
-  assert.equal(lanceBanner(snap, lance({ tipo: "escanteio", projecao: true, convertido: false }), 0.5, "Flamengo", "Palmeiras").tag, "lance ilustrativo");
+  // CAMPO-005: sem o aviso "lance ilustrativo" (pedido do Murilo).
+  assert.ok(!JSON.stringify(lanceBanner(snap, lance({ tipo: "escanteio", projecao: true, convertido: false }), 0.5, "Flamengo", "Palmeiras")).includes("ilustrativo"));
   const i = input();
   const st = lanceStart(i, [l], l, true);
   assert.deepEqual(lanceSceneAt(i, l, 0.25, st, true), lanceSceneAt(i, l, 0.3, st, true), "movimento reduzido não desliza entre chaves");
@@ -140,7 +141,7 @@ test("CAMPO-003: chance, defesa e falta só entram no feed e no destaque no desf
     assert.equal(antes.snap.eventos!.length, 10, tipo);
     assert.equal(antes.next, 1000 + 3000 * c + 5, tipo);
     const b = lanceBanner(snapWith([l], 0, 1000, null, evs, 0, 0), l, c - 0.1, "Flamengo", "Palmeiras");
-    assert.deepEqual([b.title, b.tag], ["Ataque perigoso", null], tipo);
+    assert.equal(b.title, "Ataque perigoso", tipo);
     assert.equal(visualSnapshot(snapWith([l], 0, 1000, null, evs, 0, 0), 1000 + 3000 * (c + 0.05)).snap.eventos!.length, 11, tipo);
     assert.notEqual(lanceBanner(snapWith([l], 0, 1000, null, evs, 0, 0), l, c + 0.05, "Flamengo", "Palmeiras").title, "Ataque perigoso", tipo);
   }
@@ -174,4 +175,27 @@ test("CAMPO-003: os outros eventos do bloco esperam os lances que vêm antes del
   // Dados antigos (sem fimEventos): como antes, só os eventos dos lances esperam.
   const old = visualSnapshot(snapWith([a, b], 0, 1000, null, evs, 1, 1), 1000 + 600).snap;
   assert.deepEqual(tipos(old), ["chance_perdida", "amarelo"]);
+});
+
+// CAMPO-006: no 2º tempo os times trocam de lado.
+test("CAMPO-006: 1º tempo o seu time ataca para cima; no 2º, para baixo (campo girado), e o intervalo ainda é 1º tempo", () => {
+  const i = input();
+  const bloco = (indice: number, desde: number | null) => ({ indice, desde, decorrido: null, ms: 10000 });
+  const snapB = (b: ReturnType<typeof bloco>) => ({ fase: "jogando", souMandante: true, gh: 0, ga: 0, eventos: [], lances: [], apresentacao: null, bloco: b } as unknown as MatchSnapshot);
+  assert.equal(secondHalf(snapB(bloco(1, 0)), 5000), false);
+  assert.equal(secondHalf(snapB(bloco(3, null)), 5000), false, "intervalo: fim do bloco 2");
+  assert.equal(secondHalf(snapB(bloco(3, 0)), 5000), true);
+  // A cena do 2º tempo é a mesma batida, girada 180°.
+  const s = snapB(bloco(4, 0));
+  const plain = sceneAt(i, 4, 0.5, true, restartOf(i.seed, []));
+  const shown = matchScene(i, s, 5000);
+  const gk = (sc: typeof plain) => sc.pieces.find((p) => p.key === "mine:m0")!;
+  assert.ok(gk(plain).y > 0.85, "no referencial, o seu goleiro embaixo");
+  assert.ok(gk(shown).y < 0.15, "no 2º tempo, na tela, em cima");
+  assert.deepEqual(shown, flipScene(plain));
+  // Lance do 2º tempo: girado também; do 1º, não.
+  const l = lance({ bloco: 4 });
+  const sl = snapWith([l], 0, 1000, null, [...older, ev("gol", true)], 1, 0);
+  assert.equal(secondHalf(sl, 1000 + 600), true);
+  assert.equal(secondHalf(snapWith([lance({ bloco: 1 })], 0, 1000, null, [...older, ev("gol", true)], 1, 0), 1600), false);
 });

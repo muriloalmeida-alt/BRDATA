@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-04 (4) — v13.11.1  (CAMPO-005 + CAMPO-006, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: sem "lance ilustrativo"; "O-70" embaixo do jogador**
+  (CAMPO-005, aprovado pelo Murilo em 04/12/2026). A etiqueta de projeção
+  sai do destaque do campinho; no campinho da Escalação, no banco, no
+  Pré-jogo e no Revisar time, "O-70" no lugar de "Overall 70".
+- **TL Manager: os times trocam de lado no 2º tempo** (CAMPO-006, aprovado
+  pelo Murilo em 04/12/2026). A partir dos 45' o campinho gira 180° (jogo
+  e lances, rede do gol e destaque acompanham); no intervalo ainda o 1º
+  tempo. Motor, placar e save não mudam.
+
 ### 2026-12-04 (3) — v13.11.0  (CAMPO-003 + CAMPO-004, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: nada aparece antes de acontecer no campinho** (CAMPO-003,

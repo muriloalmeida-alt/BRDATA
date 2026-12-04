@@ -121,7 +121,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
                   {out && <span className="lu-out" aria-hidden="true">!</span>}
                 </span>
                 <span className="lu-name">{shortName(player.name)}</span>
-                <span className="lu-ovr" aria-hidden="true">Overall {player.overall}</span>
+                <span className="lu-ovr" aria-hidden="true">O-{player.overall}</span>
               </Link>
             ))}
             {Array.from({ length: m.emptyBench }, (_, i) => (

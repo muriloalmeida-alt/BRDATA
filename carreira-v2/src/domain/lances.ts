@@ -201,6 +201,29 @@ export function presentationNow(snap: MatchSnapshot, now: number): PresentationN
 
 /** A cena do instante atual: o lance em apresentação ou o bloco. */
 export function matchScene(input: SceneInput, snap: MatchSnapshot, now: number, reduce = false): Scene {
+  const scene = sceneOfMatch(input, snap, now, reduce);
+  // CAMPO-006: no 2º tempo os times trocam de lado (o campo gira 180°).
+  return secondHalf(snap, now) ? flipScene(scene) : scene;
+}
+
+/** O bloco que está na tela agora: o do lance em apresentação ou o do bloco
+ *  (parado, o último jogado). */
+export function blockOnScreen(snap: MatchSnapshot, now: number): number {
+  const p = presentationNow(snap, now);
+  return p ? p.lance.bloco : blockProgress(snap.bloco, now).block;
+}
+
+/** 2º tempo na tela (blocos 3 a 5: 45' a 90'). No intervalo, ainda o 1º. */
+export function secondHalf(snap: MatchSnapshot, now: number): boolean {
+  return blockOnScreen(snap, now) >= 3;
+}
+
+/** O campo girado 180°: quem atacava para cima passa a atacar para baixo. */
+export function flipScene(s: Scene): Scene {
+  return { ...s, pieces: s.pieces.map((p) => ({ ...p, x: 1 - p.x, y: 1 - p.y })), ball: { x: 1 - s.ball.x, y: 1 - s.ball.y } };
+}
+
+function sceneOfMatch(input: SceneInput, snap: MatchSnapshot, now: number, reduce: boolean): Scene {
   const mineIsHome = !!snap.souMandante;
   const lances = snap.lances || [];
   const p = presentationNow(snap, now);
@@ -264,7 +287,7 @@ export function visualSnapshot(snap: MatchSnapshot, now: number): { snap: MatchS
 
 // ---------- o texto do destaque ----------
 
-export interface LanceBanner { title: string; sub: string; tone: "gol-meu" | "gol" | "neutro"; tag: string | null; goal: "top" | "bottom" | null }
+export interface LanceBanner { title: string; sub: string; tone: "gol-meu" | "gol" | "neutro"; goal: "top" | "bottom" | null }
 
 /** Camisa de um atleta do lance (pela escalação ao vivo dos dois times). */
 function camisaOf(snap: MatchSnapshot, mine: boolean, id: string | null, name: string | null): number | null {
@@ -284,30 +307,29 @@ export function lanceBanner(snap: MatchSnapshot, l: Lance, t: number, mineName: 
   const autor = who(l.meu, l.jogadorId, l.jogador);
   const after = t >= climaxOf(l);
   const goal = l.meu ? "top" : "bottom";
-  const tag = l.projecao ? "lance ilustrativo" : null;
   const scoredTone = l.meu ? "gol-meu" as const : "gol" as const;
   // CAMPO-003: até o desfecho acontecer no campo, o destaque não o conta
   // (todo lance começa como um ataque; o pênalti aparece quando é marcado).
-  if (l.tipo === "penalti" ? t < PENALTI_MARCADO : !after) return { title: "Ataque perigoso", sub: team, tone: "neutro", tag: null, goal: null };
+  if (l.tipo === "penalti" ? t < PENALTI_MARCADO : !after) return { title: "Ataque perigoso", sub: team, tone: "neutro", goal: null };
   switch (l.tipo) {
     case "gol":
-      return { title: "GOL!", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, tag, goal };
+      return { title: "GOL!", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, goal };
     case "penalti":
-      if (!after) return { title: `Pênalti para o ${team}`, sub: autor ? `${autor} na cobrança` : "Cobrança", tone: "neutro", tag, goal: null };
+      if (!after) return { title: `Pênalti para o ${team}`, sub: autor ? `${autor} na cobrança` : "Cobrança", tone: "neutro", goal: null };
       return l.convertido
-        ? { title: "GOL! De pênalti", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, tag, goal }
-        : { title: "Pênalti perdido", sub: [autor, team].filter(Boolean).join(" · "), tone: "neutro", tag, goal: null };
+        ? { title: "GOL! De pênalti", sub: [autor, team, l.var ? "VAR confirma" : null].filter(Boolean).join(" · "), tone: scoredTone, goal }
+        : { title: "Pênalti perdido", sub: [autor, team].filter(Boolean).join(" · "), tone: "neutro", goal: null };
     case "ataque":
-      return { title: "Chance perdida", sub: [autor, team].filter(Boolean).join(" · "), tone: "neutro", tag, goal: null };
+      return { title: "Chance perdida", sub: [autor, team].filter(Boolean).join(" · "), tone: "neutro", goal: null };
     case "defesa":
-      return { title: "Defesa do goleiro", sub: autor ? `Chute de ${autor} · ${team}` : team, tone: "neutro", tag, goal: null };
+      return { title: "Defesa do goleiro", sub: autor ? `Chute de ${autor} · ${team}` : team, tone: "neutro", goal: null };
     case "escanteio":
-      return { title: `Escanteio para o ${team}`, sub: autor ? `Depois da defesa no chute de ${autor}` : "Depois da defesa do goleiro", tone: "neutro", tag, goal: null };
+      return { title: `Escanteio para o ${team}`, sub: autor ? `Depois da defesa no chute de ${autor}` : "Depois da defesa do goleiro", tone: "neutro", goal: null };
     case "falta":
     default: {
       const card = l.cartao === "vermelho" ? "vermelho" : "amarelo";
       const faltoso = who(!l.meu, l.faltosoId, l.faltoso);
-      return { title: `Falta para o ${team}`, sub: faltoso ? `Cartão ${card} para ${faltoso}` : `Cartão ${card}`, tone: "neutro", tag, goal: null };
+      return { title: `Falta para o ${team}`, sub: faltoso ? `Cartão ${card} para ${faltoso}` : `Cartão ${card}`, tone: "neutro", goal: null };
     }
   }
 }

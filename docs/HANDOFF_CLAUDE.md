@@ -11,8 +11,8 @@ Demandas vigentes
 
 CAMPO-006 — Partida: os times trocam de lado no 2º tempo
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "No segundo tempo os times devem trocar de
 lado."
@@ -39,8 +39,8 @@ tipos e build. Capturas em `docs/carreira-v2/campinho/evidencia/lados/`.
 
 CAMPO-005 — Sem "lance ilustrativo" e "O-70" embaixo do jogador
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; ponto 1 fica como está),
+branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "Tem uma mensagem de lance ilustrativo que
 aparece às vezes. Ao invés de imprimir Overall 70 abaixo do jogador coloca

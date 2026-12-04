@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MatchSnapshot, LivePlayer } from "../adapters/match.ts";
 import { ROLE_WORD, blockProgress, type Scene, type SceneInput, type TeamInput, BEATS_PER_BLOCK } from "../domain/pitchscene.ts";
-import { lanceBanner, matchScene, presentationNow } from "../domain/lances.ts";
+import { lanceBanner, matchScene, presentationNow, secondHalf } from "../domain/lances.ts";
 import { shortName } from "../domain/lineup.ts";
 import { matchKits, type Kit, type KitTeam } from "../domain/kits.ts";
 
@@ -124,7 +124,10 @@ export function LivePitch({ snap, mineName, oppName, home, away }: { snap: Match
   // Rede acesa no gol (do instante em que a bola entra até o fim do lance).
   const now = presentationNow(snap, Date.now());
   const banner = now ? lanceBanner(snap, now.lance, now.t, mineName, oppName) : null;
-  const netOn = banner ? banner.goal : null;
+  // CAMPO-006: no 2º tempo o seu time ataca para baixo (o campo gira).
+  const flip = secondHalf(snap, Date.now());
+  const swap = (g: "top" | "bottom" | null) => (g && flip ? (g === "top" ? "bottom" : "top") : g);
+  const netOn = banner ? swap(banner.goal) : null;
   const mineF = input.mine.formation, oppF = input.opp.formation;
   const pickedPiece = picked ? first.pieces.find((p) => p.key === picked) : null;
   const listOf = (team: "mine" | "opp") => first.pieces.filter((p) => p.team === team)
@@ -132,7 +135,7 @@ export function LivePitch({ snap, mineName, oppName, home, away }: { snap: Match
 
   return (
     <section className="lp" style={kitVars(mineIsHome ? kits.home : kits.away, mineIsHome ? kits.away : kits.home)}
-      aria-label={`Campo: ${mineName}${mineF ? ` em ${mineF}` : ""}, atacando para cima; ${oppName}${oppF ? ` em ${oppF}` : ""}, atacando para baixo.`}>
+      aria-label={`Campo: ${mineName}${mineF ? ` em ${mineF}` : ""}, atacando para ${flip ? "baixo" : "cima"}; ${oppName}${oppF ? ` em ${oppF}` : ""}, atacando para ${flip ? "cima" : "baixo"}.`}>
       <div className="lp-legend" aria-hidden="true">
         <span className="lp-key lp-key--mine"><i />{mineName}{mineF ? <b>{mineF}</b> : null}</span>
         <span className="lp-key lp-key--opp"><i />{oppName}{oppF ? <b>{oppF}</b> : null}</span>
@@ -154,10 +157,9 @@ export function LivePitch({ snap, mineName, oppName, home, away }: { snap: Match
         {/* CAMPO-001 (etapa 4): o destaque do lance, curto, na metade do campo
             oposta à jogada (onde ela não está), sem bloquear toque. */}
         {banner && (
-          <p className={`lp-banner lp-banner--${banner.tone} lp-banner--${now!.lance.meu ? "low" : "high"}`} key={`${now!.lance.id}|${banner.title}`}>
+          <p className={`lp-banner lp-banner--${banner.tone} lp-banner--${now!.lance.meu !== flip ? "low" : "high"}`} key={`${now!.lance.id}|${banner.title}`}>
             <b>{banner.title}</b>
             {banner.sub ? <span>{banner.sub}</span> : null}
-            {banner.tag ? <i>{banner.tag}</i> : null}
           </p>
         )}
         {pickedPiece && (
