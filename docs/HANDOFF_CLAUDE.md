@@ -9,6 +9,37 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-005 — Sem "lance ilustrativo" e "O-70" embaixo do jogador
+
+Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
+(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Tem uma mensagem de lance ilustrativo que
+aparece às vezes. Ao invés de imprimir Overall 70 abaixo do jogador coloca
+apenas O-70."
+
+Entregue:
+- O aviso "lance ilustrativo" sai do destaque do campinho (aparecia no
+  escanteio e na falta, que são projeções do motor). O lance e o texto
+  continuam iguais; só a etiqueta sai. Isso revoga a regra do pacote
+  CAMPO-001 de identificar a projeção na tela.
+- Embaixo do jogador, "O-70" no lugar de "Overall 70": campinho da
+  Escalação e banco, Pré-jogo e "Revisar time" da partida.
+- Onde o overall está numa linha de texto ("Titular · Overall 74" no
+  Elenco; "Goleiro · Overall 74" na Substituição e nos Ajustes; "· Overall
+  74" no banco do Revisar time) ficou como estava.
+
+Validação: `test_v2_escalacao` 1 atualizado; `test_v2_prejogo`,
+`test_v2_pausa`, `test_v2_ajustes`, `test_v2_campo`, `test_v2_lances`,
+`test_v2_elenco`, `test_v2_camisa`; 181 da v2, tipos e build. Captura em
+`docs/carreira-v2/campinho/evidencia/elenco_numero/398_escalacao_o70.png`.
+
+Pontos para o PM:
+1. Levar o "O-74" também para as linhas de texto (Elenco, Substituição,
+   Ajustes, banco do Revisar time)?
+
+⸻
+
 CAMPO-004 — Partida: as peças com as cores dos clubes
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"; pontos 1 e 2 ficam
