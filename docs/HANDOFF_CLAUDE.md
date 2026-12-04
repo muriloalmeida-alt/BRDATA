@@ -9,6 +9,37 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-002 — Elenco: o número da camisa no lugar do overall
+
+Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
+(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026), com captura do Elenco: "Ao invés de deixar o
+overall em destaque coloque o número da camisa."
+
+Entregue (só a lista do Elenco da v2, `screens/Squad.tsx`):
+- A camisa desenhada mostra o número do atleta no clube (sem número
+  confiável, um traço; nunca pela posição).
+- O overall vai para a linha da situação: "Titular · Overall 74" (em cinza,
+  também quando a situação está em vermelho, como "Lesionado").
+- O selo "Nº 28" sai da linha do nome (o número já está na camisa). O texto
+  acessível segue com camisa e overall; filtros e ordenação por overall não
+  mudam.
+
+Validação: `test_v2_elenco` (verificação 2 atualizada: número na camisa e
+overall na linha), `test_v2_elenco_avancado`, `test_v2_camisa`,
+`test_v2_escalacao`, `test_v2_financas`, `test_v2_foco`,
+`test_v2_nomes_lances`, `test_v2_offline`, `test_loans`; 171 unitários da
+v2, tipos e build. Captura em
+`docs/carreira-v2/campinho/evidencia/elenco_numero/`.
+
+Pontos para o PM:
+1. Só no Elenco, como na captura. Na Escalação (campinho e banco) e na
+   Substituição a camisa continua com o overall, que ajuda a escolher quem
+   joga. Levar o número para lá também?
+
+⸻
+
 CAMPO-001 — TL Manager: campinho ao vivo e numeração fixa
 
 Status: APROVADO (04/12/2026; etapas 1 a 4 e o adendo da camisa aprovados), branch `claude/new-session-ygru7q`
