@@ -27,7 +27,7 @@ import { BASE, goBackTo, navigate, refocusIfLost } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
 import { visualSnapshot } from "../domain/lances.ts";
-import { Jersey } from "../ui/components.tsx";
+import { Jersey, shirtValue } from "../ui/components.tsx";
 import { shortName } from "../domain/lineup.ts";
 import "./lineup.css";
 import "./prematch.css";
@@ -525,8 +525,8 @@ function TeamView({ lineup }: { lineup: LineupModel | null }) {
             {lineup.bench.length ? (
               <ul>{lineup.bench.map(({ player, out }) => (
                 <li key={player.id} className="pz-bench-row">
-                  <Jersey value={player.overall} gk={player.group === "G"} size={36} />
-                  <span className="pz-bench-name">{shortName(player.name)}</span>
+                  <Jersey value={shirtValue(player)} gk={player.group === "G"} size={36} />
+                  <span className="pz-bench-name">{shortName(player.name)}<small className="pz-bench-ovr"> · Overall {player.overall}</small></span>
                   {out && <span className="pz-bench-out">{out}</span>}
                 </li>
               ))}</ul>

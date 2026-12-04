@@ -78,6 +78,12 @@ export function CtaLink({ cta, className }: { cta: HomeModel["cta"]; className: 
 export function ShirtNo({ n }: { n?: number | null }) {
   return n != null && n > 0 ? <span className="shirt-no">Nº {n}</span> : null;
 }
+/** O que vai dentro da camisa desenhada (04/12/2026, pedido do Murilo: o
+ *  número, não o overall): o número do atleta no clube, ou um traço sem
+ *  número confiável (nunca inventado pela posição). */
+export function shirtValue(p?: { camisa?: number | null } | null): number | string {
+  return p && p.camisa != null && p.camisa > 0 ? p.camisa : "–";
+}
 /** Trecho do texto acessível com a camisa (", camisa 9"), ou vazio. */
 export function camisaAria(p: { camisa?: number | null }): string {
   return p.camisa != null && p.camisa > 0 ? `, camisa ${p.camisa}` : "";

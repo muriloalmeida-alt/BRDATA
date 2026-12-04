@@ -70,6 +70,7 @@
 .pz-bench ul { margin: 6px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--bd-line); }
 .pz-bench-row { display: flex; align-items: center; gap: 14px; min-height: 48px; border-bottom: 1px solid var(--bd-line); }
 .pz-bench-name { flex: 1; font-family: var(--bd-font-display); font-weight: 600; font-size: 17px; }
+.pz-bench-ovr { font-family: var(--bd-font-text); font-weight: 400; font-size: 13px; color: var(--bd-muted); }
 .pz-bench-out { font-size: 13px; color: var(--bd-danger); }
 .pz-pad { margin: 16px var(--bd-gutter); }
 

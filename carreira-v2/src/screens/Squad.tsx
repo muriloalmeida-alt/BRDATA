@@ -1,9 +1,9 @@
 // CAP02-T02 — Elenco (pranchas/05_elenco.png, coluna 1). Lista agrupada
 // por posição (Goleiros, Defesa, Meio-campo, Ataque) + seção Base; camisa
-// com o overall; situação sob o nome; toque abre o Perfil (decisões de
+// com o número do atleta (04/12/2026; antes, o overall); situação e overall sob o nome; toque abre o Perfil (decisões de
 // 01/11). Filtros, busca, ordenação e resumo seguem na versão atual.
 import type { SquadModel, SquadRow } from "../domain/squad.ts";
-import { Jersey, ShirtNo, Wordmark, camisaAria } from "../ui/components.tsx";
+import { Jersey, Wordmark, camisaAria, shirtValue } from "../ui/components.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { useState } from "react";
@@ -19,10 +19,10 @@ function Row({ r }: { r: SquadRow }) {
   return (
     <Link className="sq-row" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(r.player.id)}`}
       aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}. Ver perfil`}>
-      <Jersey value={r.player.overall} gk={r.player.group === "G"} size={44} />
+      <Jersey value={shirtValue(r.player)} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
-        <span className="no-linha"><ShirtNo n={r.player.camisa} /><span className="sq-name">{r.short}</span></span>
-        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
+        <span className="sq-name">{r.short}</span>
+        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · Overall {r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />
     </Link>

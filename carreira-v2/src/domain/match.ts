@@ -143,7 +143,7 @@ export function buildLiveLineup(s: MatchSnapshot): LineupModel | null {
   const players = [...esc.titulares, ...esc.banco].filter((p): p is NonNullable<typeof p> => !!p);
   const career: Career = {
     clubId: "", clubName: "", seasonYear: 0, currentRound: s.rodada, schedule: {}, standings: {},
-    squad: players.map((p) => ({ id: p.id, name: p.nome, group: p.grupo, overall: p.overall, status: p.status, outUntilRound: p.voltaRodada, condition: p.condicao })),
+    squad: players.map((p) => ({ id: p.id, name: p.nome, group: p.grupo, overall: p.overall, status: p.status, outUntilRound: p.voltaRodada, condition: p.condicao, ...(p.camisa != null ? { camisa: p.camisa } : {}) })),
     lineup: { formation: esc.formacao, starters: esc.titulares.map((p) => (p && !p.expulso ? p.id : null)), bench: esc.banco.map((p) => p.id) },
   };
   const l = buildLineup(career);
@@ -156,12 +156,12 @@ export function buildLiveLineup(s: MatchSnapshot): LineupModel | null {
 // Substituição ao vivo — mesmos universos da tela atual (openLiveSubModal):
 // sai = qualquer titular em campo (menos o expulso: a vaga dele fica vazia,
 // EXPULSAO 17/11); entra = reserva com status "ok".
-export interface SubPlayer { id: string; name: string; short: string; group: "G" | "D" | "M" | "F"; overall: number; condition: number | null; status: string }
+export interface SubPlayer { id: string; name: string; short: string; group: "G" | "D" | "M" | "F"; overall: number; condition: number | null; status: string; camisa?: number | null }
 export interface SubModel { used: number; total: number; left: number; starters: SubPlayer[]; bench: SubPlayer[] }
 export function buildSubs(s: MatchSnapshot): SubModel | null {
   const esc = s.escalacao;
   if (!esc) return null;
-  const map = (p: NonNullable<typeof esc.titulares[number]>): SubPlayer => ({ id: p.id, name: p.nome, short: shortName(p.nome), group: p.grupo, overall: p.overall, condition: p.condicao, status: p.status });
+  const map = (p: NonNullable<typeof esc.titulares[number]>): SubPlayer => ({ id: p.id, name: p.nome, short: shortName(p.nome), group: p.grupo, overall: p.overall, condition: p.condicao, status: p.status, camisa: p.camisa ?? null });
   const used = s.substituicoes?.usadas || 0, total = s.substituicoes?.total || 5;
   return {
     used, total, left: Math.max(0, total - used),

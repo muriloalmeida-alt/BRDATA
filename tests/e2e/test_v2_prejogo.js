@@ -32,7 +32,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
   const legacy = await noMotor(page, ({ CAREER, estado }) => {
     const teamById = (id) => estado.timePorId(id);
     const fx = CAREER.schedule[CAREER.currentRound].find((m) => String(m.home) === String(CAREER.clubId) || String(m.away) === String(CAREER.clubId));
-    return { round: CAREER.currentRound, home: teamById(fx.home).name, away: teamById(fx.away).name, formation: CAREER.lineup.formation, gk: CAREER.squad.find((p) => p.id === CAREER.lineup.starters[0]).overall };
+    return { round: CAREER.currentRound, home: teamById(fx.home).name, away: teamById(fx.away).name, formation: CAREER.lineup.formation, gk: ((c) => (c > 0 ? String(c) : "–"))(CAREER.squad.find((p) => p.id === CAREER.lineup.starters[0]).camisa) };
   });
 
   // 2) Início → Preparar partida → Pré-jogo com dados reais.
@@ -54,9 +54,9 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
     cta: document.querySelector(".pm-cta").getAttribute("href"),
     ctx: document.querySelector(".sub-head-ctx").textContent,
   }));
-  check("2) Início → Pré-jogo: confronto, competição + rodada, data sem horário, 11 titulares só leitura com overall real; 'Histórico do duelo' (fase 10):",
+  check("2) Início → Pré-jogo: confronto, competição + rodada, data sem horário, 11 titulares só leitura com o número da camisa; 'Histórico do duelo' (fase 10):",
     pm.path === "/pre-jogo" && pm.title === "É hora de jogar." && pm.sub === `Brasileirão Série A · Rodada ${legacy.round}` && pm.teams[0] === legacy.home && pm.teams[1] === legacy.away
-      && /^\d{2} [A-Z]{3}$/.test(pm.date) && pm.formation === `Formação ${legacy.formation}` && pm.slots === 11 && pm.links === 0 && pm.gk === String(legacy.gk)
+      && /^\d{2} [A-Z]{3}$/.test(pm.date) && pm.formation === `Formação ${legacy.formation}` && pm.slots === 11 && pm.links === 0 && pm.gk === legacy.gk
       && pm.alerts === 2 && pm.h2h && pm.cta === "/partida?iniciar=1" && pm.ctx === "Pré-jogo", JSON.stringify({ pm, legacy }));
 
   // 3) Revisar escalação → Escalação v2; voltar retorna ao Pré-jogo.

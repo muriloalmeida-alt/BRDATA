@@ -20,6 +20,7 @@
 .lu-red { position: absolute; top: -4px; right: -3px; width: 12px; height: 16px; border-radius: 2px; background: var(--bd-danger); box-shadow: 0 0 0 2px var(--bd-bg); }
 .lu-out { position: absolute; top: -3px; right: -5px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--bd-danger); color: #fff; font: 700 12px/1 var(--bd-font-text); }
 .lu-name { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--bd-font-display); font-weight: 600; font-size: 13px; line-height: 1.15; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.lu-ovr { max-width: 82px; overflow: hidden; white-space: nowrap; font-size: 11px; line-height: 1.15; color: rgba(255, 255, 255, .78); text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .lu-slot:focus-visible, .lu-res:focus-visible { outline-offset: 0; border-radius: 6px; }
 
 .lu-bench { margin: 8px var(--bd-gutter) 0; }
