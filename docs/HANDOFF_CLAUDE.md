@@ -9,6 +9,25 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+CAMPO-003 — Partida: nada aparece antes de acontecer no campinho
+
+Status: EM ANDAMENTO (04/12/2026), branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Na simulação de jogo, as mensagens estão
+sendo exibidas antes de acontecer em campo. Isso tira a emoção."
+
+Diagnóstico: o motor resolve o bloco de 15' inteiro e só depois os lances
+passam no campo. A tela já segurava o gol até a bola entrar (EVT-03), mas:
+1. os outros eventos do bloco (cartão, lesão, chance que não virou lance,
+   troca da CPU) entravam no feed e no "Último evento" no início da fila,
+   antes dos lances que vêm antes deles;
+2. chance perdida, defesa, escanteio e falta entravam no feed no começo da
+   cena, antes do chute/da falta;
+3. o destaque do campo dizia o desfecho desde o início ("Defesa do
+   goleiro", "Falta… Cartão amarelo para X").
+
+⸻
+
 CAMPO-002 — O número da camisa no lugar do overall, em todas as telas
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
