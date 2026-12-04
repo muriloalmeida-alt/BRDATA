@@ -11,7 +11,8 @@ Demandas vigentes
 
 CAMPO-003 — Partida: nada aparece antes de acontecer no campinho
 
-Status: EM ANDAMENTO (04/12/2026), branch `claude/new-session-ygru7q`.
+Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
+(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "Na simulação de jogo, as mensagens estão
 sendo exibidas antes de acontecer em campo. Isso tira a emoção."
@@ -25,6 +26,38 @@ passam no campo. A tela já segurava o gol até a bola entrar (EVT-03), mas:
    cena, antes do chute/da falta;
 3. o destaque do campo dizia o desfecho desde o início ("Defesa do
    goleiro", "Falta… Cartão amarelo para X").
+
+Entregue (só a apresentação; placar, eventos, estatísticas e save do motor
+não mudam):
+- Cada lance tem o instante do desfecho no campo (`LANCE_CLIMAX`): gol
+  quando a bola entra; pênalti marcado quando o juiz marca e cobrança
+  quando a bola sai; chance perdida quando o chute sai pela linha; defesa
+  quando o goleiro pega; escanteio quando a bola vai à bandeirinha; falta
+  quando sai a falta. Feed, "Último evento", placar e destaque só mostram o
+  lance a partir desse instante.
+- Até o desfecho, o destaque diz só "Ataque perigoso · time" em todos os
+  tipos (sem "lance ilustrativo", que entregaria a projeção).
+- Os outros eventos do bloco (cartão, lesão, chance que não virou lance,
+  troca da CPU) entram na ordem do motor: cada um espera os lances que vêm
+  antes dele. O motor passa a dizer onde terminam os eventos do bloco
+  (`apresentacao.fimEventos`); dados antigos sem esse campo seguem como
+  antes.
+
+Validação: 3 testes novos na v2 (`lances.test.ts`: desfecho por tipo,
+pênalti em dois tempos, ordem dos eventos do bloco) e 1 ajustado (o
+"Chance perdida" agora só depois do chute); `test_v2_lances` ganhou a
+verificação 9 (na UI real: "Ataque perigoso" e feed sem o lance antes do
+desfecho; os dois depois); `test_v2_offline`, `test_v2_pausa`,
+`test_v2_pausa_evento`, `test_v2_ajustes`, `test_v2_nomes_lances`,
+`test_v2_partida`; unitários do motor; 174 da v2, tipos e build. Capturas
+(antes/depois de uma chance e de um gol) em
+`docs/carreira-v2/campinho/evidencia/suspense/`.
+
+Pontos para o PM:
+1. O minuto do placar continua no fim do bloco (15', 30'…) durante os
+   lances, porque o motor dá a todos os eventos do bloco o mesmo minuto.
+   Espalhar os minutos dentro do bloco seria uma mudança no motor (outra
+   demanda), se quiser.
 
 ⸻
 
