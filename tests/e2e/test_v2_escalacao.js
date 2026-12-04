@@ -74,7 +74,7 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   // 3) Troca com um reserva do meio-campo: grava, versão atual lê.
   await v2.click(`.lu-slot[href$="vaga=${idx}"]`);
   await v2.waitForSelector(".qs-opt", { timeout: 10000 });
-  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · Overall \d+ · No banco/ }).first();
+  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · O-\d+ · No banco/ }).first();
   const inName = await benchMid.locator(".qs-name").textContent();
   await benchMid.click();
   const summary = await v2.locator(".qs-summary").textContent();

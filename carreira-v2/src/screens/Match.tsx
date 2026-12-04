@@ -526,7 +526,7 @@ function TeamView({ lineup }: { lineup: LineupModel | null }) {
               <ul>{lineup.bench.map(({ player, out }) => (
                 <li key={player.id} className="pz-bench-row">
                   <Jersey value={shirtValue(player)} gk={player.group === "G"} size={36} />
-                  <span className="pz-bench-name">{shortName(player.name)}<small className="pz-bench-ovr"> · Overall {player.overall}</small></span>
+                  <span className="pz-bench-name">{shortName(player.name)}<small className="pz-bench-ovr"> · O-{player.overall}</small></span>
                   {out && <span className="pz-bench-out">{out}</span>}
                 </li>
               ))}</ul>

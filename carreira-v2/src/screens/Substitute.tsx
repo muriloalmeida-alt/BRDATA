@@ -60,7 +60,7 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
           {out ? (
             <>
               <Jersey value={shirtValue(out)} gk={out.group === "G"} size={52} />
-              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{GROUP_WORD[out.group]} · Overall {out.overall}</span></span>
+              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{GROUP_WORD[out.group]} · O-{out.overall}</span></span>
             </>
           ) : (
             <>
@@ -84,7 +84,7 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
                   <Jersey value={shirtValue(player)} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
                     <span className="qs-name">{shortName(player.name)}</span>
-                    <span className="qs-pos">{GROUP_WORD[player.group]} · Overall {player.overall}{where ? ` · ${WHERE[where]}` : ""}</span>
+                    <span className="qs-pos">{GROUP_WORD[player.group]} · O-{player.overall}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>
                 </button>

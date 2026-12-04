@@ -371,7 +371,7 @@ export function Compare({ career, a, b, ext }: { career: Career; a: string | nul
           <h2 id="cp-t" className="sheet-title">Comparar com</h2>
           <div className="sheet-list" role="radiogroup" aria-labelledby="cp-t">
             {pool.map((p) => <button key={p.id} type="button" role="radio" aria-checked={p.id === b} className={`sheet-opt pr-opt${p.id === b ? " is-on" : ""}`} onClick={() => { setPick(false); go(p.id); }}>
-              <span>{shortName(p.name)}<small>Overall {p.overall}{p.age != null ? ` · ${p.age} anos` : ""}</small></span>{p.id === b && <IconCheck className="sheet-check" />}</button>)}
+              <span>{shortName(p.name)}<small>O-{p.overall}{p.age != null ? ` · ${p.age} anos` : ""}</small></span>{p.id === b && <IconCheck className="sheet-check" />}</button>)}
             {!pool.length && <p className="wk-note">Nenhum jogador da mesma posição no seu elenco.</p>}
           </div>
           <button type="button" className="text-btn" onClick={() => setPick(false)}>Cancelar</button>

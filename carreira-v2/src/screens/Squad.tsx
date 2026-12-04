@@ -22,7 +22,7 @@ function Row({ r }: { r: SquadRow }) {
       <Jersey value={shirtValue(r.player)} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
         <span className="sq-name">{r.short}</span>
-        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · Overall {r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
+        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · O-{r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />
     </Link>

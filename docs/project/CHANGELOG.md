@@ -79,6 +79,13 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-04 (5) — v13.11.2  (CAMPO-007, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: "O-74" também nas linhas de texto** (CAMPO-007, aprovado
+  pelo Murilo em 04/12/2026). Elenco, Trocar titular/Substituição, Ajustes
+  da partida, banco do Revisar time e a lista do Elenco avançado mostram
+  "O-74" no lugar de "Overall 74". A tabela do Perfil mantém o rótulo.
+
 ### 2026-12-04 (4) — v13.11.1  (CAMPO-005 + CAMPO-006, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: sem "lance ilustrativo"; "O-70" embaixo do jogador**
