@@ -11,8 +11,8 @@ Demandas vigentes
 
 CAMPO-007 — "O-74" também nas linhas de texto
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026), sobre o ponto 1 do CAMPO-005: "Coloca O-74
 também nas linhas de texto."
