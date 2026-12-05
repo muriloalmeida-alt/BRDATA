@@ -11,8 +11,8 @@ Demandas vigentes
 
 SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
 
-Status: ESPECIFICADO, aguarda o "pode começar" do Murilo para a etapa 1
-(05/12/2026). Nenhum código escrito.
+Status: EM IMPLEMENTAÇÃO — etapa 1 (motor). Regras R1–R9 aprovadas pelo
+Murilo (05/12/2026, "Aprovado").
 
 Origem: Murilo (04/12/2026): "Clubes sem dinheiro podem ser comprados e
 virar SAF; com isso o clube passa a ter um novo dono e aporte financeiro
@@ -80,8 +80,8 @@ Etapas (cada uma com teste e relatório; código só commitado após
 
 CAMPO-008 — Partida de Copa: o campinho volta a caber na primeira dobra
 
-Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
-(aguarda "Aprovado"), branch `claude/new-session-ygru7q`.
+Status: APROVADO (Murilo, 05/12/2026, "Aprovado"; ponto 1 fica como está),
+branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (04/12/2026): "Quando aparece a informação 'Agregado' em
 jogos de copas o campinho fica fora da primeira dobra."
