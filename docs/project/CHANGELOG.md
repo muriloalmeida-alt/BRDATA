@@ -79,6 +79,14 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-05 (1) — v13.11.3  (CAMPO-008, branch `claude/new-session-ygru7q`)
+
+- **TL Manager: o campinho cabe na primeira dobra na volta da Copa**
+  (CAMPO-008, aprovado pelo Murilo em 05/12/2026). A linha "Agregado: …"
+  fica compacta no modo campinho e o campo desconta a altura dela; em
+  390 × 844, 375 × 667 e 360 × 740 o campo termina acima dos controles,
+  como num jogo sem Copa. 320 × 568 fica como está (altura mínima 300 px).
+
 ### 2026-12-04 (5) — v13.11.2  (CAMPO-007, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: "O-74" também nas linhas de texto** (CAMPO-007, aprovado

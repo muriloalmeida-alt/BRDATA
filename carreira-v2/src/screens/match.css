@@ -177,6 +177,10 @@
 .mt--campo .mt-min { margin-top: 2px; font-size: 19px; }
 .mt--campo .mt-period { font-size: 12px; }
 .mt--campo .mt-score > .mt-team:last-child { flex-direction: row-reverse; }
+/* CAMPO-008: o agregado da Copa (volta) numa linha compacta, descontada da
+   altura do campo, para o campinho seguir inteiro na primeira dobra. */
+.mt--campo .mt-cupline { margin-top: 2px; font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt--agg { --mt-extra: 20px; }
 
 .lp { margin: 4px var(--bd-gutter) 0; }
 .lp-legend { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--bd-muted); }
@@ -186,7 +190,7 @@
 .lp-key--opp i { background: var(--kit-opp, var(--bd-opp)); box-shadow: inset 0 0 0 2px var(--kit-opp-ring, transparent); }
 .lp-key b { font-family: var(--bd-font-display); font-weight: 700; font-size: 14px; color: var(--bd-text); }
 .lp-key--opp { flex-direction: row-reverse; text-align: right; }
-.lp-field { position: relative; width: 100%; height: clamp(300px, calc(100dvh - 330px - var(--bd-safe-top) - var(--bd-safe-bottom)), 600px); overflow: hidden; border-radius: 14px;
+.lp-field { position: relative; width: 100%; height: clamp(300px, calc(100dvh - 330px - var(--mt-extra, 0px) - var(--bd-safe-top) - var(--bd-safe-bottom)), 600px); overflow: hidden; border-radius: 14px;
   background: repeating-linear-gradient(180deg, var(--bd-grass) 0 12.5%, var(--bd-grass-alt) 12.5% 25%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
 .lp-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--bd-pitch-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .lp-lines .lp-spot { fill: var(--bd-pitch-line); stroke: none; }

@@ -349,7 +349,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const mineName = snap.souMandante ? m.home.name : m.away.name;
   const oppName = snap.souMandante ? m.away.name : m.home.name;
   return (
-    <div className={`mt${campo ? " mt--campo" : ""}`}>
+    <div className={`mt${campo ? " mt--campo" : ""}${campo && m.cup?.aggregate ? " mt--agg" : ""}`}>
       <header className="mt-head">
         <Wordmark />
         <span className="sub-head-ctx">Partida</span>

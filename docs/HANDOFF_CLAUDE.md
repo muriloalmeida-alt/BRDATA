@@ -9,6 +9,113 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
+
+Status: EM IMPLEMENTAÇÃO — etapa 1 (motor). Regras R1–R9 aprovadas pelo
+Murilo (05/12/2026, "Aprovado").
+
+Origem: Murilo (04/12/2026): "Clubes sem dinheiro podem ser comprados e
+virar SAF; com isso o clube passa a ter um novo dono e aporte financeiro
+para crescer de maneira saudável."
+
+Decisões do Murilo (04/12/2026):
+- D1 Quem: o seu clube e os da CPU.
+- D2 Gatilho: caixa negativo na virada da temporada.
+- D3 Venda do seu clube: a diretoria decide sozinha (o técnico é avisado
+  e passa a trabalhar para o novo dono).
+- D4 Aporte: em parcelas durante 10 anos (10 temporadas).
+
+Objetivo: dar uma saída narrativa e econômica para o clube quebrado. Hoje
+o caixa pode ficar negativo sem consequência nem saída (só aparece em
+vermelho nas finanças). Com a SAF, a crise vira um capítulo da história do
+clube: muda o dono, entra dinheiro novo e o dono cobra gestão saudável.
+
+O que já existe e será reaproveitado (nada novo em paralelo):
+- Caixa do seu clube: `CAREER.finances.cash`, ledger (`pushLedger`), teto
+  salarial e pedido à diretoria (`boardRequest`).
+- Caixa dos clubes da CPU: `CAREER.caixaCpu` (PARIDADE-CPU E3,
+  `caixaDaCpu` / `moverCaixaCpu` / `viradaDoCaixaCpu` em `semana.js`).
+- Economia por clube (receita, folha, teto, orçamento em `economia.js`),
+  metas da diretoria e demissão por sequência (`virada.js`,
+  `temporada.js`), notícias e notificações.
+
+Regras (propostas por Claude onde o Murilo não fixou — marcadas com *):
+R1 Gatilho (D2): na virada, antes da reversão do caixa da CPU, todo clube
+   com caixa < 0 vira SAF. Uma SAF por clube na carreira*. Determinístico
+   pela seed.
+R2 Dono*: investidor fictício (nome de um catálogo próprio, sem marcas
+   reais) sorteado pela seed.
+R3 Na compra*: o dono quita o caixa negativo (o caixa volta a 0) — sem
+   isso o clube seguiria quebrado na primeira temporada.
+R4 Aporte (D4): 10 parcelas, uma por virada, cada uma de 15%* da receita
+   anual recorrente do clube na compra (total ~1,5× a receita, perto das
+   SAFs reais brasileiras, que comprometem 1–2× a receita).
+R5 Gestão saudável*: a parcela da temporada só entra se o clube fechou a
+   temporada sem caixa negativo e com a folha dentro do teto. Se não, a
+   parcela é retida (não volta). Evita o exploit "quebrar de propósito
+   para ganhar dinheiro" e dá sentido ao "crescer de maneira saudável".
+R6 Metas*: no seu clube, o novo dono sobe a meta da diretoria um degrau
+   na temporada seguinte (falhar segue contando para a demissão como
+   hoje). D3: você não decide a venda, só é avisado.
+R7 CPU: o aporte entra no `caixaCpu` (o clube volta a contratar); notícia
+   no mundo quando um clube da liga vira SAF.
+R8 Tela (v2): aviso/notícia da compra; marca "SAF" e o nome do dono no
+   clube; parcelas recebidas, retidas e a receber nas finanças.
+R9 Save: campos novos opcionais (`CAREER.saf` por clube: dono, temporada,
+   parcela, pagas, retidas). Save antigo = nenhum clube SAF.
+
+Fora de escopo: o técnico comprar o clube, revenda da SAF, recuperação
+judicial, falência ou punição nova por caixa negativo, SAF por outro
+motivo que não a crise.
+
+Etapas (cada uma com teste e relatório; código só commitado após
+"Aprovado"):
+1. Motor: `public/js/motor/saf.js` (R1–R7), virada, save, testes
+   unitários. Medir quantos clubes da CPU fecham negativos por temporada
+   (risco: o caixa da CPU volta ao "normal" em toda virada e quase nunca
+   fica negativo — se for raro demais, trago números para decidir).
+2. Tela v2: aviso, marca SAF/dono, finanças (R8), teste e2e, mobile.
+
+⸻
+
+CAMPO-008 — Partida de Copa: o campinho volta a caber na primeira dobra
+
+Status: APROVADO (Murilo, 05/12/2026, "Aprovado"; ponto 1 fica como está),
+branch `claude/new-session-ygru7q`.
+
+Origem: Murilo (04/12/2026): "Quando aparece a informação 'Agregado' em
+jogos de copas o campinho fica fora da primeira dobra."
+
+Diagnóstico: a altura do campinho é calculada para caber na tela junto com
+o placar e os controles, mas a linha "Agregado: …" (volta da Copa) entra
+acima dele com ~34 px que a conta não previa. Medido em 390 × 844: o campo
+terminava 25 px abaixo do topo dos controles (o goleiro de baixo ficava
+atrás deles); o mesmo em 375 × 667 e 360 × 740.
+
+Entregue (só a tela da partida com o campinho):
+- A linha do agregado fica compacta no modo campinho (13 px, uma linha; se
+  não couber, termina em "…").
+- O campo desconta a altura dessa linha quando ela existe (`--mt-extra`).
+  Depois: o campo termina no mesmo ponto de um jogo sem Copa, 9 px acima
+  dos controles, em 390 × 844, 375 × 667 e 360 × 740.
+
+Validação: `test_v2_campo` ganhou a verificação 10 (volta da Copa com o
+agregado: campo inteiro acima dos controles, sem rolar, em 390 × 844);
+`test_v2_partida`, `test_v2_lances`; tipos e build. Capturas antes/depois
+em `docs/carreira-v2/campinho/evidencia/copa_agregado/`.
+
+Pontos para o PM:
+1. Em 320 × 568 (iPhone SE de 1ª geração) o campinho não cabe nem em jogo
+   sem Copa: a altura mínima dele é 300 px. Encolher abaixo disso deixa as
+   peças muito juntas. Fica assim?
+
+Observação (CI): `test_v2_tabela_partida` 4 (perna da Copa depois do
+pós-jogo) falhou 2 vezes no CI desde o CAMPO-003 (PR #192 e #194) e passou
+ao repetir só o job. Não reproduz aqui (nem com Postgres, nem com a
+máquina carregada). Fica registrado para investigar se voltar.
+
+⸻
+
 CAMPO-007 — "O-74" também nas linhas de texto
 
 Status: APROVADO (Murilo, 04/12/2026, "Aprovado"), branch

@@ -122,10 +122,28 @@ const { newCareer, motorNaPagina, retomarParadasAutomaticas, base } = require(".
   check("9) Peças com as cores dos clubes: as do seu time na cor principal do seu clube (você é mandante) e as do adversário em outra cor:",
     cores.adv !== cores.meu && !!cores.c1 && (!cores.mandante || cores.meu === cores.c1), JSON.stringify(cores));
 
+  // 10) CAMPO-008: na volta da Copa, com a linha do agregado, o campinho
+  // continua inteiro na primeira dobra (390 × 844). Contexto de Copa posto
+  // na partida pelo motor só para a tela (pausada; o jogo não termina assim).
+  await v2.evaluate(() => { __motor.ponte.pausar(); const lm = __motor.estado.partidaAtual(); const C = __motor.estado.carreiraAtual();
+    const opp = String(lm.home.id) === String(C.clubId) ? lm.away.id : lm.home.id;
+    lm.__semCopa = lm.cupContext; lm.cupContext = { tie: { home: C.clubId, away: opp, leg1: { gh: 1, ga: 2 } }, phase: "fase3", leg: 2 };
+    __motor.ponte.retomar(); __motor.ponte.pausar(); });
+  await v2.setViewportSize({ width: 390, height: 844 });
+  await v2.waitForSelector(".mt-cupline", { timeout: 5000 }).catch(() => {});
+  await v2.waitForTimeout(300);
+  const agg = await v2.evaluate(() => {
+    const f = document.querySelector(".lp-field").getBoundingClientRect(), foot = document.querySelector(".mt-foot").getBoundingClientRect();
+    return { linha: (document.querySelector(".mt-cupline") || {}).textContent || null, campo: Math.round(f.bottom), botoes: Math.round(foot.top), scrollY };
+  });
+  await v2.evaluate(() => { const lm = __motor.estado.partidaAtual(); lm.cupContext = lm.__semCopa; delete lm.__semCopa; __motor.ponte.retomar(); });
+  check("10) Volta da Copa com o agregado: o campinho continua inteiro acima dos controles (390 × 844, sem rolar):",
+    /^Agregado:/.test(agg.linha || "") && agg.campo <= agg.botoes && agg.scrollY === 0, JSON.stringify(agg));
+
   await v2.click(".mt-skip");
   await v2.waitForSelector(".rs-title", { timeout: 30000 });
   const fim = await v2.evaluate(() => { const s = __motor.ponte.estado(); return { fase: s.fase, gh: s.gh, ga: s.ga, placar: document.querySelector(".mt-goals").textContent }; });
-  check("10) Pular para o fim: vai ao Resultado com o placar oficial:", fim.fase === "encerrada" && fim.placar.replace(/\s/g, "") === `${fim.gh}-${fim.ga}`, JSON.stringify(fim));
+  check("11) Pular para o fim: vai ao Resultado com o placar oficial:", fim.fase === "encerrada" && fim.placar.replace(/\s/g, "") === `${fim.gh}-${fim.ga}`, JSON.stringify(fim));
 
   await browser.close();
   process.exit(process.exitCode || 0);
