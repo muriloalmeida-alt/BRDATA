@@ -11,8 +11,31 @@ Demandas vigentes
 
 SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
 
-Status: EM IMPLEMENTAÇÃO — etapa 1 (motor). Regras R1–R9 aprovadas pelo
-Murilo (05/12/2026, "Aprovado").
+Status: AGUARDANDO DECISÃO DO PM — gatilho (05/12/2026). Regras R1–R9
+aprovadas pelo Murilo (05/12/2026, "Aprovado"). Etapa 1 implementada e
+testada (não commitada), mas o gatilho "caixa negativo" não dispara.
+
+Achado da medição (etapa 1, 05/12/2026): em carreiras reais simuladas
+pela ponte da v2 (Série A até a demissão, 3 viradas; Série C, 4 viradas;
+Série B, 1 temporada), nenhum clube fechou a temporada no negativo — nem o
+técnico, nem os 59 da CPU. Motivos no código:
+- CPU: o caixa só muda com transferências (`moverCaixaCpu`), a IA só
+  compra com caixa (`fechamento.js`) e na virada o caixa volta metade do
+  caminho ao normal do porte. Não há resultado mensal da CPU. Menor caixa
+  medido: ~R$ 1,5 mi positivo.
+- Base econômica: os 60 clubes têm a mesma margem operacional imputada,
+  +5% (`economia.js`); nenhum clube nasce deficitário.
+- Técnico: as compras são barradas se deixarem o caixa negativo
+  (`capacidadeDoTecnico`); o caixa cresce (Série A: R$ 135 mi → R$ 268 mi
+  em 3 temporadas).
+Conclusão: com o gatilho D2 a SAF nunca acontece. Opções levadas ao
+Murilo na conversa de 05/12/2026.
+
+Etapa 1 pronta no working tree (não commitada): `public/js/motor/saf.js`
+(regras R1–R7 com núcleo puro `planoDaVirada`), gancho na virada
+(`virada.js`, `estado.ganchosMundo.saf`), ícone de notificação,
+`tests/unit/test_motor_saf.js` (7/7). Unitários do motor verdes
+(incluindo `test_motor_virada` 3/3 e `test_motor_modulos_esm`).
 
 Origem: Murilo (04/12/2026): "Clubes sem dinheiro podem ser comprados e
 virar SAF; com isso o clube passa a ter um novo dono e aporte financeiro
