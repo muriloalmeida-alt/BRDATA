@@ -9,33 +9,118 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+GOLS-001 — Menos gols por jogo e goleadas mais raras
+
+Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), branch
+`claude/new-session-ygru7q`, código não commitado.
+
+Origem: Murilo (05/12/2026): "Revisa a regra para diminuir a quantidade de
+gols por jogo. As goleadas devem ser menos comuns."
+
+Entregue (motor, `public/js/motor/partida.js` e `fechamento.js`):
+- `GOLS = { ativa, fator: 0,82, margem: 2, freio: 0,35, fatias: 6 }`.
+- Fator: a força de ataque e de defesa dos times da carreira é multiplicada
+  por √0,82 (`forcaDoLado`): ~18% menos gols esperados. A calibragem das
+  ligas do mundo (`nivelDeGols`) não muda.
+- Freio de goleada: o jogo é sorteado em 6 fatias (o ao vivo, a cada bloco
+  de 15'); quem já vence por 2 ou mais tem a chance de gol multiplicada
+  por 0,35 nas fatias seguintes ("tirar o pé"). O perdedor segue normal.
+- Determinístico com a mesma seed. Testes de equivalência com a regra
+  desligada (`GOLS.ativa = false`), como EXPULSAO/CAMPO.
+
+Medição (1 temporada real por divisão, pela ponte):
+| Divisão | Gols/jogo | Vitória por 3+ | Por 4+ |
+| Série A | 3,08 → 2,41 | 15,8% → 7,4% | 7,1% → 1,1% |
+| Série B | 2,96 → 2,29 | 17,6% → 5,8% | — |
+| Série C | 2,77 → 2,12 | 15,0% → 5,5% (0x0 em 12,9%) | — |
+Referência real: Brasileirão ~2,3–2,5 gols/jogo.
+
+Testes: `test_motor_partida` (+2 verificações), equivalências (aovivo,
+jogo, tabela, fechamento), `test_motor_gols_reais`, `test_motor_mundoleve`.
+
+Pontos para o PM:
+1. Série C ficou em 2,12 gols/jogo (0x0 em 12,9%). Fica assim ou alivio o
+   fator só nas divisões de baixo?
+
+⸻
+
+AOVIVO-TABELA — Classificação e outros jogos durante a partida
+
+Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), código não commitado.
+
+Origem: Murilo (05/12/2026): "Durante o jogo deve ser possível ver a
+classificação em tempo real e os resultados de outros jogos."
+
+Entregue:
+- Motor: `aovivo.rodadaAoVivo` manda à tela os jogos da rodada (resolvidos
+  no apito inicial, como já era) com o minuto de cada gol (determinístico
+  pela seed) e a tabela de antes da rodada (`carga.js`, `ponteEstado`).
+- v2: botão "Rodada" na barra da partida e linha "Rodada ao vivo" no menu
+  de pausa. Abre uma folha por cima do jogo (que continua correndo) com
+  os placares do momento e a classificação ao vivo (setas ▲/▼ de quem
+  sobe e desce, zonas da tabela). O minuto é o mesmo do relógio do
+  placar. Só em jogo do campeonato (Copa e amistoso não mostram).
+- Arquivos: `domain/liveround.ts` (+ teste), `ui/liveround.tsx`,
+  `screens/Match.tsx`, `match.css`, `ui/livepitch.tsx`, `adapters/match.ts`.
+
+Testes: `test_v2_rodada_aovivo` (novo, 6 verificações, inclui 360 px),
+`test_v2_pausa` (nova linha), unitários da v2 (187). Captura:
+`docs/carreira-v2/evidencia/dez05/rodada_aovivo_360.png`.
+
+⸻
+
+CAMPO-009 — Pré-jogo sem o overall no campinho
+
+Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), código não commitado.
+
+Origem: Murilo (05/12/2026): "Remover o overall do campinho na tela de pré
+jogo."
+
+Entregue: `PitchPlayers` ganhou `ovr` (padrão: mostra); o Pré-jogo passa
+`ovr={false}` (sem o número e sem o overall no texto de leitura de tela).
+Escalação e demais telas seguem iguais. Testes: `test_v2_prejogo`,
+`test_v2_campo`.
+
+⸻
+
 SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
 
-Status: AGUARDANDO DECISÃO DO PM — gatilho (05/12/2026). Regras R1–R9
-aprovadas pelo Murilo (05/12/2026, "Aprovado"). Etapa 1 implementada e
-testada (não commitada), mas o gatilho "caixa negativo" não dispara.
+Status: REVISÃO DO PM NECESSÁRIA (05/12/2026). Regras R1–R9 aprovadas
+(05/12, "Aprovado"); gatilho trocado pelo Murilo (05/12): "Se o time tem
+menos de 3MM em caixa ele deve estar disponível para aquisição" — vale
+fechar a temporada com caixa abaixo de R$ 3 mi (era "caixa negativo", que
+na medição nunca disparava). Etapas 1 e 2 implementadas, código não
+commitado.
 
-Achado da medição (etapa 1, 05/12/2026): em carreiras reais simuladas
-pela ponte da v2 (Série A até a demissão, 3 viradas; Série C, 4 viradas;
-Série B, 1 temporada), nenhum clube fechou a temporada no negativo — nem o
-técnico, nem os 59 da CPU. Motivos no código:
-- CPU: o caixa só muda com transferências (`moverCaixaCpu`), a IA só
-  compra com caixa (`fechamento.js`) e na virada o caixa volta metade do
-  caminho ao normal do porte. Não há resultado mensal da CPU. Menor caixa
-  medido: ~R$ 1,5 mi positivo.
-- Base econômica: os 60 clubes têm a mesma margem operacional imputada,
-  +5% (`economia.js`); nenhum clube nasce deficitário.
-- Técnico: as compras são barradas se deixarem o caixa negativo
-  (`capacidadeDoTecnico`); o caixa cresce (Série A: R$ 135 mi → R$ 268 mi
-  em 3 temporadas).
-Conclusão: com o gatilho D2 a SAF nunca acontece. Opções levadas ao
-Murilo na conversa de 05/12/2026.
+Entregue:
+- Motor `public/js/motor/saf.js` (R1–R7, `SAF_CFG.limiteCaixa = 3 mi`),
+  gancho na virada (`virada.js`), meta um degrau acima, reversão do caixa
+  da CPU mira o normal + a parcela (o aporte não some, `semana.js`).
+- v2 (R8): notificação e aviso da compra; seção "SAF" em Finanças (dono,
+  aporte por temporada, parcelas recebidas/retidas, recebido, regra da
+  próxima); linha "SAF" com o dono no Outro clube; extrato "SAF".
+- Testes: `test_motor_saf` (8/8), `test_v2_saf` (novo, 4 verificações:
+  compra, Finanças a 360 px, CPU, parcela retida), finance.test (v2).
+  Captura: `docs/carreira-v2/evidencia/dez05/saf_financas_360.png`.
 
-Etapa 1 pronta no working tree (não commitada): `public/js/motor/saf.js`
-(regras R1–R7 com núcleo puro `planoDaVirada`), gancho na virada
-(`virada.js`, `estado.ganchosMundo.saf`), ícone de notificação,
-`tests/unit/test_motor_saf.js` (7/7). Unitários do motor verdes
-(incluindo `test_motor_virada` 3/3 e `test_motor_modulos_esm`).
+Medição com o gatilho de R$ 3 mi (carreira na Série A):
+- 1ª virada: 14 clubes da Série C viram SAF de uma vez (os pequenos da C
+  têm caixa normal de R$ 1,5–2,8 mi). Depois, ~4 por temporada, quase
+  todos recém-subidos da Série D.
+- O seu clube não dispara na prática: o caixa cresce (R$ 135 → 270 mi).
+
+Pontos para o PM:
+1. 14 SAFs na 1ª virada (quase toda a Série C) está ok? Alternativa:
+   limite proporcional à receita do clube (ex.: caixa < 10% da receita).
+2. Exploit (CLAUDE.md §29): como o gatilho aceita caixa positivo, um
+   técnico de clube grande pode gastar até ficar abaixo de R$ 3 mi na
+   última rodada e ganhar 15% da receita por 10 anos (no teste com o
+   Flamengo: R$ 313,5 mi por temporada). Sugestão: no seu clube, exigir
+   caixa negativo OU limitar a parcela (ex.: teto em R$).
+3. SAF rebaixada à Série D (sem elenco no save) não recebe parcela nem
+   conta como retida enquanto estiver lá.
+4. SAF fora da sua divisão não gera notificação (só na sua).
+5. Carreiras de outros países: o limite de 3 mi é na moeda do save.
 
 Origem: Murilo (04/12/2026): "Clubes sem dinheiro podem ser comprados e
 virar SAF; com isso o clube passa a ter um novo dono e aporte financeiro
