@@ -9,6 +9,75 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
+
+Status: ESPECIFICADO, aguarda o "pode começar" do Murilo para a etapa 1
+(05/12/2026). Nenhum código escrito.
+
+Origem: Murilo (04/12/2026): "Clubes sem dinheiro podem ser comprados e
+virar SAF; com isso o clube passa a ter um novo dono e aporte financeiro
+para crescer de maneira saudável."
+
+Decisões do Murilo (04/12/2026):
+- D1 Quem: o seu clube e os da CPU.
+- D2 Gatilho: caixa negativo na virada da temporada.
+- D3 Venda do seu clube: a diretoria decide sozinha (o técnico é avisado
+  e passa a trabalhar para o novo dono).
+- D4 Aporte: em parcelas durante 10 anos (10 temporadas).
+
+Objetivo: dar uma saída narrativa e econômica para o clube quebrado. Hoje
+o caixa pode ficar negativo sem consequência nem saída (só aparece em
+vermelho nas finanças). Com a SAF, a crise vira um capítulo da história do
+clube: muda o dono, entra dinheiro novo e o dono cobra gestão saudável.
+
+O que já existe e será reaproveitado (nada novo em paralelo):
+- Caixa do seu clube: `CAREER.finances.cash`, ledger (`pushLedger`), teto
+  salarial e pedido à diretoria (`boardRequest`).
+- Caixa dos clubes da CPU: `CAREER.caixaCpu` (PARIDADE-CPU E3,
+  `caixaDaCpu` / `moverCaixaCpu` / `viradaDoCaixaCpu` em `semana.js`).
+- Economia por clube (receita, folha, teto, orçamento em `economia.js`),
+  metas da diretoria e demissão por sequência (`virada.js`,
+  `temporada.js`), notícias e notificações.
+
+Regras (propostas por Claude onde o Murilo não fixou — marcadas com *):
+R1 Gatilho (D2): na virada, antes da reversão do caixa da CPU, todo clube
+   com caixa < 0 vira SAF. Uma SAF por clube na carreira*. Determinístico
+   pela seed.
+R2 Dono*: investidor fictício (nome de um catálogo próprio, sem marcas
+   reais) sorteado pela seed.
+R3 Na compra*: o dono quita o caixa negativo (o caixa volta a 0) — sem
+   isso o clube seguiria quebrado na primeira temporada.
+R4 Aporte (D4): 10 parcelas, uma por virada, cada uma de 15%* da receita
+   anual recorrente do clube na compra (total ~1,5× a receita, perto das
+   SAFs reais brasileiras, que comprometem 1–2× a receita).
+R5 Gestão saudável*: a parcela da temporada só entra se o clube fechou a
+   temporada sem caixa negativo e com a folha dentro do teto. Se não, a
+   parcela é retida (não volta). Evita o exploit "quebrar de propósito
+   para ganhar dinheiro" e dá sentido ao "crescer de maneira saudável".
+R6 Metas*: no seu clube, o novo dono sobe a meta da diretoria um degrau
+   na temporada seguinte (falhar segue contando para a demissão como
+   hoje). D3: você não decide a venda, só é avisado.
+R7 CPU: o aporte entra no `caixaCpu` (o clube volta a contratar); notícia
+   no mundo quando um clube da liga vira SAF.
+R8 Tela (v2): aviso/notícia da compra; marca "SAF" e o nome do dono no
+   clube; parcelas recebidas, retidas e a receber nas finanças.
+R9 Save: campos novos opcionais (`CAREER.saf` por clube: dono, temporada,
+   parcela, pagas, retidas). Save antigo = nenhum clube SAF.
+
+Fora de escopo: o técnico comprar o clube, revenda da SAF, recuperação
+judicial, falência ou punição nova por caixa negativo, SAF por outro
+motivo que não a crise.
+
+Etapas (cada uma com teste e relatório; código só commitado após
+"Aprovado"):
+1. Motor: `public/js/motor/saf.js` (R1–R7), virada, save, testes
+   unitários. Medir quantos clubes da CPU fecham negativos por temporada
+   (risco: o caixa da CPU volta ao "normal" em toda virada e quase nunca
+   fica negativo — se for raro demais, trago números para decidir).
+2. Tela v2: aviso, marca SAF/dono, finanças (R8), teste e2e, mobile.
+
+⸻
+
 CAMPO-008 — Partida de Copa: o campinho volta a caber na primeira dobra
 
 Status: REVISÃO DO PM NECESSÁRIA (04/12/2026). Código ainda não commitado
