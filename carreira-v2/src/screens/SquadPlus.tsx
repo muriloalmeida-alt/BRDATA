@@ -41,6 +41,8 @@ const FICHA = (id: string, tela?: string) => `${BASE}/elenco/ficha?id=${encodeUR
 
 // ---------- Renovar ----------
 export function RenewSheets({ player, back, onClose, onDone }: { player: Player; back: string; onClose: () => void; onDone: () => void }) {
+  // NEGOCIAR-001: aberta também pelo Perfil ("Negociar com o jogador").
+  const volta = back === "contratos" ? `${BASE}/contratos` : back === "perfil" ? `${BASE}/elenco/jogador?id=${encodeURIComponent(player.id)}` : FICHA(player.id);
   const sug = suggestedWage(player);
   const [wage, setWage] = useState(String(sug));
   const [years, setYears] = useState(2);
@@ -64,7 +66,7 @@ export function RenewSheets({ player, back, onClose, onDone }: { player: Player;
       <Rows rows={[{ label: res.aceita ? "Novo salário mensal" : "Salário proposto", value: moneyShort(res.salario) }, { label: "Duração proposta", value: `${res.anos} ${res.anos === 1 ? "ano" : "anos"}` }, ...(res.aceita ? [{ label: "Contrato até", value: String(res.ate) }] : [])]} />
       {res.aceita
         ? <button type="button" className="text-btn" data-autofocus onClick={onClose}>{back === "contratos" ? "Voltar aos contratos" : "Voltar ao jogador"}</button>
-        : <button type="button" className="cta" data-autofocus onClick={() => navigate(`${BASE}/coletiva?volta=${encodeURIComponent(back === "contratos" ? `${BASE}/contratos` : FICHA(player.id))}`)}>Continuar</button>}
+        : <button type="button" className="cta" data-autofocus onClick={() => navigate(`${BASE}/coletiva?volta=${encodeURIComponent(volta)}`)}>Continuar</button>}
     </Sheet>
   );
   return (

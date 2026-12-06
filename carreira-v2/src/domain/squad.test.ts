@@ -61,3 +61,15 @@ test("Elenco (12/11/2026): a linha do jovem da base mostra a faixa do olheiro; o
   assert.match(b2.pot || "", /^\d+(–\d+)?$/);
   assert.ok(m.groups.flatMap((g) => g.rows).every((r) => r.pot === null));
 });
+
+test("NEGOCIAR-001: marcações À venda / Empréstimo na linha do Elenco", () => {
+  const c = career();
+  c.pendingListings = [{ playerId: "m1" } as NonNullable<Career["pendingListings"]>[number]];
+  c.squad.find((p) => p.id === "f2")!.loanListed = true;
+  c.squad.find((p) => p.id === "m1")!.loanListed = true;
+  const rows = buildSquad(c).groups.flatMap((g) => g.rows);
+  const tags = (id: string) => rows.find((r) => r.player.id === id)!.tags;
+  assert.deepEqual(tags("m1"), ["venda", "emprestimo"]);
+  assert.deepEqual(tags("f2"), ["emprestimo"]);
+  assert.deepEqual(tags("d1"), []);
+});

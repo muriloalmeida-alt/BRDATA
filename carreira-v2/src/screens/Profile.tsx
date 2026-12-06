@@ -3,15 +3,23 @@
 // dados esportivos em linhas simples (sem idade, salário ou gráficos);
 // "Contrato e ações do jogador" abre a ficha completa da v2 (fase 7).
 // CAMPO-001 (adendo): "Trocar número" escolhe a camisa (número ocupado: os
-// dois atletas trocam).
+// dois atletas trocam). NEGOCIAR-001 (06/12): o botão principal é "Negociar
+// com o jogador", que abre a folha com Renovar contrato (quando elegível),
+// Colocar à venda e Disponível para empréstimo (os fluxos da ficha).
 import { useState } from "react";
 import type { ProfileModel } from "../domain/squad.ts";
+import type { FichaModel } from "../domain/squadplus.ts";
+import { MarketGateway } from "../adapters/market.ts";
+import { ListSheet } from "./Market.tsx";
+import { RenewSheets } from "./SquadPlus.tsx";
+import { errText } from "./Tactics.tsx";
 import { SquadGateway } from "../adapters/squadplus.ts";
 import { Jersey, Wordmark, shirtValue } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack, goBackTo } from "../ui/router.tsx";
 import "./squad.css";
+import "./games.css";
 
 const ERRO: Record<string, string> = {
   "partida-em-andamento": "A camisa não muda com a partida em andamento.",
@@ -61,8 +69,60 @@ function ShirtSheet({ m, onClose, onSaved }: { m: ProfileModel; onClose: () => v
   );
 }
 
-export function Profile({ m, onChanged }: { m: ProfileModel; onChanged?: () => Promise<void> | void }) {
+// ---------- Negociar com o jogador (NEGOCIAR-001) ----------
+type Deal = "menu" | "renovar" | "vender";
+function NegotiateSheet({ m, ficha, onClose, onChanged }: { m: ProfileModel; ficha: FichaModel; onClose: () => void; onChanged: (msg: string | null) => Promise<void> | void }) {
+  const [step, setStep] = useState<Deal>("menu");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const p = ficha.player;
+  const mercado = ficha.sale.loan; // só elenco principal vai à venda ou ao empréstimo
+  const semMercado = p.origin === "loan" ? "Emprestado ao clube: quem negocia é o clube dono." : "Só jogadores do elenco principal.";
+  const toggleLoan = async () => {
+    if (busy) return;
+    const on = !p.loanListed;
+    setBusy(true); setErr(null);
+    const r = await MarketGateway.loanAvailable(p.id, on);
+    setBusy(false);
+    if (!r.ok) { setErr(errText(r)); return; }
+    await onChanged(on ? `${m.short} está disponível para empréstimo: as propostas chegam na janela, em Mercado → Meus jogadores para empréstimo.` : `${m.short} não está mais disponível para empréstimo.`);
+  };
+  if (step === "renovar") return <RenewSheets player={p} back="perfil" onClose={onClose} onDone={() => { onChanged(null); }} />;
+  if (step === "vender") return <ListSheet player={p} onClose={onClose} onDone={(t) => { onChanged(t); onClose(); }} />;
+  return (
+    <Sheet labelledBy="ng-t" describedBy="ng-d" onDismiss={busy ? undefined : onClose}>
+      <h2 id="ng-t" className="sheet-title">Negociar com o jogador</h2>
+      <p id="ng-d" className="wk-sheet-text">{m.short} · {m.position}</p>
+      <nav className="ng-list" aria-label="Negociações">
+        <button type="button" className="row ng-row" aria-disabled={!ficha.renew.ok || undefined} data-autofocus
+          onClick={() => { if (ficha.renew.ok) setStep("renovar"); }}>
+          <span className="row-body"><span className="row-title">Renovar contrato</span><span className="row-sub">{ficha.renew.ok ? "Último ano de contrato: proponha salário e duração." : ficha.renew.why}</span></span>
+          {ficha.renew.ok && <IconChevron className="row-chevron" />}
+        </button>
+        {mercado && ficha.sale.listed
+          ? <Link className="row ng-row" to={`${BASE}/mercado/vendas`}>
+              <span className="row-body"><span className="row-title">À venda</span><span className="row-sub">Já anunciado. Ver ou retirar o anúncio no Mercado.</span></span>
+              <IconChevron className="row-chevron" />
+            </Link>
+          : <button type="button" className="row ng-row" aria-disabled={!mercado || undefined} onClick={() => { if (mercado) setStep("vender"); }}>
+              <span className="row-body"><span className="row-title">Colocar à venda</span><span className="row-sub">{mercado ? "Anuncie com o valor pedido; as propostas chegam no Mercado." : semMercado}</span></span>
+              {mercado && <IconChevron className="row-chevron" />}
+            </button>}
+        <button type="button" role="switch" aria-checked={!!p.loanListed} className="mo-toggle ng-row ng-loan" aria-disabled={!mercado || busy || undefined}
+          onClick={() => { if (mercado) toggleLoan(); }}>
+          <span className="row-body"><span className="row-title">Disponível para empréstimo</span><span className="row-sub">{mercado ? (p.loanListed ? "Na lista: clubes mandam propostas na janela." : "Clubes em que ele jogaria mandam propostas na janela.") : semMercado}</span></span>
+          {mercado && <span className="mo-switch" aria-hidden="true" />}
+        </button>
+      </nav>
+      {err && <p className="inline-error" role="alert">{err}</p>}
+      <button type="button" className="text-btn" disabled={busy} onClick={onClose}>Fechar</button>
+    </Sheet>
+  );
+}
+
+export function Profile({ m, ficha, onChanged }: { m: ProfileModel; ficha?: FichaModel | null; onChanged?: () => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
+  const [deal, setDeal] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   return (
     <div className="pf">
@@ -97,10 +157,13 @@ export function Profile({ m, onChanged }: { m: ProfileModel; onChanged?: () => P
         </Link>
       </section>
 
+      {deal && ficha && <NegotiateSheet m={m} ficha={ficha} onClose={() => setDeal(false)} onChanged={async (msg) => { if (msg) setDone(msg); await onChanged?.(); }} />}
       {open && <ShirtSheet m={m} onClose={() => setOpen(false)} onSaved={async (msg) => { setOpen(false); setDone(msg); await onChanged?.(); }} />}
 
       <div className="pf-foot">
-        <Link className="cta" to={`${BASE}/escalacao`}>Ver escalação</Link>
+        {ficha
+          ? <button type="button" className="cta" onClick={() => { setDone(null); setDeal(true); }}>Negociar com o jogador</button>
+          : <Link className="cta" to={`${BASE}/escalacao`}>Ver escalação</Link>}
         <button type="button" className="link-back" onClick={() => goBackTo(`${BASE}/elenco`)}>Voltar ao elenco</button>
       </div>
     </div>
