@@ -9,6 +9,60 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+JANELA-001 — Negociar contratações fora da janela (efetiva na abertura)
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Liberar contratações fora da janela mas elas
+só se efetivam quando a janela abre. Isso permite maior prazo pra negociar".
+
+Como é hoje (calendário: janelas em férias/pré-temporada — jan/fev — e
+pausa de julho):
+- Fora da janela, "Fazer proposta" (compra) e "Pegar emprestado" são
+  recusados ("Janela de contratações encerrada").
+- Proposta enviada dentro da janela continua sendo respondida depois do
+  fechamento; se o clube e o atleta aceitam, o jogador chega na hora, mesmo
+  com a janela fechada.
+- Agentes livres e vendas já são liberados o ano todo.
+
+Etapa do loop (CLAUDE.md §11): Market / Management (proposta e resposta
+semanais, como hoje) + virada da janela (efetivação na primeira semana da
+janela, antes do mercado da CPU).
+
+Regras propostas (* = proposta do Claude):
+J1 Vale para compra e empréstimo de entrada ("Pegar emprestado").
+   Agentes livres e vendas seguem como hoje (já liberados).
+J2 Fora da janela dá para fazer proposta; a negociação corre igual
+   (clube responde, contraproposta, atleta aceita/pede salário/recusa).
+J3 Acordo fechado fora da janela vira "Acordo fechado — chega em <mês da
+   abertura>": nada é pago, ninguém muda de clube e o salário não começa.
+   O jogador segue jogando pelo clube dele até lá.
+J4 Na primeira semana da janela, o acordo se efetiva: pagamento (à vista
+   ou entrada + parcelas, como foi fechado), o jogador entra no elenco e o
+   salário começa. A efetivação acontece antes do mercado da CPU, então
+   ninguém "rouba" o jogador acordado.
+J5 Proposta fechada dentro da janela segue como hoje (chega na hora),
+   inclusive a que for respondida depois do fechamento*. (Alternativa:
+   respondida fora da janela também espera a próxima.)
+J6 O acordo conta desde já para caixa, teto salarial e tamanho do elenco
+   (a capacidade de compra já conta as propostas pendentes); na
+   efetivação, ele entra mesmo que o caixa tenha piorado (é compromisso
+   assinado)*.
+J7 Até 3 acordos à espera ao mesmo tempo*. Acordo fechado não se cancela*
+   (contrato assinado).
+J8 Se o jogador se aposentar ou o acordo atravessar a virada de temporada
+   com o contrato do jogador vencido, o acordo cai com aviso*. Lesão não
+   cancela.
+J9 CPU: os clubes da CPU continuam negociando só na janela nesta versão*.
+J10 Telas: no Mercado, fora da janela, a proposta avisa "Fora da janela: se
+   fechar, o jogador chega em <mês>". Em Minhas propostas, o acordo
+   aparece como "Acordo fechado · chega em <mês>". Notificação e notícia na
+   efetivação.
+J11 Save: o acordo fica na própria proposta (status "acordada"), campo
+   opcional; saves antigos seguem iguais.
+
+⸻
+
 BANCO-001 — Empréstimo bancário para clube sem dinheiro
 
 Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras B1–B10 aprovadas
