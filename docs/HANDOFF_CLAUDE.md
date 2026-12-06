@@ -9,6 +9,90 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+EMPRESTIMO-002 — Quem está disponível para empréstimo não pode ser relevante ao clube
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Jogador disponível para empréstimo não pode
+ser relevante ao clube. Fica incoerente."
+
+Como é hoje (`mercado.precisaDeMinutos`, EMPRESTIMO-DISPONIVEL de 15/11):
+o clube da CPU põe para empréstimo quem é "reserva" no grupo da posição
+pela ordem de overall (fora de 1+1 goleiros, 4+3 defensores, 4+3 meias,
+2+2 atacantes), com a posição coberta sem ele.
+
+Medição (carreira nova, Série A, 60 clubes): 141 disponíveis. O problema
+está nos atacantes: com só 4 vagas de titular/rotação, o 5º e o 6º
+atacante viram "reserva" mesmo sendo dos melhores do elenco. Exemplos:
+Caio Martins (Atlético-MG, 82, R$ 39,9 mi), Bruno Ribeiro (Fortaleza, 81,
+21 anos), Felipe Souza (Fluminense, 80, 18 anos, potencial 87). 15 dos
+141 estão acima da média de overall do próprio clube; 3 estão entre os 11
+melhores do elenco.
+
+Regra proposta (* = proposta do Claude):
+E1 Relevante = está entre os 16 melhores overalls do elenco (os 11 + as 5
+   trocas)*, OU tem overall acima da média do elenco*, OU é jovem promessa
+   (até 21 anos com potencial acima da média do elenco)*.
+E2 Só fica disponível para empréstimo quem precisa de minutos (regra de
+   hoje) E não é relevante.
+E3 Vale para a lista "Disponível para empréstimo", o selo na ficha e o
+   desconto no salário (as mesmas funções do motor). Nada novo no save.
+
+⸻
+
+ESCALACAO-ORG — Uma função de escalação automática, sem repetição
+
+Status: AGUARDANDO APROVAÇÃO DA PROPOSTA (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Completar automaticamente, Revisar Escalação,
+Escalar automaticamente. Três funções que fazem a mesma coisa. Organize
+melhor isso."
+
+Como é hoje:
+- Pré-jogo: linha "Revisar escalação" (só abre a Escalação) e, com
+  pendência, o botão "Completar automaticamente" (troca só o que falta).
+- Partida bloqueada por pendência: "Completar automaticamente" e "Revisar
+  escalação".
+- Escalação: "Escalar automaticamente" (refaz titulares e banco com os
+  melhores; opção "Incluir jovens da base").
+- E a aba flutuante da Comissão técnica (ver COMISSAO-ABA) também sugere
+  escalação.
+
+Proposta*:
+O1 Uma só função automática, na Escalação: "Escalação automática", que
+   abre uma folha com duas escolhas:
+   - "Completar o que falta" — troca só lesionados, suspensos e vagas
+     vazias; o resto fica como você deixou (a de hoje do Pré-jogo);
+   - "Montar com os melhores" — refaz titulares e banco (a de hoje da
+     Escalação), com "Incluir jovens da base".
+O2 Pré-jogo: sai a linha "Revisar escalação"; o título "Sua escalação"
+   ganha o link "Editar" (e tocar no campinho abre a Escalação). Com
+   pendência, o botão principal vira "Completar escalação" (a mesma
+   função de "Completar o que falta"), no lugar de "Iniciar partida".
+O3 Partida bloqueada: os mesmos dois nomes — "Completar escalação" e
+   "Editar escalação".
+O4 Nenhuma regra muda: são as mesmas funções do motor, só com nomes e
+   lugares únicos.
+
+⸻
+
+COMISSAO-ABA — Remover a aba flutuante da Comissão técnica
+
+Status: AGUARDANDO APROVAÇÃO (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Remova a aba flutuante pois não tem função
+alguma para o jogo. Aba flutuante da Comissão Técnica."
+
+O que sai: a aba na borda direita do Início, da Escalação e do Pré-jogo e
+o painel de sugestões dela (Escalação, Formação, Postura), com o teste
+`test_v2_comissao`.
+O que fica: a tela Comissão técnica (contratar/demitir, em Clube) e os
+conselhos da comissão no intervalo da partida, que é onde ela tem efeito
+no jogo. As funções de sugestão do motor ficam sem uso na tela (não
+apago o motor sem necessidade; posso remover se preferir).
+
+⸻
+
 SUBST-001 — Substituição obrigatória na lesão e na expulsão do goleiro
 
 Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
@@ -72,7 +156,40 @@ Etapas (código só commitado após "Aprovado"):
 
 SAF-002 — SAF vira opção: rumores, notícias e coletiva antes da venda
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras R10–R16 aprovadas
+pelo Murilo com o teto de R$ 30 mi por parcela no seu clube ("SAF-002 -
+Aprovado com o teto"). Implementado e testado; código não commitado.
+
+Entregue:
+- Motor `saf.js`: radar 8 rodadas antes do fim (`rodadaDaSaf`, chamado em
+  `fechamento.finishRoundTail`), rumor (notícia "SAF" + notificação),
+  coletiva (pergunta "22" na biblioteca de `aovivo.js`, com o nome do
+  investidor; prioridade máxima; resposta aplicada em
+  `posjogo.applyPressEffects`), andamento 2 rodadas antes do fim
+  ("avança"/"esfria"), desistência se o caixa voltar a R$ 3 mi, desfecho
+  na virada ("vira SAF" ou "sem acordo"); meta do dono de 1 ou 2 degraus;
+  teto de R$ 30 mi na parcela do seu clube (`SAF_CFG.tetoParcelaMeu`).
+  Sorteios determinísticos pela chave (clube + temporada).
+- Save: `CAREER.safRadar` (opcional, zera na virada). Save antigo: sem
+  radar, a virada não vende ninguém; SAFs já feitas seguem iguais.
+- v2: marca "SAF" nas notícias; seção "Venda do clube (SAF)" em Finanças
+  (investidor, andamento, sua posição na coletiva) enquanto a negociação
+  existe; depois da venda, a seção SAF de antes.
+- Testes: `test_motor_saf` (12/12, reescrito para o fluxo novo),
+  `test_v2_saf` (rumor → coletiva com resposta A → venda com teto →
+  parcela retida, 16 s), `finance.test` (+1), v2 188/188.
+
+Medição (2 temporadas reais, carreira na Série A):
+| Temporada | Abaixo de R$ 3 mi na reta final | Investidor | Avançou | Esfriou | Vendas |
+| 1 | 11 | 7 | 5 | 2 | 5 |
+| 2 | 8 | 6 | 5 | 1 | 5 |
+Antes (SAF-001): 14 vendas só na 1ª virada. Nenhuma notícia de SAF chegou
+à Série A nesse teste: os clubes vendidos eram das Séries C/D, e a regra
+R11 só noticia a sua divisão.
+
+Pontos para o PM:
+1. Quer notícias de SAF das outras divisões também (ex.: só as vendas
+   concluídas)? Hoje o técnico da Série A não fica sabendo.
 
 Origem: Murilo (06/12/2026): "Sobre a SAF, não deve ser uma regra e sim
 uma opção. Perto de acontecer devem surgir notícias e comentários.
