@@ -11,7 +11,8 @@ Demandas vigentes
 
 FAVORITOS-001 — Marcar jogadores como favoritos e filtrar por eles
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
+tudo", 06/12).
 
 Origem: Murilo (06/12/2026): "Permitir colocar jogadores como Favoritos para
 permitir filtro".
@@ -44,7 +45,8 @@ F7 Save: CAREER.favoritos (lista de ids, opcional); saves antigos sem
 
 JANELA-001 — Negociar contratações fora da janela (efetiva na abertura)
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
+tudo", 06/12).
 
 Origem: Murilo (06/12/2026): "Liberar contratações fora da janela mas elas
 só se efetivam quando a janela abre. Isso permite maior prazo pra negociar".
@@ -98,9 +100,9 @@ J11 Save: o acordo fica na própria proposta (status "acordada"), campo
 
 BANCO-001 — Empréstimo bancário para clube sem dinheiro
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras B1–B10 aprovadas
-(Murilo, "Aprovado", 06/12); implementado, código não commitado (aguarda
-"Aprovado").
+Status: APROVADO (Murilo, 06/12/2026, "Aprovar tudo"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras B1–B10 aprovadas
+(Murilo, "Aprovado", 06/12).
 
 Entregue:
 - Motor: módulo novo `motor/banco.js` (oferta, Price, contratar, parcela,

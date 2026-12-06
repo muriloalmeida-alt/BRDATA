@@ -29,6 +29,7 @@ import * as mercado from "./mercado.js";
 import * as treino from "./treino.js";
 import * as temporada from "./temporada.js";
 import * as economia from "./economia.js";
+import * as banco from "./banco.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -267,6 +268,18 @@ export function pagarParcelasMensais(CAREER, mes) {
   for (const p of CAREER.parcelasMensais || []) {
     CAREER.finances.cash -= p.valor;
     if (p.clubId) moverCaixaCpu(p.clubId, p.valor);
+    // BANCO-001 (B5): a parcela do banco sai mesmo sem caixa; numera e,
+    // na última, avisa a quitação.
+    if (p.banco) {
+      const r = banco.registrarParcela(CAREER);
+      pushLedger("banco", `${p.label} — parcela ${r ? `${r.numero} de ${r.total}` : ""} (${mes})`, -p.valor, CAREER.currentRound);
+      if (r && r.quitado) {
+        pushNotification("banco", `Empréstimo bancário quitado: a última das ${r.total} parcelas foi paga.`);
+        noticiaDoBanco(CAREER, `${(timePorId(CAREER.clubId) || {}).name || "O clube"} quita o empréstimo bancário depois de ${r.total} meses.`);
+      }
+      if (p.meses - 1 > 0) restam.push({ ...p, meses: p.meses - 1 });
+      continue;
+    }
     pushLedger("transferencia", `${p.label} (${mes})`, -p.valor, CAREER.currentRound);
     if (p.meses - 1 > 0) restam.push({ ...p, meses: p.meses - 1 });
   }
@@ -279,6 +292,11 @@ export function pagarParcelasMensais(CAREER, mes) {
     if (r.meses - 1 > 0) aReceber.push({ ...r, meses: r.meses - 1 });
   }
   if (CAREER.recebiveisMensais) CAREER.recebiveisMensais = aReceber;
+}
+// BANCO-001 (B8): notícia do seu clube no feed (como a da SAF).
+export function noticiaDoBanco(CAREER, texto) {
+  CAREER.newsFeed = [{ type: "banco", mine: true, texto, round: CAREER.currentRound, seasonYear: CAREER.seasonYear }, ...(CAREER.newsFeed || [])];
+  if (CAREER.newsFeed.length > 60) CAREER.newsFeed.length = 60; // registro.NEWS_FEED_MAX
 }
 // O orçamento de transferências usado na temporada (v5); `campo` "vendas":
 // o que entrou de vendas na temporada repõe o orçamento.
@@ -725,7 +743,8 @@ export function estadoFinanceiroDoTecnico(CAREER = carreiraAtual()) {
   const pendentes = (CAREER.pendingOffersOut || []).filter((o) => o.status === "pending" || o.status === "countered" || o.status === "pede-salario");
   const orc = CAREER.economia.orcamento || {};
   return {
-    caixa: CAREER.finances.cash, folha: financas.wageBill(CAREER.squad), teto: CAREER.finances.wageCap,
+    // BANCO-001 (B7): o dinheiro do banco não conta para comprar jogador.
+    caixa: banco.caixaParaCompras(CAREER), folha: financas.wageBill(CAREER.squad), teto: CAREER.finances.wageCap,
     receitaMensal: (clube.receitaAnual || 0) / 12, despesasMensais: clube.despesasMensais || 0, margem: clube.margem || 0,
     parcelasMensais, recebiveis,
     // v6: compromissos futuros (obrigação de compra de empréstimo).
@@ -759,7 +778,7 @@ export function capacidadeDoTecnico(taxa, parcelas, salario, termos = null) {
   }
   const parcelasPorRodada = [];
   for (const i of CAREER.pendingInstallments || []) for (let r = 1; r <= i.roundsLeft; r++) parcelasPorRodada.push({ mes: r, valor: i.perRoundAmount });
-  const cap = economia.capacidadeNoJogo(CAREER, { caixa: CAREER.finances.cash, folha: financas.wageBill(CAREER.squad), teto: CAREER.finances.wageCap, parcelasPorRodada, fluxos: CAREER.economia && CAREER.economia.clube }, { taxa, parcelas, salarioMensal: salario });
+  const cap = economia.capacidadeNoJogo(CAREER, { caixa: banco.caixaParaCompras(CAREER), folha: financas.wageBill(CAREER.squad), teto: CAREER.finances.wageCap, parcelasPorRodada, fluxos: CAREER.economia && CAREER.economia.clube }, { taxa, parcelas, salarioMensal: salario });
   return cap && { ...cap, mensagem: cap.motivo ? MOTIVO_CAPACIDADE[cap.motivo] : null };
 }
 

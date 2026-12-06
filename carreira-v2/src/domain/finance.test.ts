@@ -82,3 +82,17 @@ test("SAF-002: negociação em andamento nas Finanças (some com a venda feita o
   c.safRadar = { me: { interesse: false } };
   assert.equal(buildFinance(c).safTalk, null);
 });
+
+test("BANCO-001: linha do empréstimo bancário — some com caixa saudável; convite abaixo de R$ 3 mi ou no vermelho; parcelas com empréstimo", () => {
+  const c = career();
+  assert.equal(buildFinance(c).bank, null);
+  c.finances!.cash = 2_000_000;
+  assert.match(buildFinance(c).bank!.sub, /^Caixa baixo/);
+  c.finances!.cash = -500_000;
+  assert.match(buildFinance(c).bank!.sub, /^Caixa no vermelho/);
+  c.finances!.cash = 9_000_000;
+  c.emprestimoBancario = { valor: 5_000_000, taxa: 0.02, meses: 24, parcela: 264_400, pagas: 3 };
+  const b = buildFinance(c).bank!;
+  assert.equal(b.active, true);
+  assert.match(b.sub, /^3 de 24 parcelas pagas/);
+});

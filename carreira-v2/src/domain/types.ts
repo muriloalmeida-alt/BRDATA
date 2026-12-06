@@ -104,7 +104,9 @@ export interface Career {
     clube?: { receitaAnual?: number; tvMensal?: number; despesasMensais?: number; orcamentoTransferencias?: number; liga?: string } | null;
     orcamento?: { temporada: number; gasto?: number; vendas?: number };
   };
-  parcelasMensais?: { valor: number; meses: number; label: string }[];
+  parcelasMensais?: { valor: number; meses: number; label: string; banco?: boolean }[];
+  // BANCO-001: empréstimo bancário ativo (null/ausente = nenhum).
+  emprestimoBancario?: { valor: number; taxa: number; meses: number; parcela: number; pagas: number; temporada?: number } | null;
   // SAF-001: clubes que viraram SAF (o seu e os da CPU), por id.
   saf?: Record<string, SafInfo>;
   safRadar?: Record<string, SafTalkInfo>;

@@ -31,6 +31,10 @@ const { retomarParadasAutomaticas, newCareer, noMotor, iniciarPeloPreJogo } = re
   await v2.click(".home-main .cta"); // Preparar partida
   await iniciarPeloPreJogo(v2);
   await v2.waitForSelector(".mt-score", { timeout: 40000 });
+  // Sem paradas automáticas (lesão, gol, substituição obrigatória), que
+  // deixavam o jogo parado além da espera (falha intermitente na CI desde
+  // SUBST-001): a comissão resolve, como nos outros testes de partida.
+  await v2.evaluate(async () => { const lm = (await import("/js/motor/estado.js")).partidaAtual(); if (lm) lm.pararEmEvento = false; });
   // Só volta com o jogo rodando (fora de uma parada automática, PAUSA-EVENTO).
   await v2.waitForFunction(() => /^(15|30)/.test(document.querySelector(".mt-min")?.textContent || "") && !/tela=pausa/.test(location.search) && /Pausar/.test(document.querySelector(".mt-actions .mt-primary")?.textContent || ""), null, { timeout: 30000 });
   await v2.goBack();

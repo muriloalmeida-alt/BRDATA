@@ -4,6 +4,7 @@
 // (renderCentral: wageBillOf, finances.wageCap; renderExtratoScreen:
 // financeLedger, mais recente primeiro; fmtBRLShort). Só leitura.
 import type { Career } from "./types.ts";
+import { BANK_CASH_LIMIT } from "./bank.ts";
 import { moneyShort } from "./home.ts";
 import { wageBill } from "../../../public/js/motor/financas.js";
 
@@ -23,6 +24,8 @@ export interface FinanceModel {
   saf: SafModel | null;
   // SAF-002: negociação de venda do clube em andamento (null = nenhuma).
   safTalk: SafTalkModel | null;
+  // BANCO-001: linha "Empréstimo bancário" (null = caixa saudável e sem empréstimo).
+  bank: { sub: string; active: boolean } | null;
 }
 export interface SafTalkModel { owner: string; status: string; stance: string | null }
 export interface SafModel { owner: string; since: number; perSeason: string; received: string; paid: number; held: number; total: number; left: number; rule: string }
@@ -64,6 +67,7 @@ export function buildFinance(career: Career): FinanceModel {
     budget: buildBudget(career, bill, cap),
     saf: buildSaf(career),
     safTalk: buildSafTalk(career),
+    bank: buildBankRow(career, cash),
     ledger: (career.financeLedger || []).map((t) => ({
       round: t.round, label: t.label, amount: t.amount,
       text: `${t.amount >= 0 ? "+" : "−"}${moneyShort(Math.abs(t.amount))}`,
@@ -89,4 +93,13 @@ export function buildBudget(career: Career, bill: number, cap: number | undefine
     installments: parcelas.map((p) => ({ label: p.label, text: `${moneyShort(p.valor)}/mês · ${p.meses} ${p.meses === 1 ? "parcela" : "parcelas"}` })),
     monthly: parcelas.length ? `${moneyShort(monthly)}/mês` : null,
   };
+}
+
+// BANCO-001: com empréstimo, as parcelas; sem ele e com o caixa abaixo do
+// limite do banco, o convite.
+export function buildBankRow(career: Career, cash: number): FinanceModel["bank"] {
+  const e = career.emprestimoBancario;
+  if (e && e.meses - (e.pagas || 0) > 0) return { active: true, sub: `${e.pagas || 0} de ${e.meses} parcelas pagas · ${moneyShort(e.parcela)}/mês` };
+  if (cash < BANK_CASH_LIMIT) return { active: false, sub: cash < 0 ? "Caixa no vermelho: o banco empresta com juros e parcelas mensais" : "Caixa baixo: o banco empresta com juros e parcelas mensais" };
+  return null;
 }
