@@ -9,6 +9,58 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+NEGOCIAR-001 — "Negociar com o jogador" no Perfil e marcações no Elenco
+
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Implementado, código não
+commitado (aguarda "Aprovado").
+
+Origem: Murilo (06/12/2026): "Nessa tela ao invés do botão 'Ver escalação'
+quero um botão 'Negociar com o jogador'. Ao clicar deve abrir uma modal com
+03 opções - Renovar contrato - Quando elegível - Colocar a venda -
+Disponível para empréstimo. Na tela elenco o jogador deve ter uma marcação
+quando estiver a venda ou disponível para empréstimo".
+
+Como era: o Perfil (/elenco/jogador) tinha "Ver escalação" como botão
+principal; renovar ficava na Ficha completa e "Colocar à venda" / "Disponível
+para empréstimo" em Ficha → "A temporada em números". O Elenco não marcava
+quem está à venda ou para empréstimo.
+
+Regras*:
+N1 No Perfil, "Negociar com o jogador" substitui "Ver escalação" (a
+   Escalação segue pela aba e pelo Pré-jogo).
+N2 A folha tem três linhas, reaproveitando os fluxos da Ficha (nenhuma regra
+   nova do motor):
+   - Renovar contrato: ligado só no último ano de contrato (mesma regra de
+     hoje); desligado mostra o motivo; abre a proposta de renovação;
+   - Colocar à venda: abre o anúncio (valor pedido); se já está à venda, a
+     linha vira "À venda" e leva a Mercado → Minhas vendas (ver/retirar);
+   - Disponível para empréstimo: chave liga/desliga na hora; o motor pode
+     recusar (jogador que quer brigar por espaço), e a folha mostra o motivo.
+   Venda e empréstimo desligados para base e emprestados ao clube.
+N3 Elenco: etiqueta "À venda" (dourada) e "Empréstimo" (cinza) ao lado do
+   nome; também no leitor de tela. Nada novo no save.
+
+Entregue:
+- v2: `Profile.tsx` (`NegotiateSheet`), `App.tsx` (passa a Ficha ao Perfil),
+  `SquadPlus.tsx` (`RenewSheets` volta ao Perfil após a coletiva),
+  `domain/squad.ts` (`marketTags`, `tags` na linha), `domain/squadplus.ts`
+  (filtros com tags), `Squad.tsx`, `squad.css`.
+- Testes: novo `test_v2_negociar` (5 itens: botão, Renovar desligado com
+  motivo, empréstimo grava + "Empréstimo" no Elenco, anúncio grava + "À
+  venda", Renovar ligado no último ano, base desligada, 360 px);
+  `test_v2_elenco` (4: folha com as três opções, sem gravar); unitário das
+  marcações. v2: tsc, 190 unitários, build. Suíte completa: 220/220.
+
+Pontos para o PM:
+1. "Ver escalação" saiu do Perfil (pedido). Quem quiser a Escalação usa a
+   aba ou o Pré-jogo.
+2. "Emprestar" direto (escolher clube agora) continua só na Ficha → A
+   temporada em números; a folha só põe o jogador na lista de disponíveis.
+3. Na Ficha → A temporada em números, as linhas de venda e empréstimo
+   continuam (duplicadas com a folha). Dá para tirar de lá se preferir.
+
+⸻
+
 ESCALACAO-AUTO — "Escalar automaticamente" sempre à mostra, só com os melhores
 
 Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
