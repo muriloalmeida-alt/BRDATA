@@ -11,7 +11,27 @@ Demandas vigentes
 
 EMPRESTIMO-002 — Quem está disponível para empréstimo não pode ser relevante ao clube
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E3 aprovadas
+("Todas", 06/12); implementado, código não commitado (aguarda "Aprovado").
+
+Entregue:
+- Motor `mercado.js`: `relevanteNoElenco` (E1: 16 melhores overalls do
+  elenco, OU overall acima da média do elenco, OU até 21 anos com potencial
+  acima da média de overall do elenco; limites em `RELEVANCIA`).
+  `precisaDeMinutos` passa a exigir "não relevante" (E2). As mesmas funções
+  alimentam a lista, o selo e o desconto (E3). Nada novo no save.
+- Medição (carreira nova, mesmos 60 clubes): disponíveis 137 → 43; acima
+  da média do clube: 0; entre os 11 melhores: 0. Exemplos que ficaram:
+  zagueiro 71 (média 80), atacante 78 de 33 anos (média 80), goleiros
+  reservas 76 e 62.
+- Testes: `test_motor_emprestimo_disponivel` 10/10 (3 casos novos: topo 16,
+  acima da média, promessa até 21 × aos 22); e2e de empréstimo e mercado
+  (`test_loans`, `test_loan_advanced`, `test_emprestimos_idade_confirmacao`,
+  `test_v2_emprestimo_disponivel`, `test_v2_venda_disponivel`) e unitários de
+  mercado: 10/10.
+
+Ponto para o PM: com a regra, sobra ~1 disponível a cada 1,4 clube (eram
+2,3). Se a lista ficar curta demais, dá para trocar o topo 16 por 14.
 
 Origem: Murilo (06/12/2026): "Jogador disponível para empréstimo não pode
 ser relevante ao clube. Fica incoerente."
@@ -42,7 +62,22 @@ E3 Vale para a lista "Disponível para empréstimo", o selo na ficha e o
 
 ESCALACAO-ORG — Uma função de escalação automática, sem repetição
 
-Status: AGUARDANDO APROVAÇÃO DA PROPOSTA (06/12/2026). Nada implementado.
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Proposta O1–O4 aprovada
+("Todas", 06/12); implementado, código não commitado (aguarda "Aprovado").
+
+Entregue (só tela; nenhuma regra do motor mudou):
+- Escalação: a linha "Escalação automática" abre a folha com
+  "Completar o que falta" (desligado quando não falta nada) e "Montar com
+  os melhores" ("Incluir jovens da base" só nesta); botão "Completar
+  escalação" / "Montar escalação".
+- Pré-jogo: "Editar" no título "Sua escalação" e o campinho tocável abrem a
+  Escalação; a linha "Revisar escalação" saiu; com pendência, o botão
+  principal é "Completar escalação".
+- Partida bloqueada: "Completar escalação" e "Editar escalação".
+- Testes ajustados: `test_v2_prejogo`, `test_v2_esc`, `test_v2_modulo`,
+  `test_v2_tatica_treino` (e comentários); com `test_v2_tabela_partida`,
+  `test_v2_partida`, `test_v2_clube`, `test_comissao_tecnica`,
+  `test_assistente_inicio`: 10/10. v2: tsc, 189 unitários, build.
 
 Origem: Murilo (06/12/2026): "Completar automaticamente, Revisar Escalação,
 Escalar automaticamente. Três funções que fazem a mesma coisa. Organize
@@ -78,7 +113,14 @@ O4 Nenhuma regra muda: são as mesmas funções do motor, só com nomes e
 
 COMISSAO-ABA — Remover a aba flutuante da Comissão técnica
 
-Status: AGUARDANDO APROVAÇÃO (06/12/2026). Nada implementado.
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Aprovado o escopo ("Todas",
+06/12); implementado, código não commitado (aguarda "Aprovado").
+
+Entregue: saíram a aba e o painel (`Commission.tsx`, `commission.css`,
+`adapters/comissao.ts`) e o teste `test_v2_comissao` (também de
+`suites.json`). Ficam a tela Comissão técnica em Clube e os conselhos do
+intervalo. As funções de sugestão do motor ficaram sem uso na tela (não
+apagadas).
 
 Origem: Murilo (06/12/2026): "Remova a aba flutuante pois não tem função
 alguma para o jogo. Aba flutuante da Comissão Técnica."
@@ -95,7 +137,57 @@ apago o motor sem necessidade; posso remover se preferir).
 
 SUBST-001 — Substituição obrigatória na lesão e na expulsão do goleiro
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras R1–R8 aprovadas
+("Todas", 06/12; pontos em aberto 1 e 2 como propostos); implementado,
+código não commitado (aguarda "Aprovado").
+
+Entregue:
+- Motor, módulo novo `substituicao.js` (chave `partida.SUBST`, com
+  `goleiroImprovisado: 1.25`):
+  - pendências (R1, R3): lesionado em campo; ninguém no gol. Com o goleiro
+    lesionado em campo, primeiro a lesão;
+  - R2 `sairSemTroca` (só sem substituição ou sem reserva; o goleiro, também
+    sem goleiro no banco): a vaga fica vazia e pesa como a expulsão;
+  - R4 `irParaOGol` (só sem substituição ou sem goleiro no banco);
+  - R5: com goleiro improvisado, a defesa do time × 1,25 (o adversário tem
+    +25% de chance de gol), nos dois lados;
+  - R6 `resolverPelaComissao`, chamado no início de cada bloco (pular para o
+    fim, partida sem resposta): reserva da mesma posição; para o goleiro
+    expulso, sai o de linha de menor overall e entra o goleiro reserva; sem
+    troca, o de linha de maior defesa vai para o gol;
+  - R7 `obrigatoriasDaCpu`: depois das trocas de sempre da CPU, o lesionado
+    sem troca sai (vaga vazia) e o gol vazio é coberto pela mesma regra;
+  - a ponte recusa "Retomar" e "Começar 2º tempo" com pendência
+    (`substituicao-obrigatoria`); comandos novos `sairSemTroca` e
+    `irParaOGol`; o único goleiro em campo só sai para outro goleiro
+    (`sem-goleiro`).
+- R8 save: só campos opcionais da partida em andamento (`foraSemTroca`,
+  `goleiroImprovisado`, `cpuForaSemTroca`, `cpuGoleiroImprovisado`);
+  checkpoint antigo segue igual. Testes de equivalência com a regra
+  desligada (`test_motor_aovivo`, `_fechamento`, `_jogo`).
+- v2, Pausa: seção "Substituição obrigatória" (lesão: "Escolher quem
+  entra" ou "Sair sem substituição") e "Novo goleiro" ("Escolher quem sai",
+  e aí só goleiros para entrar; ou a lista "Vai para o gol"). O botão
+  principal fica bloqueado ("Resolva a substituição para seguir"); no
+  placar, o botão leva à Pausa. O goleiro improvisado aparece na vaga GOL,
+  com a camisa de goleiro (campo ao vivo e "Revisar time"); quem saiu sem
+  troca deixa a vaga vazia.
+- Testes: `test_motor_substituicao` 12/12; `test_v2_subst_obrigatoria`
+  (lesão → troca; goleiro expulso → goleiro reserva; sem substituições →
+  de linha no gol, camisa de goleiro; lesão sem substituições → sai sem
+  troca; pular para o fim com pendência; 360 px); v2 189/189 (+1).
+
+Suíte completa com as quatro demandas juntas (06/12): 218/219; a falha foi
+`test_v2_offline` (intermitente conhecido), que passou nas reexecuções
+sozinho.
+
+Pontos para o PM:
+1. Goleiro lesionado sem goleiro no banco mas com substituições: dá para
+   trocar por um de linha (o time fica com 11 e depois alguém vai para o
+   gol) ou sair sem troca (fica com 10). A comissão escolhe a 2ª (R4 ao pé
+   da letra). Prefere que a comissão faça a 1ª?
+2. O +25% segue como ponto de partida; não medi o efeito na temporada
+   (lesão de goleiro + sem goleiro no banco é raro).
 
 Origem: Murilo (06/12/2026): "Quando jogador lesiona precisa ser
 substituído obrigatoriamente. O mesmo vale para quando o goleiro é expulso
