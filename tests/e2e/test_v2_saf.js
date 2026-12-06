@@ -97,9 +97,11 @@ const base = "http://localhost:8787";
   const r2 = await virar();
   const s2 = await serverCareer(v2);
   const me2 = s2.saf[String(s2.clubId)];
-  check("4) Temporada fechada no negativo: a 2ª parcela fica retida (caixa segue negativo), com aviso; o clube não é comprado de novo:",
-    r2.ok && me2.pagas === 1 && me2.retidas === 1 && me2.dono === me.dono && s2.finances.cash < 0 && (s2.notifications || []).some((n) => n.type === "saf" && n.text.includes("reteve a parcela 2/10")),
-    JSON.stringify({ me2, cash: s2.finances.cash }));
+  // A parcela retida não entra no extrato (o caixa pode voltar ao azul na virada por outras receitas).
+  const ledger2 = (s2.financeLedger || []).filter((l) => l.type === "saf");
+  check("4) Temporada fechada no negativo: a 2ª parcela fica retida (não entra no extrato), com aviso; o clube não é comprado de novo:",
+    r2.ok && me2.pagas === 1 && me2.retidas === 1 && me2.dono === me.dono && ledger2.length === ledger.length && (s2.notifications || []).some((n) => n.type === "saf" && n.text.includes("reteve a parcela 2/10")),
+    JSON.stringify({ me2, ledger2 }));
 
   await browser.close();
 })();
