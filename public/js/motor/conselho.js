@@ -38,7 +38,7 @@ function razao(lm, s) {
   // PARIDADE-CPU · E1a, PR2: a força do adversário na partida, a mesma que o
   // jogo usa (o XI dele e os expulsos dele); sem a regra, a do clube.
   const pf = lm.cpuPostura || { formation: undefined, tactics: {} };
-  const outro = forcaDaCpu(lm.isHome ? lm.humanFx.away : lm.humanFx.home, adv, lm.cpuXI || [], lm.expulsosCpu || 0, pf.formation, tacticModDe(pf.tactics));
+  const outro = forcaDaCpu(lm.isHome ? lm.humanFx.away : lm.humanFx.home, adv, lm.cpuXI || [], (lm.expulsosCpu || 0) + (lm.cpuForaSemTroca || 0), pf.formation, tacticModDe(pf.tactics));
   const l = partida.goalLambdas(lm.isHome ? s : outro, lm.isHome ? outro : s);
   return lm.isHome ? l.home / l.away : l.away / l.home;
 }

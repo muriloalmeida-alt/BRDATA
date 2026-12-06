@@ -41,6 +41,7 @@ import * as rodada from "./rodada.js";
 import * as semana from "./semana.js";
 import * as fechamento from "./fechamento.js";
 import * as aovivo from "./aovivo.js";
+import * as subst from "./substituicao.js";
 import * as posjogo from "./posjogo.js";
 import * as clube from "./clube.js";
 import * as virada from "./virada.js";
@@ -996,6 +997,18 @@ export function ponteAdversario(lm) {
   };
 }
 
+// SUBST-001: pendências da partida para a tela (null sem pendência).
+function obrigatoriaDaPartida(lm, CAREER) {
+  const pend = subst.pendencias(lm, CAREER.lineup, CAREER.squad);
+  if (!pend.length) return null;
+  const op = subst.opcoes(lm, CAREER.lineup, CAREER.squad, MAX_SUBS_PER_MATCH);
+  const nome = (id) => (CAREER.squad.find((p) => p.id === id) || {}).name || "";
+  return {
+    pendencias: pend.map((p) => (p.tipo === "lesao" ? { tipo: "lesao", jogadorId: p.id, jogador: nome(p.id), goleiro: !!p.goleiro } : { tipo: "goleiro" })),
+    substituicoesRestantes: op.restam, podeTrocar: op.podeTrocar, podeTrocarGoleiro: op.podeTrocarGoleiro,
+  };
+}
+
 export function ponteEstado() {
   const CAREER = carreiraAtual();
   const lm = partidaAtual() || ponte.ultimo;
@@ -1035,13 +1048,26 @@ export function ponteEstado() {
     substituicoes: { usadas: lm.subsUsed, total: MAX_SUBS_PER_MATCH + lm.subsBonus },
     // EXPULSAO (17/11): quantos cada lado perdeu por expulsão.
     expulsos: { meus: (lm.expulsos || []).length, adversario: lm.expulsosCpu || 0 },
+    // SUBST-001: o que falta resolver antes de o jogo seguir (lesão; ninguém
+    // no gol) e o que dá para fazer; desfalques sem troca dos dois lados.
+    obrigatoria: encerrada ? null : obrigatoriaDaPartida(lm, CAREER),
+    foraSemTroca: { meus: (lm.foraSemTroca || []).length, adversario: lm.cpuForaSemTroca || 0 },
     // Escalação AO VIVO (pode diferir do save: substituições e troca de
     // esquema feitas durante o jogo só são gravadas no fim).
     escalacao: {
       formacao: CAREER.lineup.formation,
       // EXPULSAO (17/11): o expulso continua na vaga dele, marcado (a v2
       // desenha a vaga vazia, com o cartão vermelho).
-      titulares: CAREER.lineup.starters.map((id) => { const j = ponteJogador(id); return j && (lm.expulsos || []).includes(id) ? { ...j, expulso: true } : j; }),
+      // SUBST-001: quem saiu lesionado sem troca também deixa a vaga vazia
+      // (foraDeCampo); o jogador de linha no gol vem marcado (goleiroImprovisado).
+      titulares: CAREER.lineup.starters.map((id) => {
+        const j = ponteJogador(id);
+        if (!j) return j;
+        if ((lm.expulsos || []).includes(id)) return { ...j, expulso: true };
+        if ((lm.foraSemTroca || []).includes(id)) return { ...j, foraDeCampo: true };
+        if (id === lm.goleiroImprovisado && subst.goleiroImprovisadoAtivo(lm, CAREER.lineup, CAREER.squad)) return { ...j, goleiroImprovisado: true };
+        return j;
+      }),
       banco: CAREER.lineup.bench.map(ponteJogador).filter(Boolean),
     },
     // CAMPO-001 (etapa 2): o adversário (formação, XI por vaga e banco).

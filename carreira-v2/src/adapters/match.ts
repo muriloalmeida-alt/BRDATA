@@ -31,6 +31,10 @@ export interface MatchSnapshot {
   substituicoes?: { usadas: number; total: number };
   // EXPULSAO (17/11): quantos cada lado perdeu por expulsão (sem reposição).
   expulsos?: { meus: number; adversario: number };
+  // SUBST-001 (06/12): substituição obrigatória pendente (null sem pendência)
+  // e quantos saíram lesionados sem troca, de cada lado.
+  obrigatoria?: MandatorySub | null;
+  foraSemTroca?: { meus: number; adversario: number };
   eventos?: MatchEvent[];
   escalacao?: { formacao: string; titulares: (LivePlayer | null)[]; banco: LivePlayer[] };
   // CAMPO-001 (etapa 2): o adversário — formação, XI por vaga (null = vaga
@@ -80,7 +84,12 @@ export interface Lance {
 // `fimEventos` (CAMPO-003): onde terminam os eventos do bloco em `eventos`
 // (ausente em dados antigos).
 export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null; fimEventos?: number | null }
-export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; camisa?: number | null }
+// SUBST-001 (06/12): `foraDeCampo` = saiu lesionado sem troca (vaga vazia);
+// `goleiroImprovisado` = jogador de linha que foi para o gol.
+export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean; camisa?: number | null }
+// SUBST-001: o que falta resolver antes de o jogo seguir.
+export type MandatoryPending = { tipo: "lesao"; jogadorId: string; jogador: string; goleiro: boolean } | { tipo: "goleiro" };
+export interface MandatorySub { pendencias: MandatoryPending[]; substituicoesRestantes: number; podeTrocar: boolean; podeTrocarGoleiro: boolean }
 export interface MatchSession {
   snapshot(): MatchSnapshot;
   subscribe(cb: (s: MatchSnapshot) => void): () => void;

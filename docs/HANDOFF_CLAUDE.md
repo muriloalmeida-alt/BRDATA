@@ -11,7 +11,8 @@ Demandas vigentes
 
 EMPRESTIMO-002 — Quem está disponível para empréstimo não pode ser relevante ao clube
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E3 aprovadas
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E3 aprovadas
 ("Todas", 06/12); implementado, código não commitado (aguarda "Aprovado").
 
 Entregue:
@@ -62,7 +63,8 @@ E3 Vale para a lista "Disponível para empréstimo", o selo na ficha e o
 
 ESCALACAO-ORG — Uma função de escalação automática, sem repetição
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Proposta O1–O4 aprovada
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Proposta O1–O4 aprovada
 ("Todas", 06/12); implementado, código não commitado (aguarda "Aprovado").
 
 Entregue (só tela; nenhuma regra do motor mudou):
@@ -113,7 +115,8 @@ O4 Nenhuma regra muda: são as mesmas funções do motor, só com nomes e
 
 COMISSAO-ABA — Remover a aba flutuante da Comissão técnica
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Aprovado o escopo ("Todas",
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Aprovado o escopo ("Todas",
 06/12); implementado, código não commitado (aguarda "Aprovado").
 
 Entregue: saíram a aba e o painel (`Commission.tsx`, `commission.css`,
@@ -137,7 +140,8 @@ apago o motor sem necessidade; posso remover se preferir).
 
 SUBST-001 — Substituição obrigatória na lesão e na expulsão do goleiro
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras R1–R8 aprovadas
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras R1–R8 aprovadas
 ("Todas", 06/12; pontos em aberto 1 e 2 como propostos); implementado,
 código não commitado (aguarda "Aprovado").
 

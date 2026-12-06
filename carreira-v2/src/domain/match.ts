@@ -137,14 +137,24 @@ function cupLine(c: NonNullable<MatchSnapshot["copa"]>, me: string, opp: string,
 // "Revisar time" (Pausa): a escalação AO VIVO vinda da ponte, desenhada
 // pelo mesmo campo da Escalação (buildLineup) — só leitura.
 
+// SUBST-001 (06/12): as vagas do seu time ao vivo — o jogador de linha que
+// foi para o gol aparece na vaga do goleiro (índice 0 de toda formação), com a
+// camisa de goleiro; expulso e quem saiu sem troca deixam a vaga vazia.
+export function liveSlots<T extends { expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean }>(titulares: (T | null)[]): (T | null)[] {
+  const slots = titulares.map((p) => (p && !p.expulso && !p.foraDeCampo ? p : null));
+  const gi = slots.findIndex((p) => !!p && !!p.goleiroImprovisado);
+  if (gi > 0 && !slots[0]) { slots[0] = slots[gi]; slots[gi] = null; }
+  return slots;
+}
+
 export function buildLiveLineup(s: MatchSnapshot): LineupModel | null {
   const esc = s.escalacao;
   if (!esc || s.rodada == null) return null;
   const players = [...esc.titulares, ...esc.banco].filter((p): p is NonNullable<typeof p> => !!p);
   const career: Career = {
     clubId: "", clubName: "", seasonYear: 0, currentRound: s.rodada, schedule: {}, standings: {},
-    squad: players.map((p) => ({ id: p.id, name: p.nome, group: p.grupo, overall: p.overall, status: p.status, outUntilRound: p.voltaRodada, condition: p.condicao, ...(p.camisa != null ? { camisa: p.camisa } : {}) })),
-    lineup: { formation: esc.formacao, starters: esc.titulares.map((p) => (p && !p.expulso ? p.id : null)), bench: esc.banco.map((p) => p.id) },
+    squad: players.map((p) => ({ id: p.id, name: p.nome, group: p.goleiroImprovisado ? "G" : p.grupo, overall: p.overall, status: p.status, outUntilRound: p.voltaRodada, condition: p.condicao, ...(p.camisa != null ? { camisa: p.camisa } : {}) })),
+    lineup: { formation: esc.formacao, starters: liveSlots(esc.titulares).map((p) => (p ? p.id : null)), bench: esc.banco.map((p) => p.id) },
   };
   const l = buildLineup(career);
   // EXPULSAO (17/11): a vaga do expulso fica vazia, marcada com o nome dele.
@@ -165,7 +175,7 @@ export function buildSubs(s: MatchSnapshot): SubModel | null {
   const used = s.substituicoes?.usadas || 0, total = s.substituicoes?.total || 5;
   return {
     used, total, left: Math.max(0, total - used),
-    starters: esc.titulares.filter((p): p is NonNullable<typeof p> => !!p && !p.expulso).map(map),
+    starters: esc.titulares.filter((p): p is NonNullable<typeof p> => !!p && !p.expulso && !p.foraDeCampo).map(map),
     bench: esc.banco.filter((p) => p.status === "ok").map(map),
   };
 }
@@ -202,6 +212,6 @@ export function stoppageOf(s: MatchSnapshot): MatchModel["stoppage"] {
   const lines = p.map((x) => `${x.jogador ? nm(x.jogador) : "Um jogador seu"} ${x.tipo === "lesao" ? "se lesionou" : "foi expulso"} (${x.minuto}’)`);
   // EXPULSAO (17/11): expulso não é reposto — o time segue com menos.
   const meus = s.expulsos?.meus || 0;
-  if (p.some((x) => x.tipo === "vermelho") && meus > 0) lines.push(`Seu time joga com ${11 - meus}, sem reposição`);
+  if (p.some((x) => x.tipo === "vermelho") && meus > 0) lines.push(`Seu time joga com ${11 - meus - (s.foraSemTroca?.meus || 0)}, sem reposição`);
   return { key: p.map((x) => `${x.tipo}:${x.jogador}:${x.minuto}`).join("|"), lines };
 }

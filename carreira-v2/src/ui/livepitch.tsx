@@ -15,13 +15,15 @@ import type { MatchSnapshot, LivePlayer } from "../adapters/match.ts";
 import { ROLE_WORD, blockProgress, type Scene, type SceneInput, type TeamInput, BEATS_PER_BLOCK } from "../domain/pitchscene.ts";
 import { lanceBanner, matchScene, presentationNow, secondHalf } from "../domain/lances.ts";
 import { shortName } from "../domain/lineup.ts";
+import { liveSlots } from "../domain/match.ts";
 import { matchKits, type Kit, type KitTeam } from "../domain/kits.ts";
 
-const toPiece = (p: LivePlayer | null) => (p && !p.expulso ? { id: p.id, name: p.nome, camisa: p.camisa ?? null, group: p.grupo } : null);
+const toPiece = (p: LivePlayer | null) => (p && !p.expulso && !p.foraDeCampo ? { id: p.id, name: p.nome, camisa: p.camisa ?? null, group: p.goleiroImprovisado ? "G" as const : p.grupo } : null);
 
 export function sceneInputOf(s: MatchSnapshot): SceneInput | null {
   if (!s.escalacao || !s.mandante || !s.visitante) return null;
-  const mine: TeamInput = { formation: s.escalacao.formacao, slots: s.escalacao.titulares.map(toPiece) };
+  // SUBST-001: o goleiro improvisado vai para a vaga do gol (liveSlots).
+  const mine: TeamInput = { formation: s.escalacao.formacao, slots: liveSlots(s.escalacao.titulares).map(toPiece) };
   const opp: TeamInput = s.adversario ? { formation: s.adversario.formacao, slots: s.adversario.titulares.map(toPiece) } : { formation: null, slots: [] };
   return { seed: `${s.mandante.id}|${s.visitante.id}|${s.rodada ?? ""}|${s.contexto ?? ""}`, mine, opp };
 }

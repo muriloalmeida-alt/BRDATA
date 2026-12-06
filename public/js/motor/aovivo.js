@@ -28,6 +28,7 @@ import * as financas from "./financas.js";
 import { atribuirCamisas, garantirCamisas, memoriaDaCarreira } from "./camisas.js";
 import * as partida from "./partida.js";
 import { rngDaChave } from "./desempate.js";
+import * as subst from "./substituicao.js";
 import * as tabela from "./tabela.js";
 import * as treino from "./treino.js";
 import * as registro from "./registro.js";
@@ -489,6 +490,7 @@ export function applyLiveSub(lm, outId, inId) {
   const outIdx = CAREER.lineup.starters.indexOf(outId);
   if (outIdx < 0) return "fora-de-campo";
   if (partida.EXPULSAO.ativa && (lm.expulsos || []).includes(outId)) return "expulso"; // EXPULSAO: a vaga fica vazia
+  if ((lm.foraSemTroca || []).includes(outId)) return "fora-de-campo"; // SUBST-001: saiu lesionado sem troca
   const outPlayer = CAREER.squad.find((p) => p.id === outId);
   const inPlayer = CAREER.squad.find((p) => p.id === inId);
   if (!outPlayer || !inPlayer) return "sem-jogador";
@@ -614,8 +616,9 @@ export function iniciarPartida(round, fixtures, humanFx, standingsBefore) {
 // o fim (partida.comExpulsoes), nos lados já montados do bloco.
 export function aplicarExpulsoes(lm, humanSide, cpuSide) {
   if (!partida.EXPULSAO.ativa || !lm) return;
-  Object.assign(humanSide, partida.comExpulsoes(humanSide, (lm.expulsos || []).length));
-  Object.assign(cpuSide, partida.comExpulsoes(cpuSide, lm.expulsosCpu || 0));
+  // SUBST-001: quem saiu lesionado sem troca pesa como o expulso (vaga vazia).
+  Object.assign(humanSide, partida.comExpulsoes(humanSide, (lm.expulsos || []).length + (lm.foraSemTroca || []).length));
+  Object.assign(cpuSide, partida.comExpulsoes(cpuSide, subst.desfalquesCpu(lm)));
 }
 // Expulso não é reposto (sem substituição extra): o seu fica na vaga,
 // marcado em lm.expulsos; o do adversário sai do time dele (não marca nem
@@ -660,11 +663,16 @@ export function resolverBloco() {
   if (lm.cpuBench && lm.chunkIndex > 0) {
     const golsCpu = lm.isHome ? lm.ga : lm.gh, golsMeus = lm.isHome ? lm.gh : lm.ga;
     lm.events.push(...substituicoesDaCpu(lm, LIVE_MATCH_CHUNK_MINUTES[lm.chunkIndex - 1], golsCpu < golsMeus, MAX_SUBS_PER_MATCH));
+    // SUBST-001 (R7): lesionado sem troca sai; sem goleiro, entra o reserva ou um de linha vai para o gol.
+    lm.events.push(...subst.obrigatoriasDaCpu(lm, LIVE_MATCH_CHUNK_MINUTES[lm.chunkIndex - 1], MAX_SUBS_PER_MATCH));
   }
+  // SUBST-001 (R6): o que ficou pendente no seu time (pular para o fim, jogo
+  // sem resposta) a comissão resolve antes do bloco, pela regra da CPU.
+  if (partida.SUBST.ativa && lm.chunkIndex > 0) subst.resolverPelaComissao(lm, CAREER.lineup, CAREER.squad, MAX_SUBS_PER_MATCH, (s, e) => applyLiveSub(lm, s, e));
   const pf = lm.cpuPostura || { formation: undefined, tactics: {} };
   const cpuTatica = tacticModDe(pf.tactics);
-  const hs = lm.isHome ? computeHumanStrength(lm.home) : forcaDaCpu(cpuId, lm.home, lm.cpuXI, lm.expulsosCpu || 0, pf.formation, cpuTatica);
-  const as = lm.isHome ? forcaDaCpu(cpuId, lm.away, lm.cpuXI, lm.expulsosCpu || 0, pf.formation, cpuTatica) : computeHumanStrength(lm.away);
+  const hs = lm.isHome ? computeHumanStrength(lm.home) : forcaDaCpu(cpuId, lm.home, lm.cpuXI, subst.desfalquesCpu(lm), pf.formation, cpuTatica);
+  const as = lm.isHome ? forcaDaCpu(cpuId, lm.away, lm.cpuXI, subst.desfalquesCpu(lm), pf.formation, cpuTatica) : computeHumanStrength(lm.away);
   const humanSide = lm.isHome ? hs : as;
   if (lm.formationPenaltyChunksLeft > 0) {
     // GE-BALANCE-003 (issue #30) — penalidade simétrica em atk+def:
@@ -688,6 +696,9 @@ export function resolverBloco() {
   // EXPULSAO (17/11): cada expulso (seu ou do adversário) pesa do bloco
   // seguinte à expulsão até o fim (partida.comExpulsoes).
   aplicarExpulsoes(lm, humanSide, cpuSide);
+  // SUBST-001 (R5): jogador de linha no gol — o adversário tem +25% de chance de gol.
+  if (subst.goleiroImprovisadoAtivo(lm, CAREER.lineup, CAREER.squad)) humanSide.def *= partida.SUBST.goleiroImprovisado;
+  if (subst.goleiroImprovisadoCpuAtivo(lm)) cpuSide.def *= partida.SUBST.goleiroImprovisado;
   // GE-BALANCE-003 (issue #30) — ver comentário em simulateCupLeg.
   const { gh: ghChunk, ga: gaChunk } = partida.scoreGoals(hs, as, chunkShare, Math.random, { gh: lm.gh, ga: lm.ga }); // GOLS-001: o freio vê o placar
   const wearHome = applyMatchWearChunk(hs.starters, round, chunkShare, lm.appeared);

@@ -9,14 +9,14 @@
 // A4. Até a A4, o Pré-jogo
 // segue abrindo a partida na versão atual.
 import { useEffect, useRef, useState } from "react";
-import { type HalftimeAdvice, type HalftimeAdviceResult, type MatchSession, type SaveError } from "../adapters/match.ts";
+import { type HalftimeAdvice, type HalftimeAdviceResult, type MandatorySub, type MatchSession, type SaveError } from "../adapters/match.ts";
 import { engine } from "../adapters/engine.ts";
 import { WeekGateway, weekStore } from "../adapters/week.ts";
 import { PrepGateway } from "../adapters/prep.ts";
 import type { TableMatchContext } from "./Table.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { LoginSheet } from "../ui/session.tsx";
-import { buildLiveLineup, buildMatch, buildResult, buildSubs, type MatchModel, type ResultModel } from "../domain/match.ts";
+import { buildLiveLineup, buildMatch, buildResult, buildSubs, type MatchModel, type ResultModel, type SubPlayer } from "../domain/match.ts";
 import { EventsView, SubInView, SubOutView, TacticsView } from "./MatchAdjust.tsx";
 import type { MatchSnapshot } from "../adapters/match.ts";
 import type { LineupModel } from "../domain/lineup.ts";
@@ -29,7 +29,7 @@ import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
 import { LiveRoundSheet } from "../ui/liveround.tsx";
 import { visualSnapshot } from "../domain/lances.ts";
 import { Jersey, shirtValue } from "../ui/components.tsx";
-import { shortName } from "../domain/lineup.ts";
+import { GROUP_WORD, shortName } from "../domain/lineup.ts";
 import "./lineup.css";
 import "./prematch.css";
 import "./table.css";
@@ -141,7 +141,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
             : kind === "continental" ? await s.run<Promise<{ ok: boolean; motivo?: string }>>("iniciarJogoContinental") : s.start();
           if (!alive) return;
           // Escalação com pendência (decisão de 12/11): a partida não começa.
-          // "Completar automaticamente" tenta de novo por aqui, na mesma
+          // "Completar escalação" tenta de novo por aqui, na mesma
           // sessão (remontar reiniciaria o motor e perderia o pós-jogo da Copa).
           const rb = r as { ok: boolean; motivo?: string; pendencias?: { mensagem: string }[] };
           if (!rb.ok && rb.motivo === "escalacao") setView({ kind: "blocked", start: kind, issues: (rb.pendencias || []).map((p) => p.mensagem), error: null });
@@ -219,7 +219,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
       try {
         const r = await PrepGateway.completeLineup();
         if (r.ok && r.valida) { beginRef.current?.(view.start); return; }
-        setView({ ...view, error: r.ok ? "Faltam jogadores disponíveis no elenco para completar tudo. Revise na Escalação." : "Não foi possível completar agora. Tente de novo." });
+        setView({ ...view, error: r.ok ? "Faltam jogadores disponíveis no elenco para completar tudo. Ajuste na Escalação." : "Não foi possível completar agora. Tente de novo." });
       } finally { completing.current = false; }
     };
     return (
@@ -229,8 +229,8 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
           <ul>{view.issues.map((t) => <li key={t}>{t}</li>)}</ul>
           {view.error && <p className="pm-blocked-err">{view.error}</p>}
         </section>
-        <button type="button" className="state-btn" onClick={complete}>Completar automaticamente</button>
-        <button type="button" className="text-btn" onClick={() => navigate(`${BASE}/escalacao`)}>Revisar escalação</button>
+        <button type="button" className="state-btn" onClick={complete}>Completar escalação</button>
+        <button type="button" className="text-btn" onClick={() => navigate(`${BASE}/escalacao`)}>Editar escalação</button>
       </div>
     );
   }
@@ -242,6 +242,8 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const ended = m.phase === "encerrada";
   const primary = ended
     ? { label: "Continuar", icon: <IconArrow className="mt-btn-ico" />, act: () => {} }
+    // SUBST-001: com substituição obrigatória pendente, o botão leva à Pausa.
+    : snap.obrigatoria && (m.phase === "intervalo" || m.phase === "pausada") ? { label: "Substituição obrigatória", icon: <IconSwap className="mt-btn-ico" />, act: () => navigate(`${PARTIDA}?tela=pausa`) }
     : m.phase === "intervalo" ? { label: "Começar 2º tempo", icon: <IconPlay className="mt-btn-ico" />, act: () => s.continueHalftime() }
     : m.phase === "pausada" ? { label: "Retomar", icon: <IconPlay className="mt-btn-ico" />, act: () => s.resume() }
     : { label: "Pausar", icon: <IconPause className="mt-btn-ico" />, act: () => openPause() };
@@ -255,6 +257,9 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
     if (history.state && typeof history.state.v2from === "string" && history.state.v2from.startsWith(PARTIDA)) history.go(-steps);
     else navigate(PAUSA, { replace: true });
   };
+  // SUBST-001: "Escolher quem entra" (Substituição obrigatória) abre o
+  // "entra" direto da Pausa (1 passo); pelo "Substituir jogador", vem do "sai" (2).
+  const fromSai = () => typeof history.state?.v2from === "string" && history.state.v2from.includes("tela=sai");
   const subs = buildSubs(snap);
   const content = screen();
   const sheets = (
@@ -287,12 +292,12 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   }
 
   function screen() {
-  if (!ended && sub === "pausa") return <PauseView m={m} teamById={teamById} onResume={resumeAndBack} session={s} onRound={snap.rodadaAoVivo ? () => setRoundOpen(true) : undefined} />;
+  if (!ended && sub === "pausa") return <PauseView m={m} teamById={teamById} onResume={resumeAndBack} session={s} mandatory={snap.obrigatoria || null} onField={subs ? subs.starters : []} onRound={snap.rodadaAoVivo ? () => setRoundOpen(true) : undefined} />;
   if (sub === "time") return <TeamView lineup={buildLiveLineup(snap)} />;
   if (!ended && sub === "sai" && subs) return <SubOutView m={m} subs={subs} teamById={teamById} onBack={() => backToPause(1)} onPick={(id) => navigate(`${PARTIDA}?tela=entra&sai=${encodeURIComponent(id)}`)} />;
   if (!ended && sub === "entra" && subs && outId) return (
-    <SubInView key={outId} m={m} subs={subs} outId={outId} teamById={teamById} onCancel={() => backToPause(2)}
-      onConfirm={(inId) => { const r = s.substitute(outId, inId); if (r.ok) backToPause(2); return r; }} />
+    <SubInView key={outId} m={m} subs={snap.obrigatoria?.podeTrocarGoleiro && snap.obrigatoria.pendencias.some((x) => x.tipo === "goleiro") ? { ...subs, bench: subs.bench.filter((p) => p.group === "G") } : subs} outId={outId} teamById={teamById} onCancel={() => backToPause(fromSai() ? 2 : 1)}
+      onConfirm={(inId) => { const r = s.substitute(outId, inId); if (r.ok) backToPause(fromSai() ? 2 : 1); return r; }} />
   );
   if (!ended && sub === "tatica" && snap.tatica) return (
     <TacticsView m={m} tatica={snap.tatica} teamById={teamById} onCancel={() => backToPause(1)}
@@ -460,7 +465,7 @@ function LeaveSheet({ leave, saved, friendly, onStay, onLeave }: { leave: Leave;
 
 // CAP04-T03 — Pausa / Ajustes (pranchas/01_partida.png, coluna 1). No
 // intervalo é a mesma tela, com "Intervalo" e "Começar 2º tempo".
-function PauseView({ m, teamById, onResume, session, onRound }: { m: MatchModel; teamById: (id: string | number) => Team; onResume: () => void; session: MatchSession; onRound?: () => void }) {
+function PauseView({ m, teamById, onResume, session, mandatory, onField, onRound }: { m: MatchModel; teamById: (id: string | number) => Team; onResume: () => void; session: MatchSession; mandatory: MandatorySub | null; onField: SubPlayer[]; onRound?: () => void }) {
   const half = m.phase === "intervalo";
   return (
     <div className="mt pz">
@@ -477,6 +482,7 @@ function PauseView({ m, teamById, onResume, session, onRound }: { m: MatchModel;
       <h1 className="screen-title pz-title">{half ? "Intervalo" : m.stoppage ? "Jogo parado" : "Partida pausada"}</h1>
       <p className="screen-sub">{half ? "Ajuste seu time antes do 2º tempo." : "Ajuste seu time e retorne quando estiver pronto."}</p>
       {m.stoppage && <p className="pz-stop" role="status">{m.stoppage.lines.join(" · ")}</p>}
+      {mandatory && <MandatorySection mandatory={mandatory} onField={onField} session={session} />}
       {half && <HalftimeAdviceSection session={session} />}
       <nav className="pz-list" aria-label="Ajustes">
         <a className="row pz-row" href={`${PARTIDA}?tela=time`} onClick={(e) => { e.preventDefault(); navigate(`${PARTIDA}?tela=time`); }}>
@@ -515,9 +521,75 @@ function PauseView({ m, teamById, onResume, session, onRound }: { m: MatchModel;
         )}
       </nav>
       <div className="mt-foot pz-foot">
-        <button type="button" className="cta mt-primary" onClick={onResume}><IconPlay className="mt-btn-ico" />{half ? "Começar 2º tempo" : "Retomar partida"}</button>
+        {mandatory
+          ? <button type="button" className="cta mt-primary" aria-disabled="true" aria-describedby="pz-must-t"><IconPlay className="mt-btn-ico" />Resolva a substituição para seguir</button>
+          : <button type="button" className="cta mt-primary" onClick={onResume}><IconPlay className="mt-btn-ico" />{half ? "Começar 2º tempo" : "Retomar partida"}</button>}
       </div>
     </div>
+  );
+}
+
+// SUBST-001 (06/12): substituição obrigatória. Lesão: escolher quem entra
+// (ou, sem substituição/reserva, sair sem troca e seguir com 10). Sem goleiro
+// em campo: escolher quem sai para o goleiro reserva entrar (ou, sem
+// substituição/goleiro no banco, quem vai para o gol). O jogo só segue
+// depois disso; pular para o fim deixa a decisão com a comissão.
+function MandatorySection({ mandatory, onField, session }: { mandatory: MandatorySub; onField: SubPlayer[]; session: MatchSession }) {
+  const [err, setErr] = useState<string | null>(null);
+  const p = mandatory.pendencias[0];
+  const go = (url: string) => navigate(`${PARTIDA}?tela=${url}`);
+  const act = (cmd: string, id: string) => {
+    setErr(null);
+    const r = session.run<{ ok: boolean; motivo?: string }>(cmd, id);
+    if (!r || !r.ok) setErr("Não deu para fazer isso agora. Revise e tente de novo.");
+  };
+  const why = mandatory.substituicoesRestantes === 0 ? "Sem substituições" : "Sem reserva disponível";
+  if (p.tipo === "lesao") {
+    const podeTrocar = mandatory.podeTrocar;
+    const semTroca = p.goleiro ? !mandatory.podeTrocarGoleiro : !podeTrocar;
+    return (
+      <section className="pz-must" aria-labelledby="pz-must-t">
+        <h2 className="kicker-caps" id="pz-must-t">Substituição obrigatória</h2>
+        <p className="pz-must-text"><b>{shortName(p.jogador)}</b> se lesionou e precisa sair.{p.goleiro && !mandatory.podeTrocarGoleiro ? " Não há goleiro no banco." : ""}</p>
+        {podeTrocar && <button type="button" className="state-btn pz-must-btn" onClick={() => go(`entra&sai=${encodeURIComponent(p.jogadorId)}`)}>Escolher quem entra</button>}
+        {semTroca && (
+          <>
+            {!podeTrocar && <p className="pz-must-note">{why}: seu time segue com um a menos.</p>}
+            <button type="button" className={podeTrocar ? "text-btn pz-must-alt" : "state-btn pz-must-btn"} onClick={() => act("sairSemTroca", p.jogadorId)}>Sair sem substituição</button>
+          </>
+        )}
+        {err && <p className="inline-error" role="alert">{err}</p>}
+      </section>
+    );
+  }
+  const linha = onField.filter((x) => x.group !== "G" && x.status === "ok");
+  return (
+    <section className="pz-must" aria-labelledby="pz-must-t">
+      <h2 className="kicker-caps" id="pz-must-t">Novo goleiro</h2>
+      {mandatory.podeTrocarGoleiro ? (
+        <>
+          <p className="pz-must-text">Seu time está sem goleiro. Escolha o jogador de linha que sai para o goleiro reserva entrar.</p>
+          <button type="button" className="state-btn pz-must-btn" onClick={() => go("sai")}>Escolher quem sai</button>
+        </>
+      ) : (
+        <>
+          <p className="pz-must-text">Seu time está sem goleiro. {mandatory.substituicoesRestantes === 0 ? "Sem substituições" : "Sem goleiro no banco"}: escolha o jogador de linha que vai para o gol.</p>
+          <p className="pz-must-note">Com um goleiro improvisado, o adversário tem mais chances de gol.</p>
+          <ul className="pz-must-list" aria-label="Quem vai para o gol">
+            {linha.map((x) => (
+              <li key={x.id}>
+                <button type="button" className="pz-must-opt" onClick={() => act("irParaOGol", x.id)}>
+                  <Jersey value={shirtValue(x)} size={36} />
+                  <span className="pz-must-name">{x.short}<small> · {GROUP_WORD[x.group]} · O-{x.overall}</small></span>
+                  <span className="pz-must-go">Vai para o gol</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {err && <p className="inline-error" role="alert">{err}</p>}
+    </section>
   );
 }
 

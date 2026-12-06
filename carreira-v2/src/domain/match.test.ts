@@ -184,3 +184,21 @@ test("jogo da Champions: fase de liga com a rodada e playoff de qualificação",
   s.continental = { ...s.continental, copa: "UEL", nomeCopa: "Europa League", fase: "PO", perna: 1, pernas: 2, rodadaLiga: null };
   assert.equal(buildMatch(s)!.kicker, "Europa League · Playoff de qualificação · Ida");
 });
+
+test("SUBST-001: goleiro expulso, lateral no gol (vaga do goleiro, camisa de goleiro) e lesionado sem troca (vaga vazia, fora da lista de quem sai)", () => {
+  const s = snap();
+  const P = (id: string, grupo: "G" | "D" | "M" | "F", extra = {}) => ({ id, nome: `Nome ${id}`, grupo, overall: 70, status: "ok", voltaRodada: null, condicao: 80, ...extra });
+  s.escalacao = {
+    formacao: "4-3-3",
+    titulares: [P("g", "G", { expulso: true }), P("d1", "D", { goleiroImprovisado: true }), P("d2", "D"), P("d3", "D"), P("d4", "D"), P("m1", "M", { status: "contundido", foraDeCampo: true }), P("m2", "M"), P("m3", "M"), P("f1", "F"), P("f2", "F"), P("f3", "F")],
+    banco: [],
+  };
+  const vagas = buildLiveLineup(s)!.rows.flat();
+  const gol = vagas.find((x) => x.index === 0)!;
+  assert.equal(gol.player!.id, "d1");
+  assert.equal(gol.player!.group, "G");
+  assert.equal(vagas.find((x) => x.index === 1)!.player, null);
+  assert.equal(vagas.find((x) => x.index === 5)!.player, null);
+  assert.equal(vagas.filter((x) => x.player).length, 9);
+  assert.ok(!buildSubs(s)!.starters.some((x) => x.id === "m1" || x.id === "g"));
+});

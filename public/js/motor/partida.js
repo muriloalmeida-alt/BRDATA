@@ -96,6 +96,12 @@ export function forcaComNivel(team, nivel) {
 // 3º amarelo tirando de campo): só os testes de equivalência com as cópias
 // congeladas do motor, que não têm a regra.
 export const EXPULSAO = { ativa: true, atk: 0.75, def: 1.35 };
+// SUBST-001 (06/12) — substituição obrigatória (lesão e goleiro expulso) e
+// goleiro improvisado: enquanto um jogador de linha estiver no gol, o
+// adversário tem +25% de chance de gol (a defesa piora: def × 1,25).
+// `SUBST.ativa = false` volta à regra antiga: só os testes de equivalência
+// com as cópias congeladas do motor (motor/substituicao.js).
+export const SUBST = { ativa: true, goleiroImprovisado: 1.25 };
 export function comExpulsoes(side, n) {
   if (!side || !(n > 0)) return side;
   return { ...side, atk: side.atk * EXPULSAO.atk ** n, def: side.def * EXPULSAO.def ** n };

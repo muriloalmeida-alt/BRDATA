@@ -71,7 +71,7 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
   const confirm = () => {
     if (!sel) return;
     const r = onConfirm(sel);
-    if (!r.ok) setErr(r.motivo === "sem-substituicoes" ? "Sem substituições disponíveis." : "Não foi possível fazer a substituição. Revise e tente de novo.");
+    if (!r.ok) setErr(r.motivo === "sem-substituicoes" ? "Sem substituições disponíveis." : r.motivo === "sem-goleiro" ? "O goleiro só sai para outro goleiro entrar." : "Não foi possível fazer a substituição. Revise e tente de novo.");
   };
   const Side = ({ p, label, cls }: { p: SubPlayer | null; label: string; cls: string }) => (
     <div className="sb-side">

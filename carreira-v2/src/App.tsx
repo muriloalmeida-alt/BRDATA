@@ -36,7 +36,6 @@ import { pedirArmazenamentoPersistente, travarAba } from "./adapters/local.ts";
 import { rewardPending } from "./domain/reward.ts";
 import { autoOpen, wizardPending, wizardStepOf } from "./domain/onboarding.ts";
 import { Tutorial, WizardBar } from "./screens/Onboarding.tsx";
-import { CommissionTab } from "./screens/Commission.tsx";
 import { buildFriendly, buildNews, buildNotices, skipInfo } from "./domain/week.ts";
 import { FriendlyPre, News, WeekDone } from "./screens/Week.tsx";
 import { WeekGateway } from "./adapters/week.ts";
@@ -273,14 +272,21 @@ export function App() {
   const wizard = wzStep && loc.path === wzStep.path && data.career.startupWizardSeen === false && (
     <WizardBar key={wzStep.n} step={wzStep} onFinished={() => continueAuto({ career: { startupWizardSeen: true } })} />
   );
-  // Comissão técnica (05/11): aba lateral no Início, Escalação e Pré-jogo,
-  // com carreira carregada e fora do assistente e da sessão expirada.
-  const commission = !wzStep && !expired && [`${BASE}/`, `${BASE}/escalacao`, `${BASE}/pre-jogo`].includes(loc.path) && <CommissionTab onChanged={reloadCareer} />;
-  return <>{route()}{wizard}{commission}{sessionSheet}</>;
+  // COMISSAO-ABA (06/12): a aba flutuante da Comissão técnica saiu; a
+  // comissão segue na tela Comissão técnica e nos conselhos do intervalo.
+  return <>{route()}{wizard}{sessionSheet}</>;
 
   // Telas com carreira (a folha de sessão expirada fica por cima de qualquer uma).
   function route(): JSX.Element | null {
   if (!data || !home) return null;
+  // ESCALACAO-ORG: "Completar escalação" (Pré-jogo) e "Completar o que falta"
+  // (Escalação automática) são a mesma função do motor.
+  const completeLineup = async (): Promise<string | null> => {
+    const r = await PrepGateway.completeLineup();
+    await reloadCareer();
+    if (!r.ok) return "Não foi possível completar agora. Tente de novo.";
+    return r.valida ? null : "Faltam jogadores disponíveis no elenco para completar tudo. Ajuste na Escalação.";
+  };
   if (loc.path === `${BASE}/partida`) {
     const q = new URLSearchParams(loc.search);
     const tela = q.get("tela");
@@ -454,15 +460,11 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/`, { replace: true }));
       return null;
     }
-    return <PreMatch m={pm} myId={String(data.career.clubId)} onComplete={async () => {
-      const r = await PrepGateway.completeLineup();
-      await reloadCareer();
-      if (!r.ok) return "Não foi possível completar agora. Tente de novo.";
-      return r.valida ? null : "Faltam jogadores disponíveis no elenco para completar tudo. Revise na Escalação.";
-    }} />;
+    return <PreMatch m={pm} myId={String(data.career.clubId)} onComplete={completeLineup} />;
   }
   if (loc.path === `${BASE}/escalacao`) {
     return <Lineup m={buildLineup(data.career)} cta={home.cta} onFormation={async (formation) => { const o = await save({ kind: "formation", formation }); return typeof o === "string" || o === null ? o : null; }}
+      onCompleteLineup={completeLineup}
       onAutoLineup={async (includeBase) => {
         const r = await PrepGateway.autoLineup(includeBase);
         if (!r.ok) { if (r.motivo === "sessao") setExpired(true); return "Não foi possível escalar. Tente de novo."; }

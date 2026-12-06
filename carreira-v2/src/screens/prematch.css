@@ -9,6 +9,11 @@
 
 .pm-lineup-head { display: flex; align-items: center; justify-content: space-between; margin: 6px var(--bd-gutter) 8px; }
 .pm-formation { font-family: var(--bd-font-display); font-weight: 700; font-size: 16px; letter-spacing: .08em; color: #c3c8d0; }
+/* ESCALACAO-ORG: "Editar" e o campinho levam à Escalação. */
+.pm-edit { display: inline-flex; align-items: center; gap: 2px; min-height: var(--bd-touch, 48px); min-width: 48px; padding: 0 4px; color: var(--bd-accent); font-family: var(--bd-font-display); font-weight: 600; font-size: 16px; text-decoration: none; }
+.pm-edit-chev { width: 18px; height: 18px; }
+.pm-edit:focus-visible, .pm-pitch-link:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.pm-pitch-link { display: block; color: inherit; text-decoration: none; }
 .lu-pitch.pm-pitch { margin: 0 var(--bd-gutter); aspect-ratio: 358 / 306; background: radial-gradient(120% 80% at 50% 0%, #111d2b 0%, #0b1520 70%); }
 .pm-pitch .lu-name { font-size: 12px; }
 .pm-pitch .lu-slot { min-height: 56px; }
