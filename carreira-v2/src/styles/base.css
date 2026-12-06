@@ -134,3 +134,11 @@ a { color: inherit; }
 .sh-num.is-on { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
 .sh-num.is-on::after { background: var(--bd-on-accent); }
 .sh-note { flex-shrink: 0; margin: 4px 0 8px; font-size: 15px; color: var(--bd-muted); min-height: 1.4em; }
+/* FAVORITOS-001: estrela de favorito (contorno; preenchida em dourado quando marcada). */
+.fav { display: inline-flex; align-items: center; flex: none; }
+.fav-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--bd-muted); cursor: pointer; }
+.fav-btn.is-on { color: var(--bd-gold); }
+.fav-btn.is-on .fav-ico { fill: currentColor; }
+.fav-btn:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.fav-ico { width: 24px; height: 24px; }
+.fav-msg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

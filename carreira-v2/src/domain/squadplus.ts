@@ -30,7 +30,7 @@ export function listed(career: Career, id: string): boolean { return (career.pen
 
 // ---------- Filtros e busca ----------
 export type PosFilter = "todas" | PlayerGroup;
-export type SitFilter = "todas" | "titular" | "banco" | "lesionado" | "suspenso" | "venda";
+export type SitFilter = "todas" | "titular" | "banco" | "lesionado" | "suspenso" | "venda" | "favoritos";
 export type CatFilter = "todas" | "base" | "profissional";
 export type SortBy = "posicao" | "overall" | "idade" | "condicao" | "contrato";
 export interface SquadFilters { q: string; pos: PosFilter; sit: SitFilter; cat: CatFilter; sort: SortBy }
@@ -61,11 +61,12 @@ export function filterSquad(career: Career, f: SquadFilters): SquadRow[] {
         case "lesionado": return p.status === "contundido" && !isAvailable(p, career.currentRound);
         case "suspenso": return p.status === "suspenso" && !isAvailable(p, career.currentRound);
         case "venda": return listed(career, p.id);
+        case "favoritos": return (career.favoritos || []).includes(String(p.id));
         default: return true;
       }
     })
     .sort(sorters[f.sort])
-    .map((p) => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p) }));
+    .map((p) => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p), fav: (career.favoritos || []).includes(String(p.id)) }));
 }
 
 // ---------- Ficha completa ----------

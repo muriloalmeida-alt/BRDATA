@@ -14,6 +14,7 @@ export const IconAlert = (p: P) => <S {...p}><path d="M12 4 2.5 20h19Z" /><path 
 export const IconMail = (p: P) => <S {...p}><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" /></S>;
 export const IconBack = (p: P) => <S {...p}><path d="m15 5-7 7 7 7" /></S>;
 export const IconDown = (p: P) => <S {...p}><path d="m6 9 6 6 6-6" /></S>;
+export const IconStar = (p: P) => <S {...p}><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></S>;
 export const IconCheck = (p: P) => <S {...p}><path d="m5.5 12.5 4.2 4 8.8-9" /></S>;
 export const IconPause = (p: P) => <svg className={p.className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>;
 export const IconPlay = (p: P) => <svg className={p.className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.5-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8Z" /></svg>;

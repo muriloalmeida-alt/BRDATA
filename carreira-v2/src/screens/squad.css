@@ -46,3 +46,7 @@
 .ng-row[aria-disabled="true"] .row-title { color: var(--bd-muted); }
 .ng-loan { min-height: 56px; padding: 11px 0; }
 .ng-loan .row-body { flex: 1; }
+/* FAVORITOS-001: estrela ao lado do nome no perfil. */
+.pf-name-row { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 14px var(--bd-gutter) 0; }
+.pf-name-row .pf-name { margin: 0; min-width: 0; }
+.sq-fav { width: 16px; height: 16px; margin-left: 6px; color: var(--bd-gold); fill: currentColor; vertical-align: -2px; }

@@ -249,7 +249,12 @@ export async function finalizeLoanOut(id, { returnRound, buyOption, buyer: passe
   return true;
 }
 
-export async function finalizeLoanIn(clubId, playerId, { returnRound, buyOption, wagePct, avaliado }) {
+export async function finalizeLoanIn(clubId, playerId, opts) {
+  return finalizeLoanInAgora(clubId, playerId, opts);
+}
+// JANELA-001: a mesma chegada, síncrona (a semana efetiva os acordos);
+// `acordo`: compromisso assinado fora da janela, entra sem as checagens de folha e elenco (J6).
+export function finalizeLoanInAgora(clubId, playerId, { returnRound, buyOption, wagePct, avaliado, acordo }) {
   const CAREER = carreiraAtual();
   const squad = leagueSquadFor(clubId);
   const idx = squad.findIndex((x) => x.id === playerId);
@@ -261,11 +266,11 @@ export async function finalizeLoanIn(clubId, playerId, { returnRound, buyOption,
     return false;
   }
   const loanWage = Math.round((p.wage * (wagePct / 100)) / 100) * 100;
-  if (wageBillOf(CAREER.squad) + loanWage > CAREER.finances.wageCap) {
+  if (!acordo && wageBillOf(CAREER.squad) + loanWage > CAREER.finances.wageCap) {
     avisar(`Pegar esse jogador emprestado estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).`, { type: "warn" });
     return false;
   }
-  if (CAREER.squad.length >= MAX_PRINCIPAL + 20) { avisar("Elenco já está muito grande — dispense ou negocie alguém antes.", { type: "warn" }); return false; }
+  if (!acordo && CAREER.squad.length >= MAX_PRINCIPAL + 20) { avisar("Elenco já está muito grande — dispense ou negocie alguém antes.", { type: "warn" }); return false; }
   squad.splice(idx, 1);
   // MERCADO-001 (v6): a taxa do empréstimo (fora dos planos) ao clube de
   // origem e a obrigação de compra registrada como compromisso futuro.

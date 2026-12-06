@@ -30,3 +30,11 @@
 .mk-cost { padding-left: var(--bd-gutter); padding-right: var(--bd-gutter); }
 .mk-cost .wk-note { margin-top: 6px; }
 .mk-block { margin: 10px 0 0; color: var(--bd-danger); }
+/* FAVORITOS-001: linha do mercado com a estrela ao lado (fora do link). */
+.mk-row { display: flex; align-items: center; gap: 4px; }
+.mk-row > .row, .mk-row > .sp-player { flex: 1; min-width: 0; }
+.mk-favbar { display: flex; margin: 8px 0 0; }
+.mk-favchip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.mk-favchip.is-on { color: var(--bd-gold); border-color: var(--bd-gold); }
+.mk-favchip-ico { width: 18px; height: 18px; }
+.mk-favchip.is-on .mk-favchip-ico { fill: currentColor; }

@@ -37,7 +37,7 @@ export function situationOf(career: Career, p: Player): Situation {
 // 12/11/2026, como a lista antiga); null para os demais.
 // NEGOCIAR-001 (06/12): marcações de mercado na linha do Elenco.
 export type MarketTag = "venda" | "emprestimo";
-export interface SquadRow { player: Player; short: string; situation: Situation; pot: string | null; tags: MarketTag[] }
+export interface SquadRow { player: Player; short: string; situation: Situation; pot: string | null; tags: MarketTag[]; fav?: boolean }
 export function marketTags(career: Career, p: Player): MarketTag[] {
   const t: MarketTag[] = [];
   if ((career.pendingListings || []).some((l) => String(l.playerId) === String(p.id))) t.push("venda");
@@ -53,7 +53,8 @@ export interface SquadModel {
 
 export function buildSquad(career: Career): SquadModel {
   const squad = career.squad || [];
-  const row = (p: Player): SquadRow => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p) });
+  const favs = new Set(career.favoritos || []);
+  const row = (p: Player): SquadRow => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p), fav: favs.has(String(p.id)) });
   // legado: principal = origin "principal" ou "loan" (emprestado entra no elenco principal)
   const main = squad.filter((p) => p.origin !== "base").sort((a, b) => sortKey(a) - sortKey(b));
   const base = squad.filter((p) => p.origin === "base").sort((a, b) => sortKey(a) - sortKey(b));

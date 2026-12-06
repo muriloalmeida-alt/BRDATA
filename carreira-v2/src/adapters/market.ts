@@ -6,7 +6,7 @@ import type { Res } from "./prep.ts";
 import type { Capacity, MarketInfo } from "../domain/market.ts";
 import type { OfferRole } from "../domain/types.ts";
 
-const SAFE = new Set(["janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
+const SAFE = new Set(["limite-acordos", "limite", "jogador-invalido", "janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
   "jogador-invalido", "ja-anunciado", "nao-principal", "minimo", "anuncio-invalido", "recusa", "sem-interessado", "sem-emprestimo", "opcao-invalida", "sem-proposta", "decisao-invalida", "elenco-cheio", "sem-mundo", "fora-do-mundo",
   // MERCADO-001 (economia v5): recusas da capacidade de compra, com a mensagem.
   "caixa", "parcelas", "fluxo", "orcamento"]);
@@ -36,14 +36,14 @@ export const newOpId = () => `op_${Date.now().toString(36)}_${Math.random().toSt
 
 export const MarketGateway = {
   info: () => read<MarketInfo>("mercado"),
-  propose: (clubId: string, playerId: string, value: number, installments: number, terms?: OfferTerms, opId?: string) => write<{ id: string; valor: number }>("fazerProposta", clubId, playerId, value, installments, terms, opId),
+  propose: (clubId: string, playerId: string, value: number, installments: number, terms?: OfferTerms, opId?: string) => write<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null }>("fazerProposta", clubId, playerId, value, installments, terms, opId),
   offerPreview: (clubId: string, playerId: string, value: number, installments: number, wage: number, terms?: { entrada: number; meses: number } | null) => read<OfferPreview>("previaProposta", clubId, playerId, value, installments, wage, terms || undefined),
-  acceptWage: (offerId: string, opId?: string) => write<{ comprado: boolean; mensagem: string | null; coletiva: boolean }>("aceitarSalarioPedido", offerId, opId),
+  acceptWage: (offerId: string, opId?: string) => write<{ comprado: boolean; mensagem: string | null; coletiva: boolean; acordo?: boolean }>("aceitarSalarioPedido", offerId, opId),
   dismiss: (offerId: string) => write("dispensarProposta", offerId),
   raise: (offerId: string, value: number) => write("aumentarProposta", offerId, value),
   withdraw: (offerId: string) => write("retirarProposta", offerId),
   buyPreview: (offerId: string) => read<Preview>("previaCompra", offerId),
-  acceptCounter: (offerId: string, opId?: string) => write<{ comprado: boolean; mensagem: string | null; coletiva: boolean; atleta: { decisao: "pede" | "recusa"; salarioPedido: number | null } | null }>("aceitarContraproposta", offerId, opId),
+  acceptCounter: (offerId: string, opId?: string) => write<{ comprado: boolean; mensagem: string | null; coletiva: boolean; acordo?: boolean; atleta: { decisao: "pede" | "recusa"; salarioPedido: number | null } | null }>("aceitarContraproposta", offerId, opId),
   list: (playerId: string, value: number) => write<{ id: string; valor: number }>("anunciar", playerId, value),
   unlist: (listingId: string) => write("retirarAnuncio", listingId),
   salePreview: (listingId: string, offerId: string) => read<Preview>("previaVenda", listingId, offerId),
@@ -51,9 +51,11 @@ export const MarketGateway = {
   rejectSale: (listingId: string, offerId: string | null) => write("recusarOfertaVenda", listingId, offerId),
   prepareLoanOut: (playerId: string) => write<LoanPrep>("prepararEmprestimo", playerId),
   loanOut: (playerId: string, duration: string, clause: string, clauseValue: number, opId?: string) => write("emprestar", playerId, duration, clause, clauseValue, opId),
-  loanIn: (clubId: string, playerId: string, duration: string, pct: number, clause: string, clauseValue: number, opId?: string) => write<{ salario: number }>("pegarEmprestado", clubId, playerId, duration, pct, clause, clauseValue, opId),
+  loanIn: (clubId: string, playerId: string, duration: string, pct: number, clause: string, clauseValue: number, opId?: string) => write<{ salario: number; acordo?: boolean; chegaEm?: string | null }>("pegarEmprestado", clubId, playerId, duration, pct, clause, clauseValue, opId),
   answerPending: (d: "aceitar" | "recusar") => write("propostaPendente", d),
   // EMPRESTIMO-DISPONIVEL (15/11): seu jogador disponível e as propostas dele.
+  // FAVORITOS-001: liga/desliga o favorito.
+  favorite: (playerId: string, on: boolean) => write<{ favorito: boolean; total: number }>("favoritar", playerId, on),
   loanAvailable: (playerId: string, on: boolean) => write<{ disponivel: boolean }>("disponivelEmprestimo", playerId, on),
   acceptLoanOffer: (offerId: string, opId?: string) => write<{ taxa: number; clube: string }>("aceitarPropostaEmprestimo", offerId, opId),
   rejectLoanOffer: (offerId: string) => write("recusarPropostaEmprestimo", offerId),

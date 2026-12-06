@@ -349,6 +349,8 @@ export function runCalendarOffWeek() {
   refreshAvailability(round);
   tickStadiumUpgrade();
   tickScoutMissions(round);
+  // JANELA-001 (J4): na janela aberta, os acordos chegam antes do mercado da CPU.
+  if (ganchos.efetivarAcordos) ganchos.efetivarAcordos(round);
   if (transferWindowStatus(round).open && CAREER.calendar.idx % 2 === 0) {
     simulateAiTransfers(round);
     maybeGenerateOffer(round);
@@ -740,7 +742,8 @@ export function estadoFinanceiroDoTecnico(CAREER = carreiraAtual()) {
   const recebiveis = [];
   for (const r of CAREER.pendingReceivables || []) recebiveis.push({ mes: mes(r.roundsLeft || 1), valor: (r.perRoundAmount || 0) * (r.roundsLeft || 0) });
   for (const r of CAREER.recebiveisMensais || []) for (let m = 1; m <= r.meses; m++) recebiveis.push({ mes: m, valor: r.valor });
-  const pendentes = (CAREER.pendingOffersOut || []).filter((o) => o.status === "pending" || o.status === "countered" || o.status === "pede-salario");
+  // JANELA-001 (J6): o acordo fechado fora da janela conta desde já.
+  const pendentes = (CAREER.pendingOffersOut || []).filter((o) => o.status === "pending" || o.status === "countered" || o.status === "pede-salario" || o.status === "acordada");
   const orc = CAREER.economia.orcamento || {};
   return {
     // BANCO-001 (B7): o dinheiro do banco não conta para comprar jogador.
@@ -793,11 +796,14 @@ export function finalizeIncomingPurchase(o) {
   const p = squad[idx];
   // FASE1-MER: salário combinado com o atleta (propostas de antes: o atual).
   const salario = o.salario ? Math.round(o.salario) : p.wage;
-  if (wageBillOf(CAREER.squad) + salario > CAREER.finances.wageCap) {
+  // JANELA-001 (J6): o acordo fechado fora da janela entra mesmo que o caixa
+  // ou a folha tenham piorado (compromisso assinado).
+  const acordo = !!o.acordo;
+  if (!acordo && wageBillOf(CAREER.squad) + salario > CAREER.finances.wageCap) {
     avisar(`${o.clubName} aceitou, mas contratar ${abbreviateName(p.name)} agora estouraria seu teto salarial — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: `Contratar ${abbreviateName(p.name)} agora estouraria seu teto salarial — negociação cancelada.` };
   }
-  if (CAREER.squad.length >= MAX_PRINCIPAL + 20) {
+  if (!acordo && CAREER.squad.length >= MAX_PRINCIPAL + 20) {
     avisar(`${o.clubName} aceitou, mas seu elenco está grande demais agora — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: "Seu elenco está grande demais agora — negociação cancelada." };
   }
@@ -806,11 +812,11 @@ export function finalizeIncomingPurchase(o) {
   const mensal = o.meses > 0 && economia.economiaV5(CAREER);
   const firstPayment = mensal ? Math.min(o.offerValue, o.entrada || 0) : o.installments === 1 ? o.offerValue : perInstallment;
   const cap = capacidadeDoTecnico(o.offerValue, o.installments, salario, mensal ? { entrada: o.entrada, meses: o.meses } : null);
-  if (cap && !cap.ok && cap.motivo !== "folha") {
+  if (!acordo && cap && !cap.ok && cap.motivo !== "folha") {
     avisar(`${o.clubName} aceitou, mas ${cap.mensagem.charAt(0).toLowerCase()}${cap.mensagem.slice(1, -1)} — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: `${cap.mensagem.slice(0, -1)} — negociação cancelada.`, motivo: cap.motivo };
   }
-  if (CAREER.finances.cash < firstPayment) {
+  if (!acordo && CAREER.finances.cash < firstPayment) {
     avisar(`${o.clubName} aceitou, mas seu caixa não cobre nem a 1ª parcela agora — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: "Seu caixa não cobre nem a 1ª parcela agora — negociação cancelada." };
   }
@@ -854,6 +860,9 @@ export const RIVAL_OFFER_CHANCE_PER_ROUND = 0.35;
 export function maybeSpawnRivalOffer(o) {
   const CAREER = carreiraAtual();
   if (o.rivalOffer || o.status !== "pending") return;
+  // JANELA-001 (J9): a proposta enviada fora da janela não ganha concorrente
+  // enquanto ela estiver fechada (a CPU só negocia na janela).
+  if (o.foraDaJanela && !transferWindowStatus(CAREER.currentRound).open) return;
   if (Math.random() >= RIVAL_OFFER_CHANCE_PER_ROUND) return;
   const player = leagueSquadFor(o.clubId).find((x) => String(x.id) === String(o.playerId));
   if (!player) return; // jogador já não está mais lá — nada a disputar
@@ -899,7 +908,8 @@ export function resolvePendingOffersOutRound(round) {
 
 // Ganchos preenchidos por módulos que vêm depois deste (a negociação do
 // técnico, motor/negociacao.js), sem import circular.
-export const ganchos = { resolverProposta: null, mercadoCpu: null };
+// JANELA-001: efetivarAcordos (motor/acordos.js).
+export const ganchos = { resolverProposta: null, mercadoCpu: null, efetivarAcordos: null };
 
 export function processPendingInstallments() {
   const CAREER = carreiraAtual();

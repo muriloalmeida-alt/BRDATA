@@ -21,7 +21,7 @@
 import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, ganchosMundo, PARIDADE_CPU, forcaDeJogo, partidaAtual } from "./estado.js";
 import { pushNotification, generateRoundNews } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
-import { advanceCalendarWeek, ambiente, applyFinanceEntries, avisar, calendarOn, finalizeIncomingPurchase, leagueSquadFor, maybeGenerateOffer, moverCaixaCpu, processPendingInstallments, estadoFinanceiroDoTecnico, processPendingReceivables, pushLedger, pushTransferLog, refreshAvailability, resolveLoanListingsRound, resolvePendingListingsRound, resolvePendingOffersOutRound, simulateAiTransfers, tickScoutMissions, tickStadiumUpgrade, transferWindowStatus, entrarNoElencoCpu, aplicarSuspensaoPendente, caixaDaCpu } from "./semana.js";
+import { ganchos, advanceCalendarWeek, ambiente, applyFinanceEntries, avisar, calendarOn, finalizeIncomingPurchase, leagueSquadFor, maybeGenerateOffer, moverCaixaCpu, processPendingInstallments, estadoFinanceiroDoTecnico, processPendingReceivables, pushLedger, pushTransferLog, refreshAvailability, resolveLoanListingsRound, resolvePendingListingsRound, resolvePendingOffersOutRound, simulateAiTransfers, tickScoutMissions, tickStadiumUpgrade, transferWindowStatus, entrarNoElencoCpu, aplicarSuspensaoPendente, caixaDaCpu } from "./semana.js";
 import * as financas from "./financas.js";
 import * as economia from "./economia.js";
 import * as partida from "./partida.js";
@@ -1266,6 +1266,8 @@ export function finishRoundTail(round, allResults, humanMatch, standingsBefore) 
   // não só a sua ação de comprar — senão os outros 19 times
   // continuariam negociando por baixo dos panos, minando a mesma
   // tensão de prazo que a janela existe pra criar.
+  // JANELA-001 (J4): na janela aberta, os acordos chegam antes do mercado da CPU.
+  if (ganchos.efetivarAcordos) ganchos.efetivarAcordos(round);
   if (transferWindowStatus(round).open) {
     simulateAiTransfers(round);
     maybeGenerateOffer(round);

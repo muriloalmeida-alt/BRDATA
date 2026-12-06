@@ -4,7 +4,7 @@
 // 01/11). Filtros, busca, ordenação e resumo seguem na versão atual.
 import type { SquadModel, SquadRow } from "../domain/squad.ts";
 import { Jersey, Wordmark, camisaAria, shirtValue } from "../ui/components.tsx";
-import { IconBack, IconChevron } from "../ui/icons.tsx";
+import { IconBack, IconChevron, IconStar } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { useState } from "react";
 import type { Career } from "../domain/types.ts";
@@ -20,10 +20,10 @@ const TAG_ARIA = { venda: "à venda", emprestimo: "disponível para empréstimo"
 function Row({ r }: { r: SquadRow }) {
   return (
     <Link className="sq-row" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(r.player.id)}`}
-      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}${r.tags.map((t) => `, ${TAG_ARIA[t]}`).join("")}. Ver perfil`}>
+      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}${r.tags.map((t) => `, ${TAG_ARIA[t]}`).join("")}${r.fav ? ", favorito" : ""}. Ver perfil`}>
       <Jersey value={shirtValue(r.player)} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
-        <span className="sq-name">{r.short}{r.tags.map((t) => <span key={t} className={`sq-tag sq-tag--${t}`}>{TAG[t]}</span>)}</span>
+        <span className="sq-name">{r.short}{r.fav && <IconStar className="sq-fav" />}{r.tags.map((t) => <span key={t} className={`sq-tag sq-tag--${t}`}>{TAG[t]}</span>)}</span>
         <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · O-{r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />
@@ -50,7 +50,7 @@ function FiltersSheet({ f, onApply, onClose }: { f: SquadFilters; onApply: (f: S
       <p className="wk-sheet-text">Filtre e organize o elenco.</p>
       <div className="sheet-list">
         {seg("pos", "Posição", [["todas", "Todas"], ["G", "Goleiro"], ["D", "Defensor"], ["M", "Meio"], ["F", "Atacante"]])}
-        {seg("sit", "Situação", [["todas", "Todas"], ["titular", "Titular"], ["banco", "Banco"], ["lesionado", "Lesionado"], ["suspenso", "Suspenso"], ["venda", "À venda"]])}
+        {seg("sit", "Situação", [["todas", "Todas"], ["titular", "Titular"], ["banco", "Banco"], ["lesionado", "Lesionado"], ["suspenso", "Suspenso"], ["venda", "À venda"], ["favoritos", "Favoritos"]])}
         {seg("cat", "Categoria", [["todas", "Todas"], ["profissional", "Profissional"], ["base", "Base"]])}
         {seg("sort", "Ordenar por", [["posicao", "Posição"], ["overall", "Overall"], ["idade", "Idade"], ["condicao", "Condição"], ["contrato", "Contrato"]])}
       </div>

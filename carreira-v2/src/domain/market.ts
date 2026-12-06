@@ -17,7 +17,8 @@ import { POSITION } from "./squadplus.ts";
 import { potentialText } from "./potential.ts";
 
 export interface MarketInfo {
-  janela: { aberta: boolean; texto: string };
+  // JANELA-001: fechada, quando os acordos chegam e quantos ainda cabem.
+  janela: { aberta: boolean; texto: string; chegaEm?: string | null; vagasAcordo?: number };
   multi: boolean;
   clubes: { id: string; nome: string; sigla: string | null; divisao: string }[];
   desconto: number;
@@ -40,14 +41,14 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 // ---------- Lista e filtros (CAP05-T01) ----------
 export type MarketSort = "valor" | "overall" | "idade";
 export interface Range { min: number | null; max: number | null }
-export interface MarketFilters { q: string; pos: "todas" | PlayerGroup; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean }
-export const NO_MARKET_FILTERS: MarketFilters = { q: "", pos: "todas", div: "", club: "", ovr: { min: null, max: null }, age: { min: null, max: null }, val: { min: null, max: null }, sort: "valor", loan: false, sale: false };
+export interface MarketFilters { q: string; pos: "todas" | PlayerGroup; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean; fav?: boolean }
+export const NO_MARKET_FILTERS: MarketFilters = { q: "", pos: "todas", div: "", club: "", ovr: { min: null, max: null }, age: { min: null, max: null }, val: { min: null, max: null }, sort: "valor", loan: false, sale: false, fav: false };
 const rangeOn = (r: Range) => r.min != null || r.max != null;
 const inRange = (v: number | undefined, r: Range) => (r.min == null || (v ?? -Infinity) >= r.min) && (r.max == null || (v ?? Infinity) <= r.max);
 export function marketFiltersActive(f: MarketFilters): number {
-  return [f.pos !== "todas", !!f.div, !!f.club, rangeOn(f.ovr), rangeOn(f.age), rangeOn(f.val), f.sort !== "valor", !!f.loan || !!f.sale].filter(Boolean).length;
+  return [f.pos !== "todas", !!f.div, !!f.club, rangeOn(f.ovr), rangeOn(f.age), rangeOn(f.val), f.sort !== "valor", !!f.loan || !!f.sale, !!f.fav].filter(Boolean).length;
 }
-export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; loanAvailable: boolean; sale: SaleListing | null }
+export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; pendingAgreed?: boolean; loanAvailable: boolean; sale: SaleListing | null; fav: boolean }
 // Mesmo universo de allMarketPlayers (sem os seus e sem quem você emprestou)
 // e a mesma ordem de renderMercado (valor; overall; idade).
 export function marketList(career: Career, info: MarketInfo, f: MarketFilters): MarketRow[] {
@@ -55,6 +56,7 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
   const q = norm(f.q.trim());
   const loanSet = new Set(info.disponiveisEmprestimo || []);
   const saleMap = new Map((info.aVenda || []).map((s) => [`${s.clubeId}:${s.id}`, s]));
+  const favs = new Set(career.favoritos || []);
   const rows: MarketRow[] = [];
   for (const c of info.clubes) {
     if (c.id === String(career.clubId)) continue;
@@ -67,11 +69,13 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
       if (f.loan && !loanAvailable) continue;
       const sale = saleMap.get(`${c.id}:${p.id}`) || null;
       if (f.sale && !sale) continue;
+      const fav = favs.has(String(p.id));
+      if (f.fav && !fav) continue;
       if (f.pos !== "todas" && p.group !== f.pos) continue;
       if (!inRange(p.overall, f.ovr) || !inRange(p.age, f.age) || !inRange(p.value, f.val)) continue;
       if (q && !clubHit && !norm(p.name).includes(q)) continue;
       rows.push({ player: p, clubId: c.id, clubName: c.nome, clubShort: c.sigla, division: DIVISION[c.divisao] || null,
-        pendingOfferId: pending.get(String(p.id))?.id || null, pendingRefused: pending.get(String(p.id))?.status === "recusada", loanAvailable, sale });
+        pendingOfferId: pending.get(String(p.id))?.id || null, pendingRefused: pending.get(String(p.id))?.status === "recusada", pendingAgreed: pending.get(String(p.id))?.status === "acordada", loanAvailable, sale, fav });
     }
   }
   const by = { valor: (a: MarketRow, b: MarketRow) => (b.player.value || 0) - (a.player.value || 0),
@@ -94,6 +98,7 @@ export function buildTarget(career: Career, info: MarketInfo, clubId: string, p:
   const pending = (career.pendingOffersOut || []).find((o) => String(o.playerId) === String(p.id) && o.status !== "recusada") || null;
   const refused = (career.pendingOffersOut || []).find((o) => String(o.playerId) === String(p.id) && o.status === "recusada") || null;
   const open = info.janela.aberta;
+  const semVaga = !open && (info.janela.vagasAcordo ?? 0) <= 0;
   const loanRefused = info.recusaEmprestimo.includes(String(p.id));
   return {
     short: shortName(p.name), position: POSITION[p.group],
@@ -112,8 +117,11 @@ export function buildTarget(career: Career, info: MarketInfo, clubId: string, p:
     ],
     pendingOfferId: pending ? pending.id : null,
     refused: refused ? { id: refused.id, motivo: refused.motivo || null } : null,
-    propose: open && !pending ? { ok: true as const, why: null } : { ok: false as const, why: pending ? "Você já tem uma proposta por esse jogador." : "Janela de contratações fechada: só consulta." },
-    loan: !open ? { ok: false as const, why: "Janela de contratações fechada." } : loanRefused ? { ok: false as const, why: "O clube não empresta: é peça importante demais." } : { ok: true as const, why: null },
+    propose: pending ? { ok: false as const, why: pending.status === "acordada" ? `Acordo fechado: ele chega ${pending.chegaEm || "na abertura da janela"}.` : "Você já tem uma proposta por esse jogador." }
+      : semVaga ? { ok: false as const, why: LIMITE_ACORDOS } : { ok: true as const, why: null },
+    loan: loanRefused ? { ok: false as const, why: "O clube não empresta: é peça importante demais." } : semVaga ? { ok: false as const, why: LIMITE_ACORDOS } : { ok: true as const, why: null },
+    // JANELA-001 (J10): fora da janela dá para negociar; o jogador chega na abertura.
+    aviso: open ? null : foraDaJanelaTexto(info),
     clubId,
   };
 }
@@ -146,7 +154,13 @@ export function wageHint(offered: number, expected: number | undefined, current:
 }
 
 // ---------- Minhas propostas (CAP05-N02) e negociação (CAP05-T04) ----------
+// JANELA-001: o aviso fora da janela e o limite de acordos (J7).
+export const LIMITE_ACORDOS = "Você já tem 3 negociações fora da janela (acordos e propostas). Espere a janela abrir para fazer outra.";
+export function foraDaJanelaTexto(info: MarketInfo): string {
+  return `Fora da janela: se fechar, o jogador chega ${info.janela.chegaEm || "na abertura da janela"}.`;
+}
 export function offerStatus(o: OfferOut): { text: string; tone: "gold" | "neg" | null } {
+  if (o.status === "acordada") return { text: `Acordo fechado · chega ${o.chegaEm || "na abertura da janela"}`, tone: "gold" };
   if (o.status === "recusada") return { text: o.recusadoPor === "atleta" ? "Recusada pelo jogador" : "Recusada", tone: "neg" };
   if (o.status === "pede-salario") return { text: "Pede mais salário", tone: "gold" };
   if (o.status === "countered") return { text: "Contraproposta", tone: "gold" };
@@ -172,6 +186,10 @@ export function buildNegotiation(o: OfferOut) {
     mine: { value: moneyShort(o.offerValue), installments: installmentsLabel(o.installments) },
     market: moneyShort(o.marketValue),
     counter: o.status === "countered" && o.counterValue != null ? moneyShort(o.counterValue) : null,
+    // JANELA-001: acordo fechado fora da janela (não se cancela, J7).
+    agreed: o.status === "acordada" ? (o.tipo === "emprestimo"
+      ? `Acordo de empréstimo fechado. ${shortName(o.playerName)} chega ${o.chegaEm || "na abertura da janela"}, quando a janela abrir. Até lá ele joga pelo ${o.clubName}.`
+      : `Acordo fechado. ${shortName(o.playerName)} chega ${o.chegaEm || "na abertura da janela"}, quando a janela abrir: o pagamento e o salário começam nesse dia. Até lá ele joga pelo ${o.clubName}. O acordo não pode ser desfeito.`) : null,
     wait: o.status !== "pending" ? null : `O ${o.clubName} responde em ${o.roundsLeft} ${o.roundsLeft === 1 ? "rodada" : "rodadas"}.`,
     // FASE1-MER: termos oferecidos ao atleta, a resposta e o que dá para fazer.
     terms: o.salario != null ? [
