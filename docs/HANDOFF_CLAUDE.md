@@ -177,7 +177,12 @@ Entregue:
   existe; depois da venda, a seção SAF de antes.
 - Testes: `test_motor_saf` (12/12, reescrito para o fluxo novo),
   `test_v2_saf` (rumor → coletiva com resposta A → venda com teto →
-  parcela retida, 16 s), `finance.test` (+1), v2 188/188.
+  parcela retida, 16 s), `finance.test` (+1), v2 188/188,
+  `test_coletiva_imprensa` (biblioteca agora com 22 situações).
+  Suíte completa: 215/218; as 3 falhas foram a contagem da biblioteca
+  (corrigida) e duas intermitentes já conhecidas (`test_v2_lances`, clique
+  em "Pular para o fim" sob carga; `test_v2_venda_disponivel`, rival
+  Palmeiras), que passam sozinhas.
 
 Medição (2 temporadas reais, carreira na Série A):
 | Temporada | Abaixo de R$ 3 mi na reta final | Investidor | Avançou | Esfriou | Vendas |
