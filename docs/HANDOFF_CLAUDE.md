@@ -159,6 +159,9 @@ Entregue:
     fim, partida sem resposta): reserva da mesma posição; para o goleiro
     expulso, sai o de linha de menor overall e entra o goleiro reserva; sem
     troca, o de linha de maior defesa vai para o gol;
+  - com as paradas por evento desligadas (`lm.pararEmEvento === false`, só
+    testes), a comissão resolve na hora (ajuste após a CI do PR #198:
+    `test_v2_pausa` pegou uma lesão sorteada pendente);
   - R7 `obrigatoriasDaCpu`: depois das trocas de sempre da CPU, o lesionado
     sem troca sai (vaga vazia) e o gol vazio é coberto pela mesma regra;
   - a ponte recusa "Retomar" e "Começar 2º tempo" com pendência

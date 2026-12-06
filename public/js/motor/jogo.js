@@ -229,6 +229,12 @@ export function resolveLiveChunk() {
   // como a pausa manual (com o motivo), para o técnico mexer no time.
   // `lm.pararEmEvento === false` desliga (só o teste de equivalência com a
   // cópia congelada, que não tem a regra: tests/unit/test_motor_jogo.js).
+  // SUBST-001 (R6): sem parada por evento, ninguém é perguntado — a comissão
+  // resolve a substituição obrigatória na hora.
+  if (lm.pararEmEvento === false && partida.SUBST.ativa) {
+    const C = carreiraAtual();
+    subst.resolverPelaComissao(lm, C.lineup, C.squad, MAX_SUBS_PER_MATCH, (s, e) => applyLiveSub(lm, s, e));
+  }
   const paradas = chunkEvents.filter((e) => e.mine && (e.type === "lesao" || e.type === "vermelho"))
     .map((e) => ({ tipo: e.type, jogador: e.player || null, minuto: minute }));
   desenharPartida();
