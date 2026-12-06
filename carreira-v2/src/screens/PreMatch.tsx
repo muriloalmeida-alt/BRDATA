@@ -56,7 +56,7 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
         <span className="pm-formation" aria-label={`Formação ${m.formation}`}>{m.formation.split("").join(" ")}</span>
       </div>
       <section className="lu-pitch pm-pitch" aria-label={`Titulares, formação ${m.formation}`}>
-        <PitchPlayers rows={m.rows} />
+        <PitchPlayers rows={m.rows} ovr={false} />
       </section>
 
       {m.blocked.length > 0 && (

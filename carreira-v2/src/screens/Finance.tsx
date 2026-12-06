@@ -53,6 +53,19 @@ export function Finance({ m }: { m: FinanceModel }) {
         </div>
       </dl>
 
+      {m.saf && (
+        <section className="bd-sec fn-saf" aria-labelledby="fn-saf">
+          <h2 className="kicker-caps" id="fn-saf">SAF</h2>
+          <p className="fn-saf-lead">O clube é SAF desde {m.saf.since}. Dono: <b>{m.saf.owner}</b>.</p>
+          <dl className="bd-list">
+            <div className="bd-item"><dt>Aporte do dono</dt><dd>{m.saf.perSeason}<span className="fn-wage"><span> por temporada</span></span></dd></div>
+            <div className="bd-item"><dt>Parcelas</dt><dd>{m.saf.paid} de {m.saf.total} recebidas{m.saf.held ? ` · ${m.saf.held} ${m.saf.held === 1 ? "retida" : "retidas"}` : ""}</dd></div>
+            <div className="bd-item"><dt>Recebido até agora</dt><dd>{m.saf.received}</dd></div>
+          </dl>
+          <p className="bd-note fn-saf-rule">{m.saf.rule}</p>
+        </section>
+      )}
+
       {m.budget && (
         <section className="bd-sec fn-budget" aria-labelledby="fn-orc">
           <h2 className="kicker-caps" id="fn-orc">Orçamento</h2>

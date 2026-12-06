@@ -94,6 +94,8 @@ const SEEDS = Array.from({ length: 200 }, (_, i) => 500 + i * 104729);
   const T = await import(pathToFileURL(path.join(dir, "tabela.js")).href);
   const C = await import(pathToFileURL(path.join(dir, "calendario.js")).href);
   const R = await import(pathToFileURL(path.join(dir, "rodada.js")).href);
+  // GOLS-001 (05/12): o código anterior não tem o freio de gols.
+  (await import(pathToFileURL(path.join(dir, "partida.js")).href)).GOLS.ativa = false;
 
   await check("Aplicar resultados: tabela idêntica (200 temporadas de 180 jogos, inclusive clube fora da tabela)", () => {
     for (const s of SEEDS) {

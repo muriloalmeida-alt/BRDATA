@@ -45,6 +45,22 @@ export function weightedPick(items, weights, rng) {
 // Gols esperados de cada lado numa fração `share` da partida (1 = jogo
 // inteiro). GE-BALANCE-003: `def` é "menor = defesa melhor", por isso a
 // fórmula MULTIPLICA pelo def do defensor; o mandante ganha 12%.
+// GOLS-001 (05/12/2026, pedido do Murilo: "diminuir a quantidade de gols
+// por jogo; as goleadas devem ser menos comuns"). Medido numa temporada de
+// cada divisão: Série A com 3,1 gols por jogo e 16% de jogos com 3+ de
+// diferença (o Brasileirão real: ~2,5 gols e ~7%). Duas regras:
+// - `fator`: os gols esperados dos jogos da carreira × 0,82 (Série A ≈ 2,4
+//   gols por jogo). Entra na força de jogo do lado (fechamento.js,
+//   forcaDoLado: escalação, formação, tática e condição, que puxavam os
+//   gols para cima); as ligas e copas simuladas só pela força real (mundo)
+//   já batiam com a média real e ficam sem o fator;
+// - freio do placar: o jogo corre em `fatias` (6 de 15 min); quem já vence
+//   por `margem` (2) ou mais tira o pé e marca com `freio` (35%) do ritmo
+//   no resto do jogo. Goleada continua possível, mas rara (≈ 7% com 3+ e
+//   ≈ 1% com 4+ de diferença).
+// `ativa = false`: a regra de antes (os testes de equivalência com as cópias
+// congeladas do motor, que não têm a regra).
+export const GOLS = { ativa: true, fator: 0.82, margem: 2, freio: 0.35, fatias: 6 };
 export function goalLambdas(home, away, share = 1) {
   return {
     home: clamp((home.atk * away.def) * HOME_ADVANTAGE, LAMBDA_MIN, LAMBDA_MAX) * share,
@@ -109,10 +125,20 @@ export function golsComExpulsoes(gh, ga, lambdas, expulsosCasa, expulsosFora, rn
 }
 
 // Placar de um jogo (ou de um trecho): sorteia o mandante, depois o visitante.
-export function scoreGoals(home, away, share, rng) {
+// GOLS-001: `placar` é o placar antes do trecho (partida ao vivo, bloco a
+// bloco), para o freio de quem já vence por `margem` ou mais. Devolve só os
+// gols do trecho.
+export function scoreGoals(home, away, share, rng, placar = null) {
   const l = goalLambdas(home, away, share);
-  const gh = poissonSample(l.home, rng);
-  const ga = poissonSample(l.away, rng);
+  if (!GOLS.ativa) return { gh: poissonSample(l.home, rng), ga: poissonSample(l.away, rng) };
+  const n = Math.max(1, Math.round((share || 1) * GOLS.fatias));
+  const h0 = placar ? placar.gh || 0 : 0, a0 = placar ? placar.ga || 0 : 0;
+  let gh = 0, ga = 0;
+  for (let i = 0; i < n; i++) {
+    const d = (h0 + gh) - (a0 + ga);
+    gh += poissonSample((l.home / n) * (d >= GOLS.margem ? GOLS.freio : 1), rng);
+    ga += poissonSample((l.away / n) * (-d >= GOLS.margem ? GOLS.freio : 1), rng);
+  }
   return { gh, ga };
 }
 

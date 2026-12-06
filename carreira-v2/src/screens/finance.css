@@ -20,3 +20,7 @@
 .fn-inst { margin: 6px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--bd-line); }
 .fn-inst .fn-tx-val.is-neg { color: var(--bd-danger); }
 .fn-budget .bd-list { margin: 10px 0 0; }
+/* SAF-001: o clube virou SAF (dono, aporte e parcelas). */
+.fn-saf-lead { margin: 6px 0 0; font-size: 16px; color: var(--bd-muted); }
+.fn-saf-lead b { color: var(--bd-text); font-weight: 600; }
+.fn-saf-rule { margin: 8px 0 0; }

@@ -36,6 +36,9 @@ export interface MatchSnapshot {
   // CAMPO-001 (etapa 2): o adversário — formação, XI por vaga (null = vaga
   // vazia, por expulsão) e banco, com as camisas.
   adversario?: { formacao: string | null; titulares: (LivePlayer | null)[]; banco: LivePlayer[] } | null;
+  // AOVIVO-TABELA: os outros jogos da rodada (minuto e lado de cada gol) e
+  // a tabela de antes da rodada; null fora do campeonato.
+  rodadaAoVivo?: LiveRound | null;
   // CAMPO-001 (etapa 3): o bloco de 15' em exibição — índice do próximo a
   // ser resolvido, desde quando corre (relógio do aparelho; null parado),
   // quanto já correu quando pausado e quanto dura.
@@ -52,6 +55,10 @@ export interface MatchSnapshot {
 }
 // Fase 4 (P5/P6): perna de Copa — placar da ida do seu ponto de vista (só na
 // volta) e, decidida a volta, pênaltis e quem passou.
+export interface LiveRound {
+  jogos: { casa: string; fora: string; gols: [number, "c" | "f"][] }[];
+  tabelaAntes: { id: string; j: number; v: number; e: number; d: number; gp: number; gc: number; sg: number; pts: number }[];
+}
 export interface ContinentalInfo {
   copa: "LIB" | "SUD" | "UCL" | "UEL" | "UECL"; nomeCopa: string; fase: string; perna: number | null; pernas: number; grupo: string | null; neutro: boolean;
   rodadaLiga?: number | null; // fase de liga das copas da UEFA

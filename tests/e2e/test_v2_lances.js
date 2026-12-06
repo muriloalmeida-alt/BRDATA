@@ -42,7 +42,7 @@ const SEMENTE = 20261203;
     const tela = (document.querySelector(".mt-goals") || {}).textContent || "";
     const [th, ta] = tela.split("-").map((x) => Number(x.trim()));
     return {
-      fase: s.fase, gh: s.gh, ga: s.ga, th, ta, n: s.eventos.length, feed: document.querySelectorAll(".mt-tl > li").length,
+      fase: s.fase, fimBloco: lm && lm.chunkIndex > 0 ? [15, 30, 45, 60, 75, 90][lm.chunkIndex - 1] : null, gh: s.gh, ga: s.ga, th, ta, n: s.eventos.length, feed: document.querySelectorAll(".mt-tl > li").length,
       lance: l ? { id: l.id, tipo: l.tipo, convertido: l.convertido, meu: l.meu } : null, a,
       t: a && a.desde != null ? (Date.now() - a.desde) / a.ms : a && a.decorrido != null && a.ms ? a.decorrido / a.ms : null,
       banner: (document.querySelector(".lp-banner b") || {}).textContent || null, rede: !!document.querySelector(".lp-goal.is-goal"),
@@ -113,7 +113,10 @@ const SEMENTE = 20261203;
   await v2.setViewportSize({ width: 390, height: 844 });
 
   // 8) Checkpoint tirado no meio de um lance: a retomada mostra o oficial, sem lance.
-  const l8 = await ate((st) => st.lance && st.t != null && st.t < 0.5, 40000);
+  // Fora do bloco que fecha um tempo (o dos 45' ou dos 90'): retomado de lá,
+  // o jogo volta no intervalo ou no fim (jogo.js, retomarPartidaSalva), não
+  // pausado no campinho.
+  const l8 = await ate((st) => st.lance && st.t != null && st.t < 0.5 && st.fimBloco !== 45 && st.fimBloco !== 90, 40000);
   const r8 = l8 && await v2.evaluate(() => {
     const dados = structuredClone({ career: __motor.estado.carreiraAtual(), lm: (({ timerId, goalHighlightOnDone, goalHighlightTimer, goalHighlightQueue, ...r }) => r)(__motor.estado.partidaAtual()) });
     const ok = __jogo.retomarPartidaSalva(dados);

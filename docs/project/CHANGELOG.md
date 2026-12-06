@@ -79,6 +79,22 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 — v13.12.0  (GOLS-001 + AOVIVO-TABELA + CAMPO-009 + SAF-001, branch `claude/new-session-ygru7q`)
+
+- **Menos gols e goleadas raras** (GOLS-001, aprovado pelo Murilo em
+  06/12/2026). Força dos times da carreira × √0,82 e freio de goleada
+  (quem vence por 2+ tem a chance de gol × 0,35 nas fatias seguintes).
+  Série A: 3,08 → 2,41 gols/jogo; vitória por 4+ de 7,1% para 1,1%.
+- **Rodada ao vivo** (AOVIVO-TABELA): durante a partida do campeonato, o
+  botão "Rodada" e o menu de pausa abrem os placares do momento dos outros
+  jogos e a classificação ao vivo (setas de quem sobe e desce).
+- **Pré-jogo sem overall no campinho** (CAMPO-009).
+- **SAF** (SAF-001): clube que fecha a temporada com menos de R$ 3 mi em
+  caixa (o seu ou da CPU) é comprado por um investidor fictício, que quita
+  o negativo e aporta 15% da receita por temporada durante 10 anos, só se
+  o clube fechar no azul e com a folha no teto; a meta sobe um degrau.
+  Seção "SAF" em Finanças, dono no Outro clube, extrato e aviso.
+
 ### 2026-12-05 (1) — v13.11.3  (CAMPO-008, branch `claude/new-session-ygru7q`)
 
 - **TL Manager: o campinho cabe na primeira dobra na volta da Copa**

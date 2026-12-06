@@ -228,3 +228,25 @@
 @keyframes lp-banner-in { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
 .lp-goal.is-goal { height: 10px; border-color: var(--bd-gold); background: repeating-linear-gradient(90deg, rgba(240,195,90,.95) 0 2px, rgba(240,195,90,.35) 2px 5px); box-shadow: 0 0 18px 6px rgba(240, 195, 90, .6); }
 @media (prefers-reduced-motion: reduce) { .lp-banner { animation: none; } }
+
+/* AOVIVO-TABELA — Rodada ao vivo (ui/liveround.tsx). O corpo rola dentro da
+   folha; os estilos das linhas são os da Tabela (table.css). */
+.lr-sub { margin: 0 0 8px; color: var(--bd-muted); font-size: 15px; }
+.lr-sub b { color: var(--bd-text); font-weight: 600; }
+.lr-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--bd-gutter)); padding: 0 var(--bd-gutter) 12px; }
+.lr-body section + section { margin-top: 16px; }
+.lr-games { margin: 4px 0 0; padding: 0; list-style: none; }
+.lr-games .tb-res { min-height: 44px; font-size: 15px; grid-template-columns: 1fr 56px 1fr; }
+.lr-games .tb-res-team { gap: 8px; }
+.lr-games .tb-score { font-size: 17px; }
+.lr-games .tb-res.is-me { color: var(--bd-accent); font-weight: 700; }
+.lr-table { margin-top: 4px; }
+.lr-row { grid-template-columns: 30px 1fr 30px 40px 36px; column-gap: 6px; }
+.lr-table .tb-row { min-height: 40px; font-size: 16px; }
+.lr-table .tb-club { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lr-pts { font-weight: 700; }
+.lr-move { flex: none; font-family: var(--bd-font-text); font-size: 11px; font-weight: 600; }
+.lr-move.is-up { color: var(--bd-accent); }
+.lr-move.is-down { color: var(--bd-danger); }
+.lr > .cta { margin-top: 8px; flex: none; }
+.mt-round { min-height: var(--bd-touch); padding: 0 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); background: none; color: var(--bd-text); font-family: var(--bd-font-text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }

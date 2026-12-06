@@ -657,6 +657,10 @@ export async function advanceSeason() {
   // da Copa (ver showSeasonModal/shareTitleCard) ainda saber quem foi
   // campeão da temporada que terminou.
   const wasCupChampion = !!(CAREER.cup && CAREER.cup.championIsHuman);
+  // SAF-001: quem fechou a temporada com caixa negativo vira SAF; as SAFs
+  // recebem (ou não) a parcela do aporte. Antes do patrocínio e da volta do
+  // caixa da CPU ao normal (saf.js).
+  const saf = estado.ganchosMundo.saf ? estado.ganchosMundo.saf.virada(CAREER, CAREER.seasonYear + 1) : null;
   advanceSponsorshipSeason();
   CAREER.seasonYear += 1;
   // FASE 2 (c) — empréstimos (nos dois sentidos) sempre voltam pro dono
@@ -743,6 +747,8 @@ export async function advanceSeason() {
   // FASE 1 (item 3) — meta da temporada nova, já em cima do elenco
   // RENOVADO (reflete quem saiu/chegou agora, não o elenco velho).
   CAREER.boardGoal = computeBoardGoal();
+  // SAF-001 (R6): o novo dono sobe a meta da 1ª temporada um degrau.
+  if (estado.ganchosMundo.saf) estado.ganchosMundo.saf.meta(CAREER);
   // FASE 2 (a) — novo chaveamento da Copa do Brasil, mesmo motivo do
   // boardGoal acima (elenco renovado de todo mundo, não só o seu).
   if (!CAREER.mundo) setupCup(); // save do mundo: sem Copa do Brasil
@@ -777,7 +783,7 @@ export async function advanceSeason() {
   // reusam ids (`base_<clube>_<n>`, `gen_<clube>_<n>`) — garante ids
   // únicos de novo antes da temporada nova começar.
   ensureUniquePlayerIds();
-  return { dismissed: false, finishedYear, finishedPos, finishedGoal, goalWasMet, newYear: CAREER.seasonYear, humanRenewal, newGoal: CAREER.boardGoal, promotionRelegation, wasCupChampion };
+  return { dismissed: false, finishedYear, finishedPos, finishedGoal, goalWasMet, newYear: CAREER.seasonYear, humanRenewal, newGoal: CAREER.boardGoal, promotionRelegation, wasCupChampion, ...(saf ? { saf } : {}) };
 }
 
 export async function buildLeagueSquad(club) {

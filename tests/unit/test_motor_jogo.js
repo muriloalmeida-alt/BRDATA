@@ -200,6 +200,8 @@ const ROTEIRO = (seed) => `(async () => {
     // campo o bloco fica mais tempo na tela (só ritmo). Aqui a chave fica
     // desligada, para comparar os mesmos timers.
     rodar("window.BRDATA_MOTOR.estado.CAMPO.ativo = false;", "campo");
+    // GOLS-001 (05/12): a cópia congelada não tem o fator nem o freio de gols.
+    rodar("window.BRDATA_MOTOR.partida.GOLS.ativa = false;", "gols");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_jogo_antes.js");

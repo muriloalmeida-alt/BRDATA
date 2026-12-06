@@ -52,3 +52,15 @@ test("orçamento: espaço de folha, orçamento da temporada (base − gasto + ve
   assert.equal(buildFinance(c).budget!.transfer, "R$ 10 mi");
   assert.equal(buildFinance(career()).budget, null);
 });
+
+// SAF-001: o seu clube virou SAF.
+test("SAF: dono, aporte por temporada, parcelas recebidas/retidas e a regra da próxima; sem SAF, sem a seção", () => {
+  assert.equal(buildFinance(career()).saf, null);
+  const c = career();
+  c.saf = { me: { dono: "Grupo Atlântida Capital", desde: 2027, parcela: 18_000_000, total: 10, pagas: 3, retidas: 1, recebido: 54_000_000 }, outro: { dono: "X", desde: 2027, parcela: 1 } };
+  const s = buildFinance(c).saf!;
+  assert.deepEqual([s.owner, s.since, s.perSeason, s.received, s.paid, s.held, s.left], ["Grupo Atlântida Capital", 2027, "R$ 18 mi", "R$ 54 mi", 3, 1, 6]);
+  assert.match(s.rule, /sem caixa negativo e com a folha dentro do teto/);
+  c.saf.me.pagas = 9;
+  assert.equal(buildFinance(c).saf!.rule, "O aporte do dono terminou.");
+});

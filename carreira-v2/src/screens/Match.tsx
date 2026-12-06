@@ -26,6 +26,7 @@ import { IconBall, IconPause, IconPlay, IconSliders, IconArrow, IconBack, IconCh
 import { BASE, goBackTo, navigate, refocusIfLost } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
+import { LiveRoundSheet } from "../ui/liveround.tsx";
 import { visualSnapshot } from "../domain/lances.ts";
 import { Jersey, shirtValue } from "../ui/components.tsx";
 import { shortName } from "../domain/lineup.ts";
@@ -64,6 +65,8 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const [retrying, setRetrying] = useState(false);
   const retryBusy = useRef(false);
   const [login, setLogin] = useState(false);
+  // AOVIVO-TABELA: a folha "Rodada ao vivo" aberta (o jogo segue correndo).
+  const [roundOpen, setRoundOpen] = useState(false);
   const applyRef = useRef<(() => void) | null>(null);
   const doneReads = useRef(0);
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -266,6 +269,10 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
         onFinished();
         navigate(`${BASE}/`, { replace: true });
       }} />}
+      {roundOpen && !ended && snap.rodadaAoVivo && snap.mandante && snap.visitante && (
+        <LiveRoundSheet snap={snap} gh={m.gh} ga={m.ga} myId={snap.souMandante ? snap.mandante.id : snap.visitante.id}
+          competitionId={competitionId || "brasileirao"} competitionName={competitionName} teamById={teamById} onClose={() => setRoundOpen(false)} />
+      )}
       {login && <LoginSheet account={s.account()} title="Entre para salvar" lead="Use a mesma conta em que a partida foi jogada. O resultado continua guardado aqui." submitLabel="Entrar e salvar" onClose={() => setLogin(false)} onLoggedIn={() => { setLogin(false); retry(); }} />}
     </>
   );
@@ -280,7 +287,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   }
 
   function screen() {
-  if (!ended && sub === "pausa") return <PauseView m={m} teamById={teamById} onResume={resumeAndBack} session={s} />;
+  if (!ended && sub === "pausa") return <PauseView m={m} teamById={teamById} onResume={resumeAndBack} session={s} onRound={snap.rodadaAoVivo ? () => setRoundOpen(true) : undefined} />;
   if (sub === "time") return <TeamView lineup={buildLiveLineup(snap)} />;
   if (!ended && sub === "sai" && subs) return <SubOutView m={m} subs={subs} teamById={teamById} onBack={() => backToPause(1)} onPick={(id) => navigate(`${PARTIDA}?tela=entra&sai=${encodeURIComponent(id)}`)} />;
   if (!ended && sub === "entra" && subs && outId) return (
@@ -404,6 +411,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
                 <button key={v} type="button" className={`mt-speed-btn${m.speed === v ? " is-on" : ""}`} aria-pressed={m.speed === v} onClick={() => s.speed(v)}>{v}×</button>
               ))}
             </div>
+            {snap.rodadaAoVivo && <button type="button" className="mt-round" onClick={() => setRoundOpen(true)}><IconList className="mt-btn-ico" />Rodada</button>}
             <button type="button" className="mt-skip" onClick={() => s.skip()}>Pular para o fim</button>
           </div>
         )}
@@ -452,7 +460,7 @@ function LeaveSheet({ leave, saved, friendly, onStay, onLeave }: { leave: Leave;
 
 // CAP04-T03 — Pausa / Ajustes (pranchas/01_partida.png, coluna 1). No
 // intervalo é a mesma tela, com "Intervalo" e "Começar 2º tempo".
-function PauseView({ m, teamById, onResume, session }: { m: MatchModel; teamById: (id: string | number) => Team; onResume: () => void; session: MatchSession }) {
+function PauseView({ m, teamById, onResume, session, onRound }: { m: MatchModel; teamById: (id: string | number) => Team; onResume: () => void; session: MatchSession; onRound?: () => void }) {
   const half = m.phase === "intervalo";
   return (
     <div className="mt pz">
@@ -498,6 +506,13 @@ function PauseView({ m, teamById, onResume, session }: { m: MatchModel; teamById
           <span className="row-body"><span className="row-title">Lances da partida</span><span className="row-sub">Gols, cartões e substituições até agora.</span></span>
           <IconChevron className="row-chevron" />
         </a>
+        {onRound && (
+          <button type="button" className="row pz-row" onClick={onRound}>
+            <IconList className="row-icon pz-ico" />
+            <span className="row-body"><span className="row-title">Rodada ao vivo</span><span className="row-sub">Outros jogos e a classificação neste momento.</span></span>
+            <IconChevron className="row-chevron" />
+          </button>
+        )}
       </nav>
       <div className="mt-foot pz-foot">
         <button type="button" className="cta mt-primary" onClick={onResume}><IconPlay className="mt-btn-ico" />{half ? "Começar 2º tempo" : "Retomar partida"}</button>

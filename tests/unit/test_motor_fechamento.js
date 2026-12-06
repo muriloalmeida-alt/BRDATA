@@ -25,7 +25,8 @@ const ROOT = path.resolve(__dirname, "../..");
 // EXPULSAO (17/11): as cópias congeladas não têm a regra nova (expulso sem
 // reposição, efeito de jogar com menos, 3º amarelo só suspende); aqui ela
 // fica desligada nos dois lados, para comparar o resto sorteio a sorteio.
-const EXPULSAO_DESLIGADA = "window.BRDATA_MOTOR.partida.EXPULSAO.ativa = false;\n";
+// GOLS-001 (05/12): a cópia congelada também não tem o fator nem o freio de gols.
+const EXPULSAO_DESLIGADA = "window.BRDATA_MOTOR.partida.EXPULSAO.ativa = false;\nwindow.BRDATA_MOTOR.partida.GOLS.ativa = false;\n";
 let failed = 0, n = 0;
 async function check(name, fn) {
   n++;

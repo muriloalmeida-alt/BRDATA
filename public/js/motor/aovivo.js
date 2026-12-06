@@ -27,6 +27,7 @@ import { applyConditionRecovery, applyMatchWearChunk, attributeGoals, computeHum
 import * as financas from "./financas.js";
 import { atribuirCamisas, garantirCamisas, memoriaDaCarreira } from "./camisas.js";
 import * as partida from "./partida.js";
+import { rngDaChave } from "./desempate.js";
 import * as tabela from "./tabela.js";
 import * as treino from "./treino.js";
 import * as registro from "./registro.js";
@@ -519,6 +520,29 @@ const applyResultToStandings = (r, standings = carreiraAtual().standings) => {
   if (carreiraAtual().mundo && ganchosMundo.resultadoDoMundo && standings === carreiraAtual().standings) ganchosMundo.resultadoDoMundo(carreiraAtual().competitionId, r);
 };
 
+// AOVIVO-TABELA (05/12/2026, pedido do Murilo: "durante o jogo deve ser
+// possível ver a classificação em tempo real e os resultados de outros
+// jogos"). Os outros jogos da rodada já saem no apito inicial (iniciarPartida,
+// resolveCpuFixture); para mostrar o placar parcial, cada gol ganha um minuto
+// (1–90), sorteado pela chave da rodada e do jogo — o mesmo jogo, os mesmos
+// minutos, sem gastar o sorteio do jogo. Devolve [minuto, "c" | "f"] em ordem.
+export function minutosDosGols(round, r) {
+  const rng = rngDaChave(`gols-ao-vivo:${round}:${r.home}:${r.away}`);
+  const lista = [];
+  for (let i = 0; i < (r.gh || 0); i++) lista.push([1 + Math.floor(rng() * 90), "c"]);
+  for (let i = 0; i < (r.ga || 0); i++) lista.push([1 + Math.floor(rng() * 90), "f"]);
+  return lista.sort((a, b) => a[0] - b[0]);
+}
+// O que a tela precisa para a rodada ao vivo (só jogo do campeonato): os
+// outros jogos com os minutos dos gols e a tabela de antes da rodada.
+export function rodadaAoVivo(lm) {
+  if (!lm || lm.cupContext || lm.friendlyContext || lm.continentalContext || !Array.isArray(lm.otherResults) || !lm.standingsBefore) return null;
+  return {
+    jogos: lm.otherResults.map((r) => ({ casa: String(r.home), fora: String(r.away), gols: minutosDosGols(lm.round, r) })),
+    tabelaAntes: Object.values(lm.standingsBefore).map((t) => ({ id: String(t.id), j: t.j, v: t.v, e: t.e, d: t.d, gp: t.gp, gc: t.gc, sg: t.sg, pts: t.pts })),
+  };
+}
+
 // Início: adversário, XI do adversário e os outros jogos da rodada.
 // Monta o LIVE_MATCH (motor/estado.js) e o devolve.
 export function iniciarPartida(round, fixtures, humanFx, standingsBefore) {
@@ -652,7 +676,7 @@ export function resolverBloco() {
   // seguinte à expulsão até o fim (partida.comExpulsoes).
   aplicarExpulsoes(lm, humanSide, cpuSide);
   // GE-BALANCE-003 (issue #30) — ver comentário em simulateCupLeg.
-  const { gh: ghChunk, ga: gaChunk } = partida.scoreGoals(hs, as, chunkShare, Math.random);
+  const { gh: ghChunk, ga: gaChunk } = partida.scoreGoals(hs, as, chunkShare, Math.random, { gh: lm.gh, ga: lm.ga }); // GOLS-001: o freio vê o placar
   const wearHome = applyMatchWearChunk(hs.starters, round, chunkShare, lm.appeared);
   const wearAway = applyMatchWearChunk(as.starters, round, chunkShare, lm.appeared);
   const myRedIds = lm.isHome ? wearHome.redCardIds : wearAway.redCardIds;
