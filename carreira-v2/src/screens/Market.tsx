@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
 import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, offerCost, type PayTerms } from "../domain/market.ts";
-import { DIVISION, NO_MARKET_FILTERS, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
+import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
 import { moneyShort } from "../domain/home.ts";
@@ -22,7 +22,8 @@ import { shortName } from "../domain/lineup.ts";
 import type { Career, OfferRole, Player } from "../domain/types.ts";
 import { Crest, Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
-import { IconCheck, IconChevron } from "../ui/icons.tsx";
+import { IconCheck, IconChevron, IconStar } from "../ui/icons.tsx";
+import { FavStar } from "../ui/favstar.tsx";
 import { BASE, Link, goBackTo, navigate } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
 import "./home.css";
@@ -118,6 +119,13 @@ function FiltersSheet({ f, info, onApply, onClose }: { f: MarketFilters; info: M
             })}
           </div>
         </div>
+        <div className="pr-field">
+          <span className="pr-label" id="mf-fav">Favoritos</span>
+          <div className="pr-seg" role="radiogroup" aria-labelledby="mf-fav">
+            {([[false, "Todos"], [true, "Só favoritos"]] as const).map(([v, l]) =>
+              <button key={l} type="button" role="radio" aria-checked={!!d.fav === v} className={`pr-seg-btn${!!d.fav === v ? " is-on" : ""}`} onClick={() => setD({ ...d, fav: v })}>{l}</button>)}
+          </div>
+        </div>
         {range("ovr", "Faixa de overall")}
         {range("age", "Idade")}
         {range("val", "Valor", true)}
@@ -140,7 +148,7 @@ let KEPT: MarketFilters = NO_MARKET_FILTERS;
 // quantidade carregada e na mesma rolagem (nesta visita ao jogo).
 let KEPT_SHOWN = PAGE;
 let KEPT_SCROLL = 0;
-export function Market({ career }: { career: Career }) {
+export function Market({ career, onChanged }: { career: Career; onChanged?: () => Promise<void> | void }) {
   const [info] = useInfo();
   const [f, setF] = useState<MarketFilters>(KEPT);
   const [sheet, setSheet] = useState(false);
@@ -185,18 +193,31 @@ export function Market({ career }: { career: Career }) {
             <input id="mk-q" className="pr-input sq-search" type="search" placeholder="Buscar jogador ou clube" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} />
             <button type="button" className="state-btn sq-filter" onClick={() => setSheet(true)} aria-label={`Filtros${active ? `, ${active} ativos` : ""}`}>Filtros{active ? ` (${active})` : ""}</button>
           </div>
-          <p className={`mk-window${i.janela.aberta ? "" : " is-closed"}`}>{i.janela.aberta ? i.janela.texto : `${i.janela.texto} · somente leitura`}</p>
+          {(() => {
+            const nFav = (career.favoritos || []).length;
+            return (
+              <div className="mk-favbar">
+                <button type="button" className={`state-btn mk-favchip${f.fav ? " is-on" : ""}`} aria-pressed={!!f.fav} onClick={() => set({ ...f, fav: !f.fav })}>
+                  <IconStar className="mk-favchip-ico" /> Favoritos{nFav ? ` (${nFav})` : ""}
+                </button>
+              </div>
+            );
+          })()}
+          <p className={`mk-window${i.janela.aberta ? "" : " is-closed"}`}>{i.janela.aberta ? i.janela.texto : `${i.janela.texto} · negociações fechadas agora chegam ${i.janela.chegaEm || "na abertura"}`}</p>
           <section className="sq-sec" aria-label="Jogadores">
-            <p className="sq-count">{list.length ? `Mostrando ${Math.min(shown, list.length)} de ${list.length} jogador${list.length === 1 ? "" : "es"}.` : "Nenhum jogador encontrado."}</p>
+            <p className="sq-count">{list.length ? `Mostrando ${Math.min(shown, list.length)} de ${list.length} jogador${list.length === 1 ? "" : "es"}.` : (f.fav && !(career.favoritos || []).length ? "Nenhum favorito ainda. Toque na estrela de um jogador para marcá-lo." : "Nenhum jogador encontrado.")}</p>
             <ul className="mk-list">
               {list.slice(0, shown).map((r) => (
                 <li key={`${r.clubId}-${r.player.id}`}>
+                  <div className="mk-row">
                   <Link className="row sp-player" to={ALVO(r.clubId, r.player.id)} onClick={() => { KEPT_SCROLL = window.scrollY; }}>
                     <Jersey value="" size={44} />
                     <span className="row-body"><span className="row-title">{shortName(r.player.name)}</span>
-                      <span className="row-sub">{POSITION[r.player.group]} · overall {r.player.overall}{r.player.age != null ? ` · ${r.player.age} anos` : ""}{r.sale ? ` · à venda (${r.sale.motivo.toLowerCase()})` : ""}{r.loanAvailable ? " · disponível para empréstimo" : ""}{r.pendingOfferId ? (r.pendingRefused ? " · proposta recusada" : " · proposta enviada") : ""}</span></span>
+                      <span className="row-sub">{POSITION[r.player.group]} · overall {r.player.overall}{r.player.age != null ? ` · ${r.player.age} anos` : ""}{r.sale ? ` · à venda (${r.sale.motivo.toLowerCase()})` : ""}{r.loanAvailable ? " · disponível para empréstimo" : ""}{r.pendingOfferId ? (r.pendingRefused ? " · proposta recusada" : r.pendingAgreed ? " · acordo fechado" : " · proposta enviada") : ""}</span></span>
                     <IconChevron className="row-chevron" />
                   </Link>
+                  <FavStar id={String(r.player.id)} name={shortName(r.player.name)} on={r.fav} onChanged={onChanged} />
+                  </div>
                   <dl className="wk-list"><div className="wk-item"><dt>{r.clubName}{r.division && i.multi ? ` · ${r.division}` : ""} · valor de mercado</dt><dd>{r.player.value != null ? moneyShort(r.player.value) : "—"}</dd></div></dl>
                 </li>
               ))}
@@ -212,7 +233,7 @@ export function Market({ career }: { career: Career }) {
 }
 
 // ---------- Perfil do alvo (CAP05-T02) ----------
-export function Target({ career, clubId, id }: { career: Career; clubId: string; id: string }) {
+export function Target({ career, clubId, id, onChanged }: { career: Career; clubId: string; id: string; onChanged?: () => Promise<void> | void }) {
   const [info] = useInfo();
   const [err, setErr] = useState<string | null>(null);
   const p = findTarget(career, clubId, id);
@@ -229,7 +250,8 @@ export function Target({ career, clubId, id }: { career: Career; clubId: string;
         const t = buildTarget(career, info as MarketInfo, clubId, p);
         return (<>
           <section className="wk-sec">
-            <PlayerRow name={t.short} position={`${t.position}${club ? ` · ${club.name}` : ""}`} />
+            <div className="mk-row"><PlayerRow name={t.short} position={`${t.position}${club ? ` · ${club.name}` : ""}`} />
+              <FavStar id={String(p.id)} name={t.short} on={(career.favoritos || []).includes(String(p.id))} onChanged={onChanged} /></div>
             <Rows rows={t.facts} />
           </section>
           <section className="wk-sec" aria-labelledby="ta-a"><h2 className="kicker-caps" id="ta-a">Atributos</h2><Rows rows={t.attrs} /></section>
@@ -242,6 +264,7 @@ export function Target({ career, clubId, id }: { career: Career; clubId: string;
           <div className="cal-foot">
             <Status err={err} />
             {!t.propose.ok && <p className="sp-why">{t.propose.why}</p>}
+            {t.aviso && !t.pendingOfferId && <p className="mk-hint mk-fora">{t.aviso}</p>}
             {t.propose.ok && t.refused && <p className="sp-why">Sua última proposta foi recusada{t.refused.motivo ? `: ${t.refused.motivo}` : "."} Uma nova proposta substitui a anterior.</p>}
             {t.pendingOfferId
               ? <Link className="cta" to={`${M}/negociacao?id=${encodeURIComponent(t.pendingOfferId)}`}>Ver negociação</Link>
@@ -279,7 +302,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
   const [n, setN] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ id: string; valor: number } | null>(null);
+  const [sent, setSent] = useState<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null } | null>(null);
   // FASE1-MER (MER-03/04): o que o atleta recebe — salário, papel e duração.
   const [wage, setWage] = useState<string | null>(null);
   const [role, setRole] = useState<OfferRole>("rotacao");
@@ -320,7 +343,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
       <Head ctx="Mercado" back={M} />
       <h1 className="screen-title">Proposta enviada.</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">O clube responde em algumas rodadas.</p>
+      <p className="screen-sub">{sent.foraDaJanela ? `Fora da janela: se fechar, ele chega ${sent.chegaEm || "na abertura da janela"}.` : "O clube responde em algumas rodadas."}</p>
       <section className="wk-sec"><PlayerRow name={shortName(p.name)} position={POSITION[p.group]} />
         <Rows rows={[{ label: "Sua proposta", value: moneyShort(sent.valor) }, { label: "Parcelamento", value: v5 ? payLabel : installmentsLabel(n) },
           { label: "Salário oferecido", value: `${moneyShort(Number(wage) || 0)}/mês` }, { label: "Papel prometido", value: ROLE[role] }, { label: "Contrato", value: yearsLabel(years) }]} />
@@ -387,6 +410,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
       </>)}</Loading>
       <div className="cal-foot">
         <Status err={err} />
+        {info && info !== "erro" && !info.janela.aberta && <p className="mk-hint mk-fora">{foraDaJanelaTexto(info)}</p>}
         <button type="button" className="cta" aria-disabled={busy || !value || !Number(wage) || blocked || undefined} onClick={() => { if (value && Number(wage) && !blocked) send(); }}>{busy ? "Enviando…" : "Enviar proposta"}</button>
         <button type="button" className="link-back" disabled={busy} onClick={() => goBackTo(back)}>Cancelar</button>
       </div>
@@ -526,6 +550,8 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
     // O clube aceitou; o jogador pediu mais salário ou recusou: a proposta
     // fica na lista com o motivo e a próxima ação.
     if (!r.comprado && r.atleta) { setMsg(r.mensagem); return; }
+    // JANELA-001: fora da janela vira acordo (a tela mostra o acordo).
+    if (r.acordo) { setMsg(r.mensagem); return; }
     if (r.comprado && r.coletiva) { navigate(`${BASE}/coletiva?volta=${encodeURIComponent(`${BASE}/elenco`)}`, { replace: true }); return; }
     setDone(r.comprado ? { ok: true, name: n.short, text: `${n.short} chegou do ${n.club}. A compra entrou no caixa e no histórico.` } : { ok: false, name: n.short, text: r.mensagem || "A compra não pôde ser concluída." });
   };
@@ -537,6 +563,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
     setOpId(newOpId());
     await onChanged();
     if (r.comprado && r.coletiva) { navigate(`${BASE}/coletiva?volta=${encodeURIComponent(`${BASE}/elenco`)}`, { replace: true }); return; }
+    if (r.acordo) { setMsg(r.mensagem); return; }
     if (!r.comprado && r.mensagem && !/não está mais/.test(r.mensagem)) { setMsg(r.mensagem); return; }
     setDone(r.comprado ? { ok: true, name: n.short, text: `${n.short} chegou do ${n.club}. A compra entrou no caixa e no histórico.` } : { ok: false, name: n.short, text: r.mensagem || "A compra não pôde ser concluída." });
   };
@@ -561,6 +588,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
         <p className="mk-big">{n.mine.value}</p>
         <Rows rows={[{ label: "Parcelamento", value: n.mine.installments }, { label: "Valor de mercado", value: n.market }, { label: "Situação", value: n.status.text }]} />
         {n.wait && <p className="wk-note">{n.wait}</p>}
+        {n.agreed && <p className="wk-note mk-acordo">{n.agreed}</p>}
       </section>
       {n.terms && (
         <section className="wk-sec" aria-labelledby="ng-t"><h2 className="kicker-caps" id="ng-t">Para o jogador</h2><Rows rows={n.terms} /></section>
@@ -585,14 +613,14 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
       )}
       <nav className="wk-sec" aria-label="Ações">
         {n.open && <button type="button" className="row pr-row" disabled={busy} onClick={() => setRaise(true)}><span className="row-body"><span className="row-title">Aumentar proposta</span></span><IconChevron className="row-chevron" /></button>}
-        {!n.open && target && <NavRow to={`${M}/proposta?clube=${encodeURIComponent(o.clubId)}&id=${encodeURIComponent(o.playerId)}`} title="Fazer nova proposta" sub={n.refused ? "Mude o valor, o salário, o papel ou a duração" : "Ofereça outro salário, papel ou duração"} />}
+        {!n.open && !n.agreed && target && <NavRow to={`${M}/proposta?clube=${encodeURIComponent(o.clubId)}&id=${encodeURIComponent(o.playerId)}`} title="Fazer nova proposta" sub={n.refused ? "Mude o valor, o salário, o papel ou a duração" : "Ofereça outro salário, papel ou duração"} />}
         <NavRow to={M} title="Voltar ao mercado" />
       </nav>
       <div className="cal-foot">
         <Status msg={msg} err={err} />
         {n.counter && <button type="button" className="cta" aria-disabled={busy || undefined} onClick={() => { if (!busy) openConfirm(); }}>Aceitar contraproposta</button>}
         {n.askedWage && <button type="button" className="cta" aria-disabled={busy || undefined} onClick={() => { if (!busy) acceptWage(); }}>{busy ? "Concluindo…" : `Aceitar salário pedido (${n.askedWage})`}</button>}
-        <button type="button" className="link-back" disabled={busy} onClick={() => setQuit(true)}>{n.open ? "Desistir" : "Dispensar"}</button>
+        {!n.agreed && <button type="button" className="link-back" disabled={busy} onClick={() => setQuit(true)}>{n.open ? "Desistir" : "Dispensar"}</button>}
       </div>
       {raise && <RaiseSheet min={n.minRaise} suggested={n.suggestedRaise} onClose={() => setRaise(false)} onSend={async (v) => {
         const r = await MarketGateway.raise(o.id, v);
@@ -852,6 +880,8 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
     }
     await onChanged();
     const when = dur === "meia" ? "por 6 meses" : "até o fim da temporada";
+    const acordo = incoming && (r as { acordo?: boolean }).acordo;
+    if (acordo) { setDone(`Acordo fechado: ${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${(r as { chegaEm?: string | null }).chegaEm || "na abertura da janela"}, quando a janela abrir (${when} a partir daí, com ${pct}% do salário pago por você). Acompanhe em Minhas propostas.`); return; }
     setDone(incoming ? `${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${when}, com ${pct}% do salário pago por você.`
       : `${shortName(p.name)} vai emprestado para o ${prep!.clube.nome} ${when}. Você recebe ${moneyShort(dur === "meia" ? prep!.taxaMeia : prep!.taxaTemporada)}.`);
   };
@@ -883,6 +913,7 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
       )}
       <div className="cal-foot">
         <Status err={err} />
+        {incoming && info && info !== "erro" && !info.janela.aberta && <p className="mk-hint mk-fora">{foraDaJanelaTexto(info)}</p>}
         {askPct != null && <button type="button" className="cta" aria-disabled={busy || undefined} onClick={() => { setPct(askPct); send(askPct); }}>{busy ? "Enviando…" : `Aceitar ${askPct}% do salário`}</button>}
         <button type="button" className={askPct != null ? "state-btn" : "cta"} aria-disabled={busy || blocked || undefined} onClick={() => { if (!blocked) send(); }}>{busy ? "Enviando…" : "Propor empréstimo"}</button>
         <button type="button" className="link-back" disabled={busy} onClick={() => goBackTo(back)}>Cancelar</button>

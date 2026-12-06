@@ -42,6 +42,8 @@ import * as escalacao from "./escalacao.js";
 import * as negociacao from "./negociacao.js";
 import * as economia from "./economia.js";
 import * as banco from "./banco.js";
+import * as favoritos from "./favoritos.js";
+import * as acordos from "./acordos.js";
 
 function achievementProgressFor(id) {
   return registro.achievementProgressFor(id);
@@ -385,9 +387,13 @@ export function ponteOpcoesEmprestimo(duracao, clausula, valorClausula) {
 // Pedido de empréstimo de entrada (FASE1-MER), sem gravar (comOperacao grava).
 async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, clausula, valorClausula) {
       const CAREER = carreiraAtual();
-      if (!transferWindowStatus(CAREER.currentRound).open) return { ok: false, motivo: "janela-fechada", mensagem: "Janela de contratações encerrada — não dá pra pegar jogador emprestado agora." };
+      // JANELA-001 (J1/J2): fora da janela o pedido corre igual e vira acordo.
+      const fora = !transferWindowStatus(CAREER.currentRound).open;
+      if (fora && acordos.vagasDeAcordo(CAREER) <= 0) return { ok: false, motivo: "limite-acordos", mensagem: acordos.limiteTexto() };
       const p = leagueSquadFor(String(clubId)).find((x) => x.id === playerId);
       if (!p) return { ok: false, motivo: "indisponivel", mensagem: "Esse jogador não está mais disponível." };
+      const jaTem = pendingOfferOutFor(playerId);
+      if (fora && jaTem && jaTem.status !== "recusada") return { ok: false, motivo: "ja-proposta", mensagem: "Você já tem uma negociação por esse jogador." };
       const pct = Number(percentual);
       const v6 = economia.economiaV6(CAREER);
       // MERCADO-001 (v6): desenvolvimento (20%–50%, jovem que vai jogar) e fora dos planos (50%–100%).
@@ -403,7 +409,7 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       if (av.decisao === "recusa") return { ok: false, motivo: "recusa", mensagem: `${av.lado === "jogador" ? abbreviateName(p.name) : teamById(clubId).name} recusou: ${av.motivo}` };
       if (av.decisao === "contra") return { ok: false, motivo: "contra", pctPedido: av.pctPedido, mensagem: av.motivo };
       const loanWage = Math.round((p.wage * (pct / 100)) / 100) * 100;
-      if (wageBillOf(CAREER.squad) + loanWage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Pegar esse jogador emprestado estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+      if (wageBillOf(CAREER.squad) + acordos.folhaDosAcordos(CAREER) + loanWage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Pegar esse jogador emprestado estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
       if (v6) {
         // Taxa, a parte do salário e a obrigação de compra (com o salário cheio
         // depois dela) pela mesma avaliação de caixa, folha e projeção.
@@ -413,7 +419,12 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
         const cap = economia.avaliarOperacao(e, { taxa, salario: loanWage, compromissos: comp });
         if (!cap.ok) return { ok: false, motivo: cap.motivo, mensagem: `Empréstimo bloqueado: ${cap.motivo === "fluxo" ? "o caixa ficaria negativo com a compra obrigatória" : cap.motivo === "folha" ? "o salário passa do espaço na folha" : cap.motivo === "caixa" ? "a taxa passa do caixa livre" : "passa do orçamento"} (faltam ${fmtBRL(cap.faltam)}).`, faltam: cap.faltam };
       }
-      if (CAREER.squad.length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-grande", mensagem: "Elenco já está muito grande — dispense ou negocie alguém antes." };
+      if (CAREER.squad.length + acordos.acordos(CAREER).length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-grande", mensagem: "Elenco já está muito grande — dispense ou negocie alguém antes." };
+      if (fora) {
+        if (jaTem) CAREER.pendingOffersOut = CAREER.pendingOffersOut.filter((x) => x !== jaTem);
+        const o = acordos.acordoDeEmprestimo(CAREER, String(clubId), teamById(clubId).name, p, { duracao, percentual: pct, buyOption: opts.buyOption, salario: loanWage, taxa: v6 ? economia.taxaDeEmprestimo(p, pct) : 0 });
+        return { ok: true, acordo: true, chegaEm: o.chegaEm, salario: loanWage, ...(v6 ? { taxa: economia.taxaDeEmprestimo(p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
+      }
       const ok = await finalizeLoanIn(String(clubId), playerId, { ...opts, wagePct: pct, avaliado: true });
       if (!ok) return { ok: false, motivo: "recusa", mensagem: "O empréstimo não foi feito." };
       return { ok: true, salario: loanWage, ...(v6 ? { taxa: economia.taxaDeEmprestimo(p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
@@ -507,7 +518,8 @@ export const comandosGestao = {
         });
       });
       return {
-        ok: true, janela: { aberta: !!w.open, texto }, multi: CAREER.marketScope === "multi", aVenda,
+        // JANELA-001: quando os acordos chegam e quantos ainda cabem (J7).
+        ok: true, janela: { aberta: !!w.open, texto, chegaEm: w.open ? null : acordos.quandoChega(CAREER), vagasAcordo: acordos.vagasDeAcordo(CAREER) }, multi: CAREER.marketScope === "multi", aVenda,
         clubes: marketTeamsPool().map((t) => ({ id: String(t.id), nome: t.name, sigla: t.short || null, divisao: t.competitionId || competicaoAtual() })),
         desconto: CAREER.nextSigningDiscountPct || 0, parcelas: [1, 2, 3, 4], esperaRodadas: OFFER_WAIT_ROUNDS,
         recusaEmprestimo, disponiveisEmprestimo,
@@ -534,7 +546,8 @@ export const comandosGestao = {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
       return negociacao.comOperacao(opId, () => {
-        if (!transferWindowStatus(CAREER.currentRound).open) return { ok: false, motivo: "janela-fechada", mensagem: "Janela de contratações encerrada — não dá pra propor agora." };
+        // JANELA-001 (J2/J7): fora da janela a proposta corre igual (fechada, vira acordo).
+        const fora = !transferWindowStatus(CAREER.currentRound).open;
         const anterior = pendingOfferOutFor(playerId);
         if (anterior && anterior.status !== "recusada") return { ok: false, motivo: "ja-proposta", mensagem: "Você já tem uma proposta por esse jogador." };
         if (![1, 2, 3, 4].includes(Number(parcelas))) return { ok: false, motivo: "parcelas-invalidas" };
@@ -542,7 +555,9 @@ export const comandosGestao = {
         if (!p) return { ok: false, motivo: "indisponivel", mensagem: "Esse jogador não está mais disponível." };
         const t = negociacao.termosDaProposta(termos || {}, p);
         if (termos && (!negociacao.PAPEIS.includes(termos.papel) || !negociacao.ANOS.includes(Number(termos.anos)) || !(Number(termos.salario) > 0))) return { ok: false, motivo: "opcao-invalida" };
-        if (wageBillOf(CAREER.squad) + t.salario > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Esse salário estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+        if (fora && acordos.vagasDeAcordo(CAREER) <= 0) return { ok: false, motivo: "limite-acordos", mensagem: acordos.limiteTexto() };
+        if (wageBillOf(CAREER.squad) + acordos.folhaDosAcordos(CAREER) + t.salario > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Esse salário estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+        if (CAREER.squad.length + acordos.acordos(CAREER).length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-grande", mensagem: "Elenco já está muito grande — dispense ou venda alguém antes." };
         // ECON-001b: a capacidade de compra (economia v2), com o motivo.
         // v5: a oferta parcelada por mês (termos.entrada, termos.meses).
         const mensal = termos && Number(termos.meses) > 0 ? { entrada: Math.max(0, Math.round(Number(termos.entrada) || 0)), meses: Math.min(24, Math.round(Number(termos.meses))) } : null;
@@ -554,9 +569,10 @@ export const comandosGestao = {
         if (anterior) CAREER.pendingOffersOut = CAREER.pendingOffersOut.filter((x) => x !== anterior);
         Object.assign(r.offer, t);
         if (mensal) Object.assign(r.offer, mensal);
+        if (fora) r.offer.foraDaJanela = true;
         // v6: percentual de revenda (10%–20%) em troca de uma taxa fixa menor.
         if (economia.economiaV6(CAREER) && termos && Number(termos.revendaPct) >= economia.REVENDA.faixa[0] && Number(termos.revendaPct) <= economia.REVENDA.faixa[1]) r.offer.revendaPct = Math.round(Number(termos.revendaPct));
-        return { ok: true, id: r.offer.id, valor: r.value };
+        return { ok: true, id: r.offer.id, valor: r.value, ...(fora ? { foraDaJanela: true, chegaEm: acordos.quandoChega(CAREER) } : {}) };
       });
     },
     // Antes de enviar (MER-03): custo inicial, salário, caixa e folha antes
@@ -583,6 +599,7 @@ export const comandosGestao = {
       const CAREER = carreiraAtual();
       const o = CAREER && (CAREER.pendingOffersOut || []).find((x) => x.id === offerId);
       if (!o) return { ok: false, motivo: "proposta-invalida" };
+      if (o.status === "acordada") return { ok: false, motivo: "acordo", mensagem: "Acordo fechado não muda: o jogador chega quando a janela abrir." };
       const v = Math.round(Number(valor) || 0);
       if (v <= o.offerValue) return { ok: false, motivo: "valor-baixo", mensagem: `A nova proposta precisa ser maior que ${fmtBRL(o.offerValue)}.` };
       increaseOffer(offerId, v);
@@ -591,6 +608,7 @@ export const comandosGestao = {
     async retirarProposta(offerId) {
       const CAREER = carreiraAtual();
       if (!CAREER || !(CAREER.pendingOffersOut || []).some((x) => x.id === offerId)) return { ok: false, motivo: "proposta-invalida" };
+      if (CAREER.pendingOffersOut.some((x) => x.id === offerId && x.status === "acordada")) return { ok: false, motivo: "acordo", mensagem: "Acordo fechado não pode ser desfeito." };
       withdrawOffer(offerId);
       return ambiente.gravar();
     },
@@ -615,7 +633,7 @@ export const comandosGestao = {
         const o = (CAREER.pendingOffersOut || []).find((x) => x.id === offerId);
         if (!o || o.counterValue == null) return { ok: false, motivo: "proposta-invalida" };
         const r = negociacao.aceitarContraDoClube(offerId);
-        return { ok: true, comprado: !!r.comprado, mensagem: r.comprado ? null : r.texto, atleta: r.atleta || null, coletiva: !!(r.comprado && coletivaPendente()) };
+        return { ok: true, comprado: !!r.comprado, acordo: !!r.acordo, mensagem: r.comprado ? null : r.texto, atleta: r.atleta || null, coletiva: !!(r.comprado && coletivaPendente()) };
       });
     },
     async aceitarSalarioPedido(offerId, opId) {
@@ -624,9 +642,9 @@ export const comandosGestao = {
       return negociacao.comOperacao(opId, () => {
         const o = (CAREER.pendingOffersOut || []).find((x) => x.id === offerId);
         if (!o || o.status !== "pede-salario") return { ok: false, motivo: "proposta-invalida" };
-        if (wageBillOf(CAREER.squad) + o.salarioPedido > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Esse salário estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+        if (wageBillOf(CAREER.squad) + acordos.folhaDosAcordos(CAREER) + o.salarioPedido > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Esse salário estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
         const r = negociacao.aceitarSalarioPedido(offerId);
-        return { ok: true, comprado: !!r.comprado, mensagem: r.comprado ? null : r.texto, coletiva: !!(r.comprado && coletivaPendente()) };
+        return { ok: true, comprado: !!r.comprado, acordo: !!r.acordo, mensagem: r.comprado ? null : r.texto, coletiva: !!(r.comprado && coletivaPendente()) };
       });
     },
     // Tira da lista uma proposta recusada (ou pedido que o técnico não quer).
@@ -912,6 +930,17 @@ export const comandosGestao = {
       pushLedger("salario", d > 0 ? `Reserva para salários (teto +${fmtBRL(d)}/mês)` : `Reserva para salários devolvida (teto −${fmtBRL(-d)}/mês)`, r.movimento, CAREER.currentRound);
       const g = await ambiente.gravar();
       return g.ok ? { ok: true, teto: r.wageCap, caixa: r.cash, reservado: r.bought, movimento: r.movimento } : g;
+    },
+    // FAVORITOS-001 (06/12): liga/desliga o favorito (motor/favoritos.js).
+    async favoritar(id, ligar) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = CAREER.favoritos;
+      const r = favoritos.alternar(CAREER, id, ligar);
+      if (!r.ok) return { ...r, mensagem: r.motivo === "limite" ? `Limite de ${favoritos.FAVORITOS_MAX} favoritos. Tire um para marcar outro.` : "Esse jogador não está mais disponível." };
+      const g = await ambiente.gravar();
+      if (!g.ok) { CAREER.favoritos = antes; return g; }
+      return r;
     },
     // BANCO-001 (06/12): empréstimo bancário para clube sem dinheiro
     // (motor/banco.js). Leitura: a oferta do banco ou o empréstimo ativo.

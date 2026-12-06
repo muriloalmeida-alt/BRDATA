@@ -11,8 +11,35 @@ Demandas vigentes
 
 FAVORITOS-001 — Marcar jogadores como favoritos e filtrar por eles
 
-Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
-tudo", 06/12).
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras F1–F7 aprovadas
+(Murilo, "Aprovar tudo", 06/12).
+
+Entregue:
+- Motor: módulo novo `motor/favoritos.js` (lista, ehFavorito, alternar com
+  limite de 50 e limpeza de quem saiu de todos os elencos). `ponte.js`:
+  comando `favoritar(id, ligar)` (desfaz se a gravação falhar; mensagens
+  para limite e jogador que não existe mais).
+- v2: estrela (contorno; dourada quando marcada, botão de 44 px com
+  aria-pressed e aviso curto para leitor de tela) em cada linha do Mercado
+  (ao lado do link, não dentro), na ficha do alvo e no Perfil do seu
+  jogador. Mercado: atalho "Favoritos (n)" acima da lista e "Favoritos:
+  Todos / Só favoritos" nos filtros (conta como filtro ativo); com o filtro
+  e nenhum favorito: "Nenhum favorito ainda. Toque na estrela de um jogador
+  para marcá-lo." Elenco: estrela pequena ao lado do nome e "Favoritos" na
+  Situação dos filtros.
+- Testes: `test_motor_favoritos` (5: marcar/desmarcar, segue o jogador,
+  limite, jogador inválido, save antigo); `test_v2_favoritos` (6, pela
+  tela: estrela no Mercado, atalho filtrando, ficha do alvo e vazio
+  explicado, Perfil + Elenco + filtro, limite de 50, 360 px). v2: tsc, 195
+  unitários (filtro do Mercado e do Elenco), build. Suíte completa: 226/226 (com JANELA-001).
+
+Pontos para o PM:
+1. F4 "aposentado sai": a carreira não tem aposentadoria de jogador; quem
+   some de todos os elencos (fim de contrato sem clube, por exemplo) sai da
+   lista na próxima vez que o técnico marca alguém.
+2. O atalho "Favoritos (n)" conta todos os favoritos, inclusive os do seu
+   elenco (que não aparecem na lista do Mercado).
 
 Origem: Murilo (06/12/2026): "Permitir colocar jogadores como Favoritos para
 permitir filtro".
@@ -45,8 +72,51 @@ F7 Save: CAREER.favoritos (lista de ids, opcional); saves antigos sem
 
 JANELA-001 — Negociar contratações fora da janela (efetiva na abertura)
 
-Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
-tudo", 06/12).
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras J1–J11 aprovadas
+(Murilo, "Aprovar tudo", 06/12).
+
+Entregue:
+- Motor: módulo novo `motor/acordos.js` (acordos, vagas, folha dos acordos,
+  quando chega, acordar, acordo de empréstimo, efetivar). `negociacao.js`:
+  proposta enviada fora da janela que fecha com a janela fechada vira
+  acordo (também ao aceitar contraproposta ou salário pedido).
+  `ponte.js`: fazerProposta e pegarEmprestado liberados fora da janela
+  (com limite de 3, folha e elenco contando os acordos); acordo não se
+  retira nem se aumenta; o mercado informa quando chega e as vagas.
+  `semana.js`/`fechamento.js`: a efetivação roda na semana com e sem jogo
+  quando a janela está aberta, antes do mercado da CPU; o acordo entra
+  mesmo com o caixa/folha piores (J6); o caixa/folha prometidos contam os
+  acordos; fora da janela não nasce proposta rival (J9). `clube.js`: a
+  chegada por empréstimo ganhou versão síncrona (`finalizeLoanInAgora`).
+- v2: Mercado com "Janela fechada · … · negociações fechadas agora chegam
+  em <mês>"; ficha do alvo, Fazer proposta e Pegar emprestado liberados
+  com o aviso "Fora da janela: se fechar, o jogador chega em <mês>";
+  limite de 3 explicado; Minhas propostas com "Acordo fechado · chega em
+  <mês>"; negociação do acordo com o texto e sem Desistir; lista do
+  Mercado com "acordo fechado". Olheiros: "Propor" liberado fora da janela.
+- Testes: `test_motor_janela` (8: proposta marcada e leitura do mercado,
+  acordo sem pagar e contando no prometido, J5, limite de 3 com compra e
+  empréstimo, efetivação na semana, acordo que cai, empréstimo, save
+  antigo); `test_v2_janela` (5, pela tela). v2: tsc, 196 unitários, build.
+  Suíte completa: 226/226; CI do PR #202 verde.
+- Correção junto: na ficha, "Colocar à venda" fechava a folha antes de a
+  carreira recarregar; reabrir na hora mostrava o estado antigo
+  (`test_v2_negociar` falhando). Agora fecha depois da recarga.
+
+Pontos para o PM:
+1. No calendário do save do mundo, a janela do meio do ano cai em semanas
+   com jogo; a efetivação roda no fechamento da rodada (antes do mercado da
+   CPU). O e2e dispara a efetivação direto (chegar à janela jogando seriam
+   ~14 rodadas); o caminho da semana sem jogo está no teste do motor.
+2. J8 "aposentar": não existe aposentadoria; vale "saiu do clube" ou
+   "contrato vencido".
+3. O empréstimo acordado de 6 meses conta os 6 meses a partir da chegada.
+4. O limite de 3 soma acordos e propostas ainda abertas enviadas fora da
+   janela (senão daria para ter mais de 3 acordos de uma vez).
+5. J9 na proposta rival: só a proposta enviada fora da janela fica sem
+   concorrente enquanto a janela está fechada; a enviada dentro da janela
+   segue podendo ter concorrente depois do fechamento, como antes.
 
 Origem: Murilo (06/12/2026): "Liberar contratações fora da janela mas elas
 só se efetivam quando a janela abre. Isso permite maior prazo pra negociar".

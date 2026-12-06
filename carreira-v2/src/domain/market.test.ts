@@ -53,7 +53,7 @@ test("Filtros: posição, divisão, clube, faixas de overall/idade/valor e orden
   assert.equal(marketFiltersActive({ ...NO_MARKET_FILTERS, pos: "G", ovr: { min: 70, max: null }, sort: "overall" }), 3);
 });
 
-test("Perfil do alvo: fatos, proposta já enviada, janela fechada só consulta e empréstimo recusado", () => {
+test("Perfil do alvo: fatos, proposta já enviada, fora da janela (acordo) e empréstimo recusado", () => {
   const c = career();
   const t1 = buildTarget(c, info(), "pal", c.leagueSquads!.pal[0]);
   assert.deepEqual(t1.facts.map((f) => f.label), ["Idade", "Overall", "Potencial", "Contrato", "Salário mensal", "Valor de mercado"]);
@@ -62,9 +62,16 @@ test("Perfil do alvo: fatos, proposta já enviada, janela fechada só consulta e
   const t2 = buildTarget(c, info(), "pal", c.leagueSquads!.pal[1]);
   assert.equal(t2.pendingOfferId, "o1");
   assert.match(t2.propose.why!, /já tem uma proposta/);
-  const t3 = buildTarget(c, info({ janela: { aberta: false, texto: "Janela fechada" } }), "cri", c.leagueSquads!.cri[0]);
-  assert.match(t3.propose.why!, /fechada/);
-  assert.equal(t3.loan.ok, false);
+  // JANELA-001: fora da janela dá para propor e pedir empréstimo (o jogador
+  // chega na abertura); sem vaga de acordo (J7), não.
+  const t3 = buildTarget(c, info({ janela: { aberta: false, texto: "Janela fechada", chegaEm: "em julho", vagasAcordo: 2 } }), "cri", c.leagueSquads!.cri[0]);
+  assert.equal(t3.propose.ok, true);
+  assert.equal(t3.loan.ok, true);
+  assert.equal(t3.aviso, "Fora da janela: se fechar, o jogador chega em julho.");
+  const t4 = buildTarget(c, info({ janela: { aberta: false, texto: "Janela fechada", chegaEm: "em julho", vagasAcordo: 0 } }), "cri", c.leagueSquads!.cri[0]);
+  assert.match(t4.propose.why!, /3 negociações fora da janela/);
+  assert.equal(t4.loan.ok, false);
+  assert.equal(t1.aviso, null);
   assert.equal(initialOffer(c.leagueSquads!.pal[1], 10), 5_400_000);
 });
 
@@ -186,4 +193,29 @@ test("condições: à vista sem termos; parcelado com a entrada em % e os meses 
   assert.equal(engineTerms(DEFAULT_TERMS, 2_400_000), null);
   assert.deepEqual(engineTerms({ parcelado: true, entradaPct: 30, meses: 12 }, 2_400_000), { entrada: 720_000, meses: 12 });
   assert.deepEqual(engineTerms({ parcelado: true, entradaPct: 20, meses: 40 }, 1_000_000), { entrada: 200_000, meses: 24 });
+});
+
+test("FAVORITOS-001: filtro 'Só favoritos', marca fav na linha e conta como filtro ativo; save sem favoritos não filtra nada", () => {
+  const c = { ...career(), favoritos: ["c1", "p2"] };
+  const ids = (f = {}) => marketList(c, info(), { ...NO_MARKET_FILTERS, ...f }).map((r) => r.player.id);
+  assert.deepEqual(ids({ fav: true }), ["p2", "c1"]);
+  assert.deepEqual(marketList(c, info(), NO_MARKET_FILTERS).map((r) => r.fav), [false, true, true]);
+  assert.equal(marketFiltersActive({ ...NO_MARKET_FILTERS, fav: true }), 1);
+  assert.deepEqual(marketList(career(), info(), { ...NO_MARKET_FILTERS, fav: true }), []);
+});
+
+test("JANELA-001: acordo fechado — situação, texto da negociação (sem desistir) e marca na lista do mercado", () => {
+  const o = { ...offer(), status: "acordada", chegaEm: "em julho", foraDaJanela: true };
+  assert.deepEqual(offerStatus(o), { text: "Acordo fechado · chega em julho", tone: "gold" });
+  const n = buildNegotiation(o);
+  assert.equal(n.open, false);
+  assert.equal(n.wait, null);
+  assert.match(n.agreed!, /chega em julho/);
+  assert.match(n.agreed!, /não pode ser desfeito/);
+  assert.equal(buildNegotiation({ ...o, tipo: "emprestimo" }).agreed!.startsWith("Acordo de empréstimo fechado."), true);
+  assert.equal(buildNegotiation(offer()).agreed, null);
+  const c = career();
+  c.pendingOffersOut = [{ ...c.pendingOffersOut![0], status: "acordada", chegaEm: "em julho" }];
+  const row = marketList(c, info(), NO_MARKET_FILTERS).find((r) => r.pendingOfferId);
+  assert.equal(row!.pendingAgreed, true);
 });

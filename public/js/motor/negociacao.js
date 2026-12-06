@@ -26,6 +26,7 @@ import { fmtBRL, abbreviateName } from "./texto.js";
 import { pushNotification } from "./registro.js";
 import { ambiente, avisar, leagueSquadFor, marketClub, pushTransferLog, finalizeIncomingPurchase, maybeSpawnRivalOffer, calendarOn, CALENDAR_WINDOW_PHASES, ganchos, pickRandomOtherClub, temVagaCpu, entrarNoElencoCpu, moverCaixaCpu, transferScore, financeiroScore, pickWeightedByScore, minSquadSizeFor, SUBPOS_LABEL, subPositionOf, estadoFinanceiroDaCpu } from "./semana.js";
 import { wageBill } from "./financas.js";
+import { acordar, deveAcordar } from "./acordos.js";
 
 export const PAPEIS = ["titular", "rotacao", "reserva"];
 export const ANOS = [1, 2, 3, 4, 5];
@@ -167,6 +168,8 @@ export function fecharComAtleta(o, p, round) {
   const a = mercado.avaliacaoAtleta(p, t, contextoDoAtleta(p, o.clubId));
   o.clubeAceitou = true;
   if (a.decisao === "aceita") {
+    // JANELA-001 (J3): enviada fora da janela e fechada com ela fechada: acordo.
+    if (deveAcordar(o)) { acordar(o, { salario: t.salario, papel: t.papel, anos: t.anos }); return true; }
     const res = finalizeIncomingPurchase({ ...o, salario: t.salario, papel: t.papel, anos: t.anos });
     o.resultado = res;
     return false;
@@ -212,6 +215,7 @@ export function aceitarContraDoClube(offerId) {
     CAREER.pendingOffersOut = CAREER.pendingOffersOut.filter((x) => x.id !== offerId);
     return { comprado: !!(o.resultado && o.resultado.ok), texto: o.resultado && !o.resultado.ok ? o.resultado.texto : null };
   }
+  if (o.status === "acordada") return { comprado: false, acordo: true, chegaEm: o.chegaEm, texto: `Acordo fechado: ${abbreviateName(o.playerName)} chega ${o.chegaEm}, quando a janela abrir.` };
   return { comprado: false, texto: o.motivo, atleta: { decisao: o.status === "pede-salario" ? "pede" : "recusa", salarioPedido: o.salarioPedido || null } };
 }
 
@@ -233,6 +237,7 @@ export function aceitarSalarioPedido(offerId) {
     CAREER.pendingOffersOut = CAREER.pendingOffersOut.filter((x) => x.id !== offerId);
     return { comprado: !!(o.resultado && o.resultado.ok), texto: o.resultado && !o.resultado.ok ? o.resultado.texto : null };
   }
+  if (o.status === "acordada") return { comprado: false, acordo: true, chegaEm: o.chegaEm, texto: `Acordo fechado: ${abbreviateName(o.playerName)} chega ${o.chegaEm}, quando a janela abrir.` };
   return { comprado: false, texto: o.motivo };
 }
 

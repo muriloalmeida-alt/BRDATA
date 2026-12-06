@@ -16,6 +16,7 @@ function career(): Career {
     ],
     lineup: { formation: "4-3-3", starters: ["g1", "d1", "f1"], bench: ["m1"] },
     pendingListings: [{ playerId: "d1" }],
+    favoritos: ["m1", "b1"],
     leagueSquads: { pal: [P("p1", "Raul Pal", "F", 84), P("p2", "Sol Pal", "G", 77)] },
     divisionTeams: { brasileirao: [{ id: "fla", name: "Flamengo" }, { id: "pal", name: "Palmeiras" }] },
   };
@@ -42,6 +43,7 @@ test("Filtros: posição, situação (titular, banco, lesionado, suspenso, à ve
   assert.deepEqual(ids({ sit: "lesionado" }), ["f1"]);
   assert.deepEqual(ids({ sit: "suspenso" }), ["s1"]);
   assert.deepEqual(ids({ sit: "venda" }), ["d1"]);
+  assert.deepEqual(ids({ sit: "favoritos" }).sort(), ["b1", "m1"]); // FAVORITOS-001
   assert.deepEqual(ids({ cat: "base" }), ["b1"]);
   assert.deepEqual(ids({ sort: "overall" }).slice(0, 2), ["f1", "m1"]);
   assert.deepEqual(ids({ sort: "idade" })[0], "b1");

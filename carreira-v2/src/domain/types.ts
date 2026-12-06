@@ -105,6 +105,8 @@ export interface Career {
     orcamento?: { temporada: number; gasto?: number; vendas?: number };
   };
   parcelasMensais?: { valor: number; meses: number; label: string; banco?: boolean }[];
+  // FAVORITOS-001: ids dos jogadores favoritos (ausente = nenhum).
+  favoritos?: string[];
   // BANCO-001: empréstimo bancário ativo (null/ausente = nenhum).
   emprestimoBancario?: { valor: number; taxa: number; meses: number; parcela: number; pagas: number; temporada?: number } | null;
   // SAF-001: clubes que viraram SAF (o seu e os da CPU), por id.
@@ -163,6 +165,9 @@ export interface OfferOut {
   // FASE1-MER: termos oferecidos ao atleta e a resposta (motivo).
   salario?: number; papel?: OfferRole; anos?: number;
   motivo?: string | null; salarioPedido?: number | null; recusadoPor?: "clube" | "atleta";
+  // JANELA-001: enviada fora da janela; "acordada" = acordo que chega na
+  // abertura (chegaEm: "em julho"); tipo "emprestimo" = pedido de empréstimo.
+  foraDaJanela?: boolean; chegaEm?: string; tipo?: "emprestimo";
 }
 export type OfferRole = "titular" | "rotacao" | "reserva";
 export interface Listing {

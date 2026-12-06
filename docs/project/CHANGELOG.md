@@ -79,6 +79,26 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (8) — v13.19.0  (JANELA-001, branch `claude/new-session-ygru7q`)
+
+- **Contratações negociadas fora da janela** (JANELA-001, aprovado pelo
+  Murilo em 06/12/2026). Fora da janela dá para fazer proposta e pedir
+  empréstimo; se fechar, vira "Acordo fechado · chega em <mês>": nada é
+  pago e ninguém muda de clube até a janela abrir. Na primeira semana da
+  janela (antes do mercado da CPU) o acordo se efetiva. Até 3 negociações
+  fora da janela; acordo não se desfaz; cai se o jogador sair do clube ou o
+  contrato vencer. A CPU segue só na janela. Módulo `motor/acordos.js`.
+- Ficha do jogador: "Colocar à venda" fecha a folha depois de recarregar a
+  carreira (`test_v2_negociar` estável).
+
+### 2026-12-06 (7) — v13.18.0  (FAVORITOS-001, branch `claude/new-session-ygru7q`)
+
+- **Jogadores favoritos** (FAVORITOS-001, aprovado pelo Murilo em
+  06/12/2026). Estrela na lista e na ficha do Mercado e no Perfil do seu
+  jogador; atalho "Favoritos (n)" e filtro "Só favoritos" no Mercado;
+  estrela e filtro "Favoritos" no Elenco. Até 50; o favorito segue o
+  jogador entre clubes. Módulo `motor/favoritos.js`.
+
 ### 2026-12-06 (6) — v13.17.0  (BANCO-001, branch `claude/new-session-ygru7q`)
 
 - **Empréstimo bancário** (BANCO-001, aprovado pelo Murilo em 06/12/2026).

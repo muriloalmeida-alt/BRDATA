@@ -16,6 +16,7 @@ import { errText } from "./Tactics.tsx";
 import { SquadGateway } from "../adapters/squadplus.ts";
 import { Jersey, Wordmark, shirtValue } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
+import { FavStar } from "../ui/favstar.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack, goBackTo } from "../ui/router.tsx";
 import "./squad.css";
@@ -88,7 +89,7 @@ function NegotiateSheet({ m, ficha, onClose, onChanged }: { m: ProfileModel; fic
     await onChanged(on ? `${m.short} está disponível para empréstimo: as propostas chegam na janela, em Mercado → Meus jogadores para empréstimo.` : `${m.short} não está mais disponível para empréstimo.`);
   };
   if (step === "renovar") return <RenewSheets player={p} back="perfil" onClose={onClose} onDone={() => { onChanged(null); }} />;
-  if (step === "vender") return <ListSheet player={p} onClose={onClose} onDone={(t) => { onChanged(t); onClose(); }} />;
+  if (step === "vender") return <ListSheet player={p} onClose={onClose} onDone={async (t) => { await onChanged(t); onClose(); }} />;
   return (
     <Sheet labelledBy="ng-t" describedBy="ng-d" onDismiss={busy ? undefined : onClose}>
       <h2 id="ng-t" className="sheet-title">Negociar com o jogador</h2>
@@ -120,7 +121,7 @@ function NegotiateSheet({ m, ficha, onClose, onChanged }: { m: ProfileModel; fic
   );
 }
 
-export function Profile({ m, ficha, onChanged }: { m: ProfileModel; ficha?: FichaModel | null; onChanged?: () => Promise<void> | void }) {
+export function Profile({ m, ficha, fav = false, onChanged }: { m: ProfileModel; ficha?: FichaModel | null; fav?: boolean; onChanged?: () => Promise<void> | void }) {
   const [open, setOpen] = useState(false);
   const [deal, setDeal] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -134,7 +135,8 @@ export function Profile({ m, ficha, onChanged }: { m: ProfileModel; ficha?: Fich
 
       <div className="pf-hero">
         <Jersey value={shirtValue(m.player)} gk={m.player.group === "G"} size={150} />
-        <h1 className="pf-name">{m.short}</h1>
+        <div className="pf-name-row"><h1 className="pf-name">{m.short}</h1>
+          <FavStar id={String(m.player.id)} name={m.short} on={fav} onChanged={onChanged} /></div>
         <p className="pf-pos">{m.position}</p>
         <p className="pf-camisa">{m.player.camisa ? `Camisa ${m.player.camisa}` : "Sem número"}
           <button type="button" className="pf-camisa-btn" onClick={() => { setDone(null); setOpen(true); }}>Trocar número</button></p>

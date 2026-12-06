@@ -344,8 +344,8 @@ export function App() {
     const q = new URLSearchParams(loc.search);
     const sub = loc.path.slice(`${BASE}/mercado`.length);
     const id = q.get("id") || "", cl = q.get("clube") || "";
-    if (sub === "") return <Market career={data.career} />;
-    if (sub === "/alvo") return <Target key={cl + id} career={data.career} clubId={cl} id={id} />;
+    if (sub === "") return <Market career={data.career} onChanged={reloadCareer} />;
+    if (sub === "/alvo") return <Target key={cl + id} career={data.career} clubId={cl} id={id} onChanged={reloadCareer} />;
     if (sub === "/proposta") return <Propose key={cl + id} career={data.career} clubId={cl} id={id} onChanged={reloadCareer} />;
     if (sub === "/propostas") return <MyOffers career={data.career} />;
     if (sub === "/negociacao") return <Negotiation key={id} career={data.career} id={id} onChanged={reloadCareer} />;
@@ -447,7 +447,7 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/elenco`, { replace: true }));
       return null;
     }
-    return <Profile key={pr.player.id} m={pr} ficha={buildFicha(data.career, pr.player.id)} onChanged={reloadCareer} />;
+    return <Profile key={pr.player.id} m={pr} ficha={buildFicha(data.career, pr.player.id)} fav={(data.career.favoritos || []).includes(String(pr.player.id))} onChanged={reloadCareer} />;
   }
   if (loc.path === `${BASE}/calendario`) {
     return <Calendar m={buildCalendar(data.career, data.teamById, home.competition)} cta={home.cta} />;

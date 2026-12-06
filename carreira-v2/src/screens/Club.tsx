@@ -385,14 +385,14 @@ export function SuggestionsScreen({ career, onChanged }: { career: Career; onCha
       <h1 className="screen-title">Indicações dos olheiros.</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">Jogadores de outros clubes, pela leitura dos seus olheiros.</p>
-      {!open && <p className="mk-window is-closed">Janela de contratações fechada: só dá para propor quando abrir.</p>}
+      {!open && <p className="mk-window is-closed">Janela de contratações fechada: dá para propor; se fechar, o jogador chega na abertura da janela.</p>}
       {list.length ? list.map((s) => (
         <section key={s.id} className="wk-sec" aria-label={s.short}>
           <PlayerRow name={s.short} position={`${s.club} · ${s.meta}`} to={`${BASE}/mercado/alvo?clube=${encodeURIComponent(s.clubId)}&id=${encodeURIComponent(s.playerId)}`} />
           <Rows rows={[{ label: "Potencial estimado", value: s.potential || "—" }, { label: "Valor de mercado", value: s.value }]} />
           {s.report && <p className="wk-note">{s.report}</p>}
           <div className="cl-actions">
-            <button type="button" className="state-btn" disabled={a.busy || !open} onClick={() => a.run(ClubGateway.suggestion(s.id, "propor"), async (r) => { await onChanged(); if (r.alvo) navigate(proposalTo(r.alvo)); })}>Propor</button>
+            <button type="button" className="state-btn" disabled={a.busy} onClick={() => a.run(ClubGateway.suggestion(s.id, "propor"), async (r) => { await onChanged(); if (r.alvo) navigate(proposalTo(r.alvo)); })}>Propor</button>
             <button type="button" className="state-btn" disabled={a.busy} onClick={() => a.run(ClubGateway.suggestion(s.id, "recusar"), async () => { a.setMsg(`Indicação de ${s.short} recusada.`); await onChanged(); })}>Recusar</button>
           </div>
         </section>
