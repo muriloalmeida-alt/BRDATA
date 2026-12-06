@@ -9,6 +9,52 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+BANCO-001 — Empréstimo bancário para clube sem dinheiro
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Se o clube estiver falido deve-se haver uma
+oportunidade de empréstimo junto aos bancos com juros e pagamentos mensais."
+
+Como é hoje: não existe empréstimo bancário nem dívida com banco. O caixa
+pode ficar negativo; a saída prevista para clube sem dinheiro é a SAF
+(caixa abaixo de R$ 3 mi na virada). Já existe a estrutura de parcelas
+mensais (`CAREER.parcelasMensais`, paga no fechamento de cada mês, com linha
+no extrato e nas Finanças), usada nas compras parceladas.
+
+Etapa do loop (CLAUDE.md §11): Finances (contratação na tela Finanças;
+parcela no fechamento do mês).
+
+Regras propostas (* = proposta do Claude):
+B1 Quem pode: o seu clube com caixa abaixo de R$ 3 mi (o mesmo limite da
+   SAF)* ou negativo. Clubes da CPU ficam fora nesta versão* (o caixa deles
+   já volta ao normal do porte na virada).
+B2 Onde: em Finanças aparece "Empréstimo bancário" quando o clube pode
+   pedir; o banco oferece valor e prazo, e uma folha mostra parcela, juros
+   e total antes de confirmar.
+B3 Valor: até 20% da receita anual do clube*; o mínimo é o que zera o
+   negativo, se houver.
+B4 Juros e prazo: parcelas fixas mensais (tabela Price), prazo de 12, 24 ou
+   36 meses*. Taxa de 2% ao mês com caixa positivo e 3% ao mês com caixa
+   negativo* (banco cobra mais de quem está no vermelho).
+B5 Pagamento: uma parcela por mês no fechamento do mês (na lista de
+   parcelas mensais que já existe), com linha "Empréstimo bancário (x de N)"
+   no extrato. Se o caixa não cobrir, a parcela sai assim mesmo (o caixa
+   fica mais negativo)*.
+B6 Um empréstimo por vez*; outro só depois de quitar. Quitação antecipada:
+   paga o saldo devedor sem os juros que faltam*.
+B7 Anti-exploit: o dinheiro entra no caixa, mas não aumenta o orçamento de
+   contratações da temporada* (senão vira farm de empréstimo para comprar
+   craque).
+B8 Narrativa: notícia e notificação ao contratar e ao quitar. A dívida não
+   muda o conselho nesta versão* (fica para uma demanda à parte).
+B9 A SAF segue como está: quem quitar o negativo com o empréstimo pode sair
+   da faixa da SAF (é escolha do técnico).
+B10 Save: `CAREER.emprestimoBancario` (opcional: valor, taxa, meses,
+   parcela, pagas); sem ele, nenhum empréstimo. Saves antigos seguem iguais.
+
+⸻
+
 NEGOCIAR-001 — "Negociar com o jogador" no Perfil e marcações no Elenco
 
 Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Implementado, código não
