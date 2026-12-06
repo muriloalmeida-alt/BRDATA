@@ -15,7 +15,7 @@
    gravação ficam na página (decisão de 09/11: regra no motor, modal na
    tela).
 =================================================================== */
-import { carreiraAtual, timePorId, partidaAtual, definirPartida, definirColetivaPendente, definirColetivaEncadeada } from "./estado.js";
+import { carreiraAtual, timePorId, partidaAtual, definirPartida, definirColetivaPendente, definirColetivaEncadeada, ganchosMundo } from "./estado.js";
 import { pushNotification } from "./registro.js";
 import { ambiente, calendarTurnKey, leagueSquadFor, pushLedger } from "./semana.js";
 import { applyConditionRecovery, decidirPrelimDoTecnico, escalacaoDaCpu, finalizeCupPhaseExpanded, finalizePrelim, pickCpuXI, posturaDaCpu, recuperarCpu, settleCupTieOutcome, xiDaCpu, fecharSuspensoesCpu } from "./fechamento.js";
@@ -44,6 +44,8 @@ export function applyPressEffects(entry, roundPlayed, letra) {
       p.morale = clamp((p.morale == null ? 70 : p.morale) + moralDelta, 0, 100);
     });
   }
+  // SAF-002: a resposta sobre a venda do clube muda a negociação (saf.js).
+  if (entry.id === "22" && ganchosMundo.saf && ganchosMundo.saf.respostaColetiva) ganchosMundo.saf.respostaColetiva(letra, CAREER);
   CAREER.pressLog = CAREER.pressLog || [];
   CAREER.pressLog.unshift({ round: roundPlayed, gatilho: entry.gatilho, pergunta: entry.pergunta, letra, texto: resposta.texto, reputacao: repDelta, moral: moralDelta });
   if (CAREER.pressLog.length > PRESS_LOG_MAX) CAREER.pressLog.length = PRESS_LOG_MAX;

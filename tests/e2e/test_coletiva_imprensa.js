@@ -3,7 +3,7 @@
 // da coletiva do pós-jogo da v2). As telas — pergunta e respostas, efeito
 // mostrado depois de responder, "Pular" sem efeito — estão no
 // test_v2_posjogo itens 1 e 5 (antes: o modal e o X da tela antiga).
-//  1) A biblioteca tem 21 situações, cada uma com 2 ou 3 respostas.
+//  1) A biblioteca tem 22 situações (a 22ª é a da SAF, SAF-002), cada uma com 2 ou 3 respostas.
 //  2) Goleada aplicada dispara a situação 12.
 //  3) Derrota para um time bem mais fraco (zebra sofrida) dispara a 10.
 //  4) O lanterna vencendo dispara a 09 (lanterna reage) ou a 08 (zona).
@@ -55,7 +55,7 @@ const { newCareer, globaisDoMotor } = require("./_v2_carreira");
     return out;
   });
 
-  check("1) Biblioteca com 21 situações, cada uma com 2 ou 3 respostas:", r.um.total === 21 && r.um.ok, JSON.stringify(r.um));
+  check("1) Biblioteca com 22 situações, cada uma com 2 ou 3 respostas:", r.um.total === 22 && r.um.ok, JSON.stringify(r.um));
   check("2) Goleada aplicada dispara a situação 12:", r.dois === "12", r.dois);
   check("3) Zebra sofrida dispara a 10:", r.tres === "10", r.tres);
   check("4) Lanterna vencendo dispara a 09 ou a 08:", r.quatro === "09" || r.quatro === "08", r.quatro);

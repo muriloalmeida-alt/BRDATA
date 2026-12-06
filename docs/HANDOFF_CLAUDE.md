@@ -156,9 +156,9 @@ Etapas (código só commitado após "Aprovado"):
 
 SAF-002 — SAF vira opção: rumores, notícias e coletiva antes da venda
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras R10–R16 aprovadas
-pelo Murilo com o teto de R$ 30 mi por parcela no seu clube ("SAF-002 -
-Aprovado com o teto"). Implementado e testado; código não commitado.
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; ponto 1 fica como está:
+notícias de SAF só da sua divisão), branch `claude/new-session-ygru7q`.
+Regras R10–R16 aprovadas com o teto de R$ 30 mi por parcela no seu clube.
 
 Entregue:
 - Motor `saf.js`: radar 8 rodadas antes do fim (`rodadaDaSaf`, chamado em

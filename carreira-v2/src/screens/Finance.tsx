@@ -66,6 +66,15 @@ export function Finance({ m }: { m: FinanceModel }) {
         </section>
       )}
 
+      {m.safTalk && (
+        <section className="bd-sec fn-saf fn-saf-talk" aria-labelledby="fn-saf-n">
+          <h2 className="kicker-caps" id="fn-saf-n">Venda do clube (SAF)</h2>
+          <p className="fn-saf-lead"><b>{m.safTalk.owner}</b> quer comprar o clube.</p>
+          <p className="bd-note">{m.safTalk.status}</p>
+          {m.safTalk.stance && <p className="bd-note">Sua posição na coletiva: {m.safTalk.stance}.</p>}
+        </section>
+      )}
+
       {m.budget && (
         <section className="bd-sec fn-budget" aria-labelledby="fn-orc">
           <h2 className="kicker-caps" id="fn-orc">Orçamento</h2>

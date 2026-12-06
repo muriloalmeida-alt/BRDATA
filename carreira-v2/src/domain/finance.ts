@@ -21,7 +21,10 @@ export interface FinanceModel {
   budget: { wageRoom: string; wageRoomNeg: boolean; transfer: string | null; installments: { label: string; text: string }[]; monthly: string | null } | null;
   // SAF-001: o seu clube virou SAF (null = não).
   saf: SafModel | null;
+  // SAF-002: negociação de venda do clube em andamento (null = nenhuma).
+  safTalk: SafTalkModel | null;
 }
+export interface SafTalkModel { owner: string; status: string; stance: string | null }
 export interface SafModel { owner: string; since: number; perSeason: string; received: string; paid: number; held: number; total: number; left: number; rule: string }
 
 // SAF-001: dono, aporte por temporada, parcelas recebidas/retidas e a regra
@@ -34,6 +37,17 @@ export function buildSaf(career: Career): SafModel | null {
     owner: s.dono, since: s.desde, perSeason: moneyShort(s.parcela), received: moneyShort(s.recebido || 0), paid, held, total, left,
     rule: left > 0 ? "A próxima parcela entra na virada se o clube fechar a temporada sem caixa negativo e com a folha dentro do teto." : "O aporte do dono terminou.",
   };
+}
+
+// SAF-002: o rumor/negociação do seu clube na temporada (safRadar).
+const STANCE: Record<string, string> = { A: "a favor da venda", B: "neutra (assunto da diretoria)", C: "contra a venda" };
+export function buildSafTalk(career: Career): SafTalkModel | null {
+  const r = career.safRadar?.[String(career.clubId)];
+  if (!r || !r.interesse || !r.dono || r.encerrado || career.saf?.[String(career.clubId)]) return null;
+  const status = r.avancou === true ? "Negociação avançada: a venda pode sair na virada da temporada, se o caixa seguir abaixo de R$ 3 mi."
+    : r.avancou === false ? "A negociação esfriou: a venda não deve sair nesta temporada."
+    : "Em conversas com a diretoria. A negociação se define nas últimas rodadas; se o caixa passar de R$ 3 mi, o investidor desiste.";
+  return { owner: r.dono, status, stance: r.coletiva && STANCE[r.coletiva] ? STANCE[r.coletiva] : null };
 }
 
 export function buildFinance(career: Career): FinanceModel {
@@ -49,6 +63,7 @@ export function buildFinance(career: Career): FinanceModel {
     wage: { bill: moneyShort(bill), cap: cap ? moneyShort(cap) : null, over: !!cap && bill >= cap },
     budget: buildBudget(career, bill, cap),
     saf: buildSaf(career),
+    safTalk: buildSafTalk(career),
     ledger: (career.financeLedger || []).map((t) => ({
       round: t.round, label: t.label, amount: t.amount,
       text: `${t.amount >= 0 ? "+" : "−"}${moneyShort(Math.abs(t.amount))}`,

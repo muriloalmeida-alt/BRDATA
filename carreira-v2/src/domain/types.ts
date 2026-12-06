@@ -4,6 +4,8 @@
 // adapters/gateways.ts, CareerGateway.updateLineup); o resto do save é
 // devolvido intacto. Campos ausentes em saves antigos são opcionais.
 
+// SAF-002: a negociação de SAF em andamento na temporada (motor/saf.js, safRadar).
+export interface SafTalkInfo { interesse: boolean; dono?: string; rodada?: number; chance?: number; avancou?: boolean | null; encerrado?: string; coletiva?: string | null }
 export interface SafInfo { dono: string; desde: number; divida?: number; parcela: number; total?: number; pagas?: number; retidas?: number; recebido?: number }
 export interface Team {
   id: string | number;
@@ -105,6 +107,7 @@ export interface Career {
   parcelasMensais?: { valor: number; meses: number; label: string }[];
   // SAF-001: clubes que viraram SAF (o seu e os da CPU), por id.
   saf?: Record<string, SafInfo>;
+  safRadar?: Record<string, SafTalkInfo>;
   newsFeed?: NewsItem[];
   clubProposals?: { clubId?: string; clubName: string; reputationRequired?: number; budgetOffered?: number; seasonYear?: number }[];
   reputation?: number;
