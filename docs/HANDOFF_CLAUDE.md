@@ -9,6 +9,78 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+SAF-002 — SAF vira opção: rumores, notícias e coletiva antes da venda
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Sobre a SAF, não deve ser uma regra e sim
+uma opção. Perto de acontecer devem surgir notícias e comentários.
+Perguntas ao técnico também podem influenciar."
+
+Decisões do Murilo (06/12/2026):
+- D5 Quem decide: proposta + chance. Clube abaixo de R$ 3 mi fica
+  disponível; um investidor pode aparecer ou não; se aparecer, a venda
+  acontece ou não conforme a situação do clube e as respostas do técnico.
+  Vale para o seu clube e para a CPU (D1 e D3 seguem).
+- D6 As respostas do técnico influenciam: a chance da venda, as condições
+  do dono (aporte e meta) e a confiança/torcida (reputação e moral, como
+  as coletivas de hoje).
+
+O que muda em relação à SAF-001: hoje todo clube abaixo de R$ 3 mi na
+virada vira SAF, sem aviso. Passa a ser uma história em três atos —
+rumor, negociação, desfecho — e pode não acontecer. O resto da SAF-001
+(parcelas, retenção, meta, telas) fica como está.
+
+Reaproveita: coletiva pós-jogo (biblioteca de perguntas em `aovivo.js`,
+`firePressConference`/`applyPressEffects` em `posjogo.js`, `pressLog`),
+notícias da rodada (`registro.js`), notificações e o próprio `saf.js`.
+
+Regras propostas (* = proposta do Claude, a aprovar):
+R10 Radar*: da rodada 30 em diante, o clube com caixa abaixo de R$ 3 mi
+    entra no radar. Uma vez por clube por temporada, um investidor
+    fictício pode mostrar interesse: chance de 70%*, sorteada pela seed.
+    Sem interesse, não há venda naquela virada.
+R11 Rumor: com interesse, sai a notícia "<Dono> avalia comprar o <Clube>"
+    (e a notificação, se for o seu). CPU: só notícias de clubes da sua
+    divisão.
+R12 Coletiva (seu clube): na coletiva do jogo seguinte ao rumor, a
+    pergunta "Há conversas para a venda do clube à <Dono>. Qual a sua
+    posição?":
+    A "Um investidor sério pode recolocar o clube no caminho." — chance
+      +20 pontos, aporte 18% da receita, meta +2 degraus; reputação 0,
+      moral +1.
+    B "Isso é assunto da diretoria; meu foco é o campo." — sem mudança
+      (60%, 15%, +1 degrau); reputação +1, moral 0.
+    C "O clube tem dono: a torcida. Não vejo com bons olhos." — chance
+      −30 pontos, aporte 12% se sair, meta +1 degrau; reputação +1 com a
+      torcida, moral −1 (o vestiário teme a instabilidade).
+    Chance base da venda: 60%*, +10 pontos se o caixa estiver negativo.
+R13 Andamento*: na rodada 36, nova notícia — "negociação avança" ou
+    "negociação esfria" (pelo sorteio já feito, para o desfecho não ser
+    surpresa). Se o caixa voltar a R$ 3 mi ou mais antes da virada, a
+    negociação acaba ("<Dono> desiste da compra").
+R14 Desfecho na virada: com o negócio avançado e o caixa ainda abaixo de
+    R$ 3 mi, a venda sai (regras R3–R9 da SAF-001, com o aporte e a meta
+    da R12). Senão, notícia "negociação encerrada sem acordo".
+R15 CPU: mesmo fluxo, sem coletiva (chance base).
+R16 Save: `CAREER.safRadar[id] = { dono, rodada, chance, fracao,
+    degraus, avancou }` (opcional; zera na virada). Saves com SAF
+    feita seguem iguais.
+
+Pontos em aberto:
+1. Brecha (já apontada na SAF-001): um técnico de clube grande pode
+   gastar até ficar abaixo de R$ 3 mi e responder A para ganhar um
+   aporte enorme. Proposta*: no seu clube, a parcela tem teto de R$ 30 mi
+   por temporada.
+2. Os números (70% de interesse, 60% base, ±20/30 pontos, 12–18%) são
+   ponto de partida; meço depois de implementar.
+
+Etapas (código só commitado após "Aprovado"):
+1. Motor: radar, rumor, andamento, desfecho, coletiva e testes.
+2. Tela v2: notícias/notificações, a pergunta na coletiva, teste e2e.
+
+⸻
+
 GOLS-001 — Menos gols por jogo e goleadas mais raras
 
 Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; ponto 1 fica como está),
