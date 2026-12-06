@@ -33,6 +33,9 @@ const SEMENTE = 20261203;
   await v2.waitForSelector(".lp-field", { timeout: 40000 });
   await motorNaPagina(v2);
   await v2.evaluate(async () => { window.__jogo = await import("/js/motor/jogo.js"); });
+  // Sem paradas sorteadas (PAUSA-EVENTO): o laço abaixo só segue o intervalo;
+  // com a parada desligada, a comissão resolve a substituição obrigatória (SUBST-001).
+  await v2.evaluate(() => { const lm = __motor.estado.partidaAtual(); if (lm) lm.pararEmEvento = false; });
 
   const ler = () => v2.evaluate(() => {
     const s = __motor.ponte.estado();

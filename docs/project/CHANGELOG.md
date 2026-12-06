@@ -79,6 +79,21 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (3) — v13.14.0  (SUBST-001 + EMPRESTIMO-002 + ESCALACAO-ORG + COMISSAO-ABA, branch `claude/new-session-ygru7q`)
+
+- **Substituição obrigatória** (SUBST-001, aprovado pelo Murilo em
+  06/12/2026). Lesão para o jogo até a troca (sem substituição/reserva, o
+  lesionado sai e o time segue com menos); goleiro expulso pede o goleiro
+  reserva no lugar de um de linha, ou, sem troca, um de linha vai para o gol
+  (adversário +25% de chance de gol). Pular para o fim: a comissão decide; a
+  CPU segue a mesma regra. Módulo `motor/substituicao.js`.
+- **Empréstimo só de quem não é relevante** (EMPRESTIMO-002). Fora da lista
+  quem está entre os 16 melhores, acima da média do elenco ou é promessa
+  (até 21 anos, potencial acima da média). Disponíveis: 137 → 43.
+- **Uma escalação automática** (ESCALACAO-ORG): "Completar o que falta" ou
+  "Montar com os melhores"; Pré-jogo com "Editar" e o campinho tocável.
+- **Aba flutuante da Comissão técnica removida** (COMISSAO-ABA).
+
 ### 2026-12-06 (2) — v13.13.0  (SAF-002, branch `claude/new-session-ygru7q`)
 
 - **SAF vira opção** (SAF-002, aprovado pelo Murilo em 06/12/2026). Clube

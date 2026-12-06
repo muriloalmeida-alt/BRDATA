@@ -181,7 +181,7 @@ const { newCareer, noMotor, saveNoServidor, base, falharArmazenamento } = requir
 
   // 7) Início do jogo bloqueado (decisão do Murilo, 12/11): sem goleiro
   // titular o motor não começa a partida; com titular lesionado, o Pré-jogo
-  // mostra o que falta e "Completar automaticamente" no lugar de "Iniciar
+  // mostra o que falta e "Completar escalação" no lugar de "Iniciar
   // partida"; completar troca só a vaga com problema e libera o início.
   const s7 = await noMotor(page, async ({ CAREER, persistir, virada, ponte }) => {
     CAREER.lineup = { ...CAREER.lineup, ...virada.autoLineup(CAREER.squad, CAREER.lineup.formation, false) };
@@ -205,9 +205,9 @@ const { newCareer, noMotor, saveNoServidor, base, falharArmazenamento } = requir
     const E = await import("/js/motor/escalacao.js");
     return E.validarEscalacao(CAREER.lineup, CAREER.squad, CAREER.currentRound).valida;
   });
-  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Completar automaticamente\", que troca só essa vaga e libera o início:",
+  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Completar escalação\", que troca só essa vaga e libera o início:",
     s7.semGoleiro && s7.semGoleiro.motivo === "escalacao" && (s7.semGoleiro.pendencias || []).some((p) => p.tipo === "sem-goleiro-titular")
-      && tela7.itens.some((t) => /lesionado ou suspenso/.test(t)) && !tela7.iniciar && /Completar automaticamente/.test(tela7.cta)
+      && tela7.itens.some((t) => /lesionado ou suspenso/.test(t)) && !tela7.iniciar && /Completar escalação/.test(tela7.cta)
       && !l7.starters.includes(s7.lesionado) && l7.starters.every((id, i) => i === 5 || id === s7.starters[i]) && valida7,
     JSON.stringify({ semGoleiro: s7.semGoleiro, tela7, l7: l7.starters, valida7 }));
 

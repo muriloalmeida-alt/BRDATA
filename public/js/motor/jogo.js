@@ -48,6 +48,7 @@ import * as virada from "./virada.js";
 import * as texto from "./texto.js";
 import * as escalacao from "./escalacao.js";
 import * as conselho from "./conselho.js";
+import * as subst from "./substituicao.js";
 
 // Desenho, sons, telas e modais da página antiga: o evento "tela", na mesma ordem.
 function tela(nome, ...args) { emitir("tela", { nome, args }); }
@@ -228,6 +229,12 @@ export function resolveLiveChunk() {
   // como a pausa manual (com o motivo), para o técnico mexer no time.
   // `lm.pararEmEvento === false` desliga (só o teste de equivalência com a
   // cópia congelada, que não tem a regra: tests/unit/test_motor_jogo.js).
+  // SUBST-001 (R6): sem parada por evento, ninguém é perguntado — a comissão
+  // resolve a substituição obrigatória na hora.
+  if (lm.pararEmEvento === false && partida.SUBST.ativa) {
+    const C = carreiraAtual();
+    subst.resolverPelaComissao(lm, C.lineup, C.squad, MAX_SUBS_PER_MATCH, (s, e) => applyLiveSub(lm, s, e));
+  }
   const paradas = chunkEvents.filter((e) => e.mine && (e.type === "lesao" || e.type === "vermelho"))
     .map((e) => ({ tipo: e.type, jogador: e.player || null, minuto: minute }));
   desenharPartida();
@@ -756,6 +763,12 @@ export function ponteResumoSemana(antes, giros, extra) {
 // Início do jogo (decisão do Murilo, 12/11/2026): liga, perna da Copa e
 // amistoso só começam com a escalação válida (motor/escalacao.js). O
 // pré-jogo oferece "Completar automaticamente" (ponte.completarEscalacao).
+// SUBST-001: o que falta resolver antes do jogo seguir (lesão, sem goleiro).
+function obrigatoriaPendente() {
+  const lm = partidaAtual(), CAREER = carreiraAtual();
+  return !!(lm && !lm.finished && subst.pendencias(lm, CAREER.lineup, CAREER.squad).length);
+}
+const minutoAtual = (lm) => (lm.chunkIndex === 0 ? 0 : LIVE_MATCH_CHUNK_MINUTES[lm.chunkIndex - 1]);
 function bloqueioEscalacao() {
   const CAREER = carreiraAtual();
   const b = escalacao.bloqueioInicio(CAREER.lineup, CAREER.squad, CAREER.currentRound);
@@ -777,8 +790,43 @@ export const comandosJogo = {
       return { ok: true, aoVivo: !!partidaAtual() };
     },
     pausar() { if (partidaAtual() && !partidaAtual().finished) { pauseLiveMatch(); delete partidaAtual().pausaMotivo; ponteAvisar(); } }, // pausa manual: sem motivo
-    retomar() { if (partidaAtual() && !partidaAtual().finished && !partidaAtual().halftime) { resumeLiveMatch(); ponteAvisar(); } },
-    continuarIntervalo() { if (partidaAtual() && partidaAtual().halftime) continueFromHalftime(); },
+    // SUBST-001 (R1, R3): com substituição obrigatória pendente, o jogo não
+    // volta (a tela mostra o que falta resolver). Sem pendência, como antes
+    // (sem retorno).
+    retomar() {
+      if (!(partidaAtual() && !partidaAtual().finished && !partidaAtual().halftime)) return;
+      if (obrigatoriaPendente()) return { ok: false, motivo: "substituicao-obrigatoria" };
+      resumeLiveMatch(); ponteAvisar();
+    },
+    continuarIntervalo() {
+      if (!(partidaAtual() && partidaAtual().halftime)) return;
+      if (obrigatoriaPendente()) return { ok: false, motivo: "substituicao-obrigatoria" };
+      continueFromHalftime();
+    },
+    // SUBST-001 (R2): sem substituição ou sem reserva, o lesionado sai e o time segue com 10.
+    sairSemTroca(id) {
+      const CAREER = carreiraAtual();
+      const lm = partidaAtual();
+      if (!lm || lm.finished) return { ok: false, motivo: "sem-partida" };
+      const erro = subst.sairSemTroca(lm, CAREER.lineup, CAREER.squad, id, MAX_SUBS_PER_MATCH);
+      if (erro) return { ok: false, motivo: erro };
+      const p = CAREER.squad.find((x) => x.id === id);
+      lm.events.push({ type: "desfalque", player: p ? p.name : "", minute: minutoAtual(lm), mine: true });
+      desenharPartida(); ponteAvisar();
+      return { ok: true };
+    },
+    // SUBST-001 (R4): sem substituição ou sem goleiro no banco, um jogador de linha vai para o gol.
+    irParaOGol(id) {
+      const CAREER = carreiraAtual();
+      const lm = partidaAtual();
+      if (!lm || lm.finished) return { ok: false, motivo: "sem-partida" };
+      const erro = subst.irParaOGol(lm, CAREER.lineup, CAREER.squad, id, MAX_SUBS_PER_MATCH);
+      if (erro) return { ok: false, motivo: erro };
+      const p = CAREER.squad.find((x) => x.id === id);
+      lm.events.push({ type: "goleiro_improvisado", player: p ? p.name : "", minute: minutoAtual(lm), mine: true });
+      desenharPartida(); ponteAvisar();
+      return { ok: true };
+    },
     velocidade(v) { if (partidaAtual()) { partidaAtual().speed = v === 2 ? 2 : 1; ajustarRitmoDoBloco(); ponteAvisar(); } },
     pularParaFim() { if (partidaAtual() && !partidaAtual().finished) skipLiveMatch(); },
     substituir(saiId, entraId) {
@@ -789,8 +837,15 @@ export const comandosJogo = {
       if (!CAREER.lineup.starters.includes(saiId)) return { ok: false, motivo: "nao-esta-em-campo" };
       // EXPULSAO (17/11): expulso não pode ser substituído — a vaga fica vazia.
       if (partida.EXPULSAO.ativa && (lm.expulsos || []).includes(saiId)) return { ok: false, motivo: "expulso" };
+      if ((lm.foraSemTroca || []).includes(saiId)) return { ok: false, motivo: "fora-de-campo" }; // SUBST-001
       const entra = CAREER.squad.find((p) => p.id === entraId);
       if (!entra || !CAREER.lineup.bench.includes(entraId) || entra.status !== "ok") return { ok: false, motivo: "reserva-indisponivel" };
+      // SUBST-001: o único goleiro em campo só sai para outro goleiro.
+      if (partida.SUBST.ativa && entra.group !== "G") {
+        const sai = CAREER.squad.find((p) => p.id === saiId);
+        const goleiros = subst.emCampo(lm, CAREER.lineup, CAREER.squad).filter((p) => p.group === "G" && (p.status || "ok") === "ok");
+        if (sai && sai.group === "G" && (sai.status || "ok") === "ok" && goleiros.length === 1 && goleiros[0].id === saiId) return { ok: false, motivo: "sem-goleiro" };
+      }
       const wasHalftime = !!lm.halftime;
       pauseLiveMatch(); // o que abrir o modal fazia
       applyLiveSub(lm, saiId, entraId);

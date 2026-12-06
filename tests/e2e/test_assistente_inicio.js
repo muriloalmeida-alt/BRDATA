@@ -5,7 +5,7 @@
 // L6a (sem a tela antiga): a sequência dos passos, "Continuar"/"Pular esta
 // etapa" e a gravação das instruções do passo 4 estão em test_v2_onboarding
 // (itens 2 e 3); contratar comissão e olheiro nas próprias telas, em
-// test_v2_comissao e test_v2_clube. Aqui ficam os casos que só o teste
+// test_v2_clube. Aqui ficam os casos que só o teste
 // anterior tinha:
 //  1) Trocar a formação no passo 1 grava de verdade (lineup.formation) e o
 //     assistente continua no passo 1.

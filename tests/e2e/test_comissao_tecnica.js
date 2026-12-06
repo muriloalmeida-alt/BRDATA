@@ -1,8 +1,8 @@
 // Comissão técnica — lote L5c, sem a tela antiga. As regras pelo motor e pela
 // ponte (contratarComissao, demitirComissao: os mesmos da tela Comissão da
 // v2). As telas: Clube → Comissão (contratar mostra as 4 sugestões; demitir)
-// no test_v2_clube item 2, e o painel de sugestões rápidas (aplicar, desfazer,
-// sugestão desatualizada) no test_v2_comissao. O card da comissão no Início
+// no test_v2_clube item 2 (o painel de sugestões rápidas, a aba flutuante,
+// saiu em 06/12/2026, COMISSAO-ABA). O card da comissão no Início
 // da tela antiga (test_comissao_resumo_inicio) saiu.
 //  1) Começa sem comissão; contratar liga, demitir desliga.
 //  2) Na rodada 1 o treino sugerido é a Pré-Temporada Física; aplicar grava

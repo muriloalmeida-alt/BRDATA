@@ -24,7 +24,7 @@ const ROOT = path.resolve(__dirname, "../..");
 // reposição, efeito de jogar com menos, 3º amarelo só suspende); aqui ela
 // fica desligada nos dois lados, para comparar o resto sorteio a sorteio.
 // GOLS-001 (05/12): a cópia congelada não tem o fator nem o freio de gols.
-const EXPULSAO_DESLIGADA = "window.BRDATA_MOTOR.partida.EXPULSAO.ativa = false;\nwindow.BRDATA_MOTOR.partida.GOLS.ativa = false;\nwindow.BRDATA_MOTOR.estado.CAMPO.ativo = false;\n";
+const EXPULSAO_DESLIGADA = "window.BRDATA_MOTOR.partida.EXPULSAO.ativa = false;\nwindow.BRDATA_MOTOR.partida.GOLS.ativa = false;\nwindow.BRDATA_MOTOR.estado.CAMPO.ativo = false;\nwindow.BRDATA_MOTOR.partida.SUBST.ativa = false;\n"; // SUBST-001: a cópia congelada não tem a substituição obrigatória
 // CAMPO-001 (03/12): a cópia congelada não tem as vagas da CPU nem as camisas
 // da partida (só apresentação); a chave CAMPO fica desligada junto.
 let failed = 0, n = 0;

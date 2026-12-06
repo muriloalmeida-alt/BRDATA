@@ -273,7 +273,7 @@ async function jogarRodadaV2(page) {
     const s = await P.avancarSemana(true);
     passos.push(`semana:${s && s.ok ? "ok" : s && s.motivo}`);
     // Escalação com pendência (lesão, suspensão, venda): o jogo não começa
-    // (12/11); o técnico toca em "Completar automaticamente" do Pré-jogo.
+    // (12/11); o técnico toca em "Completar escalação" do Pré-jogo.
     let i = P.iniciar();
     if (i && i.motivo === "escalacao") { const c = await P.completarEscalacao(); passos.push(`completou:${c.ok && c.valida}`); i = P.iniciar(); }
     passos.push(`iniciar:${i && i.ok ? (i.aoVivo ? "ao-vivo" : "direto") : i && i.motivo}`);
@@ -326,7 +326,7 @@ const serverCareer = saveNoServidor;
 
 // "Iniciar partida" no Pré-jogo. Com pendência na escalação (lesão,
 // suspensão, venda) a partida não começa (decisão de 12/11): o botão é
-// "Completar automaticamente"; toca nele e depois em "Iniciar partida",
+// "Completar escalação"; toca nele e depois em "Iniciar partida",
 // como o técnico faria.
 async function iniciarPeloPreJogo(v2) {
   await v2.waitForSelector(".pm-cta", { timeout: 15000 });

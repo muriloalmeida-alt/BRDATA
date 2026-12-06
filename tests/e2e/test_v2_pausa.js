@@ -44,13 +44,16 @@ const { retomarParadasAutomaticas, newCareer, noMotor } = require("./_v2_carreir
   check("1) Pausar abre a Pausa (?tela=pausa) com Revisar time / Substituir / Ajustar tática / Lances (A3) / Rodada ao vivo (AOVIVO-TABELA) e 'Retomar partida'; minuto parado:",
     p1.search === "?tela=pausa" && p1.title === "Partida pausada" && JSON.stringify(p1.rows) === JSON.stringify(["Revisar time", "Substituir jogador", "Ajustar tática", "Lances da partida", "Rodada ao vivo"]) && p1.soon === 0 && /Retomar partida/.test(p1.cta) && min2 === p1.min, JSON.stringify({ p1, min2 }));
 
-  // 2) Revisar time: escalação ao vivo = a do save antes do jogo.
+  // 2) Revisar time: a escalação ao vivo. A formação e o banco são os do save
+  // antes do jogo; o goleiro é o que está em campo agora (SUBST-001: uma
+  // lesão sorteada antes da pausa pode ter trocado o goleiro pela comissão).
+  const gkAoVivo = await v2.evaluate(async () => { const E = await import("/js/motor/estado.js"); const C = E.carreiraAtual(); const c = (C.squad.find((p) => p.id === C.lineup.starters[0]) || {}).camisa; return c > 0 ? String(c) : "–"; });
   await v2.click(".pz-row[href$='tela=time']");
   await v2.waitForSelector(".pm-pitch", { timeout: 10000 });
   const t = await v2.evaluate(() => ({ search: location.search, slots: document.querySelectorAll(".pm-pitch .lu-slot").length, links: document.querySelectorAll(".pm-pitch a").length,
     formation: document.querySelector(".pm-formation").getAttribute("aria-label"), gk: [...document.querySelectorAll(".pm-pitch .lu-slot")].pop().querySelector("text").textContent, bench: document.querySelectorAll(".pz-bench-row").length }));
   check("2) Revisar time: 11 titulares só leitura, formação, goleiro e banco iguais aos da escalação em campo:",
-    t.search === "?tela=time" && t.slots === 11 && t.links === 0 && t.formation === `Formação ${saved.formation}` && t.gk === saved.gk && t.bench === saved.bench, JSON.stringify({ t, saved }));
+    t.search === "?tela=time" && t.slots === 11 && t.links === 0 && t.formation === `Formação ${saved.formation}` && t.gk === gkAoVivo && t.bench === saved.bench, JSON.stringify({ t, saved, gkAoVivo }));
 
   // 3) Voltar do sistema → Pausa → Partida (ainda pausada, mesma partida); Retomar.
   await v2.goBack(); await v2.waitForSelector(".pz-title", { timeout: 10000 });

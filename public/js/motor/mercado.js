@@ -368,12 +368,31 @@ export function papelNoElenco(player, roster, P = MER_PARAMETROS) {
   return acima < t ? "titular" : acima < t + r ? "rotacao" : "reserva";
 }
 
+// EMPRESTIMO-002 (06/12): relevante para o clube = está entre os 16
+// melhores overalls do elenco (os 11 e as 5 trocas), OU tem overall acima da
+// média do elenco, OU é promessa (até 21 anos, potencial acima da média de
+// overall do elenco). Quem é relevante não fica disponível para empréstimo.
+export const RELEVANCIA = { topo: 16, idadePromessa: 21 };
+export function relevanteNoElenco(player, roster, P = MER_PARAMETROS) {
+  const R = (P && P.relevancia) || RELEVANCIA;
+  const todos = (roster || []).some((p) => String(p.id) === String(player.id)) ? roster : [...(roster || []), player];
+  if (!todos.length) return false;
+  const ovr = (p) => Number(p.overall) || 0;
+  const acima = todos.filter((p) => String(p.id) !== String(player.id) && ovr(p) > ovr(player)).length;
+  if (acima < R.topo) return true;
+  const media = todos.reduce((s, p) => s + ovr(p), 0) / todos.length;
+  if (ovr(player) > media) return true;
+  return (Number(player.age) || 99) <= R.idadePromessa && (Number(player.potential) || 0) > media;
+}
+
 // EMPRESTIMO-DISPONIVEL (15/11): o clube põe para empréstimo quem precisa de
 // minutos: reserva no próprio elenco, com a posição coberta sem ele, e que
 // não está emprestado. Calculado na hora (o jogo não guarda minutos).
+// EMPRESTIMO-002 (06/12): e não é relevante para o clube (relevanteNoElenco).
 export function precisaDeMinutos(player, roster, P = MER_PARAMETROS) {
   if (!player || player.onLoanFromClubId != null) return false;
   if (papelNoElenco(player, roster, P) !== "reserva") return false;
+  if (relevanteNoElenco(player, roster, P)) return false;
   const grupo = (roster || []).filter((p) => p.group === player.group && String(p.id) !== String(player.id));
   return grupo.length >= (P.coberturaMinima[player.group] || 1);
 }

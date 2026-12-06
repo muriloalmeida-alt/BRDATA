@@ -1,6 +1,6 @@
 // Carreira 2.0 — Entrega 03 (Pré-jogo, /pre-jogo). Pela UI real:
 // Início → Preparar partida → Pré-jogo com confronto, rodada e titulares do
-// save; avisos da confirmação atual como linhas; Revisar escalação e volta;
+// save; avisos da confirmação atual como linhas; "Editar" (e o campinho) abre a Escalação e volta;
 // fora da semana de jogo volta ao Início; nada gravado ao abrir; "Iniciar
 // partida" abre a Partida da v2 (A4; antes, #iniciar na versão atual).
 const { chromium } = require("playwright-core");
@@ -50,6 +50,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
     slots: document.querySelectorAll(".pm-pitch .lu-slot").length,
     links: document.querySelectorAll(".pm-pitch a").length,
     gk: [...document.querySelectorAll(".pm-pitch .lu-slot")].pop().querySelector("text").textContent,
+    edit: [(document.querySelector(".pm-edit") || {}).getAttribute?.("href"), (document.querySelector(".pm-pitch-link") || {}).getAttribute?.("href")],
     alerts: document.querySelectorAll(".pm-foot nav .row").length, h2h: !!document.querySelector('.pm-foot nav a.row[href^="/retrospecto?id="]'),
     cta: document.querySelector(".pm-cta").getAttribute("href"),
     ctx: document.querySelector(".sub-head-ctx").textContent,
@@ -57,14 +58,15 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
   check("2) Início → Pré-jogo: confronto, competição + rodada, data sem horário, 11 titulares só leitura com o número da camisa; 'Histórico do duelo' (fase 10):",
     pm.path === "/pre-jogo" && pm.title === "É hora de jogar." && pm.sub === `Brasileirão Série A · Rodada ${legacy.round}` && pm.teams[0] === legacy.home && pm.teams[1] === legacy.away
       && /^\d{2} [A-Z]{3}$/.test(pm.date) && pm.formation === `Formação ${legacy.formation}` && pm.slots === 11 && pm.links === 0 && pm.gk === legacy.gk
-      && pm.alerts === 2 && pm.h2h && pm.cta === "/partida?iniciar=1" && pm.ctx === "Pré-jogo", JSON.stringify({ pm, legacy }));
+      && pm.alerts === 1 && pm.h2h && pm.edit[0] === "/escalacao" && pm.edit[1] === "/escalacao" && pm.cta === "/partida?iniciar=1" && pm.ctx === "Pré-jogo", JSON.stringify({ pm, legacy }));
 
-  // 3) Revisar escalação → Escalação v2; voltar retorna ao Pré-jogo.
-  await v2.click('.pm-foot a.row[href="/escalacao"]');
+  // 3) "Editar" → Escalação v2; voltar retorna ao Pré-jogo (ESCALACAO-ORG:
+  // a linha "Revisar escalação" saiu).
+  await v2.click(".pm-edit");
   await v2.waitForSelector(".lu-bench", { timeout: 10000 });
   await v2.click(".back-btn");
   await v2.waitForSelector(".pm-pitch", { timeout: 10000 });
-  check("3) Revisar escalação abre a Escalação da v2 e o voltar retorna ao Pré-jogo:", new URL(v2.url()).pathname === "/pre-jogo", v2.url());
+  check("3) 'Editar' abre a Escalação da v2 e o voltar retorna ao Pré-jogo:", new URL(v2.url()).pathname === "/pre-jogo", v2.url());
 
   // 4) Avisos da confirmação atual: titular lesionado e escalação incompleta.
   const c = await page.evaluate(async () => (await (await fetch("/api/career", { cache: "no-store" })).json()).career);
@@ -77,11 +79,11 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
   await v2.waitForSelector(".pm-pitch", { timeout: 15000 });
   const al = await v2.evaluate(() => [...document.querySelectorAll(".pm-foot nav .row")].map((r) => r.textContent));
   // Desde 12/11 essa escalação não começa o jogo: o Pré-jogo lista as
-  // pendências e troca "Iniciar partida" por "Completar automaticamente".
+  // pendências e troca "Iniciar partida" por "Completar escalação".
   const bl = await v2.evaluate(() => ({ itens: [...document.querySelectorAll(".pm-blocked li")].map((li) => li.textContent), cta: document.querySelector(".pm-cta").textContent, link: !!document.querySelector('a[href$="partida?iniciar=1"]') }));
-  check("4) Avisos como linhas no estilo do Início (incompleta 10/11, titular lesionado) e o início bloqueado com \"Completar automaticamente\":",
-    al.length === 4 && /Histórico do duelo/.test(al[3]) && /Escalação incompleta10\/11 titulares/.test(al[0]) && al[1].startsWith("Titular indisponível") && al[1].includes("(lesionado)")
-      && bl.itens.some((t) => /11 titulares/.test(t)) && bl.itens.some((t) => /lesionado ou suspenso/.test(t)) && bl.cta === "Completar automaticamente" && !bl.link, JSON.stringify({ al, bl }));
+  check("4) Avisos como linhas no estilo do Início (incompleta 10/11, titular lesionado) e o início bloqueado com \"Completar escalação\":",
+    al.length === 3 && /Histórico do duelo/.test(al[2]) && /Escalação incompleta10\/11 titulares/.test(al[0]) && al[1].startsWith("Titular indisponível") && al[1].includes("(lesionado)")
+      && bl.itens.some((t) => /11 titulares/.test(t)) && bl.itens.some((t) => /lesionado ou suspenso/.test(t)) && bl.cta === "Completar escalação" && !bl.link, JSON.stringify({ al, bl }));
   check("5) Abrir o Pré-jogo não grava nada no save:", writes.length === 0, JSON.stringify(writes));
 
   // 6) 360 px: sem rolagem horizontal, alvos ≥ 44 px.

@@ -1,12 +1,13 @@
 // CAP04-T01 — Pré-jogo (referencias_anteriores/pre_jogo.png).
 // Confronto, titulares (campo só leitura, com nome — decisão de 01/11),
-// avisos da confirmação atual como linhas de alerta, "Revisar escalação"
-// (v2) e "Iniciar partida", que abre a Partida da v2 (A4; antes, #iniciar
-// na versão atual).
+// avisos da confirmação atual como linhas de alerta e "Iniciar partida", que
+// abre a Partida da v2 (A4). ESCALACAO-ORG (06/12): "Editar" no título da
+// escalação (e o toque no campinho) abre a Escalação; com pendência, o botão
+// principal é "Completar escalação" (a mesma função da Escalação automática).
 import { useRef, useState } from "react";
 import type { PreMatchModel } from "../domain/prematch.ts";
 import { Crest, Wordmark } from "../ui/components.tsx";
-import { IconAlert, IconArrow, IconBack, IconChevron, IconPitch } from "../ui/icons.tsx";
+import { IconAlert, IconArrow, IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import "./home.css";
@@ -54,16 +55,19 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
       <div className="pm-lineup-head">
         <h2 className="kicker-caps">Sua escalação</h2>
         <span className="pm-formation" aria-label={`Formação ${m.formation}`}>{m.formation.split("").join(" ")}</span>
+        <Link className="pm-edit" to={`${BASE}/escalacao`}>Editar<IconChevron className="pm-edit-chev" /></Link>
       </div>
-      <section className="lu-pitch pm-pitch" aria-label={`Titulares, formação ${m.formation}`}>
-        <PitchPlayers rows={m.rows} ovr={false} />
-      </section>
+      <Link className="pm-pitch-link" to={`${BASE}/escalacao`} aria-label={`Editar escalação, formação ${m.formation}`}>
+        <section className="lu-pitch pm-pitch" aria-hidden="true">
+          <PitchPlayers rows={m.rows} ovr={false} />
+        </section>
+      </Link>
 
       {m.blocked.length > 0 && (
         <section className="lu-issues pm-blocked" role="status" aria-labelledby="pm-blocked-t">
           <h2 className="kicker-caps" id="pm-blocked-t">Complete a escalação para jogar</h2>
           <ul>{m.blocked.map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="lu-issues-hint">A partida só começa com 11 titulares (com um goleiro) e 11 reservas (com um goleiro), todos disponíveis. "Completar automaticamente" troca só o que falta; o resto fica como você deixou.</p>
+          <p className="lu-issues-hint">A partida só começa com 11 titulares (com um goleiro) e 11 reservas (com um goleiro), todos disponíveis. "Completar escalação" troca só o que falta; o resto fica como você deixou.</p>
           {err && <p className="pm-blocked-err" role="alert">{err}</p>}
         </section>
       )}
@@ -77,11 +81,6 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
               <IconChevron className="row-chevron" />
             </Link>
           ))}
-          <Link className="row" to={`${BASE}/escalacao`}>
-            <IconPitch className="row-icon" />
-            <span className="row-body"><span className="row-title">Revisar escalação</span></span>
-            <IconChevron className="row-chevron" />
-          </Link>
           {opp && (
             <Link className="row" to={`${BASE}/retrospecto?id=${encodeURIComponent(String(opp.id))}`}>
               <span className="row-body"><span className="row-title">Histórico do duelo</span><span className="row-sub">Seus jogos contra o {opp.name} nesta carreira</span></span>
@@ -90,7 +89,7 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
           )}
         </nav>
         {m.blocked.length > 0
-          ? <button type="button" className="cta pm-cta" aria-disabled={busy || undefined} onClick={complete}>{busy ? "Completando…" : "Completar automaticamente"}</button>
+          ? <button type="button" className="cta pm-cta" aria-disabled={busy || undefined} onClick={complete}>{busy ? "Completando…" : "Completar escalação"}</button>
           : <Link className="cta pm-cta" to={`${BASE}/partida?iniciar=1`}>Iniciar partida<IconArrow className="cta-arrow" /></Link>}
         <button type="button" className="text-btn" onClick={back}>Voltar</button>
       </div>

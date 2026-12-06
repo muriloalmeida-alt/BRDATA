@@ -49,6 +49,7 @@ export interface ContextoAtleta { papelAtual?: Papel; divisaoAtual?: number; div
 export interface OfertaAtleta { salario: number; papel: Papel; anos: number }
 export interface AvaliacaoAtleta { decisao: "aceita" | "pede" | "recusa"; salarioPedido?: number; motivo: string | null; utilidade: number; termos: Record<string, number> }
 export function papelNoElenco(player: { id: string; group: string; overall?: number }, roster: { id: string; group: string; overall?: number }[]): Papel;
+export function relevanteNoElenco(player: { id: string; group: string; overall?: number; age?: number; potential?: number }, roster: { id: string; group: string; overall?: number }[]): boolean;
 export function jeitoDoAtleta(id: string): number;
 export function reservaParaProposta(player: MarketPlayer, seller: MarketClub, ctx?: ValuationContext & { fimDeJanela?: boolean }): { reserva: number; papel: Papel; faltam: number; semReposicao: boolean };
 export function motivoDoVendedor(r: { papel: Papel; faltam: number; semReposicao: boolean }, nomeClube: string): string;

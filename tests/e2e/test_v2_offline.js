@@ -113,6 +113,10 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
   await page.click(".home-main .cta");
   await iniciarPeloPreJogo(page);
   await page.waitForSelector(".mt-skip", { timeout: 40000 });
+  // Sem paradas sorteadas (PAUSA-EVENTO): uma lesão ou expulsão aos 15' abriria
+  // a Pausa e o relógio não chegaria aos 30' (com a parada desligada, a
+  // comissão resolve a substituição obrigatória, SUBST-001).
+  await page.evaluate(async () => { const lm = (await import("/js/motor/estado.js")).partidaAtual(); if (lm) lm.pararEmEvento = false; });
   await page.waitForFunction(() => { const t = (document.querySelector(".mt-min") || {}).textContent || ""; return parseInt(t, 10) >= 30; }, null, { timeout: 60000 });
   // Pausa (a partida não anda enquanto o checkpoint é lido).
   await page.evaluate(async () => { const mods = await import("/js/motor/jogo.js"); mods.pauseLiveMatch(); });

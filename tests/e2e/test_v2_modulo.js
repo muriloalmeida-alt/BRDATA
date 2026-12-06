@@ -59,7 +59,7 @@ const { novaCarreiraV2, saveNoServidor, base } = require("./_v2_carreira");
     // Gravada: segue pelo pós-jogo sem jogar de novo, até o Início ou o pré-jogo.
     if (gravada && (tela === "inicio" || tela === "prejogo")) break;
     if (tela === "partida") { await clicar(".mt-skip"); jogou = true; }
-    else if (tela === "bloqueada") await page.getByRole("button", { name: "Completar automaticamente" }).click({ timeout: 2000 }).catch(() => {});
+    else if (tela === "bloqueada") await page.getByRole("button", { name: "Completar escalação" }).click({ timeout: 2000 }).catch(() => {});
     else if (tela === "resultado") await clicar('.pz-foot .cta[data-save="saved"]');
     else if (tela === "coletiva") await clicar(".pj-answer");
     else if (tela === "coletiva-ok") await clicar(".pj .cal-foot .cta");

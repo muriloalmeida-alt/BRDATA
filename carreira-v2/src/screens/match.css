@@ -250,3 +250,17 @@
 .lr-move.is-down { color: var(--bd-danger); }
 .lr > .cta { margin-top: 8px; flex: none; }
 .mt-round { min-height: var(--bd-touch); padding: 0 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); background: none; color: var(--bd-text); font-family: var(--bd-font-text); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+
+/* SUBST-001 (06/12): substituição obrigatória na Pausa. */
+.pz-must { margin: 16px var(--bd-gutter) 0; padding: 14px; border-left: 4px solid var(--bd-gold); border-radius: var(--bd-radius-sm); background: var(--bd-bg-deep); display: flex; flex-direction: column; gap: 8px; }
+.pz-must-text { margin: 0; color: var(--bd-text); font-size: 16px; line-height: 1.4; }
+.pz-must-note { margin: 0; color: var(--bd-muted); font-size: 14px; line-height: 1.4; }
+.pz-must-btn { align-self: flex-start; min-height: var(--bd-touch); }
+.pz-must-alt { align-self: flex-start; }
+.pz-must-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.pz-must-list li + li { border-top: 1px solid var(--bd-line); }
+.pz-must-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--bd-touch); padding: 8px 0; border: 0; background: none; color: var(--bd-text); font: inherit; text-align: left; cursor: pointer; }
+.pz-must-name { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-must-name small { color: var(--bd-muted); font-size: 13px; }
+.pz-must-go { color: var(--bd-accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pz-foot .mt-primary[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }

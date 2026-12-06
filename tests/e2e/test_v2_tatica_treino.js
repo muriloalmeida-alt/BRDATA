@@ -7,7 +7,8 @@
 //     (com confirmação).
 //  5) Marcação individual: próximo adversário, seu jogador × adversário;
 //     "Sem marcação" remove.
-//  6) Escalar automaticamente (Escalação), com confirmação.
+//  6) Escalação automática (Escalação): sem pendência, 'Completar o que falta'
+//     fica desativado e 'Montar com os melhores' grava 11 titulares.
 //  7) Treino da semana (pelo Início): sábado é jogo, sexta/domingo folgas;
 //     editar um dia (foco, intensidade, duração) grava; ocupar a folga mostra
 //     o aviso; modelo da semana; "Aplicar treino da semana" aplica 1x.
@@ -132,16 +133,20 @@ const base = "http://localhost:8787";
   check("5) Marcação: próximo adversário; seu jogador × adversário gravados; 'Sem marcação' remove:",
     !!opp && s5a.manMarking && s5a.manMarking.myPlayerId && s5a.manMarking.rivalPlayerId && !s5b.manMarking, JSON.stringify({ opp, mm: s5a.manMarking, after: s5b.manMarking }));
 
-  // 6) Escalar automaticamente.
+  // 6) Escalação automática (ESCALACAO-ORG).
   await go("/escalacao");
   await v2.waitForSelector(".lu-auto", { timeout: 20000 });
   await v2.click(".lu-auto");
   await v2.waitForSelector("#au-t");
   const au = await v2.textContent("#au-t");
+  const modos = await v2.evaluate(() => [...document.querySelectorAll(".lu-auto-mode")].map((b) => [b.querySelector(".lu-auto-mode-t").textContent, b.getAttribute("aria-checked"), b.getAttribute("aria-disabled")]));
+  const ctaAuto = await v2.textContent('[role="alertdialog"] .cta');
   await v2.click('[role="alertdialog"] .cta');
   await v2.waitForFunction(() => !document.querySelector("#au-t"), null, { timeout: 20000 });
   const s6 = await serverCareer(v2);
-  check("6) Escalar automaticamente (com confirmação): 11 titulares gravados:", au === "Escalar automaticamente?" && s6.lineup.starters.filter(Boolean).length === 11, JSON.stringify({ au, starters: s6.lineup.starters.filter(Boolean).length }));
+  check("6) Escalação automática: sem pendência, 'Completar o que falta' desativado e 'Montar com os melhores' escolhido; montar grava 11 titulares:",
+    au === "Escalação automática" && modos.length === 2 && modos[0][0] === "Completar o que falta" && modos[0][2] === "true" && modos[1][1] === "true" && ctaAuto === "Montar escalação"
+      && s6.lineup.starters.filter(Boolean).length === 11, JSON.stringify({ au, modos, ctaAuto, starters: s6.lineup.starters.filter(Boolean).length }));
 
   // 7) Treino.
   await go("/");

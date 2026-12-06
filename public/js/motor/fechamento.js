@@ -901,7 +901,7 @@ export function computeHumanStrength(club) {
   // partida.comExpulsoes, aplicado no bloco (aovivo.resolverBloco).
   const lm = partidaAtual();
   const expulsosEmCampo = partida.EXPULSAO.ativa && lm && !lm.finished && Array.isArray(lm.expulsos)
-    ? lm.expulsos.filter((id) => CAREER.lineup.starters.includes(id)).length : 0;
+    ? [...lm.expulsos, ...(lm.foraSemTroca || [])].filter((id) => CAREER.lineup.starters.includes(id)).length : 0; // SUBST-001: e quem saiu sem troca
   return forcaDoLado({
     club, elenco: CAREER.squad,
     titulares: CAREER.lineup.starters.map((id) => id && CAREER.squad.find((p) => p.id === id)),
