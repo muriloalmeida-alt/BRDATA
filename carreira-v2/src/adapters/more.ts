@@ -8,8 +8,9 @@ import { engine } from "./engine.ts";
 import { CareerGateway } from "./gateways.ts";
 import type { Res } from "./prep.ts";
 import type { WageCapInfo } from "../domain/wagecap.ts";
+import type { BankInfo } from "../domain/bank.ts";
 
-const SAFE = new Set(["espera", "item-invalido", "compra-recusada", "opcao-invalida", "nome-vazio", "nome-recusado", "caixa", "reservado", "folha", "valor"]);
+const SAFE = new Set(["espera", "item-invalido", "compra-recusada", "opcao-invalida", "nome-vazio", "nome-recusado", "caixa", "reservado", "folha", "valor", "valor-invalido", "prazo-invalido", "ja-tem", "caixa-saudavel", "sem-limite", "sem-calendario", "sem-emprestimo"]);
 async function run<T = object>(name: string, ...args: unknown[]): Promise<Res<T>> {
   try {
     const s = await engine.get();
@@ -48,6 +49,10 @@ export const MoreGateway = {
   budget: () => run<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number }>("orcamento"),
   // TETO-CAIXA (15/11): teto salarial com o caixa (12×).
   wageCap: () => run<WageCapInfo>("tetoSalarial"),
+  // BANCO-001 (06/12): empréstimo bancário (motor/banco.js).
+  bank: () => run<BankInfo>("emprestimoBancario"),
+  takeBankLoan: (valor: number, meses: number) => run<{ valor: number; parcela: number; meses: number; taxa: number; total: number; juros: number; caixa: number }>("contratarEmprestimoBancario", valor, meses),
+  payOffBankLoan: () => run<{ valor: number; economia: number; caixa: number }>("quitarEmprestimoBancario"),
   adjustWageCap: (delta: number) => run<{ teto: number; caixa: number; reservado: number; movimento: number }>("ajustarTeto", delta),
   askBudget: () => run<{ aprovado: boolean; aumentoTeto: number; aporte: number; motivoTexto: string; posicao: number }>("pedirOrcamento"),
   achievements: () => run<{ categorias: Record<string, string>; lista: Achievement[] }>("conquistas"),

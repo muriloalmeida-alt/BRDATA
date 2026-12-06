@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (6) — v13.17.0  (BANCO-001, branch `claude/new-session-ygru7q`)
+
+- **Empréstimo bancário** (BANCO-001, aprovado pelo Murilo em 06/12/2026).
+  Com o caixa abaixo de R$ 3 mi ou negativo, Finanças → Empréstimo bancário:
+  até 20% da receita anual (mínimo cobre o negativo), juros de 2% ao mês
+  (3% no vermelho), 12/24/36 parcelas mensais (Price), um por vez, quitação
+  antecipada pelo saldo devedor. O dinheiro do banco não conta para
+  contratar. Módulo `motor/banco.js`.
+- Teste `test_v2_resultado` estabilizado (paradas automáticas desligadas).
+
 ### 2026-12-06 (5) — v13.16.0  (NEGOCIAR-001, branch `claude/new-session-ygru7q`)
 
 - **"Negociar com o jogador" no Perfil** (NEGOCIAR-001, aprovado pelo

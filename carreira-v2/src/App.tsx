@@ -23,6 +23,7 @@ import { buildFicha } from "./domain/squadplus.ts";
 import { Board } from "./screens/Board.tsx";
 import { buildBoard } from "./domain/board.ts";
 import { Finance } from "./screens/Finance.tsx";
+import { BankScreen } from "./screens/Bank.tsx";
 import { buildFinance } from "./domain/finance.ts";
 import { Match } from "./screens/Match.tsx";
 import { BASE, goBackTo, navigate, useLocation, useScreenFocus } from "./ui/router.tsx";
@@ -322,6 +323,7 @@ export function App() {
     if (loc.path === `${BASE}/saves`) return <SavesScreen career={c} local={!!data.user.local} />;
     if (loc.path === `${BASE}/diretoria/orcamento`) return <BudgetScreen onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/financas/teto`) return <WageCapScreen onChanged={reloadCareer} />;
+    if (loc.path === `${BASE}/financas/banco`) return <BankScreen onChanged={reloadCareer} />;
   }
   // Fase 9 — clube.
   {

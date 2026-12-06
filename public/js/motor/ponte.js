@@ -25,7 +25,7 @@ import { garantirCamisas, trocarCamisa } from "./camisas.js";
 import { BOARD_REQUEST_COOLDOWN, OFFER_WAIT_ROUNDS, SCOUT_GROUP_LABEL, SCOUT_MARKET, STADIUM_UPGRADES, acceptCounterOffer, acceptListingOffer, acceptLoanOfferIn, acceptOffer, applyTalkEffect, boardRequest, canTalkTo, cancelListing, computeLeaderboardScore, createListing, declineOffer, finalizeLoanIn, finalizeLoanOut, findInterestedBuyer, fireTechnicalStaff, hireScout, hireTechnicalStaff, increaseOffer, isContractExpiring, isLoanOutRefused, listingFor, markLineupDirty, recruitProspectToBase, rejectListingOffer, rejectLoanOfferIn, releaseScout, renewalVerdict, scoutAllowedRegions, scoutingAvailableRegions, setLoanListed, signSponsorProposal, startScoutMission, startStadiumUpgrade, submitOfferOut, withdrawOffer, contratarAgenteLivre, salarioDoAgenteLivre, mesesAteORetorno } from "./clube.js";
 import { FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, TACTIC_AXES, computeHumanStrength } from "./fechamento.js";
 import { firePressConference } from "./posjogo.js";
-import { MAX_PRINCIPAL, revendaLiberadaDe, REGION_LABEL, SCOUT_MISSION_DURATIONS, SCOUT_MISSION_TYPES, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarTurnKey, leagueSquadFor, marketTeamsPool, pendingOfferOutFor, capacidadeDoTecnico, estadoFinanceiroDoTecnico, pushLedger, subPositionOf, transferWindowStatus } from "./semana.js";
+import { noticiaDoBanco, calendarOn, MAX_PRINCIPAL, revendaLiberadaDe, REGION_LABEL, SCOUT_MISSION_DURATIONS, SCOUT_MISSION_TYPES, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarTurnKey, leagueSquadFor, marketTeamsPool, pendingOfferOutFor, capacidadeDoTecnico, estadoFinanceiroDoTecnico, pushLedger, subPositionOf, transferWindowStatus } from "./semana.js";
 import { abbreviateName, fmtBRL } from "./texto.js";
 import { autoLineup, defaultSectorTactics, evaluateAlwaysCheckableAchievements, generateSponsorProposals, goleirosDeEmergencia, initialStadium } from "./virada.js";
 import * as financas from "./financas.js";
@@ -41,6 +41,7 @@ import * as rodada from "./rodada.js";
 import * as escalacao from "./escalacao.js";
 import * as negociacao from "./negociacao.js";
 import * as economia from "./economia.js";
+import * as banco from "./banco.js";
 
 function achievementProgressFor(id) {
   return registro.achievementProgressFor(id);
@@ -911,6 +912,58 @@ export const comandosGestao = {
       pushLedger("salario", d > 0 ? `Reserva para salários (teto +${fmtBRL(d)}/mês)` : `Reserva para salários devolvida (teto −${fmtBRL(-d)}/mês)`, r.movimento, CAREER.currentRound);
       const g = await ambiente.gravar();
       return g.ok ? { ok: true, teto: r.wageCap, caixa: r.cash, reservado: r.bought, movimento: r.movimento } : g;
+    },
+    // BANCO-001 (06/12): empréstimo bancário para clube sem dinheiro
+    // (motor/banco.js). Leitura: a oferta do banco ou o empréstimo ativo.
+    emprestimoBancario() {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const o = banco.oferta(CAREER, wageBillOf(CAREER.squad), { calendario: calendarOn() });
+      const e = o.ativo || null;
+      return { ok: true, ...o, ativo: e && { valor: e.valor, taxa: e.taxa, meses: e.meses, parcela: e.parcela, pagas: e.pagas || 0, temporada: e.temporada }, saldo: o.saldo || 0 };
+    },
+    async contratarEmprestimoBancario(valor, meses) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
+      const r = banco.contratar(CAREER, wageBillOf(CAREER.squad), valor, meses, { calendario: calendarOn() });
+      if (!r.ok) {
+        const mensagem = r.motivo === "valor-invalido" ? `Escolha um valor entre ${fmtBRL(r.minimo)} e ${fmtBRL(r.maximo)}, em passos de ${fmtBRL(banco.BANCO_CFG.passo)}.`
+          : r.motivo === "prazo-invalido" ? "Escolha 12, 24 ou 36 meses."
+          : r.motivo === "ja-tem" ? "O clube já tem um empréstimo bancário. Quite o atual antes de pedir outro."
+          : r.motivo === "caixa-saudavel" ? `O banco só empresta com o caixa abaixo de ${fmtBRL(banco.BANCO_CFG.limiteCaixa)}.`
+          : "O banco não oferece empréstimo agora.";
+        return { ok: false, motivo: r.motivo, mensagem };
+      }
+      const e = r.emprestimo, nome = (estado.timePorId(CAREER.clubId) || {}).name || "O clube";
+      pushLedger("banco", `Empréstimo bancário recebido (${e.meses}x de ${fmtBRL(e.parcela)})`, e.valor, CAREER.currentRound);
+      registro.pushNotification("banco", `Empréstimo bancário de ${fmtBRL(e.valor)} no caixa: ${e.meses} parcelas de ${fmtBRL(e.parcela)} (juros de ${(e.taxa * 100).toLocaleString("pt-BR")}% ao mês).`);
+      noticiaDoBanco(CAREER, `${nome} recorre a empréstimo bancário de ${fmtBRL(e.valor)} para equilibrar as contas.`);
+      const g = await ambiente.gravar();
+      if (!g.ok) {
+        CAREER.finances.cash = antes.cash; CAREER.emprestimoBancario = antes.e; CAREER.parcelasMensais = antes.parcelas;
+        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.notifications = antes.notif;
+        return g;
+      }
+      return { ok: true, valor: e.valor, parcela: e.parcela, meses: e.meses, taxa: e.taxa, total: r.total, juros: r.juros, caixa: CAREER.finances.cash };
+    },
+    async quitarEmprestimoBancario() {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
+      const r = banco.quitar(CAREER);
+      if (!r.ok) return { ok: false, motivo: r.motivo, mensagem: "O clube não tem empréstimo bancário." };
+      const nome = (estado.timePorId(CAREER.clubId) || {}).name || "O clube";
+      pushLedger("banco", "Empréstimo bancário quitado antes do prazo", -r.valor, CAREER.currentRound);
+      registro.pushNotification("banco", `Empréstimo bancário quitado antes do prazo por ${fmtBRL(r.valor)}.`);
+      noticiaDoBanco(CAREER, `${nome} quita o empréstimo bancário antes do prazo.`);
+      const g = await ambiente.gravar();
+      if (!g.ok) {
+        CAREER.finances.cash = antes.cash; CAREER.emprestimoBancario = antes.e; CAREER.parcelasMensais = antes.parcelas;
+        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.notifications = antes.notif;
+        return g;
+      }
+      return { ok: true, valor: r.valor, economia: r.economia, caixa: CAREER.finances.cash };
     },
     async conquistas() {
       const CAREER = carreiraAtual();

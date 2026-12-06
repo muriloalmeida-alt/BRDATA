@@ -118,6 +118,12 @@ export function Finance({ m }: { m: FinanceModel }) {
           <Link key={to} className="row bd-link" to={`${BASE}/${to}`}><span className="row-body"><span className="row-title">{t}</span></span><IconChevron className="row-chevron bd-chev" /></Link>
         ))}
       </nav>
+      {m.bank && (
+        <Link className="row bd-link fn-bank" to={`${BASE}/financas/banco`}>
+          <span className="row-body"><span className="row-title">Empréstimo bancário</span><span className="row-sub">{m.bank.sub}</span></span>
+          <IconChevron className="row-chevron bd-chev" />
+        </Link>
+      )}
       <Link className="row bd-link" to={`${BASE}/financas/teto`}>
         <span className="row-body"><span className="row-title">Ajustar teto com o caixa</span></span>
         <IconChevron className="row-chevron bd-chev" />

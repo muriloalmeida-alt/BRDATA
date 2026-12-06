@@ -9,10 +9,136 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+FAVORITOS-001 — Marcar jogadores como favoritos e filtrar por eles
+
+Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
+tudo", 06/12).
+
+Origem: Murilo (06/12/2026): "Permitir colocar jogadores como Favoritos para
+permitir filtro".
+
+Como é hoje: não existe favorito, lista de observados nem shortlist. O
+Mercado tem busca e filtros (posição, idade, overall, valor, divisão etc.);
+o Elenco tem filtros por situação (titular, banco, lesionado, à venda...).
+
+Etapa do loop (CLAUDE.md §11): Market / Management (só organização do
+técnico; nenhuma regra do jogo muda).
+
+Regras propostas (* = proposta do Claude):
+F1 Onde marcar: estrela (☆/★) na ficha do jogador do Mercado (jogador de
+   outro clube) e em cada linha da lista do Mercado*. Toque liga/desliga, na
+   hora, com aviso curto ("Adicionado aos favoritos").
+F2 Filtro: no Mercado, "Só favoritos" nos filtros e um atalho "Favoritos
+   (n)" acima da lista*; com o filtro ligado e nenhum favorito, a tela
+   explica como marcar.
+F3 Seu elenco também*: estrela no Perfil do jogador e filtro "Favoritos" no
+   Elenco. (Se preferir, fica só no Mercado.)
+F4 O favorito segue o jogador: mudou de clube (inclusive para o seu),
+   continua favorito; aposentado sai da lista*.
+F5 Até 50 favoritos*; no limite, a estrela avisa.
+F6 Fora desta versão*: avisos automáticos sobre favoritos (ex.: "seu
+   favorito foi colocado à venda"). Dá para fazer numa demanda à parte.
+F7 Save: CAREER.favoritos (lista de ids, opcional); saves antigos sem
+   favoritos. CPU não usa.
+
+⸻
+
+JANELA-001 — Negociar contratações fora da janela (efetiva na abertura)
+
+Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras aprovadas (Murilo, "Aprovar
+tudo", 06/12).
+
+Origem: Murilo (06/12/2026): "Liberar contratações fora da janela mas elas
+só se efetivam quando a janela abre. Isso permite maior prazo pra negociar".
+
+Como é hoje (calendário: janelas em férias/pré-temporada — jan/fev — e
+pausa de julho):
+- Fora da janela, "Fazer proposta" (compra) e "Pegar emprestado" são
+  recusados ("Janela de contratações encerrada").
+- Proposta enviada dentro da janela continua sendo respondida depois do
+  fechamento; se o clube e o atleta aceitam, o jogador chega na hora, mesmo
+  com a janela fechada.
+- Agentes livres e vendas já são liberados o ano todo.
+
+Etapa do loop (CLAUDE.md §11): Market / Management (proposta e resposta
+semanais, como hoje) + virada da janela (efetivação na primeira semana da
+janela, antes do mercado da CPU).
+
+Regras propostas (* = proposta do Claude):
+J1 Vale para compra e empréstimo de entrada ("Pegar emprestado").
+   Agentes livres e vendas seguem como hoje (já liberados).
+J2 Fora da janela dá para fazer proposta; a negociação corre igual
+   (clube responde, contraproposta, atleta aceita/pede salário/recusa).
+J3 Acordo fechado fora da janela vira "Acordo fechado — chega em <mês da
+   abertura>": nada é pago, ninguém muda de clube e o salário não começa.
+   O jogador segue jogando pelo clube dele até lá.
+J4 Na primeira semana da janela, o acordo se efetiva: pagamento (à vista
+   ou entrada + parcelas, como foi fechado), o jogador entra no elenco e o
+   salário começa. A efetivação acontece antes do mercado da CPU, então
+   ninguém "rouba" o jogador acordado.
+J5 Proposta fechada dentro da janela segue como hoje (chega na hora),
+   inclusive a que for respondida depois do fechamento*. (Alternativa:
+   respondida fora da janela também espera a próxima.)
+J6 O acordo conta desde já para caixa, teto salarial e tamanho do elenco
+   (a capacidade de compra já conta as propostas pendentes); na
+   efetivação, ele entra mesmo que o caixa tenha piorado (é compromisso
+   assinado)*.
+J7 Até 3 acordos à espera ao mesmo tempo*. Acordo fechado não se cancela*
+   (contrato assinado).
+J8 Se o jogador se aposentar ou o acordo atravessar a virada de temporada
+   com o contrato do jogador vencido, o acordo cai com aviso*. Lesão não
+   cancela.
+J9 CPU: os clubes da CPU continuam negociando só na janela nesta versão*.
+J10 Telas: no Mercado, fora da janela, a proposta avisa "Fora da janela: se
+   fechar, o jogador chega em <mês>". Em Minhas propostas, o acordo
+   aparece como "Acordo fechado · chega em <mês>". Notificação e notícia na
+   efetivação.
+J11 Save: o acordo fica na própria proposta (status "acordada"), campo
+   opcional; saves antigos seguem iguais.
+
+⸻
+
 BANCO-001 — Empréstimo bancário para clube sem dinheiro
 
-Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras B1–B10 aprovadas (Murilo,
-"Aprovado", 06/12).
+Status: APROVADO (Murilo, 06/12/2026, "Aprovar tudo"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras B1–B10 aprovadas
+(Murilo, "Aprovado", 06/12).
+
+Entregue:
+- Motor: módulo novo `motor/banco.js` (oferta, Price, contratar, parcela,
+  saldo devedor, quitar, caixa para compras). `semana.js`: a parcela do
+  banco sai no fechamento do mês (mesmo sem caixa), numerada "parcela x de
+  N", e a última avisa a quitação (notificação + notícia); o caixa usado na
+  capacidade de compra desconta o valor recebido do banco (B7). `ponte.js`:
+  comandos `emprestimoBancario`, `contratarEmprestimoBancario(valor,
+  meses)` e `quitarEmprestimoBancario()` (desfazem tudo se a gravação
+  falhar). Ícone de notificação "banco".
+- v2: tela nova `/financas/banco` (`Bank.tsx`): sem oferta (motivo), oferta
+  (caixa, juros, faixa de valor, pedido em mil reais, prazo 12/24/36,
+  prévia com parcela, juros, total e caixa depois, confirmação em folha) e
+  empréstimo ativo (parcelas pagas, saldo para quitar, "Quitar agora" com
+  confirmação). Finanças: linha "Empréstimo bancário" com o caixa abaixo de
+  R$ 3 mi ou com empréstimo. Extrato: categoria "Banco".
+- Exemplo (receita de R$ 100 mi): limite de R$ 20 mi; R$ 10 mi a 2% em 12
+  meses = 12 × R$ 945,6 mil (R$ 1,35 mi de juros); em 36 meses = 36 ×
+  R$ 392,3 mil (R$ 4,1 mi de juros).
+- Testes: `test_motor_banco` (8: elegibilidade, limites, Price, contratar,
+  um por vez, quitação, B7, save antigo); `test_v2_banco` (6, pela tela:
+  sem oferta, oferta com 3% e mínimo do negativo, contratar grava tudo, B7,
+  parcela do mês numerada, quitar). v2: tsc, 194 unitários, build. Suíte
+  completa: 222/222.
+- Correção de teste: `test_v2_resultado` falhava de vez em quando na CI
+  (PRs #199 e #200) esperando o jogo rodar depois de uma parada automática;
+  agora desliga as paradas, como os outros testes de partida (5/5 local).
+
+Pontos para o PM:
+1. B7 desconta o valor recebido inteiro até quitar (as parcelas também
+   entram na projeção de caixa); é conservador: com empréstimo ativo, fica
+   bem mais difícil contratar.
+2. Sem a receita da economia no save (carreiras bem antigas), o limite usa
+   12 meses de folha + 5% (a mesma aproximação da capacidade de compra).
+3. Carreira sem calendário (antiga, até a próxima virada): o banco avisa
+   que abre na próxima temporada (as parcelas são mensais).
 
 Origem: Murilo (06/12/2026): "Se o clube estiver falido deve-se haver uma
 oportunidade de empréstimo junto aos bancos com juros e pagamentos mensais."
