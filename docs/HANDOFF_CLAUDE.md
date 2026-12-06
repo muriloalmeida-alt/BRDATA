@@ -9,6 +9,63 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+ESCALACAO-AUTO — "Escalar automaticamente" sempre à mostra, só com os melhores
+
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026).
+
+Origem: Murilo (06/12/2026): "Sempre mostrar o botão 'Escalar
+Automaticamente' ao preparar o time para a partida e escolher sempre os
+melhores de cada posição pelo overall. Não faz sentido ter uma opção de
+apenas completar sem considerar os melhores por posição".
+
+Como era (ESCALACAO-ORG): a Escalação tinha a folha "Escalação automática"
+com "Completar o que falta" e "Montar com os melhores"; no Pré-jogo e na
+partida bloqueada só aparecia "Completar escalação" (troca só o que falta),
+e só quando havia pendência.
+
+Regras*:
+A1 Uma só função: "Escalar automaticamente" = os melhores de cada posição
+   pelo overall na formação atual, titulares e banco (a `autoLineup` que já
+   existe; elenco principal e emprestados primeiro). Sai "Completar o que
+   falta".
+A2 Sempre à mostra: Escalação (linha + folha com "Incluir jovens da base"),
+   Pré-jogo (linha "Escalar automaticamente" nas ações; com pendência, vira
+   o botão principal no lugar de "Iniciar partida") e partida bloqueada.
+A3 Se sem a base a escalação não fica válida (ex.: só um goleiro
+   disponível), a comissão sobe goleiro(s) da base (o socorro que já existe)
+   e escala com a base; se ainda faltar gente, avisa "Faltam jogadores
+   disponíveis no elenco para escalar tudo. Ajuste na Escalação.".
+
+Entregue:
+- Motor: comando novo `escalarComOsMelhores(incluirBase)` em `ponte.js`
+  (comandosGestao): `autoLineup` + validação + socorro de goleiro da base;
+  devolve `{valida, pendencias, goleirosDaBase}`. `escalarAutomaticamente` e
+  `completarEscalacao` ficam como estão (testes de equivalência e testes de
+  regra da ponte usam). Nada novo no save.
+- v2: `adapters/prep.ts` (`bestLineup`; saíram `autoLineup` e
+  `completeLineup`), `App.tsx`, `Lineup.tsx` (folha sem modos; botão
+  "Escalar"), `PreMatch.tsx` (linha sempre à mostra; botão principal com
+  pendência), `Match.tsx` (bloqueada: "Escalar automaticamente" e "Editar
+  escalação"), CSS (saíram `.lu-auto-mode*`; `.pm-auto`).
+- Testes: `test_v2_prejogo` (linha à mostra; 5b novo: escala, tira o
+  lesionado, libera o início), `test_v2_esc` (7: resultado = melhores),
+  `test_v2_tatica_treino` (6: sem modos, grava os melhores),
+  `test_v2_modulo`, `_v2_carreira.js`, `test_goleiro_emergencia` (4b novo:
+  um goleiro só → sobe da base, válida, titulares de linha são os
+  melhores). v2: tsc, 189 unitários, build. Suíte completa: 219/219.
+
+Pontos para o PM:
+1. No Pré-jogo, a linha aplica direto, sem confirmação (o campinho mostra o
+   resultado na hora). Na Escalação continua com a folha (por causa de
+   "Incluir jovens da base").
+2. A `autoLineup` prefere o elenco principal à base mesmo quando um jovem
+   da base tem overall maior (só com "Incluir jovens da base" ele entra,
+   e ainda depois do principal). Se "os melhores" deve valer também para a
+   base, é uma demanda à parte.
+
+⸻
+
 EMPRESTIMO-002 — Quem está disponível para empréstimo não pode ser relevante ao clube
 
 Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).

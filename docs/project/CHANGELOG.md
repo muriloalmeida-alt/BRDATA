@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (4) — v13.15.0  (ESCALACAO-AUTO, branch `claude/new-session-ygru7q`)
+
+- **"Escalar automaticamente" sempre à mostra, só com os melhores**
+  (ESCALACAO-AUTO, aprovado pelo Murilo em 06/12/2026). Uma só função:
+  os melhores de cada posição pelo overall, titulares e banco. Sai
+  "Completar o que falta". Na Escalação, no Pré-jogo (linha sempre à
+  mostra; com pendência, vira o botão principal) e na partida bloqueada.
+  Sem a base inválida (ex.: um goleiro só): sobe goleiro da base. Comando
+  novo da ponte `escalarComOsMelhores`.
+
 ### 2026-12-06 (3) — v13.14.0  (SUBST-001 + EMPRESTIMO-002 + ESCALACAO-ORG + COMISSAO-ABA, branch `claude/new-session-ygru7q`)
 
 - **Substituição obrigatória** (SUBST-001, aprovado pelo Murilo em

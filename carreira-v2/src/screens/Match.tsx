@@ -141,7 +141,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
             : kind === "continental" ? await s.run<Promise<{ ok: boolean; motivo?: string }>>("iniciarJogoContinental") : s.start();
           if (!alive) return;
           // Escalação com pendência (decisão de 12/11): a partida não começa.
-          // "Completar escalação" tenta de novo por aqui, na mesma
+          // "Escalar automaticamente" tenta de novo por aqui, na mesma
           // sessão (remontar reiniciaria o motor e perderia o pós-jogo da Copa).
           const rb = r as { ok: boolean; motivo?: string; pendencias?: { mensagem: string }[] };
           if (!rb.ok && rb.motivo === "escalacao") setView({ kind: "blocked", start: kind, issues: (rb.pendencias || []).map((p) => p.mensagem), error: null });
@@ -217,9 +217,9 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
       if (completing.current) return;
       completing.current = true;
       try {
-        const r = await PrepGateway.completeLineup();
+        const r = await PrepGateway.bestLineup(false);
         if (r.ok && r.valida) { beginRef.current?.(view.start); return; }
-        setView({ ...view, error: r.ok ? "Faltam jogadores disponíveis no elenco para completar tudo. Ajuste na Escalação." : "Não foi possível completar agora. Tente de novo." });
+        setView({ ...view, error: r.ok ? "Faltam jogadores disponíveis no elenco para escalar tudo. Ajuste na Escalação." : "Não foi possível escalar agora. Tente de novo." });
       } finally { completing.current = false; }
     };
     return (
@@ -229,7 +229,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
           <ul>{view.issues.map((t) => <li key={t}>{t}</li>)}</ul>
           {view.error && <p className="pm-blocked-err">{view.error}</p>}
         </section>
-        <button type="button" className="state-btn" onClick={complete}>Completar escalação</button>
+        <button type="button" className="state-btn" onClick={complete}>Escalar automaticamente</button>
         <button type="button" className="text-btn" onClick={() => navigate(`${BASE}/escalacao`)}>Editar escalação</button>
       </div>
     );

@@ -177,7 +177,7 @@ async function globaisDoMotor(page) {
       const ate = async (cond, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = cond(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } return null; };
       const passos = [];
       let i = P.iniciar();
-      if (i && i.motivo === "escalacao") { await P.completarEscalacao(); i = P.iniciar(); }
+      if (i && i.motivo === "escalacao") { await P.escalarComOsMelhores(false); i = P.iniciar(); }
       passos.push(`iniciar:${i && i.ok ? "ok" : i && i.motivo}`);
       if (!i || !i.ok) return { ok: false, passos };
       P.pularParaFim();
@@ -190,7 +190,7 @@ async function globaisDoMotor(page) {
         else if (etapa.etapa === "proposta") etapa = await P.responderProposta("recusar");
         else if (etapa.etapa === "copa") {
           let c = P.iniciarPernaCopa();
-          if (c.motivo === "escalacao") { await P.completarEscalacao(); c = P.iniciarPernaCopa(); }
+          if (c.motivo === "escalacao") { await P.escalarComOsMelhores(false); c = P.iniciarPernaCopa(); }
           if (c.ok && c.aoVivo) { P.pularParaFim(); await ate(() => { const e = P.estado(); return e.fase === "encerrada" && e.gravada != null; }); }
           etapa = P.posJogo();
         } else break;
@@ -273,9 +273,9 @@ async function jogarRodadaV2(page) {
     const s = await P.avancarSemana(true);
     passos.push(`semana:${s && s.ok ? "ok" : s && s.motivo}`);
     // Escalação com pendência (lesão, suspensão, venda): o jogo não começa
-    // (12/11); o técnico toca em "Completar escalação" do Pré-jogo.
+    // (12/11); o técnico toca em "Escalar automaticamente" do Pré-jogo.
     let i = P.iniciar();
-    if (i && i.motivo === "escalacao") { const c = await P.completarEscalacao(); passos.push(`completou:${c.ok && c.valida}`); i = P.iniciar(); }
+    if (i && i.motivo === "escalacao") { const c = await P.escalarComOsMelhores(false); passos.push(`completou:${c.ok && c.valida}`); i = P.iniciar(); }
     passos.push(`iniciar:${i && i.ok ? (i.aoVivo ? "ao-vivo" : "direto") : i && i.motivo}`);
     if (!i || !i.ok) return { ok: false, passos };
     P.pularParaFim();
@@ -290,7 +290,7 @@ async function jogarRodadaV2(page) {
       else if (etapa.etapa === "proposta") etapa = await P.responderProposta("recusar");
       else if (etapa.etapa === "copa") {
         let c = P.iniciarPernaCopa();
-        if (c.motivo === "escalacao") { await P.completarEscalacao(); c = P.iniciarPernaCopa(); }
+        if (c.motivo === "escalacao") { await P.escalarComOsMelhores(false); c = P.iniciarPernaCopa(); }
         if (c.ok && c.aoVivo) { P.pularParaFim(); await ate(() => { const e = P.estado(); return e.fase === "encerrada" && e.gravada != null; }); }
         etapa = P.posJogo();
       } else break;
@@ -326,7 +326,7 @@ const serverCareer = saveNoServidor;
 
 // "Iniciar partida" no Pré-jogo. Com pendência na escalação (lesão,
 // suspensão, venda) a partida não começa (decisão de 12/11): o botão é
-// "Completar escalação"; toca nele e depois em "Iniciar partida",
+// "Escalar automaticamente"; toca nele e depois em "Iniciar partida",
 // como o técnico faria.
 async function iniciarPeloPreJogo(v2) {
   await v2.waitForSelector(".pm-cta", { timeout: 15000 });
