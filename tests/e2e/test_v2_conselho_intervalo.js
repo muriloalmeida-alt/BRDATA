@@ -26,6 +26,10 @@ const { newCareer, noMotor, base, retomarParadasAutomaticas } = require("./_v2_c
   v2.on("pageerror", (err) => console.log("PAGE ERROR:", err.message));
   await v2.goto(base + "/partida?iniciar=1", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".mt-score", { timeout: 40000 });
+  // Sem paradas sorteadas (PAUSA-EVENTO): uma lesão ou expulsão antes dos 45'
+  // pararia o jogo longe do intervalo; com a parada desligada, a comissão
+  // resolve a substituição obrigatória (SUBST-001).
+  await v2.evaluate(async () => { const lm = (await import("/js/motor/estado.js")).partidaAtual(); if (lm) lm.pararEmEvento = false; });
   await v2.waitForFunction(() => (document.querySelector(".pz-title") || {}).textContent === "Intervalo", null, { timeout: 60000 });
 
   // 1) Sem comissão.
