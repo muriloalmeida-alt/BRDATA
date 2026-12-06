@@ -11,8 +11,45 @@ Demandas vigentes
 
 BANCO-001 — Empréstimo bancário para clube sem dinheiro
 
-Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras B1–B10 aprovadas (Murilo,
-"Aprovado", 06/12).
+Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras B1–B10 aprovadas
+(Murilo, "Aprovado", 06/12); implementado, código não commitado (aguarda
+"Aprovado").
+
+Entregue:
+- Motor: módulo novo `motor/banco.js` (oferta, Price, contratar, parcela,
+  saldo devedor, quitar, caixa para compras). `semana.js`: a parcela do
+  banco sai no fechamento do mês (mesmo sem caixa), numerada "parcela x de
+  N", e a última avisa a quitação (notificação + notícia); o caixa usado na
+  capacidade de compra desconta o valor recebido do banco (B7). `ponte.js`:
+  comandos `emprestimoBancario`, `contratarEmprestimoBancario(valor,
+  meses)` e `quitarEmprestimoBancario()` (desfazem tudo se a gravação
+  falhar). Ícone de notificação "banco".
+- v2: tela nova `/financas/banco` (`Bank.tsx`): sem oferta (motivo), oferta
+  (caixa, juros, faixa de valor, pedido em mil reais, prazo 12/24/36,
+  prévia com parcela, juros, total e caixa depois, confirmação em folha) e
+  empréstimo ativo (parcelas pagas, saldo para quitar, "Quitar agora" com
+  confirmação). Finanças: linha "Empréstimo bancário" com o caixa abaixo de
+  R$ 3 mi ou com empréstimo. Extrato: categoria "Banco".
+- Exemplo (receita de R$ 100 mi): limite de R$ 20 mi; R$ 10 mi a 2% em 12
+  meses = 12 × R$ 945,6 mil (R$ 1,35 mi de juros); em 36 meses = 36 ×
+  R$ 392,3 mil (R$ 4,1 mi de juros).
+- Testes: `test_motor_banco` (8: elegibilidade, limites, Price, contratar,
+  um por vez, quitação, B7, save antigo); `test_v2_banco` (6, pela tela:
+  sem oferta, oferta com 3% e mínimo do negativo, contratar grava tudo, B7,
+  parcela do mês numerada, quitar). v2: tsc, 194 unitários, build. Suíte
+  completa: 222/222.
+- Correção de teste: `test_v2_resultado` falhava de vez em quando na CI
+  (PRs #199 e #200) esperando o jogo rodar depois de uma parada automática;
+  agora desliga as paradas, como os outros testes de partida (5/5 local).
+
+Pontos para o PM:
+1. B7 desconta o valor recebido inteiro até quitar (as parcelas também
+   entram na projeção de caixa); é conservador: com empréstimo ativo, fica
+   bem mais difícil contratar.
+2. Sem a receita da economia no save (carreiras bem antigas), o limite usa
+   12 meses de folha + 5% (a mesma aproximação da capacidade de compra).
+3. Carreira sem calendário (antiga, até a próxima virada): o banco avisa
+   que abre na próxima temporada (as parcelas são mensais).
 
 Origem: Murilo (06/12/2026): "Se o clube estiver falido deve-se haver uma
 oportunidade de empréstimo junto aos bancos com juros e pagamentos mensais."
