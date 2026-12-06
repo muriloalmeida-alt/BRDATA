@@ -32,7 +32,7 @@ Entregue:
   limite, jogador inválido, save antigo); `test_v2_favoritos` (6, pela
   tela: estrela no Mercado, atalho filtrando, ficha do alvo e vazio
   explicado, Perfil + Elenco + filtro, limite de 50, 360 px). v2: tsc, 195
-  unitários (filtro do Mercado e do Elenco), build. Suíte completa: SUITE.
+  unitários (filtro do Mercado e do Elenco), build. Suíte completa: 226/226 (com JANELA-001).
 
 Pontos para o PM:
 1. F4 "aposentado sai": a carreira não tem aposentadoria de jogador; quem
@@ -99,7 +99,7 @@ Entregue:
   acordo sem pagar e contando no prometido, J5, limite de 3 com compra e
   empréstimo, efetivação na semana, acordo que cai, empréstimo, save
   antigo); `test_v2_janela` (5, pela tela). v2: tsc, 196 unitários, build.
-  Suíte completa: SUITE_J.
+  Suíte completa: 226/226; CI do PR #202 verde.
 - Correção junto: na ficha, "Colocar à venda" fechava a folha antes de a
   carreira recarregar; reabrir na hora mostrava o estado antigo
   (`test_v2_negociar` falhando). Agora fecha depois da recarga.
