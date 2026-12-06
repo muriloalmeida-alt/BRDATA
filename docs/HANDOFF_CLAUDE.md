@@ -9,6 +9,67 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+SUBST-001 — Substituição obrigatória na lesão e na expulsão do goleiro
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Quando jogador lesiona precisa ser
+substituído obrigatoriamente. O mesmo vale para quando o goleiro é expulso
+que um jogador da linha deve sair pra entrar um novo goleiro. Se as
+substituições já tiverem sido feitas um jogador da linha deve ir para o
+gol."
+
+Como é hoje (código):
+- Lesão do seu jogador: o jogo pausa sozinho (PAUSA-EVENTO, `jogo.js`),
+  mas trocar é opcional. Sem troca, o lesionado fica na vaga e não conta
+  na força (`forcaDoLado` só usa status "ok"): o time joga com 10 sem que
+  a tela mostre isso.
+- Expulsão do seu goleiro: a vaga fica vazia (EXPULSAO); não entra outro
+  goleiro e ninguém vai para o gol; só pesa o "jogar com menos".
+- CPU: o lesionado sai no início do bloco seguinte (`substituicoesDaCpu`);
+  goleiro expulso sai do XI e ninguém vai para o gol.
+- Limite: 5 substituições (`MAX_SUBS_PER_MATCH`).
+
+Regras propostas (* = proposta do Claude, a aprovar):
+R1 Lesão (seu time): o jogo pausa como hoje, com "Substituição
+   obrigatória": "Retomar" fica bloqueado até você trocar o lesionado
+   (a lista de reservas já abre com ele selecionado). Conta como uma das
+   5 substituições.
+R2 Sem substituição ou sem reserva disponível: o lesionado sai e o time
+   segue com 10 (vaga vazia, como na expulsão), com aviso.
+R3 Goleiro expulso (seu time): o jogo pausa com "Novo goleiro": você
+   escolhe o jogador de linha que sai, e entra o goleiro reserva (gasta
+   uma substituição).
+R4 Sem substituição ou sem goleiro no banco: você escolhe um jogador de
+   linha para ir ao gol (sem troca). O time segue com 10.
+   O mesmo vale para o goleiro lesionado sem substituição ou sem goleiro
+   no banco*.
+R5 Goleiro improvisado*: enquanto um jogador de linha estiver no gol, o
+   adversário tem +25% de chance de gol (a defesa do time piora). O
+   campinho mostra esse jogador com a camisa de goleiro.
+R6 Pular para o fim / sem resposta: a comissão decide sozinha, pela regra
+   da CPU (reserva da mesma posição; no gol, o jogador de linha de maior
+   defesa).
+R7 CPU, pela mesma regra: lesionado sai na hora; goleiro expulso → sai o
+   jogador de linha de menor overall e entra o goleiro reserva; sem
+   substituição ou sem goleiro reserva, o de linha de maior defesa vai
+   para o gol (R5 vale para ela também).
+R8 Save: só a partida em andamento (`lm`), com campos opcionais;
+   checkpoint antigo segue funcionando. Testes de equivalência com a
+   regra desligada (flag), como EXPULSAO e GOLS.
+
+Pontos em aberto:
+1. A pausa da lesão hoje só acontece no seu time; na CPU a troca é
+   automática (R7). Ok?
+2. O +25% do goleiro improvisado é um ponto de partida (meço depois).
+
+Etapas (código só commitado após "Aprovado"):
+1. Motor: R1–R8, testes unitários.
+2. Tela v2: pausa obrigatória, escolha do goleiro, camisa no campinho,
+   teste e2e e mobile.
+
+⸻
+
 SAF-002 — SAF vira opção: rumores, notícias e coletiva antes da venda
 
 Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
