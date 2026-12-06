@@ -9,6 +9,39 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+FAVORITOS-001 — Marcar jogadores como favoritos e filtrar por eles
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Permitir colocar jogadores como Favoritos para
+permitir filtro".
+
+Como é hoje: não existe favorito, lista de observados nem shortlist. O
+Mercado tem busca e filtros (posição, idade, overall, valor, divisão etc.);
+o Elenco tem filtros por situação (titular, banco, lesionado, à venda...).
+
+Etapa do loop (CLAUDE.md §11): Market / Management (só organização do
+técnico; nenhuma regra do jogo muda).
+
+Regras propostas (* = proposta do Claude):
+F1 Onde marcar: estrela (☆/★) na ficha do jogador do Mercado (jogador de
+   outro clube) e em cada linha da lista do Mercado*. Toque liga/desliga, na
+   hora, com aviso curto ("Adicionado aos favoritos").
+F2 Filtro: no Mercado, "Só favoritos" nos filtros e um atalho "Favoritos
+   (n)" acima da lista*; com o filtro ligado e nenhum favorito, a tela
+   explica como marcar.
+F3 Seu elenco também*: estrela no Perfil do jogador e filtro "Favoritos" no
+   Elenco. (Se preferir, fica só no Mercado.)
+F4 O favorito segue o jogador: mudou de clube (inclusive para o seu),
+   continua favorito; aposentado sai da lista*.
+F5 Até 50 favoritos*; no limite, a estrela avisa.
+F6 Fora desta versão*: avisos automáticos sobre favoritos (ex.: "seu
+   favorito foi colocado à venda"). Dá para fazer numa demanda à parte.
+F7 Save: CAREER.favoritos (lista de ids, opcional); saves antigos sem
+   favoritos. CPU não usa.
+
+⸻
+
 JANELA-001 — Negociar contratações fora da janela (efetiva na abertura)
 
 Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
