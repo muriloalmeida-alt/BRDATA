@@ -1,6 +1,7 @@
-// SAF-001 (05/12/2026): clube que fecha a temporada com caixa abaixo de
-// R$ 3 mi vira SAF; novo dono quita o negativo e aporta em 10 parcelas, cada uma só se o
-// clube fechou a temporada saudável (regras R1–R9 em docs/HANDOFF_CLAUDE.md).
+// SAF-001 (05/12/2026) e SAF-002 (06/12/2026): clube abaixo de R$ 3 mi pode
+// atrair um investidor (rumor, coletiva, andamento); se a negociação avança,
+// vira SAF na virada: o dono quita o negativo e aporta em 10 parcelas, cada
+// uma só se o clube fechou a temporada saudável (R1–R16 em docs/HANDOFF_CLAUDE.md).
 // Uso: node tests/unit/test_motor_saf.js   (sai com 1 se algo falhar)
 const assert = require("assert");
 const path = require("path");
@@ -20,16 +21,27 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
   const S = await mod("saf.js");
   const E = await mod("estado.js");
 
-  await check("R1: só quem fecha abaixo de R$ 3 mi e nunca foi SAF é comprado; o dono quita o negativo; a parcela sai da receita", () => {
+  await check("R1/R14: só compra quem teve interesse, avançou e segue abaixo de R$ 3 mi; o resto termina sem acordo; teto no seu clube", () => {
+    const radar = {
+      a: { interesse: true, dono: "X", avancou: true, fracao: 0.15, degraus: 1 },
+      b: { interesse: true, dono: "Y", avancou: true },
+      c: { interesse: true, dono: "Z", avancou: false },
+      d: { interesse: false },
+      e: { interesse: true, dono: "W", avancou: true, encerrado: "desistiu" },
+      m: { interesse: true, dono: "K", avancou: true, fracao: 0.18, degraus: 2 },
+    };
     const p = S.planoDaVirada([
       { id: "a", caixa: -5_000_000, receitaAnual: 100_000_000, folha: 1, teto: 2 },
       { id: "b", caixa: 3_000_000, receitaAnual: 100_000_000, folha: 1, teto: 2 },
-      { id: "c", caixa: -1, receitaAnual: 100_000_000, folha: 1, teto: 2 },
-      { id: "d", caixa: 2_999_000, receitaAnual: 20_000_000, folha: 1, teto: 2 },
-    ], { c: { dono: "X", parcela: 1000, total: 10, pagas: 10, retidas: 0 } }, 2027);
-    assert.strictEqual(S.SAF_CFG.limiteCaixa, 3_000_000);
-    assert.deepStrictEqual(p.compras.map((c) => [c.id, c.divida, c.parcela]), [["a", 5_000_000, 15_000_000], ["d", 0, 3_000_000]]);
-    assert.strictEqual(p.parcelas.length, 0, "SAF com as 10 parcelas encerradas não recebe nem é comprada de novo");
+      { id: "c", caixa: 100, receitaAnual: 100_000_000, folha: 1, teto: 2 },
+      { id: "d", caixa: -1, receitaAnual: 100_000_000, folha: 1, teto: 2 },
+      { id: "e", caixa: -1, receitaAnual: 100_000_000, folha: 1, teto: 2 },
+      { id: "f", caixa: -1, receitaAnual: 100_000_000, folha: 1, teto: 2 },
+      { id: "m", caixa: 1_000, receitaAnual: 300_000_000, folha: 1, teto: 2 },
+    ], {}, 2027, S.SAF_CFG, radar, "m");
+    assert.deepStrictEqual(p.compras.map((c) => [c.id, c.dono, c.divida, c.parcela, c.degraus]), [["a", "X", 5_000_000, 15_000_000, 1], ["m", "K", 0, 30_000_000, 2]]);
+    assert.deepStrictEqual(p.semAcordo.map((c) => c.id), ["b", "c"]);
+    assert.strictEqual(S.SAF_CFG.tetoParcelaMeu, 30_000_000);
   });
 
   await check("R5: parcela paga se saudável; retida com caixa negativo ou folha acima do teto", () => {
@@ -38,77 +50,134 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
       { id: "a", caixa: 10, folha: 100, teto: 100 },
       { id: "b", caixa: -10, folha: 100, teto: 200 },
       { id: "c", caixa: 10, folha: 201, teto: 200 },
-    ], saf, 2028);
+    ], saf, 2028, S.SAF_CFG, { b: { interesse: true, avancou: true } });
     assert.deepStrictEqual(p.parcelas.map((x) => [x.id, x.paga, x.numero, x.motivo]), [["a", true, 2, null], ["b", false, 5, "caixa"], ["c", false, 3, "folha"]]);
-    assert.strictEqual(p.compras.length, 0, "SAF negativa não é comprada de novo");
+    assert.strictEqual(p.compras.length, 0, "SAF não é comprada de novo");
   });
 
-  await check("Dono determinístico e fictício; meta sobe um degrau (e para no topo)", () => {
+  await check("Dono determinístico e fictício; meta sobe 1 ou 2 degraus (e para no topo)", () => {
     assert.strictEqual(S.donoPara("12", 2027), S.donoPara("12", 2027));
     assert.ok(S.SAF_DONOS.includes(S.donoPara("12", 2027)));
     assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 16 }).target, 10);
-    assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 10 }).target, 6);
-    assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 6 }).target, 4);
+    assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 16 }, 2).target, 6);
+    assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 4 }, 2).target, 1);
     assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 1 }).target, 1);
     assert.strictEqual(S.metaDoDono({ type: "posicao_tabela", target: 6 }).dono, true);
   });
 
-  // Carreira mínima: o seu clube (1) e dois da CPU (2 negativo, 3 positivo).
+  // Carreira mínima: o seu clube (1) e dois da CPU (2 negativo, 3 positivo); 38 rodadas.
   const carreira = (cash) => E.definirCarreira({
-    clubId: 1, clubName: "Meu FC", seasonYear: 2026, currentRound: 39,
+    clubId: 1, clubName: "Meu FC", seasonYear: 2026, currentRound: 30,
     squad: jogadores(20, 50_000), finances: { cash, wageCap: 1_500_000 },
     leagueSquads: { 2: jogadores(20, 40_000), 3: jogadores(20, 40_000) },
     caixaCpu: { 2: -3_000_000, 3: 5_000_000 },
     standings: { 1: {}, 2: {}, 3: {} },
+    schedule: Object.fromEntries(Array.from({ length: 38 }, (_, i) => [i + 1, []])),
     economia: { versao: 6, clube: { receitaAnual: 120_000_000 }, escalas: {}, receitas: {} },
     boardGoal: { type: "posicao_tabela", target: 10, label: "x" },
   });
   E.definirTodosTimes([{ id: 1, name: "Meu FC" }, { id: 2, name: "Quebrado EC" }, { id: 3, name: "Rico AC" }]);
+  const SEMPRE = { ...S.SAF_CFG, chanceInteresse: 1 };
+  // Leva a negociação até a virada: rumor na 30, resposta, andamento na 36.
+  const negociar = (C, letra, cfg = SEMPRE) => {
+    S.rodadaDaSaf(C, 30, cfg);
+    if (letra) S.respostaColetiva(letra, C);
+    S.rodadaDaSaf(C, 36, cfg);
+  };
 
-  await check("Seu clube negativo vira SAF: caixa volta a 0 + 1ª parcela, extrato explica, meta sobe", () => {
+  await check("R10/R11: antes de 8 rodadas do fim, nada; depois, o investidor aparece (uma vez por temporada) e vira notícia", () => {
     const C = carreira(-2_000_000);
-    const p = S.viradaDaSaf(C, 2027);
-    const s = C.saf["1"];
-    assert.strictEqual(s.parcela, 18_000_000);
-    assert.strictEqual(C.finances.cash, 18_000_000, "dívida quitada + 1ª parcela");
-    assert.deepStrictEqual([s.pagas, s.retidas, s.desde, s.divida], [1, 0, 2027, 2_000_000]);
-    assert.ok(C.financeLedger.some((l) => l.type === "saf" && l.amount === 2_000_000));
-    assert.ok(C.notifications.some((x) => x.type === "saf" && x.text.includes("virou SAF")));
-    assert.ok(p.compras.some((c) => c.id === "2"), "a CPU negativa também vira SAF");
-    assert.strictEqual(C.caixaCpu["2"] > 0, true, "caixa da CPU quitado e com aporte");
-    assert.ok(!C.saf["3"], "quem está no azul segue como estava");
-    S.aplicarMetaDoDono(C);
-    assert.strictEqual(C.boardGoal.target, 6);
-    S.aplicarMetaDoDono(C);
-    assert.strictEqual(C.boardGoal.target, 6, "só na 1ª temporada");
+    assert.deepStrictEqual(S.rodadaDaSaf(C, 29, SEMPRE).rumores, []);
+    assert.strictEqual(C.safRadar, undefined);
+    const f = S.rodadaDaSaf(C, 30, SEMPRE);
+    assert.deepStrictEqual(f.rumores.sort(), ["1", "2"], "abaixo de R$ 3 mi: o seu e o 2; o 3 (R$ 5 mi) não");
+    assert.strictEqual(C.safRadar["1"].chance, 0.7, "60% + 10 pontos com caixa negativo");
+    assert.ok(C.newsFeed.some((n) => n.type === "saf" && n.mine && /avalia comprar o Meu FC/.test(n.texto)));
+    assert.ok(C.newsFeed.some((n) => n.type === "saf" && !n.mine && /Quebrado EC/.test(n.texto)));
+    assert.ok(C.notifications.some((n) => n.type === "saf" && /Bastidores/.test(n.text)));
+    assert.deepStrictEqual(S.rodadaDaSaf(C, 31, SEMPRE).rumores, [], "não repete o rumor");
+    const D = carreira(-2_000_000);
+    S.rodadaDaSaf(D, 30, { ...S.SAF_CFG, chanceInteresse: 0 });
+    assert.ok(!S.querColetiva(D) && D.safRadar["1"].interesse === false, "sem interesse, sem negociação");
   });
 
-  await check("Virada seguinte: saudável recebe a 2ª; no negativo, retida (aviso) e sem nova compra", () => {
+  await check("R12: a coletiva traz o nome do investidor; a resposta muda chance, aporte e meta", async () => {
+    const A = await mod("aovivo.js");
+    const C = carreira(1_000_000);
+    S.rodadaDaSaf(C, 30, SEMPRE);
+    assert.ok(S.querColetiva(C));
+    const e = A.pressLibraryEntry("22");
+    assert.ok(e.pergunta.includes(C.safRadar["1"].dono) && e.respostas.length === 3);
+    S.respostaColetiva("C", C);
+    assert.deepStrictEqual([C.safRadar["1"].chance, C.safRadar["1"].fracao, C.safRadar["1"].degraus, S.querColetiva(C)], [0.3, 0.12, 1, false]);
+    const D = carreira(1_000_000);
+    S.rodadaDaSaf(D, 30, SEMPRE);
+    S.respostaColetiva("A", D);
+    assert.deepStrictEqual([Math.round(D.safRadar["1"].chance * 100), D.safRadar["1"].fracao, D.safRadar["1"].degraus], [80, 0.18, 2]);
+  });
+
+  await check("R13/R14: andamento 2 rodadas antes do fim; com avanço, a venda sai na virada (aporte 18%, meta +2)", () => {
     const C = carreira(-2_000_000);
+    negociar(C, "A", { ...SEMPRE, chanceBase: 1 });
+    assert.strictEqual(C.safRadar["1"].avancou, true);
+    assert.ok(C.newsFeed.some((n) => /Negociação avança/.test(n.texto)));
     S.viradaDaSaf(C, 2027);
+    const s = C.saf["1"];
+    assert.deepStrictEqual([s.parcela, s.divida, s.pagas, C.finances.cash], [21_600_000, 2_000_000, 1, 21_600_000]);
+    assert.strictEqual(C.safRadar, undefined, "o radar zera na virada");
+    S.aplicarMetaDoDono(C);
+    assert.strictEqual(C.boardGoal.target, 4, "10 → 6 → 4");
+  });
+
+  await check("Sem avanço: notícia de que esfriou e, na virada, 'sem acordo' — o clube segue como está", () => {
+    const C = carreira(-2_000_000);
+    negociar(C, "C", { ...SEMPRE, chanceBase: 0, bonusNegativo: 0 });
+    assert.strictEqual(C.safRadar["1"].avancou, false);
+    assert.ok(C.newsFeed.some((n) => /Negociação esfria/.test(n.texto)));
+    S.viradaDaSaf(C, 2027);
+    assert.ok(!C.saf || !C.saf["1"]);
+    assert.strictEqual(C.finances.cash, -2_000_000);
+    assert.ok(C.notifications.some((n) => /terminou sem acordo/.test(n.text)));
+  });
+
+  await check("R13: caixa de volta a R$ 3 mi ou mais — o investidor desiste e não há venda", () => {
+    const C = carreira(-2_000_000);
+    S.rodadaDaSaf(C, 30, SEMPRE);
+    C.finances.cash = 4_000_000;
+    const f = S.rodadaDaSaf(C, 31, SEMPRE);
+    assert.deepStrictEqual(f.desistencias, ["1"]);
+    assert.ok(C.newsFeed.some((n) => /desiste de comprar o Meu FC/.test(n.texto)));
+    C.finances.cash = 1_000;
+    S.viradaDaSaf(C, 2027);
+    assert.ok(!C.saf || !C.saf["1"]);
+  });
+
+  await check("Save antigo / sem radar: a virada não vende ninguém", () => {
+    const C = carreira(-2_000_000);
+    const p = S.viradaDaSaf(C, 2027);
+    assert.deepStrictEqual([p.compras.length, C.saf, C.finances.cash], [0, undefined, -2_000_000]);
+  });
+
+  await check("Virada seguinte: saudável recebe a 2ª; no negativo, retida (aviso); 10 parcelas no total", () => {
+    const C = carreira(-2_000_000);
+    negociar(C, "B", { ...SEMPRE, chanceBase: 1 });
+    S.viradaDaSaf(C, 2027);
+    const p1 = C.saf["1"].parcela;
     C.finances.cash = 1_000;
     S.viradaDaSaf(C, 2028);
-    assert.deepStrictEqual([C.saf["1"].pagas, C.finances.cash], [2, 18_001_000]);
+    assert.deepStrictEqual([C.saf["1"].pagas, C.finances.cash], [2, 1_000 + p1]);
     C.finances.cash = -500;
     S.viradaDaSaf(C, 2029);
     assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas, C.finances.cash], [2, 1, -500]);
     assert.ok(C.notifications.some((x) => x.text.includes("reteve a parcela 3/10")));
-  });
-
-  await check("10 parcelas no total e depois nada; todos com R$ 3 mi ou mais: nada muda", () => {
-    const C = carreira(-1);
-    S.viradaDaSaf(C, 2027);
-    for (let a = 2028; a < 2040; a++) { C.finances.cash = 0; S.viradaDaSaf(C, a); }
-    assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas], [10, 0]);
-    const D = carreira(5_000_000);
-    D.caixaCpu = { 2: 4_000_000, 3: 5_000_000 };
-    const p = S.viradaDaSaf(D, 2027);
-    assert.deepStrictEqual([p.compras.length, p.parcelas.length, D.saf, D.finances.cash], [0, 0, undefined, 5_000_000]);
+    for (let a = 2030; a < 2040; a++) { C.finances.cash = 0; C.currentRound = 30; S.rodadaDaSaf(C, 30, SEMPRE); S.viradaDaSaf(C, a); }
+    assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas], [9, 1], "10 no total, e o clube não entra no radar de novo");
   });
 
   await check("CPU SAF: a volta do caixa ao normal na virada mira o normal + a parcela do dono (o aporte não some)", async () => {
     const Sem = await mod("semana.js"), Me = await mod("mercado.js");
     const C = carreira(5_000_000);
+    negociar(C, null, { ...SEMPRE, chanceBase: 1 });
     S.viradaDaSaf(C, 2027);
     const s2 = C.saf["2"], normal = Me.clubBudget({ squad: C.leagueSquads[2] }).cash;
     const antes = C.caixaCpu["2"];
@@ -122,6 +191,7 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
   await check("O gancho está registrado para a virada (virada.js)", () => {
     assert.strictEqual(typeof E.ganchosMundo.saf.virada, "function");
     assert.strictEqual(typeof E.ganchosMundo.saf.meta, "function");
+    assert.strictEqual(typeof E.ganchosMundo.saf.rodada, "function");
   });
 
   console.log(`\n${n - failed}/${n} ok`);

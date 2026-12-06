@@ -64,3 +64,21 @@ test("SAF: dono, aporte por temporada, parcelas recebidas/retidas e a regra da p
   c.saf.me.pagas = 9;
   assert.equal(buildFinance(c).saf!.rule, "O aporte do dono terminou.");
 });
+
+test("SAF-002: negociação em andamento nas Finanças (some com a venda feita ou encerrada)", () => {
+  const c = career();
+  assert.equal(buildFinance(c).safTalk, null);
+  c.safRadar = { me: { interesse: true, dono: "Meridiano Capital", avancou: null, coletiva: "pendente" } };
+  let t = buildFinance(c).safTalk!;
+  assert.equal(t.owner, "Meridiano Capital");
+  assert.match(t.status, /Em conversas/);
+  assert.equal(t.stance, null);
+  c.safRadar.me.coletiva = "C"; c.safRadar.me.avancou = true;
+  t = buildFinance(c).safTalk!;
+  assert.match(t.status, /avançada/);
+  assert.equal(t.stance, "contra a venda");
+  c.safRadar.me.encerrado = "desistiu";
+  assert.equal(buildFinance(c).safTalk, null);
+  c.safRadar = { me: { interesse: false } };
+  assert.equal(buildFinance(c).safTalk, null);
+});

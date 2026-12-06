@@ -9,6 +9,261 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+EMPRESTIMO-002 — Quem está disponível para empréstimo não pode ser relevante ao clube
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Jogador disponível para empréstimo não pode
+ser relevante ao clube. Fica incoerente."
+
+Como é hoje (`mercado.precisaDeMinutos`, EMPRESTIMO-DISPONIVEL de 15/11):
+o clube da CPU põe para empréstimo quem é "reserva" no grupo da posição
+pela ordem de overall (fora de 1+1 goleiros, 4+3 defensores, 4+3 meias,
+2+2 atacantes), com a posição coberta sem ele.
+
+Medição (carreira nova, Série A, 60 clubes): 141 disponíveis. O problema
+está nos atacantes: com só 4 vagas de titular/rotação, o 5º e o 6º
+atacante viram "reserva" mesmo sendo dos melhores do elenco. Exemplos:
+Caio Martins (Atlético-MG, 82, R$ 39,9 mi), Bruno Ribeiro (Fortaleza, 81,
+21 anos), Felipe Souza (Fluminense, 80, 18 anos, potencial 87). 15 dos
+141 estão acima da média de overall do próprio clube; 3 estão entre os 11
+melhores do elenco.
+
+Regra proposta (* = proposta do Claude):
+E1 Relevante = está entre os 16 melhores overalls do elenco (os 11 + as 5
+   trocas)*, OU tem overall acima da média do elenco*, OU é jovem promessa
+   (até 21 anos com potencial acima da média do elenco)*.
+E2 Só fica disponível para empréstimo quem precisa de minutos (regra de
+   hoje) E não é relevante.
+E3 Vale para a lista "Disponível para empréstimo", o selo na ficha e o
+   desconto no salário (as mesmas funções do motor). Nada novo no save.
+
+⸻
+
+ESCALACAO-ORG — Uma função de escalação automática, sem repetição
+
+Status: AGUARDANDO APROVAÇÃO DA PROPOSTA (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Completar automaticamente, Revisar Escalação,
+Escalar automaticamente. Três funções que fazem a mesma coisa. Organize
+melhor isso."
+
+Como é hoje:
+- Pré-jogo: linha "Revisar escalação" (só abre a Escalação) e, com
+  pendência, o botão "Completar automaticamente" (troca só o que falta).
+- Partida bloqueada por pendência: "Completar automaticamente" e "Revisar
+  escalação".
+- Escalação: "Escalar automaticamente" (refaz titulares e banco com os
+  melhores; opção "Incluir jovens da base").
+- E a aba flutuante da Comissão técnica (ver COMISSAO-ABA) também sugere
+  escalação.
+
+Proposta*:
+O1 Uma só função automática, na Escalação: "Escalação automática", que
+   abre uma folha com duas escolhas:
+   - "Completar o que falta" — troca só lesionados, suspensos e vagas
+     vazias; o resto fica como você deixou (a de hoje do Pré-jogo);
+   - "Montar com os melhores" — refaz titulares e banco (a de hoje da
+     Escalação), com "Incluir jovens da base".
+O2 Pré-jogo: sai a linha "Revisar escalação"; o título "Sua escalação"
+   ganha o link "Editar" (e tocar no campinho abre a Escalação). Com
+   pendência, o botão principal vira "Completar escalação" (a mesma
+   função de "Completar o que falta"), no lugar de "Iniciar partida".
+O3 Partida bloqueada: os mesmos dois nomes — "Completar escalação" e
+   "Editar escalação".
+O4 Nenhuma regra muda: são as mesmas funções do motor, só com nomes e
+   lugares únicos.
+
+⸻
+
+COMISSAO-ABA — Remover a aba flutuante da Comissão técnica
+
+Status: AGUARDANDO APROVAÇÃO (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Remova a aba flutuante pois não tem função
+alguma para o jogo. Aba flutuante da Comissão Técnica."
+
+O que sai: a aba na borda direita do Início, da Escalação e do Pré-jogo e
+o painel de sugestões dela (Escalação, Formação, Postura), com o teste
+`test_v2_comissao`.
+O que fica: a tela Comissão técnica (contratar/demitir, em Clube) e os
+conselhos da comissão no intervalo da partida, que é onde ela tem efeito
+no jogo. As funções de sugestão do motor ficam sem uso na tela (não
+apago o motor sem necessidade; posso remover se preferir).
+
+⸻
+
+SUBST-001 — Substituição obrigatória na lesão e na expulsão do goleiro
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+
+Origem: Murilo (06/12/2026): "Quando jogador lesiona precisa ser
+substituído obrigatoriamente. O mesmo vale para quando o goleiro é expulso
+que um jogador da linha deve sair pra entrar um novo goleiro. Se as
+substituições já tiverem sido feitas um jogador da linha deve ir para o
+gol."
+
+Como é hoje (código):
+- Lesão do seu jogador: o jogo pausa sozinho (PAUSA-EVENTO, `jogo.js`),
+  mas trocar é opcional. Sem troca, o lesionado fica na vaga e não conta
+  na força (`forcaDoLado` só usa status "ok"): o time joga com 10 sem que
+  a tela mostre isso.
+- Expulsão do seu goleiro: a vaga fica vazia (EXPULSAO); não entra outro
+  goleiro e ninguém vai para o gol; só pesa o "jogar com menos".
+- CPU: o lesionado sai no início do bloco seguinte (`substituicoesDaCpu`);
+  goleiro expulso sai do XI e ninguém vai para o gol.
+- Limite: 5 substituições (`MAX_SUBS_PER_MATCH`).
+
+Regras propostas (* = proposta do Claude, a aprovar):
+R1 Lesão (seu time): o jogo pausa como hoje, com "Substituição
+   obrigatória": "Retomar" fica bloqueado até você trocar o lesionado
+   (a lista de reservas já abre com ele selecionado). Conta como uma das
+   5 substituições.
+R2 Sem substituição ou sem reserva disponível: o lesionado sai e o time
+   segue com 10 (vaga vazia, como na expulsão), com aviso.
+R3 Goleiro expulso (seu time): o jogo pausa com "Novo goleiro": você
+   escolhe o jogador de linha que sai, e entra o goleiro reserva (gasta
+   uma substituição).
+R4 Sem substituição ou sem goleiro no banco: você escolhe um jogador de
+   linha para ir ao gol (sem troca). O time segue com 10.
+   O mesmo vale para o goleiro lesionado sem substituição ou sem goleiro
+   no banco*.
+R5 Goleiro improvisado*: enquanto um jogador de linha estiver no gol, o
+   adversário tem +25% de chance de gol (a defesa do time piora). O
+   campinho mostra esse jogador com a camisa de goleiro.
+R6 Pular para o fim / sem resposta: a comissão decide sozinha, pela regra
+   da CPU (reserva da mesma posição; no gol, o jogador de linha de maior
+   defesa).
+R7 CPU, pela mesma regra: lesionado sai na hora; goleiro expulso → sai o
+   jogador de linha de menor overall e entra o goleiro reserva; sem
+   substituição ou sem goleiro reserva, o de linha de maior defesa vai
+   para o gol (R5 vale para ela também).
+R8 Save: só a partida em andamento (`lm`), com campos opcionais;
+   checkpoint antigo segue funcionando. Testes de equivalência com a
+   regra desligada (flag), como EXPULSAO e GOLS.
+
+Pontos em aberto:
+1. A pausa da lesão hoje só acontece no seu time; na CPU a troca é
+   automática (R7). Ok?
+2. O +25% do goleiro improvisado é um ponto de partida (meço depois).
+
+Etapas (código só commitado após "Aprovado"):
+1. Motor: R1–R8, testes unitários.
+2. Tela v2: pausa obrigatória, escolha do goleiro, camisa no campinho,
+   teste e2e e mobile.
+
+⸻
+
+SAF-002 — SAF vira opção: rumores, notícias e coletiva antes da venda
+
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; ponto 1 fica como está:
+notícias de SAF só da sua divisão), branch `claude/new-session-ygru7q`.
+Regras R10–R16 aprovadas com o teto de R$ 30 mi por parcela no seu clube.
+
+Entregue:
+- Motor `saf.js`: radar 8 rodadas antes do fim (`rodadaDaSaf`, chamado em
+  `fechamento.finishRoundTail`), rumor (notícia "SAF" + notificação),
+  coletiva (pergunta "22" na biblioteca de `aovivo.js`, com o nome do
+  investidor; prioridade máxima; resposta aplicada em
+  `posjogo.applyPressEffects`), andamento 2 rodadas antes do fim
+  ("avança"/"esfria"), desistência se o caixa voltar a R$ 3 mi, desfecho
+  na virada ("vira SAF" ou "sem acordo"); meta do dono de 1 ou 2 degraus;
+  teto de R$ 30 mi na parcela do seu clube (`SAF_CFG.tetoParcelaMeu`).
+  Sorteios determinísticos pela chave (clube + temporada).
+- Save: `CAREER.safRadar` (opcional, zera na virada). Save antigo: sem
+  radar, a virada não vende ninguém; SAFs já feitas seguem iguais.
+- v2: marca "SAF" nas notícias; seção "Venda do clube (SAF)" em Finanças
+  (investidor, andamento, sua posição na coletiva) enquanto a negociação
+  existe; depois da venda, a seção SAF de antes.
+- Testes: `test_motor_saf` (12/12, reescrito para o fluxo novo),
+  `test_v2_saf` (rumor → coletiva com resposta A → venda com teto →
+  parcela retida, 16 s), `finance.test` (+1), v2 188/188,
+  `test_coletiva_imprensa` (biblioteca agora com 22 situações).
+  Suíte completa: 215/218; as 3 falhas foram a contagem da biblioteca
+  (corrigida) e duas intermitentes já conhecidas (`test_v2_lances`, clique
+  em "Pular para o fim" sob carga; `test_v2_venda_disponivel`, rival
+  Palmeiras), que passam sozinhas.
+
+Medição (2 temporadas reais, carreira na Série A):
+| Temporada | Abaixo de R$ 3 mi na reta final | Investidor | Avançou | Esfriou | Vendas |
+| 1 | 11 | 7 | 5 | 2 | 5 |
+| 2 | 8 | 6 | 5 | 1 | 5 |
+Antes (SAF-001): 14 vendas só na 1ª virada. Nenhuma notícia de SAF chegou
+à Série A nesse teste: os clubes vendidos eram das Séries C/D, e a regra
+R11 só noticia a sua divisão.
+
+Pontos para o PM:
+1. Quer notícias de SAF das outras divisões também (ex.: só as vendas
+   concluídas)? Hoje o técnico da Série A não fica sabendo.
+
+Origem: Murilo (06/12/2026): "Sobre a SAF, não deve ser uma regra e sim
+uma opção. Perto de acontecer devem surgir notícias e comentários.
+Perguntas ao técnico também podem influenciar."
+
+Decisões do Murilo (06/12/2026):
+- D5 Quem decide: proposta + chance. Clube abaixo de R$ 3 mi fica
+  disponível; um investidor pode aparecer ou não; se aparecer, a venda
+  acontece ou não conforme a situação do clube e as respostas do técnico.
+  Vale para o seu clube e para a CPU (D1 e D3 seguem).
+- D6 As respostas do técnico influenciam: a chance da venda, as condições
+  do dono (aporte e meta) e a confiança/torcida (reputação e moral, como
+  as coletivas de hoje).
+
+O que muda em relação à SAF-001: hoje todo clube abaixo de R$ 3 mi na
+virada vira SAF, sem aviso. Passa a ser uma história em três atos —
+rumor, negociação, desfecho — e pode não acontecer. O resto da SAF-001
+(parcelas, retenção, meta, telas) fica como está.
+
+Reaproveita: coletiva pós-jogo (biblioteca de perguntas em `aovivo.js`,
+`firePressConference`/`applyPressEffects` em `posjogo.js`, `pressLog`),
+notícias da rodada (`registro.js`), notificações e o próprio `saf.js`.
+
+Regras propostas (* = proposta do Claude, a aprovar):
+R10 Radar*: da rodada 30 em diante, o clube com caixa abaixo de R$ 3 mi
+    entra no radar. Uma vez por clube por temporada, um investidor
+    fictício pode mostrar interesse: chance de 70%*, sorteada pela seed.
+    Sem interesse, não há venda naquela virada.
+R11 Rumor: com interesse, sai a notícia "<Dono> avalia comprar o <Clube>"
+    (e a notificação, se for o seu). CPU: só notícias de clubes da sua
+    divisão.
+R12 Coletiva (seu clube): na coletiva do jogo seguinte ao rumor, a
+    pergunta "Há conversas para a venda do clube à <Dono>. Qual a sua
+    posição?":
+    A "Um investidor sério pode recolocar o clube no caminho." — chance
+      +20 pontos, aporte 18% da receita, meta +2 degraus; reputação 0,
+      moral +1.
+    B "Isso é assunto da diretoria; meu foco é o campo." — sem mudança
+      (60%, 15%, +1 degrau); reputação +1, moral 0.
+    C "O clube tem dono: a torcida. Não vejo com bons olhos." — chance
+      −30 pontos, aporte 12% se sair, meta +1 degrau; reputação +1 com a
+      torcida, moral −1 (o vestiário teme a instabilidade).
+    Chance base da venda: 60%*, +10 pontos se o caixa estiver negativo.
+R13 Andamento*: na rodada 36, nova notícia — "negociação avança" ou
+    "negociação esfria" (pelo sorteio já feito, para o desfecho não ser
+    surpresa). Se o caixa voltar a R$ 3 mi ou mais antes da virada, a
+    negociação acaba ("<Dono> desiste da compra").
+R14 Desfecho na virada: com o negócio avançado e o caixa ainda abaixo de
+    R$ 3 mi, a venda sai (regras R3–R9 da SAF-001, com o aporte e a meta
+    da R12). Senão, notícia "negociação encerrada sem acordo".
+R15 CPU: mesmo fluxo, sem coletiva (chance base).
+R16 Save: `CAREER.safRadar[id] = { dono, rodada, chance, fracao,
+    degraus, avancou }` (opcional; zera na virada). Saves com SAF
+    feita seguem iguais.
+
+Pontos em aberto:
+1. Brecha (já apontada na SAF-001): um técnico de clube grande pode
+   gastar até ficar abaixo de R$ 3 mi e responder A para ganhar um
+   aporte enorme. Proposta*: no seu clube, a parcela tem teto de R$ 30 mi
+   por temporada.
+2. Os números (70% de interesse, 60% base, ±20/30 pontos, 12–18%) são
+   ponto de partida; meço depois de implementar.
+
+Etapas (código só commitado após "Aprovado"):
+1. Motor: radar, rumor, andamento, desfecho, coletiva e testes.
+2. Tela v2: notícias/notificações, a pergunta na coletiva, teste e2e.
+
+⸻
+
 GOLS-001 — Menos gols por jogo e goleadas mais raras
 
 Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; ponto 1 fica como está),

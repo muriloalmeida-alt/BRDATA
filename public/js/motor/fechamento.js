@@ -1313,6 +1313,8 @@ export function finishRoundTail(round, allResults, humanMatch, standingsBefore) 
   const roundEntries = news.map((n) => ({ ...n, round, seasonYear: CAREER.seasonYear }));
   CAREER.newsFeed = roundEntries.concat(CAREER.newsFeed || []);
   if (CAREER.newsFeed.length > registro.NEWS_FEED_MAX) CAREER.newsFeed.length = registro.NEWS_FEED_MAX;
+  // SAF-002: rumores e andamento das negociações de SAF (motor/saf.js).
+  if (ganchosMundo.saf && ganchosMundo.saf.rodada) ganchosMundo.saf.rodada(CAREER, round);
   // Central de notificações (Bloco 8 pendentes) — "posicao" não tem
   // toggle no mockup (sempre entra); "partida" (lembrete do próximo
   // jogo) tem toggle em Configurações. Comparado contra standingsBefore

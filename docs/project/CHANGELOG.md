@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (2) — v13.13.0  (SAF-002, branch `claude/new-session-ygru7q`)
+
+- **SAF vira opção** (SAF-002, aprovado pelo Murilo em 06/12/2026). Clube
+  com menos de R$ 3 mi na reta final pode atrair um investidor (rumor com
+  notícia "SAF"); no seu clube, a coletiva pergunta sua posição e a
+  resposta muda a chance, o aporte (12–18% da receita) e a meta; a
+  negociação avança ou esfria 2 rodadas antes do fim e só vende na virada
+  se avançou e o caixa segue abaixo de R$ 3 mi. Teto de R$ 30 mi na
+  parcela do seu clube. Finanças mostram a negociação em andamento.
+
 ### 2026-12-06 — v13.12.0  (GOLS-001 + AOVIVO-TABELA + CAMPO-009 + SAF-001, branch `claude/new-session-ygru7q`)
 
 - **Menos gols e goleadas raras** (GOLS-001, aprovado pelo Murilo em

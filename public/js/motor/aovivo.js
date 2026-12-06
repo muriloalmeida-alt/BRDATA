@@ -371,15 +371,26 @@ export const PRESS_LIBRARY = [
     { letra: "B", texto: "Foi emocionante, mas vamos manter os pés no chão.", reputacao: 1, moral: 1 },
     { letra: "C", texto: "Tivemos sorte no lance, mas o resultado ficou com a gente.", reputacao: 0, moral: 0 },
   ] },
+  // SAF-002: rumor de venda do clube (motor/saf.js). A pergunta ganha o nome
+  // do investidor (pressLibraryEntry); a resposta também muda a chance, o
+  // aporte e a meta (saf.RESPOSTAS_SAF).
+  { id: "22", gatilho: "Rumor de venda do clube (SAF)", pergunta: "Há conversas para a venda do clube a um investidor. Qual a sua posição?", respostas: [
+    { letra: "A", texto: "Um investidor sério pode recolocar o clube no caminho.", reputacao: 0, moral: 1 },
+    { letra: "B", texto: "Isso é assunto da diretoria; meu foco é o campo.", reputacao: 1, moral: 0 },
+    { letra: "C", texto: "O clube tem dono: a torcida. Não vejo com bons olhos.", reputacao: 1, moral: -1 },
+  ] },
 ];
 
 export function pressLibraryEntry(id) {
-  return PRESS_LIBRARY.find((e) => e.id === id) || null;
+  const e = PRESS_LIBRARY.find((x) => x.id === id) || null;
+  // SAF-002: a pergunta da SAF leva o nome do investidor (motor/saf.js).
+  if (e && id === "22" && ganchosMundo.saf && ganchosMundo.saf.entradaColetiva) return ganchosMundo.saf.entradaColetiva(e, carreiraAtual());
+  return e;
 }
 
-export const PRESS_PRIORITY = { "06": 1, "07": 2, "04": 3, "05": 4, "09": 5, "18": 6, "21": 7, "11": 8, "12": 9, "17": 10, "08": 11, "10": 12, "13": 13, "14": 14, "20": 15, "03": 16, "01": 17, "02": 18 };
+export const PRESS_PRIORITY = { "22": 0, "06": 1, "07": 2, "04": 3, "05": 4, "09": 5, "18": 6, "21": 7, "11": 8, "12": 9, "17": 10, "08": 11, "10": 12, "13": 13, "14": 14, "20": 15, "03": 16, "01": 17, "02": 18 };
 
-export const PRESS_ALWAYS_IDS = new Set(["06", "07", "04", "05"]);
+export const PRESS_ALWAYS_IDS = new Set(["06", "07", "04", "05", "22"]);
 
 export const PRESS_CHANCE_BY_ID = {
   "18": 0.6, "21": 0.6, "11": 0.6, "12": 0.6, "17": 0.6, "10": 0.6, "13": 0.6, "14": 0.6,
@@ -448,6 +459,8 @@ export function determineMatchPressTrigger(ctx) {
   const metaEmRisco = goal && myPosAfter != null && myPosAfter > goal.target + PRESS_META_RISK_GAP && CAREER.metaRiskWarnedSeason !== CAREER.seasonYear;
   if (metaEmRisco) candidates.push("20");
   if (drew && !isHome) candidates.push("03");
+  // SAF-002: rumor de venda do clube — a pergunta vem antes de tudo.
+  if (ganchosMundo.saf && ganchosMundo.saf.querColetiva && ganchosMundo.saf.querColetiva(CAREER)) candidates.push("22");
   if (won) candidates.push("01");
   if (lost) candidates.push("02");
   if (!candidates.length) return null;
