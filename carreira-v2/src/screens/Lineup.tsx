@@ -55,20 +55,15 @@ function FormationSheet({ current, busy, error, onPick, onClose }: { current: st
   );
 }
 
-// ESCALACAO-ORG (06/12): uma só função automática, "Escalação automática",
-// com duas escolhas: completar só o que falta (lesionados, suspensos, vagas
-// vazias — a mesma do Pré-jogo e da Partida, "Completar escalação") ou
-// montar com os melhores (refaz titulares e banco).
-type AutoMode = "completar" | "montar";
-export function Lineup({ m, cta, onFormation, onAutoLineup, onCompleteLineup }: {
+// ESCALACAO-AUTO (06/12): uma só função automática, "Escalar
+// automaticamente": a comissão escala os melhores de cada posição pelo
+// overall na formação atual (titulares e banco). Sem modo "completar".
+export function Lineup({ m, cta, onFormation, onAutoLineup }: {
   m: LineupModel; cta: HomeModel["cta"]; onFormation: (f: string) => Promise<string | null>;
   onAutoLineup?: (includeBase: boolean) => Promise<string | null>;
-  onCompleteLineup?: () => Promise<string | null>;
 }) {
   const [sheet, setSheet] = useState(false);
   const [auto, setAuto] = useState(false);
-  const podeCompletar = !!onCompleteLineup && m.issues.length > 0;
-  const [mode, setMode] = useState<AutoMode>("montar");
   const [autoBase, setAutoBase] = useState(false);
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoErr, setAutoErr] = useState<string | null>(null);
@@ -149,8 +144,8 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, onCompleteLineup }: 
           <IconChevron className="row-chevron" />
         </Link>
         {onAutoLineup && (
-          <button type="button" className="row lu-legacy lu-auto" onClick={() => { setAutoErr(null); setMode(podeCompletar ? "completar" : "montar"); setAuto(true); }}>
-            <span className="row-body"><span className="row-title">Escalação automática</span><span className="row-sub">Completar o que falta ou montar com os melhores</span></span>
+          <button type="button" className="row lu-legacy lu-auto" onClick={() => { setAutoErr(null); setAuto(true); }}>
+            <span className="row-body"><span className="row-title">Escalar automaticamente</span><span className="row-sub">Os melhores de cada posição pelo overall</span></span>
             <IconChevron className="row-chevron" />
           </button>
         )}
@@ -159,32 +154,19 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, onCompleteLineup }: 
       <TabBar current="elenco" />
       {auto && onAutoLineup && (
         <Sheet alert labelledBy="au-t" describedBy="au-d" onDismiss={autoBusy ? undefined : () => setAuto(false)}>
-          <h2 id="au-t" className="sheet-title">Escalação automática</h2>
-          <p id="au-d" className="lu-auto-text">Escolha o que a comissão faz na formação {m.formation}.</p>
-          <div role="radiogroup" aria-labelledby="au-t" className="lu-auto-modes">
-            <button type="button" role="radio" aria-checked={mode === "completar"} aria-disabled={!podeCompletar || undefined} className="lu-auto-mode"
-              onClick={() => { if (podeCompletar) setMode("completar"); }}>
-              <span className="lu-auto-mode-t">Completar o que falta</span>
-              <span className="lu-auto-mode-s">{podeCompletar ? "Troca só lesionados, suspensos e vagas vazias; o resto fica como você deixou." : "Nada a completar: a escalação está completa."}</span>
-            </button>
-            <button type="button" role="radio" aria-checked={mode === "montar"} className="lu-auto-mode" onClick={() => setMode("montar")}>
-              <span className="lu-auto-mode-t">Montar com os melhores</span>
-              <span className="lu-auto-mode-s">Refaz titulares e banco com os melhores overalls por posição.</span>
-            </button>
-          </div>
-          {mode === "montar" && (
-            <button type="button" role="checkbox" aria-checked={autoBase} className="lu-auto-check" onClick={() => setAutoBase(!autoBase)}>
-              {autoBase ? <IconCheck className="lu-auto-ico" /> : <span className="lu-auto-box" aria-hidden="true" />}Incluir jovens da base
-            </button>
-          )}
+          <h2 id="au-t" className="sheet-title">Escalar automaticamente</h2>
+          <p id="au-d" className="lu-auto-text">A comissão escala os melhores de cada posição pelo overall na formação {m.formation}, titulares e banco, só com jogadores disponíveis.</p>
+          <button type="button" role="checkbox" aria-checked={autoBase} className="lu-auto-check" onClick={() => setAutoBase(!autoBase)}>
+            {autoBase ? <IconCheck className="lu-auto-ico" /> : <span className="lu-auto-box" aria-hidden="true" />}Incluir jovens da base
+          </button>
           {autoErr && <p className="inline-error" role="alert">{autoErr}</p>}
           <button type="button" className="cta" aria-disabled={autoBusy || undefined} onClick={async () => {
             if (autoBusy) return;
             setAutoBusy(true); setAutoErr(null);
-            const err = mode === "completar" && onCompleteLineup ? await onCompleteLineup() : await onAutoLineup(autoBase);
+            const err = await onAutoLineup(autoBase);
             setAutoBusy(false);
             if (err) setAutoErr(err); else setAuto(false);
-          }}>{autoBusy ? (mode === "completar" ? "Completando…" : "Montando…") : mode === "completar" ? "Completar escalação" : "Montar escalação"}</button>
+          }}>{autoBusy ? "Escalando…" : "Escalar"}</button>
           <button type="button" className="text-btn" data-autofocus disabled={autoBusy} onClick={() => setAuto(false)}>Cancelar</button>
         </Sheet>
       )}

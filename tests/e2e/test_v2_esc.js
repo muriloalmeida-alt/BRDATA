@@ -181,8 +181,9 @@ const { newCareer, noMotor, saveNoServidor, base, falharArmazenamento } = requir
 
   // 7) Início do jogo bloqueado (decisão do Murilo, 12/11): sem goleiro
   // titular o motor não começa a partida; com titular lesionado, o Pré-jogo
-  // mostra o que falta e "Completar escalação" no lugar de "Iniciar
-  // partida"; completar troca só a vaga com problema e libera o início.
+  // mostra o que falta e "Escalar automaticamente" no lugar de "Iniciar
+  // partida" (ESCALACAO-AUTO): escala os melhores de cada posição pelo
+  // overall e libera o início.
   const s7 = await noMotor(page, async ({ CAREER, persistir, virada, ponte }) => {
     CAREER.lineup = { ...CAREER.lineup, ...virada.autoLineup(CAREER.squad, CAREER.lineup.formation, false) };
     const l = CAREER.lineup;
@@ -201,14 +202,15 @@ const { newCareer, noMotor, saveNoServidor, base, falharArmazenamento } = requir
   await page.click("button.pm-cta");
   await page.waitForSelector('a[href$="partida?iniciar=1"]', { timeout: 20000 });
   const l7 = await lineupServidor();
-  const valida7 = await noMotor(page, async ({ CAREER }) => {
+  const valida7 = await noMotor(page, async ({ CAREER, virada }) => {
     const E = await import("/js/motor/escalacao.js");
-    return E.validarEscalacao(CAREER.lineup, CAREER.squad, CAREER.currentRound).valida;
+    return E.validarEscalacao(CAREER.lineup, CAREER.squad, CAREER.currentRound).valida
+      && JSON.stringify(CAREER.lineup.starters) === JSON.stringify(virada.autoLineup(CAREER.squad, CAREER.lineup.formation, false).starters);
   });
-  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Completar escalação\", que troca só essa vaga e libera o início:",
+  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Escalar automaticamente\", que escala os melhores por posição e libera o início:",
     s7.semGoleiro && s7.semGoleiro.motivo === "escalacao" && (s7.semGoleiro.pendencias || []).some((p) => p.tipo === "sem-goleiro-titular")
-      && tela7.itens.some((t) => /lesionado ou suspenso/.test(t)) && !tela7.iniciar && /Completar escalação/.test(tela7.cta)
-      && !l7.starters.includes(s7.lesionado) && l7.starters.every((id, i) => i === 5 || id === s7.starters[i]) && valida7,
+      && tela7.itens.some((t) => /lesionado ou suspenso/.test(t)) && !tela7.iniciar && /Escalar automaticamente/.test(tela7.cta)
+      && !l7.starters.includes(s7.lesionado) && valida7,
     JSON.stringify({ semGoleiro: s7.semGoleiro, tela7, l7: l7.starters, valida7 }));
 
   check("6) Sem erro na página:", erros.length === 0, erros.slice(0, 3).join(" | "));

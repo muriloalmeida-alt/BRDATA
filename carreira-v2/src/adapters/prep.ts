@@ -40,9 +40,8 @@ export const PrepGateway = {
   applyScheme: (id: string) => write("aplicarEsquema", id),
   renameScheme: (id: string, name: string) => write("renomearEsquema", id, name),
   deleteScheme: (id: string) => write("excluirEsquema", id),
-  autoLineup: (includeBase: boolean) => write("escalarAutomaticamente", includeBase),
-  // Bloqueio do início do jogo (12/11): corrige só as vagas com problema.
-  completeLineup: () => write<{ mudou: boolean; valida: boolean; pendencias: { tipo: string; mensagem: string }[] }>("completarEscalacao"),
+  // ESCALACAO-AUTO (06/12): os melhores de cada posição pelo overall.
+  bestLineup: (includeBase: boolean) => write<{ valida: boolean; pendencias: { tipo: string; mensagem: string }[] }>("escalarComOsMelhores", includeBase),
   marking: () => read<MarkingData>("marcacao"),
   saveMarking: (mine: string | null, rival: string | null) => write("salvarMarcacao", mine, rival),
   training: () => read<TrainingData>("treino"),

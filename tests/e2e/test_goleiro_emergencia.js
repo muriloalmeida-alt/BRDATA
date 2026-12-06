@@ -56,6 +56,21 @@ const { abrirPagina } = require("./_sem_tela");
   check("4) Escalação automática com a base: o mesmo socorro (sobe 1) e a escalação fica válida:",
     g4 && g4.ok && e4.base.length === antes4 + 1 && e4.valida, JSON.stringify({ antes4, e4 }));
 
+  // 4b) ESCALACAO-AUTO: "Escalar automaticamente" (sem marcar a base) com um
+  // só goleiro disponível: a escalação sem a base fica inválida, então a
+  // comissão sobe o goleiro da base e escala os melhores por posição.
+  ler(`C.squad.filter((p) => p.group === "G").forEach((p, i) => { p.status = i > 0 ? "contundido" : "ok"; p.outUntilRound = i > 0 ? C.currentRound + 5 : null; }); return 0;`);
+  const antes4b = estado().base.length;
+  const g4b = await pg.rodar("window.BRDATA_MOTOR.ponte.comandosGestao.escalarComOsMelhores(false)", "melhores");
+  const e4b = estado();
+  // Nenhum jogador de linha disponível do elenco principal, fora dos
+  // titulares, tem overall maior que um titular do mesmo setor.
+  const melhores4b = ler(`const l = C.lineup; const tit = l.starters.map((id) => C.squad.find((p) => p.id === id)).filter(Boolean);
+    const fora = C.squad.filter((p) => p.group !== "G" && p.origin !== "base" && p.status !== "contundido" && p.status !== "suspenso" && !l.starters.includes(p.id));
+    return tit.filter((p) => p.group !== "G").every((p) => !fora.some((o) => o.group === p.group && o.overall > p.overall));`);
+  check("4b) 'Escalar automaticamente' sem a base, com um goleiro só: sobe 1 da base, fica válida e os titulares de linha são os melhores por overall:",
+    g4b && g4b.ok && g4b.valida && g4b.goleirosDaBase.length === 1 && e4b.base.length === antes4b + 1 && e4b.valida && melhores4b, JSON.stringify({ g4b, e4b, melhores4b }));
+
   // 5) O jogo começa.
   await pg.P.avancarSemana(true);
   const i5 = pg.P.iniciar();

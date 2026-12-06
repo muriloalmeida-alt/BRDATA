@@ -11,8 +11,8 @@ Demandas vigentes
 
 ESCALACAO-AUTO — "Escalar automaticamente" sempre à mostra, só com os melhores
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Implementado, código não
-commitado (aguarda "Aprovado").
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026).
 
 Origem: Murilo (06/12/2026): "Sempre mostrar o botão 'Escalar
 Automaticamente' ao preparar o time para a partida e escolher sempre os

@@ -2,26 +2,27 @@
 // Confronto, titulares (campo só leitura, com nome — decisão de 01/11),
 // avisos da confirmação atual como linhas de alerta e "Iniciar partida", que
 // abre a Partida da v2 (A4). ESCALACAO-ORG (06/12): "Editar" no título da
-// escalação (e o toque no campinho) abre a Escalação; com pendência, o botão
-// principal é "Completar escalação" (a mesma função da Escalação automática).
+// escalação (e o toque no campinho) abre a Escalação. ESCALACAO-AUTO (06/12):
+// "Escalar automaticamente" (os melhores de cada posição pelo overall) fica
+// sempre à mostra; com pendência, vira o botão principal.
 import { useRef, useState } from "react";
 import type { PreMatchModel } from "../domain/prematch.ts";
 import { Crest, Wordmark } from "../ui/components.tsx";
-import { IconAlert, IconArrow, IconBack, IconChevron } from "../ui/icons.tsx";
+import { IconAlert, IconArrow, IconBack, IconChevron, IconUsers } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import "./home.css";
 import "./lineup.css";
 import "./prematch.css";
 
-export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: string; onComplete: () => Promise<string | null> }) {
+export function PreMatch({ m, myId, onAutoLineup }: { m: PreMatchModel; myId: string; onAutoLineup: () => Promise<string | null> }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const inFlight = useRef(false);
-  const complete = async () => {
+  const auto = async () => {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setErr(null);
-    try { setErr(await onComplete()); } finally { inFlight.current = false; setBusy(false); }
+    try { setErr(await onAutoLineup()); } finally { inFlight.current = false; setBusy(false); }
   };
   const opp = m.next ? (String(m.next.home.id) === String(myId) ? m.next.away : m.next.home) : null;
   const back = () => goBack(`${BASE}/`);
@@ -67,13 +68,20 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
         <section className="lu-issues pm-blocked" role="status" aria-labelledby="pm-blocked-t">
           <h2 className="kicker-caps" id="pm-blocked-t">Complete a escalação para jogar</h2>
           <ul>{m.blocked.map((t) => <li key={t}>{t}</li>)}</ul>
-          <p className="lu-issues-hint">A partida só começa com 11 titulares (com um goleiro) e 11 reservas (com um goleiro), todos disponíveis. "Completar escalação" troca só o que falta; o resto fica como você deixou.</p>
-          {err && <p className="pm-blocked-err" role="alert">{err}</p>}
+          <p className="lu-issues-hint">A partida só começa com 11 titulares (com um goleiro) e 11 reservas (com um goleiro), todos disponíveis. "Escalar automaticamente" escala os melhores de cada posição pelo overall.</p>
         </section>
       )}
 
       <div className="pm-foot">
+        {err && <p className="pm-blocked-err" role="alert">{err}</p>}
         <nav aria-label="Ações">
+          {m.blocked.length === 0 && (
+            <button type="button" className="row pm-auto" aria-disabled={busy || undefined} onClick={auto}>
+              <IconUsers className="row-icon" />
+              <span className="row-body"><span className="row-title">{busy ? "Escalando…" : "Escalar automaticamente"}</span><span className="row-sub">Os melhores de cada posição pelo overall</span></span>
+              <IconChevron className="row-chevron" />
+            </button>
+          )}
           {m.alerts.map((a) => (
             <Link key={a.id} className="row" to={`${BASE}/escalacao`}>
               <IconAlert className="row-icon" />
@@ -89,7 +97,7 @@ export function PreMatch({ m, myId, onComplete }: { m: PreMatchModel; myId: stri
           )}
         </nav>
         {m.blocked.length > 0
-          ? <button type="button" className="cta pm-cta" aria-disabled={busy || undefined} onClick={complete}>{busy ? "Completando…" : "Completar escalação"}</button>
+          ? <button type="button" className="cta pm-cta" aria-disabled={busy || undefined} onClick={auto}>{busy ? "Escalando…" : "Escalar automaticamente"}</button>
           : <Link className="cta pm-cta" to={`${BASE}/partida?iniciar=1`}>Iniciar partida<IconArrow className="cta-arrow" /></Link>}
         <button type="button" className="text-btn" onClick={back}>Voltar</button>
       </div>

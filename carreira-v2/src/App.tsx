@@ -279,13 +279,13 @@ export function App() {
   // Telas com carreira (a folha de sessão expirada fica por cima de qualquer uma).
   function route(): JSX.Element | null {
   if (!data || !home) return null;
-  // ESCALACAO-ORG: "Completar escalação" (Pré-jogo) e "Completar o que falta"
-  // (Escalação automática) são a mesma função do motor.
-  const completeLineup = async (): Promise<string | null> => {
-    const r = await PrepGateway.completeLineup();
+  // ESCALACAO-AUTO: "Escalar automaticamente" (Escalação, Pré-jogo e
+  // partida bloqueada) escala os melhores de cada posição pelo overall.
+  const bestLineup = async (includeBase = false): Promise<string | null> => {
+    const r = await PrepGateway.bestLineup(includeBase);
+    if (!r.ok) { if (r.motivo === "sessao") setExpired(true); return "Não foi possível escalar agora. Tente de novo."; }
     await reloadCareer();
-    if (!r.ok) return "Não foi possível completar agora. Tente de novo.";
-    return r.valida ? null : "Faltam jogadores disponíveis no elenco para completar tudo. Ajuste na Escalação.";
+    return r.valida ? null : "Faltam jogadores disponíveis no elenco para escalar tudo. Ajuste na Escalação.";
   };
   if (loc.path === `${BASE}/partida`) {
     const q = new URLSearchParams(loc.search);
@@ -460,17 +460,11 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/`, { replace: true }));
       return null;
     }
-    return <PreMatch m={pm} myId={String(data.career.clubId)} onComplete={completeLineup} />;
+    return <PreMatch m={pm} myId={String(data.career.clubId)} onAutoLineup={() => bestLineup(false)} />;
   }
   if (loc.path === `${BASE}/escalacao`) {
     return <Lineup m={buildLineup(data.career)} cta={home.cta} onFormation={async (formation) => { const o = await save({ kind: "formation", formation }); return typeof o === "string" || o === null ? o : null; }}
-      onCompleteLineup={completeLineup}
-      onAutoLineup={async (includeBase) => {
-        const r = await PrepGateway.autoLineup(includeBase);
-        if (!r.ok) { if (r.motivo === "sessao") setExpired(true); return "Não foi possível escalar. Tente de novo."; }
-        await reloadCareer();
-        return null;
-      }} />;
+      onAutoLineup={bestLineup} />;
   }
   if (loc.path === `${BASE}/escalacao/trocar`) {
     const q = new URLSearchParams(loc.search);

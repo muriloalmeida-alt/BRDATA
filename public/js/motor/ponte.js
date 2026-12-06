@@ -1095,6 +1095,28 @@ export const comandosGestao = {
       }
       return { ok: true, mudou: r.mudou || subiram.length > 0, valida: r.valida, pendencias: r.pendencias, goleirosDaBase: subiram.map((p) => ({ id: p.id, nome: p.name })) };
     },
+    // ESCALACAO-AUTO (06/12, pedido do Murilo: "Sempre mostrar o botão Escalar
+    // automaticamente ao preparar o time e escolher sempre os melhores de cada
+    // posição pelo overall"): titulares e banco com os melhores de cada
+    // posição (autoLineup). Sem a base e com a escalação inválida (ex.: sem
+    // goleiro no principal), refaz com a base, que só entra onde falta gente.
+    // Devolve se a escalação ficou válida. Se a gravação falhar, a de antes volta.
+    async escalarComOsMelhores(incluirBase) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (partidaAtual() && !partidaAtual().finished) return { ok: false, motivo: "partida" };
+      const l = CAREER.lineup;
+      const antes = { starters: [...l.starters], bench: [...(l.bench || [])] };
+      const montar = (base) => { const r = autoLineup(CAREER.squad, l.formation, base); l.starters = r.starters; l.bench = r.bench; return escalacao.validarEscalacao(l, CAREER.squad, CAREER.currentRound); };
+      let subiram = incluirBase ? promoverGoleirosDeEmergencia(CAREER) : [];
+      let v = montar(!!incluirBase);
+      if (!v.valida && !incluirBase) { subiram = promoverGoleirosDeEmergencia(CAREER); v = montar(true); }
+      markLineupDirty();
+      const g = await ambiente.gravar();
+      if (!g || !g.ok) { Object.assign(l, antes); desfazerGoleirosDeEmergencia(CAREER, subiram); return g || { ok: false, motivo: "falha" }; }
+      avisarGoleirosDeEmergencia(subiram);
+      return { ok: true, valida: v.valida, pendencias: v.pendencias, goleirosDaBase: subiram.map((p) => ({ id: p.id, nome: p.name })) };
+    },
     async escalarAutomaticamente(incluirBase) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
