@@ -76,18 +76,21 @@ const { newCareer, noMotor } = require("./_v2_carreira");
     pf.name === short && pf.pos === "Ataque" && pf.club === "No elenco do Flamengo" && pf.facts["Overall"] === String(fx.striker.overall) && pf.facts["Ataque"] === String(fx.striker.atk)
       && pf.facts["Situação"] === "Titular" && pf.facts["Jogos"] === String(fx.striker.apps || 0) && !/anos|Salário|R\$/.test(pf.text) && pf.legacy === `/elenco/ficha?id=${encodeURIComponent(fx.striker.id)}`, JSON.stringify(pf.facts));
 
-  // 4) Navegação: Ver escalação → Escalação v2; voltar; Voltar ao elenco.
-  await v2.click('.pf-foot a.cta[href="/escalacao"]');
-  await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
-  await v2.goBack(); await v2.waitForSelector(".pf-hero", { timeout: 10000 });
+  // 4) Navegação: Negociar com o jogador (NEGOCIAR-001) abre a folha com as
+  // três opções e fecha sem gravar; Voltar ao elenco.
+  await v2.click('.pf-foot button.cta');
+  await v2.waitForSelector("#ng-t", { timeout: 10000 });
+  const ng = await v2.evaluate(() => [...document.querySelectorAll(".ng-row .row-title")].map((t) => t.textContent));
+  await v2.click('[role="dialog"] .text-btn, [role="alertdialog"] .text-btn');
+  await v2.waitForFunction(() => !document.querySelector("#ng-t"), null, { timeout: 10000 });
   await v2.click(".pf-foot .link-back");
   await v2.waitForSelector(".sq-row", { timeout: 10000 });
-  const navOk = new URL(v2.url()).pathname === "/elenco";
+  const navOk = new URL(v2.url()).pathname === "/elenco" && JSON.stringify(ng) === JSON.stringify(["Renovar contrato", "Colocar à venda", "Disponível para empréstimo"]);
   await v2.click('.cal-foot a.cta[href="/escalacao"]');
   await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
   await v2.click('.lu-more[href="/elenco"]');
   await v2.waitForSelector(".sq-row", { timeout: 10000 });
-  check("4) Perfil → Ver escalação → voltar → 'Voltar ao elenco'; Elenco → Ajustar escalação → 'Ver elenco' volta ao Elenco:", navOk && new URL(v2.url()).pathname === "/elenco", v2.url());
+  check("4) Perfil → 'Negociar com o jogador' (Renovar contrato, Colocar à venda, Disponível para empréstimo) → fechar → 'Voltar ao elenco'; Elenco → Ajustar escalação → 'Ver elenco' volta ao Elenco:", navOk && new URL(v2.url()).pathname === "/elenco", JSON.stringify({ url: v2.url(), ng }));
 
   // 5) Jogador inexistente → Elenco; 360 px; nada gravado.
   await v2.goto(base + "/elenco/jogador?id=nao-existe", { waitUntil: "domcontentloaded" });

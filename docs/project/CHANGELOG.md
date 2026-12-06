@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-06 (5) — v13.16.0  (NEGOCIAR-001, branch `claude/new-session-ygru7q`)
+
+- **"Negociar com o jogador" no Perfil** (NEGOCIAR-001, aprovado pelo
+  Murilo em 06/12/2026). Substitui "Ver escalação" e abre uma folha com
+  Renovar contrato (só no último ano de contrato; senão, o motivo), Colocar
+  à venda (ou "À venda", que leva ao anúncio) e Disponível para empréstimo
+  (chave; o jogador pode recusar). Base e emprestados: venda e empréstimo
+  desligados.
+- **Marcações no Elenco**: "À venda" e "Empréstimo" ao lado do nome.
+
 ### 2026-12-06 (4) — v13.15.0  (ESCALACAO-AUTO, branch `claude/new-session-ygru7q`)
 
 - **"Escalar automaticamente" sempre à mostra, só com os melhores**

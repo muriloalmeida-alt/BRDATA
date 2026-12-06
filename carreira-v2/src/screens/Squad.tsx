@@ -15,13 +15,15 @@ import "./prep.css";
 import "./calendar.css";
 import "./squad.css";
 
+const TAG = { venda: "À venda", emprestimo: "Empréstimo" } as const;
+const TAG_ARIA = { venda: "à venda", emprestimo: "disponível para empréstimo" } as const;
 function Row({ r }: { r: SquadRow }) {
   return (
     <Link className="sq-row" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(r.player.id)}`}
-      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}. Ver perfil`}>
+      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}${r.tags.map((t) => `, ${TAG_ARIA[t]}`).join("")}. Ver perfil`}>
       <Jersey value={shirtValue(r.player)} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
-        <span className="sq-name">{r.short}</span>
+        <span className="sq-name">{r.short}{r.tags.map((t) => <span key={t} className={`sq-tag sq-tag--${t}`}>{TAG[t]}</span>)}</span>
         <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · O-{r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />

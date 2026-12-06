@@ -19,6 +19,7 @@ import { buildCalendar } from "./domain/calendar.ts";
 import { Squad } from "./screens/Squad.tsx";
 import { Profile } from "./screens/Profile.tsx";
 import { buildProfile, buildSquad } from "./domain/squad.ts";
+import { buildFicha } from "./domain/squadplus.ts";
 import { Board } from "./screens/Board.tsx";
 import { buildBoard } from "./domain/board.ts";
 import { Finance } from "./screens/Finance.tsx";
@@ -444,7 +445,7 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/elenco`, { replace: true }));
       return null;
     }
-    return <Profile key={pr.player.id} m={pr} onChanged={reloadCareer} />;
+    return <Profile key={pr.player.id} m={pr} ficha={buildFicha(data.career, pr.player.id)} onChanged={reloadCareer} />;
   }
   if (loc.path === `${BASE}/calendario`) {
     return <Calendar m={buildCalendar(data.career, data.teamById, home.competition)} cta={home.cta} />;

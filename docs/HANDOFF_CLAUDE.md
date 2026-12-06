@@ -11,7 +11,8 @@ Demandas vigentes
 
 BANCO-001 — Empréstimo bancário para clube sem dinheiro
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (06/12/2026). Nada implementado.
+Status: EM IMPLEMENTAÇÃO (06/12/2026). Regras B1–B10 aprovadas (Murilo,
+"Aprovado", 06/12).
 
 Origem: Murilo (06/12/2026): "Se o clube estiver falido deve-se haver uma
 oportunidade de empréstimo junto aos bancos com juros e pagamentos mensais."
@@ -57,8 +58,8 @@ B10 Save: `CAREER.emprestimoBancario` (opcional: valor, taxa, meses,
 
 NEGOCIAR-001 — "Negociar com o jogador" no Perfil e marcações no Elenco
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Implementado, código não
-commitado (aguarda "Aprovado").
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026).
 
 Origem: Murilo (06/12/2026): "Nessa tela ao invés do botão 'Ver escalação'
 quero um botão 'Negociar com o jogador'. Ao clicar deve abrir uma modal com
