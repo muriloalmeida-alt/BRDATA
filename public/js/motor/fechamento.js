@@ -884,9 +884,12 @@ export function forcaDoLado({ club, elenco, titulares, formation, tacticMod, exp
   const avgCond = avg(usable.map((p) => p.condition)) ?? 100;
   atkMult *= 0.85 + 0.15 * (avgCond / 100);
   defMult *= 0.90 + 0.10 * (avgCond / 100);
+  // GOLS-001: o fator de gols da carreira, metade no ataque e metade na
+  // defesa (o λ é ataque × defesa do outro: os dois juntos dão o fator).
+  const g = partida.GOLS.ativa ? Math.sqrt(partida.GOLS.fator) : 1;
   return {
-    atk: clamp(base.atk * atkMult, 0.35, 2.6),
-    def: clamp(base.def / clamp(defMult, 0.55, 1.6), 0.3, 2.6),
+    atk: clamp(base.atk * atkMult * g, 0.35, 2.6),
+    def: clamp((base.def / clamp(defMult, 0.55, 1.6)) * g, 0.3, 2.6),
     starters: usable,
   };
 }

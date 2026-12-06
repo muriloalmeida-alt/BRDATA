@@ -94,7 +94,12 @@ export function viradaDoCaixaCpu() {
     if (!sq.length) { delete CAREER.caixaCpu[id]; return; } // saiu das divisões com elenco (caiu para a D)
     // ECON-001b: na economia v2, o normal é o caixa da base financeira do clube.
     const eco = economia.economiaV2(CAREER) && CAREER.economia.escalas[id];
-    const normal = eco && eco[2] ? eco[2] : mercado.clubBudget({ squad: sq }).cash;
+    // SAF-001: o clube da CPU que virou SAF tem, enquanto durar o aporte, o
+    // normal acrescido da parcela anual do dono (sem isso a volta ao normal
+    // comeria metade do aporte na mesma virada).
+    const s = CAREER.saf && CAREER.saf[id];
+    const aporte = s && (s.pagas || 0) + (s.retidas || 0) < (s.total || 10) ? s.parcela || 0 : 0;
+    const normal = (eco && eco[2] ? eco[2] : mercado.clubBudget({ squad: sq }).cash) + aporte;
     CAREER.caixaCpu[id] = Math.round(CAREER.caixaCpu[id] + CAIXA_CPU_REVERSAO * (normal - CAREER.caixaCpu[id]));
   });
 }

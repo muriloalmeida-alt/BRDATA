@@ -9,6 +9,7 @@
 // congela no ponto em que ficou, e nenhum quadro é pedido. As peças são
 // movidas por `transform` (no compositor), sem refazer a lista a cada quadro.
 // Movimento reduzido: a cena muda só a cada batida, sem deslizar.
+import { liveMinuteOf } from "../domain/liveround.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MatchSnapshot, LivePlayer } from "../adapters/match.ts";
 import { ROLE_WORD, blockProgress, type Scene, type SceneInput, type TeamInput, BEATS_PER_BLOCK } from "../domain/pitchscene.ts";
@@ -195,8 +196,7 @@ export function LiveMinute({ snap, official }: { snap: MatchSnapshot; official: 
     const id = setInterval(() => tick((n) => n + 1), 250);
     return () => clearInterval(id);
   }, [running, b?.desde]);
-  if ((!running && !frozen) || !b) return <>{official}</>;
-  const { t } = blockProgress(b, Date.now());
-  const min = Math.min(90, b.indice * 15 + Math.floor(15 * t));
-  return <>{`${min}’`}</>;
+  if (!running && !frozen) return <>{official}</>;
+  // AOVIVO-TABELA: a mesma conta da Rodada ao vivo (domain/liveround.ts).
+  return <>{`${liveMinuteOf(snap, Date.now())}’`}</>;
 }

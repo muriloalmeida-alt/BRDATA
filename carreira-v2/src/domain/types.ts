@@ -4,6 +4,7 @@
 // adapters/gateways.ts, CareerGateway.updateLineup); o resto do save é
 // devolvido intacto. Campos ausentes em saves antigos são opcionais.
 
+export interface SafInfo { dono: string; desde: number; divida?: number; parcela: number; total?: number; pagas?: number; retidas?: number; recebido?: number }
 export interface Team {
   id: string | number;
   name: string;
@@ -102,6 +103,8 @@ export interface Career {
     orcamento?: { temporada: number; gasto?: number; vendas?: number };
   };
   parcelasMensais?: { valor: number; meses: number; label: string }[];
+  // SAF-001: clubes que viraram SAF (o seu e os da CPU), por id.
+  saf?: Record<string, SafInfo>;
   newsFeed?: NewsItem[];
   clubProposals?: { clubId?: string; clubName: string; reputationRequired?: number; budgetOffered?: number; seasonYear?: number }[];
   reputation?: number;

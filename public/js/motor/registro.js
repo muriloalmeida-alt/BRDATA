@@ -33,7 +33,7 @@ export function localWeekStartStr(d) {
 
 // ---------- Notificações ----------
 export const NOTIFICATION_MAX = 30;
-export const NOTIFICATION_ICON = { calendario: "🗓️", lesao: "🩹", proposta: "💰", posicao: "🏆", olheiro: "🔭", loja: "🎁", partida: "📅" };
+export const NOTIFICATION_ICON = { calendario: "🗓️", lesao: "🩹", proposta: "💰", posicao: "🏆", olheiro: "🔭", loja: "🎁", partida: "📅", saf: "🏦" };
 // opts.gateBy: "partida" | "loja" | "lesao" — respeita o liga/desliga das Configurações.
 export function pushNotification(type, text, opts = {}) {
   const c = carreiraAtual();

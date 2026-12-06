@@ -128,6 +128,9 @@ const SEEDS = Array.from({ length: 300 }, (_, i) => 1000 + i * 7919);
 
 (async () => {
   const M = await import(pathToFileURL(path.join(__dirname, "..", "..", "public", "js", "motor", "partida.js")).href);
+  // GOLS-001 (05/12): a cópia congelada não tem o freio de gols; desligado
+  // para comparar sorteio a sorteio (a regra nova tem o seu teste).
+  M.GOLS.ativa = false;
 
   await check("weightedPick idêntico (300 sementes)", () => {
     for (const s of SEEDS) {
@@ -206,6 +209,27 @@ const SEEDS = Array.from({ length: 300 }, (_, i) => 1000 + i * 7919);
     const rng = seeded(42); let h = 0, a = 0;
     for (let i = 0; i < 10000; i++) { const g = M.scoreGoals({ atk: 1, def: 1 }, { atk: 1, def: 1 }, 1, rng); h += g.gh; a += g.ga; }
     assert.ok(h / 10000 > a / 10000 && Math.abs(h / 10000 - 1.12) < 0.05 && Math.abs(a / 10000 - 1) < 0.05, `${h / 10000} × ${a / 10000}`);
+  });
+
+  // GOLS-001 (05/12): o freio de quem vence por 2+ deixa a goleada rara.
+  await check("GOLS-001: com o freio, menos jogos com 3+ de diferença e quase nenhum com 4+ (forças desiguais, 20 mil jogos)", () => {
+    const medir = (ativa) => {
+      M.GOLS.ativa = ativa;
+      const rng = seeded(7); let g = 0, d3 = 0, d4 = 0;
+      for (let i = 0; i < 20000; i++) { const r = M.scoreGoals({ atk: 1.6, def: 1.2 }, { atk: 1.0, def: 1.5 }, 1, rng); g += r.gh + r.ga; const d = Math.abs(r.gh - r.ga); if (d >= 3) d3++; if (d >= 4) d4++; }
+      return { g: g / 20000, d3: d3 / 20000, d4: d4 / 20000 };
+    };
+    const antes = medir(false), depois = medir(true);
+    M.GOLS.ativa = false;
+    assert.ok(depois.d3 < antes.d3 * 0.6 && depois.d4 < antes.d4 * 0.4 && depois.g < antes.g, JSON.stringify({ antes, depois }));
+  });
+
+  await check("GOLS-001: o freio olha o placar de antes do trecho (ao vivo); sem vantagem de 2, o trecho é o de sempre em média", () => {
+    M.GOLS.ativa = true;
+    const media = (placar) => { const rng = seeded(11); let h = 0; for (let i = 0; i < 20000; i++) h += M.scoreGoals({ atk: 1.5, def: 1 }, { atk: 1, def: 1 }, 1 / 6, rng, placar).gh; return h / 20000; };
+    const livre = media({ gh: 1, ga: 0 }), freado = media({ gh: 3, ga: 1 });
+    M.GOLS.ativa = false;
+    assert.ok(Math.abs(livre - 1.5 * 1.12 / 6) < 0.02 && Math.abs(freado - 1.5 * 1.12 / 6 * 0.35) < 0.02, JSON.stringify({ livre, freado }));
   });
 
   console.log(failed ? `\n${failed} de ${n} falharam` : `\n${n}/${n} ok`);

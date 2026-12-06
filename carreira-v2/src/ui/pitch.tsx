@@ -10,9 +10,9 @@ import { Link } from "./router.tsx";
 const STEP: Record<number, number> = { 1: 0, 2: 30, 3: 27, 4: 23.5, 5: 18.5 };
 const ROW_Y = [21, 45, 67, 89]; // ataque → goleiro (% da altura do campo)
 
-function Slot({ s, x, y, href }: { s: PitchSlot; x: number; y: number; href?: string }) {
+function Slot({ s, x, y, href, ovr }: { s: PitchSlot; x: number; y: number; href?: string; ovr: boolean }) {
   const label = s.player
-    ? `${s.label}: ${s.player.name}${camisaAria(s.player)}, overall ${s.player.overall}${s.out ? `, ${s.out.toLowerCase()}` : ""}${href ? ". Trocar" : ""}`
+    ? `${s.label}: ${s.player.name}${camisaAria(s.player)}${ovr ? `, overall ${s.player.overall}` : ""}${s.out ? `, ${s.out.toLowerCase()}` : ""}${href ? ". Trocar" : ""}`
     : s.expelled ? `${s.label}: vaga vazia, ${s.expelled} expulso`
     : `${s.label}: vaga vazia${href ? ". Escolher jogador" : ""}`;
   const style: CSSProperties = { left: `${x}%`, top: `${y}%` };
@@ -23,7 +23,7 @@ function Slot({ s, x, y, href }: { s: PitchSlot; x: number; y: number; href?: st
         {s.expelled && <span className="lu-red" aria-hidden="true" />}
       </span>
       <span className="lu-name">{s.player ? shortName(s.player.name) : s.expelled ? "Expulso" : s.label}</span>
-      {s.player && <span className="lu-ovr" aria-hidden="true">O-{s.player.overall}</span>}
+      {s.player && ovr && <span className="lu-ovr" aria-hidden="true">O-{s.player.overall}</span>}
   </>);
   return href
     ? <Link to={href} className="lu-slot" style={style} aria-label={label}>{body}</Link>
@@ -48,9 +48,10 @@ function Pitch() {
 }
 
 
-export function PitchPlayers({ rows, slotHref }: { rows: LineupModel["rows"]; slotHref?: (index: number) => string }) {
+// CAMPO-009: `ovr={false}` esconde o "O-70" embaixo do jogador (Pré-jogo).
+export function PitchPlayers({ rows, slotHref, ovr = true }: { rows: LineupModel["rows"]; slotHref?: (index: number) => string; ovr?: boolean }) {
   const slots = rows.map((row, ri) => row.map((s, i) => (
-    <Slot key={s.index} s={s} href={slotHref?.(s.index)} x={50 + (i - (row.length - 1) / 2) * (STEP[row.length] ?? 18)} y={ROW_Y[ri + (4 - rows.length)] ?? 50} />
+    <Slot key={s.index} s={s} href={slotHref?.(s.index)} ovr={ovr} x={50 + (i - (row.length - 1) / 2) * (STEP[row.length] ?? 18)} y={ROW_Y[ri + (4 - rows.length)] ?? 50} />
   )));
   return (<>
     <Pitch />

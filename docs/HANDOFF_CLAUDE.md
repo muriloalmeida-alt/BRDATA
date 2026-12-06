@@ -11,8 +11,8 @@ Demandas vigentes
 
 GOLS-001 — Menos gols por jogo e goleadas mais raras
 
-Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), branch
-`claude/new-session-ygru7q`, código não commitado.
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; ponto 1 fica como está),
+branch `claude/new-session-ygru7q`.
 
 Origem: Murilo (05/12/2026): "Revisa a regra para diminuir a quantidade de
 gols por jogo. As goleadas devem ser menos comuns."
@@ -46,7 +46,8 @@ Pontos para o PM:
 
 AOVIVO-TABELA — Classificação e outros jogos durante a partida
 
-Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), código não commitado.
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
 
 Origem: Murilo (05/12/2026): "Durante o jogo deve ser possível ver a
 classificação em tempo real e os resultados de outros jogos."
@@ -71,7 +72,8 @@ Testes: `test_v2_rodada_aovivo` (novo, 6 verificações, inclui 360 px),
 
 CAMPO-009 — Pré-jogo sem o overall no campinho
 
-Status: REVISÃO DO PM NECESSÁRIA (05/12/2026), código não commitado.
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"), branch
+`claude/new-session-ygru7q`.
 
 Origem: Murilo (05/12/2026): "Remover o overall do campinho na tela de pré
 jogo."
@@ -85,12 +87,12 @@ Escalação e demais telas seguem iguais. Testes: `test_v2_prejogo`,
 
 SAF-001 — Clube em crise financeira vira SAF (novo dono e aporte)
 
-Status: REVISÃO DO PM NECESSÁRIA (05/12/2026). Regras R1–R9 aprovadas
-(05/12, "Aprovado"); gatilho trocado pelo Murilo (05/12): "Se o time tem
-menos de 3MM em caixa ele deve estar disponível para aquisição" — vale
-fechar a temporada com caixa abaixo de R$ 3 mi (era "caixa negativo", que
-na medição nunca disparava). Etapas 1 e 2 implementadas, código não
-commitado.
+Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos 1 a 5 ficam
+como estão), branch `claude/new-session-ygru7q`. Regras R1–R9 aprovadas em
+05/12; gatilho trocado pelo Murilo (05/12): "Se o time tem menos de 3MM em
+caixa ele deve estar disponível para aquisição" — vale fechar a temporada
+com caixa abaixo de R$ 3 mi (era "caixa negativo", que na medição nunca
+disparava).
 
 Entregue:
 - Motor `public/js/motor/saf.js` (R1–R7, `SAF_CFG.limiteCaixa = 3 mi`),

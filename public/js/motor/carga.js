@@ -1046,6 +1046,9 @@ export function ponteEstado() {
     },
     // CAMPO-001 (etapa 2): o adversário (formação, XI por vaga e banco).
     adversario: ponteAdversario(lm),
+    // AOVIVO-TABELA: os outros jogos da rodada (minutos dos gols) e a tabela
+    // de antes da rodada; null fora do campeonato.
+    rodadaAoVivo: aovivo.rodadaAoVivo(lm),
     // CAMPO-001 (etapa 3): o bloco em exibição — desde quando (relógio do
     // aparelho) e quanto dura; null quando nenhum está correndo (pausa,
     // intervalo, destaque de gol). O campo anda por isto, não por timer próprio.

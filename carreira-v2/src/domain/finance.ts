@@ -19,6 +19,21 @@ export interface FinanceModel {
   // MERCADO-001 (economia v5): espaço de folha, orçamento da temporada e as
   // parcelas mensais das compras (null nas carreiras de antes).
   budget: { wageRoom: string; wageRoomNeg: boolean; transfer: string | null; installments: { label: string; text: string }[]; monthly: string | null } | null;
+  // SAF-001: o seu clube virou SAF (null = não).
+  saf: SafModel | null;
+}
+export interface SafModel { owner: string; since: number; perSeason: string; received: string; paid: number; held: number; total: number; left: number; rule: string }
+
+// SAF-001: dono, aporte por temporada, parcelas recebidas/retidas e a regra
+// da próxima (a mesma do motor, saf.js: caixa sem negativo e folha no teto).
+export function buildSaf(career: Career): SafModel | null {
+  const s = career.saf?.[String(career.clubId)];
+  if (!s) return null;
+  const total = s.total || 10, paid = s.pagas || 0, held = s.retidas || 0, left = Math.max(0, total - paid - held);
+  return {
+    owner: s.dono, since: s.desde, perSeason: moneyShort(s.parcela), received: moneyShort(s.recebido || 0), paid, held, total, left,
+    rule: left > 0 ? "A próxima parcela entra na virada se o clube fechar a temporada sem caixa negativo e com a folha dentro do teto." : "O aporte do dono terminou.",
+  };
 }
 
 export function buildFinance(career: Career): FinanceModel {
@@ -33,6 +48,7 @@ export function buildFinance(career: Career): FinanceModel {
     negative: cash < 0,
     wage: { bill: moneyShort(bill), cap: cap ? moneyShort(cap) : null, over: !!cap && bill >= cap },
     budget: buildBudget(career, bill, cap),
+    saf: buildSaf(career),
     ledger: (career.financeLedger || []).map((t) => ({
       round: t.round, label: t.label, amount: t.amount,
       text: `${t.amount >= 0 ? "+" : "−"}${moneyShort(Math.abs(t.amount))}`,
