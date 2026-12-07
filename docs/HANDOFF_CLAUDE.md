@@ -17,7 +17,9 @@ novas entram aqui, acima das do TL Player.
 
 ONBOARDING-001 — Onboarding da nova carreira (5 etapas) e mercado das ligas escolhidas
 
-Status: AGUARDANDO APROVAÇÃO DAS REGRAS (07/12/2026).
+Status: REVISÃO DO PM NECESSÁRIA (07/12/2026).
+Antes: AGUARDANDO APROVAÇÃO DAS REGRAS; regras O1–O13 aprovadas (Murilo,
+07/12/2026, "Seguir"; os interruptores das copas ficaram como escritos em O6).
 Pedido (Murilo, 07/12/2026): pacote "TL Manager | Onboarding da nova
 carreira", guardado em `docs/carreira-v2/onboarding-mundo/` (especificação,
 checklist de aceite e prancha). O design vigente do TL Manager manda; a
@@ -98,6 +100,102 @@ atual": vale sobre as decisões 1, 2 e 4.
 
 Fora de escopo: mudar a seleção depois de criada a carreira; ligas que não
 existem no catálogo (Paraguai, Bolívia, Peru, Venezuela).
+
+Relatório da implementação (07/12/2026):
+
+Motor (`public/js/motor/`):
+- novo `mundoconfig.js`: a configuração (`CAREER.mundoConfig = { formato: 1,
+  ligas, copas }`), "liga no Mercado", "copa ligada" e a contagem da
+  população. Sem o campo (saves anteriores), tudo como antes.
+- `carga.js` (comandos da ponte): `opcoesDoNovoSave` (11 países por região,
+  divisões e clubes; as 6 copas com o critério), `contagemDoMercado`
+  (contagem da revisão), `previaDoClube` (elenco, orçamento e objetivo pelas
+  mesmas regras da criação), `vitrineDoMercado` e `criarCarreira(clube,
+  config)`, que confere a seleção antes de gravar (liga desconhecida, ou a
+  liga do clube fora da seleção: não cria; `config-invalida`). Copa do Brasil
+  desligada: o save nasce sem a copa (`cup` nulo, como nos saves do mundo).
+- `carreiramundo.js`: a vitrine do Mercado (atletas dos clubes das ligas
+  escolhidas que ainda não estão no save, montados com as mesmas regras e a
+  mesma escala de salários de quando o clube entra no save; não é gravada,
+  para não pesar no save) e a contagem (mesmas fontes e limites de elenco da
+  criação). `abrirClubeDoMundo` passou a usar a mesma montagem.
+- `ponte.js`: o Mercado só lista clubes das ligas escolhidas; proposta,
+  prévia e empréstimo de clube fora da seleção são recusados com o motivo
+  ("Este clube é de uma liga que você deixou fora do Mercado…").
+- `copasmundo.js` e `copasuefa.js`: copa desligada, o clube do técnico sai
+  da edição e a vaga passa ao próximo da fila (na Champions, se ele era o
+  titular, a vaga de titular vai ao clube mais forte que sobra, como na 1ª
+  edição; a edição segue com o mesmo número de clubes). `virada.js` e
+  `carga.js`: sem Copa do Brasil quando desligada, também nas viradas.
+
+Telas (`carreira-v2/`):
+- novo `screens/NewCareer.tsx` + `domain/newcareer.ts`: as 5 etapas
+  (/nova, /nova/ligas, /nova/competicoes, /nova/clube, /nova/revisao), "N de
+  5" e a barra de progresso, ação principal no rodapé, componentes da
+  criação de antes (ac-opt, ac-club, ac-chip, lg-field, cta) e o interruptor
+  de Mais (mo-toggle). Rascunho guardado na sessão do navegador (voltar,
+  avançar, recarregar); remover um país ou uma liga avisa quando o clube
+  escolhido sai. Etapa 4: filtros de país e divisão, prévia do clube, nome do
+  treinador (validação de antes). Revisão: cada seção com "Editar", contagem
+  de atletas, "Iniciar carreira" protegido contra clique repetido; se falhar,
+  as escolhas ficam. As telas antigas (Competição, Clube, Configurar) saíram.
+- Mercado (`screens/Market.tsx`, `domain/market.ts`): a busca junta os
+  clubes do save e a vitrine, cada atleta uma vez; filtros de país e liga
+  (ordem do catálogo, o Brasil primeiro), só nas carreiras com a
+  configuração (saves anteriores: filtros como antes). Tocar num atleta da vitrine traz o
+  clube ao save e abre a ficha (daí em diante, os fluxos de proposta e
+  empréstimo de sempre).
+
+Testes:
+- novo `tests/unit/test_motor_onboarding.js` (7/7): opções; carreira na
+  Argentina com Brasil A e B (prévia = carreira criada; contagem = população
+  da busca; Mercado só com as ligas escolhidas); proposta e empréstimo
+  bloqueados fora da seleção; atleta da vitrine entra no save com o mesmo
+  elenco; Brasil só com a Série A e sem Copa do Brasil; Libertadores
+  desligada (técnico fora, vaga ao próximo); Champions desligada com o
+  técnico titular (edição completa); save anterior sem vitrine; configuração
+  inválida não cria.
+- novo `carreira-v2/src/domain/newcareer.test.ts` (6 casos): etapas,
+  dependências, rascunho, configuração, vitrine e filtros (v2: 202/202).
+- novo `tests/e2e/test_v2_onboarding_mundo.js` (5/5): Argentina + Brasil,
+  rascunho após recarregar, copa desligada, prévia, "Editar", carreira
+  gravada com ligas e copas; Mercado com a mesma quantidade da revisão
+  (1.074 = 1.074), filtro de país, atleta da vitrine abre a ficha e o clube
+  entra no save; 360 px sem rolagem horizontal e alvos ≥ 44 px. Capturas
+  390/360 em `docs/carreira-v2/onboarding-mundo/evidencias/`.
+- testes que criavam a carreira pelas telas antigas passaram para as 5
+  etapas (ajudante `etapasDaNovaCarreira` em `tests/e2e/_v2_carreira.js`):
+  test_v2_acesso (agora cobre as etapas no Brasil), test_assistente_inicio,
+  test_multi_divisao, test_onboarding, test_serie_b_escudos,
+  test_v2_dados_reais, test_v2_offline_catalogo, test_v2_onboarding,
+  test_v2_temporada e test_v2_mundo.
+- equivalência e mundo sem mudança: test_motor_ponte, clube, carga,
+  novo_save_mundo, copas_mundo, copas_uefa, uefa, mundo_carreira,
+  mundoleve, mercado.
+- suíte completa (com os 2 testes novos): 231/232; o que falhou
+  (test_v2_dados_reais, item 4, a Tabela) foi tempo esgotado sob carga e
+  passou sozinho 2 de 2 (a criação, itens 1 a 3, passou também na suíte).
+  Uma rodada anterior pegou um defeito meu, já corrigido: a regra "cada
+  atleta uma vez" tirava jogadores gerados com o mesmo id em clubes
+  diferentes; agora só o atleta da vitrine sai se já aparece num clube do
+  save (entre os clubes do save, como antes). v2: 202 unitários, tipos e
+  build.
+
+Pontos para o PM:
+1) Elencos: "todos os atletas do elenco" segue o limite de elenco do jogo
+   (até 26 na sua liga e 16 nas outras, com os que faltam gerados até o
+   mínimo), o mesmo de quando o clube entra no save. Ampliar muda a economia
+   e o tamanho do save.
+2) O9 dizia que o clube estrangeiro entra no save "quando o técnico faz
+   proposta"; ficou ao abrir a ficha do atleta (a ficha e a proposta já
+   precisam do clube no save). Para o técnico, o efeito é o mesmo.
+3) O Paraguai (citado no pacote) não tem liga jogável no catálogo; não
+   aparece (fora de escopo).
+4) Copa do Brasil desligada: o save fica sem a copa, também nas viradas.
+   Copa que não se aplica ao clube (ex.: Champions com clube argentino)
+   aparece como "Não se aplica ao seu clube" e fica guardada como escolhida
+   (vale se o técnico trocar de país depois).
+5) Validação no Safari do iPhone fica com o Murilo (aqui só Chromium).
 
 Riscos: tamanho do save e tempo de criação com muitos países (a contagem e
 a busca vêm do pacote, sem gravar os elencos estrangeiros); copas
