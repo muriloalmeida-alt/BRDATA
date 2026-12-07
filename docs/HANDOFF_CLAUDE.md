@@ -45,24 +45,21 @@ O2 Países: os 11 com liga jogável, agrupados por região (América do Sul,
    não aparece (sem liga jogável no catálogo).
 O3 Ligas: por país escolhido, as divisões jogáveis; ao marcar o país, a 1ª
    divisão vem marcada. Pelo menos 1 por país.
-O4 País do treinador: o país do clube escolhido joga com simulação completa
-   e precisa de todas as divisões que o motor simula (acesso e
-   rebaixamento). Elas entram sozinhas ao escolher o clube, com aviso na
-   etapa e na revisão (decisão 4).
-O5 Outros países escolhidos: simulação leve (o mundo leve de hoje). Países e
-   ligas não escolhidos continuam jogando em segundo plano, como hoje (copas,
-   propostas de emprego de outros países), mas ficam fora do Mercado
-   (decisão 1).
-O6 Competições: Copa do Brasil (com o Brasil), Libertadores e Sul-Americana
-   (com algum país da América do Sul), Champions, Liga Europa e Conference
-   (com algum país da Europa). Cada uma liga e desliga, mostra o critério de
-   vaga ("pela classificação") e nunca garante vaga ao seu clube. Desligada,
-   não é jogada. Para ligar uma copa, a 1ª divisão de todos os países dela
-   precisa estar escolhida (Libertadores e Sul-Americana: Brasil, Argentina,
-   Chile, Colômbia, Equador e Uruguai; copas da UEFA: os 5 da Europa; Copa do
-   Brasil: o Brasil, e só vale com clube brasileiro). Faltando, a copa fica
-   bloqueada com a lista do que falta e o atalho para Ligas (decisão 2).
-   Paraguai, Bolívia, Peru e Venezuela seguem com os clubes do índice.
+O4 Simulação igual à de hoje: o país do clube joga com simulação completa
+   (Brasil: Séries A, B e C, mais a Série D para a Copa do Brasil; nos
+   outros, as 2 divisões) e todos os outros países no mundo leve, escolhidos
+   ou não (copas, acesso e rebaixamento, propostas de emprego de outros
+   países, troca de país). A escolha de países e ligas muda só o Mercado
+   (decisão 5, que substitui as decisões 1, 2 e 4).
+O5 Países e ligas não escolhidos: tudo como hoje, mas fora do Mercado
+   (busca, filtros e propostas). Vale também para as divisões do seu país
+   que você não marcou.
+O6 Competições: as copas de hoje (Copa do Brasil, só com clube brasileiro;
+   Libertadores e Sul-Americana; Champions, Liga Europa e Conference), cada
+   uma com o critério de vaga ("pela classificação") e sem vaga garantida ao
+   seu clube. Ligadas por padrão; desligada, a copa não é jogada pelo seu
+   clube. Não dependem dos países escolhidos (os clubes de países fora do
+   Mercado jogam como hoje).
 O7 Clube e treinador: só clubes das ligas escolhidas, com filtros de país e
    divisão; o escolhido mostra escudo, tamanho do elenco, orçamento e
    objetivo calculados pelas mesmas regras da criação. Nome do treinador com
@@ -95,6 +92,9 @@ O13 Depois de criar: "Seu trabalho começa agora.", tutorial e assistente de
 Decisões do Murilo (07/12/2026, perguntas): 1) países não escolhidos
 "Jogam em segundo plano"; 2) copas "Exigir as ligas"; 3) Mercado nas
 viradas "Segue a liga"; 4) divisões do seu país "Entram sozinhas, com aviso".
+5) (07/12, depois das perguntas) "Se eu não escolho um país, o que muda é o
+mercado que não fica disponível mas todo o resto deve ser igual ao jogo
+atual": vale sobre as decisões 1, 2 e 4.
 
 Fora de escopo: mudar a seleção depois de criada a carreira; ligas que não
 existem no catálogo (Paraguai, Bolívia, Peru, Venezuela).
