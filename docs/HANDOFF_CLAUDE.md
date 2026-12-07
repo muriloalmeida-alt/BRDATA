@@ -48,14 +48,21 @@ O3 Ligas: por país escolhido, as divisões jogáveis; ao marcar o país, a 1ª
 O4 País do treinador: o país do clube escolhido joga com simulação completa
    e precisa de todas as divisões que o motor simula (acesso e
    rebaixamento). Elas entram sozinhas ao escolher o clube, com aviso na
-   etapa e na revisão (ver pergunta 4).
+   etapa e na revisão (decisão 4).
 O5 Outros países escolhidos: simulação leve (o mundo leve de hoje). Países e
-   ligas não escolhidos ficam fora da carreira (ver pergunta 1).
+   ligas não escolhidos continuam jogando em segundo plano, como hoje (copas,
+   propostas de emprego de outros países), mas ficam fora do Mercado
+   (decisão 1).
 O6 Competições: Copa do Brasil (com o Brasil), Libertadores e Sul-Americana
    (com algum país da América do Sul), Champions, Liga Europa e Conference
    (com algum país da Europa). Cada uma liga e desliga, mostra o critério de
    vaga ("pela classificação") e nunca garante vaga ao seu clube. Desligada,
-   não é jogada. Países da copa que ficaram de fora: ver pergunta 2.
+   não é jogada. Para ligar uma copa, a 1ª divisão de todos os países dela
+   precisa estar escolhida (Libertadores e Sul-Americana: Brasil, Argentina,
+   Chile, Colômbia, Equador e Uruguai; copas da UEFA: os 5 da Europa; Copa do
+   Brasil: o Brasil, e só vale com clube brasileiro). Faltando, a copa fica
+   bloqueada com a lista do que falta e o atalho para Ligas (decisão 2).
+   Paraguai, Bolívia, Peru e Venezuela seguem com os clubes do índice.
 O7 Clube e treinador: só clubes das ligas escolhidas, com filtros de país e
    divisão; o escolhido mostra escudo, tamanho do elenco, orçamento e
    objetivo calculados pelas mesmas regras da criação. Nome do treinador com
@@ -76,7 +83,7 @@ O10 Propostas: compra e empréstimo pelos fluxos de hoje (janela, orçamento,
    mostra o motivo; atleta fora da lista de transferências pode receber
    proposta. Propostas, contratos e empréstimos ficam ao reabrir.
 O11 Viradas: o Mercado segue as ligas escolhidas; com acesso e rebaixamento,
-   os clubes entram e saem conforme a liga em que estão (ver pergunta 3).
+   os clubes entram e saem conforme a liga em que estão (decisão 3).
    Contratos e empréstimos em andamento continuam.
 O12 Save: a configuração do mundo (países, ligas, copas) é gravada na criação
    (`CAREER.mundoConfig`, com versão). Saves antigos não têm o campo e seguem
@@ -84,6 +91,10 @@ O12 Save: a configuração do mundo (países, ligas, copas) é gravada na criaç
    só acontece na criação.
 O13 Depois de criar: "Seu trabalho começa agora.", tutorial e assistente de
    escalação e tática como hoje.
+
+Decisões do Murilo (07/12/2026, perguntas): 1) países não escolhidos
+"Jogam em segundo plano"; 2) copas "Exigir as ligas"; 3) Mercado nas
+viradas "Segue a liga"; 4) divisões do seu país "Entram sozinhas, com aviso".
 
 Fora de escopo: mudar a seleção depois de criada a carreira; ligas que não
 existem no catálogo (Paraguai, Bolívia, Peru, Venezuela).
