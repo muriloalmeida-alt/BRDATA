@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 CONEXAO-IDB — "Não foi possível carregar." e "Tentar novamente" sem efeito
 
-Status: REVISÃO DO PM NECESSÁRIA (07/12/2026). Defeito (P0), relatado pelo
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (07/12/2026). Defeito (P0), relatado pelo
 Murilo com captura do iPhone: quando aparece a tela "Não foi possível
 carregar.", o "Tentar novamente" nunca funciona; só fechar e abrir o app.
 
