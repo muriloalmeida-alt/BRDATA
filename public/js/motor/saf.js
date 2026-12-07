@@ -37,13 +37,14 @@
    - Andamento (2 rodadas antes do fim): a negociação avança ou esfria
      (sorteio pela seed); caixa de volta acima do limite: o dono desiste.
    - Desfecho na virada: só vende o que avançou e segue abaixo do limite.
-   Parcela do seu clube com teto (SAF_CFG.tetoParcelaMeu).
+   Parcela com teto (SAF_CFG.tetoParcela; SAF-002 só no seu clube, SAF-003 em todos).
    Save: CAREER.safRadar[id] (opcional; zera na virada).
 =================================================================== */
-import { carreiraAtual, ganchosMundo, timePorId, rodadasDaTemporada } from "./estado.js";
-import { caixaDaCpu, estadoFinanceiroDaCpu, leagueSquadFor, moverCaixaCpu, pushLedger, avisar } from "./semana.js";
+import { carreiraAtual, ganchosMundo, timePorId, rodadasDaTemporada, ligaAtual, todosTimes } from "./estado.js";
+import { STADIUM_UPGRADES } from "./clube.js";
+import { ambiente, caixaDaCpu, estadoFinanceiroDaCpu, leagueSquadFor, moverCaixaCpu, pushLedger, pushTransferLog, avisar } from "./semana.js";
 import { pushNotification } from "./registro.js";
-import { wageBill } from "./financas.js";
+import { stadiumCapacity, wageBill } from "./financas.js";
 import { ALVO_FOLHA } from "./economia.js";
 import { clubBudget } from "./mercado.js";
 import { fmtBRL } from "./texto.js";
@@ -52,18 +53,25 @@ import { rngDaChave } from "./desempate.js";
 // limiteCaixa: na moeda do save (R$ no Brasil).
 // SAF-002: radar `rodadasAntesRadar` rodadas antes do fim, andamento
 // `rodadasAntesAndamento` antes do fim; chances; teto da parcela do seu clube.
+// SAF-003 (06/12/2026): aporte na compra (fracaoAporte da receita, no mínimo
+// aporteMinimo e no máximo aporteMaximo), parcelas de 30% da receita com teto de tetoParcela (todos os
+// clubes), estádio novo (meia temporada, +50% de lugares, mín. 5.000) e CT
+// novo (nível 2 na temporada seguinte à compra).
 export const SAF_CFG = {
-  parcelas: 10, fracaoReceita: 0.15, limiteCaixa: 3_000_000,
+  parcelas: 10, fracaoReceita: 0.30, limiteCaixa: 3_000_000,
+  fracaoAporte: 0.60, aporteMinimo: 15_000_000, aporteMaximo: 160_000_000,
   rodadasAntesRadar: 8, rodadasAntesAndamento: 2,
   chanceInteresse: 0.7, chanceBase: 0.6, bonusNegativo: 0.1,
-  tetoParcelaMeu: 30_000_000,
+  tetoParcela: 80_000_000,
+  estadioFracao: 0.5, estadioMinimo: 5000,
 };
 
 // R12: a resposta do técnico na coletiva (pergunta "22", aovivo.js).
 export const RESPOSTAS_SAF = {
-  A: { chance: 0.2, fracao: 0.18, degraus: 2 },
-  B: { chance: 0, fracao: 0.15, degraus: 1 },
-  C: { chance: -0.3, fracao: 0.12, degraus: 1 },
+  // SAF-003: as frações dobraram com a parcela (0,15 → 0,30).
+  A: { chance: 0.2, fracao: 0.36, degraus: 2 },
+  B: { chance: 0, fracao: 0.30, degraus: 1 },
+  C: { chance: -0.3, fracao: 0.24, degraus: 1 },
 };
 
 // Investidores fictícios (sem marcas ou pessoas reais).
@@ -72,6 +80,27 @@ export const SAF_DONOS = [
   "Vale Verde Participações", "Meridiano Capital", "Ponte Alta Partners", "Brisa Sul Holding",
   "Cordilheira Investimentos", "Farol Norte Capital", "Pedra Branca Participações", "Rio Claro Partners",
 ];
+
+// SAF-003 (S3/S5): a sigla de cada dono (nome do estádio e do clube).
+export const SAF_SIGLAS = {
+  "Grupo Atlântida Capital": "GA", "Horizonte Sports Holding": "HS", "Fundo Aurora Esportes": "FA", "Serra Azul Investimentos": "SZ",
+  "Vale Verde Participações": "VV", "Meridiano Capital": "MC", "Ponte Alta Partners": "PA", "Brisa Sul Holding": "BS",
+  "Cordilheira Investimentos": "CI", "Farol Norte Capital": "FN", "Pedra Branca Participações": "PB", "Rio Claro Partners": "RC",
+};
+export function siglaDoDono(dono) {
+  if (SAF_SIGLAS[dono]) return SAF_SIGLAS[dono];
+  return String(dono || "").split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "SA";
+}
+// S5: o dono escolhe um dos dois formatos (sorteio fixo pela chave, metade cada).
+export function nomeDaSaf(nome, dono, id, ano) {
+  const sigla = siglaDoDono(dono);
+  const formato = sorteioDa(`saf:${ano}:${id}:nome`) < 0.5 ? "sigla" : "sa";
+  const base = String(nome || "Clube");
+  return { formato, novo: formato === "sigla" ? `${sigla} ${base}` : `${base} SA` };
+}
+// Teto do aporte (decisão do Murilo, 06/12): R$ 160 mi.
+export const aporteDaCompra = (receitaAnual, cfg = SAF_CFG) => Math.min(cfg.aporteMaximo ?? Infinity, Math.max(cfg.aporteMinimo, Math.round((receitaAnual || 0) * cfg.fracaoAporte / 1000) * 1000));
+export const lugaresDoEstadioNovo = (capacidade, cfg = SAF_CFG) => Math.max(cfg.estadioMinimo, Math.round((capacidade || 0) * cfg.estadioFracao / 1000) * 1000);
 
 // Escolha determinística do dono pelo clube e pelo ano (mesma carreira, mesmo dono).
 export function donoPara(clubId, ano) {
@@ -98,15 +127,21 @@ export function planoDaVirada(clubes, saf = {}, ano, cfg = SAF_CFG, radar = {}, 
     const s = saf[id];
     if (s) {
       if (!safAtiva(s, cfg)) continue;
-      const paga = saudavel(c);
-      parcelas.push({ id, valor: s.parcela, paga, numero: (s.pagas || 0) + (s.retidas || 0) + 1, motivo: paga ? null : c.caixa < 0 ? "caixa" : "folha" });
+      // SAF-003 (S2): na compra só entra o aporte; a 1ª parcela vem na
+      // virada seguinte sem exigência, da 2ª em diante só com temporada
+      // saudável. (SAFs anteriores já receberam a 1ª na compra.)
+      const numero = (s.pagas || 0) + (s.retidas || 0) + 1;
+      const paga = numero === 1 || saudavel(c);
+      parcelas.push({ id, valor: s.parcela, paga, numero, motivo: paga ? null : c.caixa < 0 ? "caixa" : "folha" });
       continue;
     }
     const r = radar[id];
     if (!r || !r.interesse || r.encerrado) continue;
     if (r.avancou && c.caixa < cfg.limiteCaixa) {
       const fracao = r.fracao ?? cfg.fracaoReceita;
-      compras.push({ id, dono: r.dono || donoPara(id, ano), divida: Math.max(0, -c.caixa), parcela: parcelaDa(c.receitaAnual, cfg, fracao, id === meu ? cfg.tetoParcelaMeu : Infinity), degraus: r.degraus ?? 1 });
+      // SAF-003 (S1/S2): aporte na hora (60% da receita, mín. R$ 15 mi) e a
+      // parcela anual (30% da receita, teto de R$ 80 mi para todos).
+      compras.push({ id, dono: r.dono || donoPara(id, ano), divida: Math.max(0, -c.caixa), aporte: aporteDaCompra(c.receitaAnual, cfg), parcela: parcelaDa(c.receitaAnual, cfg, fracao, cfg.tetoParcela), degraus: r.degraus ?? 1 });
     } else semAcordo.push({ id, dono: r.dono });
   }
   return { compras, parcelas, semAcordo };
@@ -182,26 +217,101 @@ export function viradaDaSaf(CAREER = carreiraAtual(), ano = (CAREER.seasonYear |
     }
   }
   for (const c of plano.compras) {
-    CAREER.saf[c.id] = { dono: c.dono, desde: ano, divida: c.divida, parcela: c.parcela, total: SAF_CFG.parcelas, pagas: 1, retidas: 0, recebido: c.parcela };
+    const antigo = c.id === meu ? (CAREER.clubName || nomeDo(c.id)) : nomeDo(c.id);
+    const nome = nomeDaSaf(antigo, c.dono, c.id, ano);
+    const estadio = estadioDaSaf(CAREER, c.id, c.dono, ano);
+    CAREER.saf[c.id] = {
+      dono: c.dono, desde: ano, divida: c.divida, aporte: c.aporte, parcela: c.parcela, total: SAF_CFG.parcelas, pagas: 0, retidas: 0, recebido: c.aporte,
+      // SAF-003: o nome novo vale depois que a temporada que acabou foi
+      // registrada (posViradaDaSaf); o estádio fica pronto em meia
+      // temporada; o CT, na temporada seguinte.
+      nomePendente: { antigo, novo: nome.novo, formato: nome.formato },
+      estadio, ct: { nivel: 2, desde: ano + 1 },
+    };
+    const extras = `O dono também paga um estádio novo (${estadio.nome}, ${estadio.lugares.toLocaleString("pt-BR")} lugares a mais, pronto na rodada ${estadio.rodada}), um CT novo (pronto em ${ano + 1}) e muda o nome do clube para ${nome.novo}.`;
     if (c.id === meu) {
-      CAREER.finances.cash += c.divida + c.parcela;
+      CAREER.finances.cash += c.divida + c.aporte;
       if (c.divida > 0) pushLedger("saf", `SAF — ${c.dono} quita o caixa negativo`, c.divida, rodada);
-      pushLedger("saf", `SAF — aporte 1/${SAF_CFG.parcelas} (${c.dono})`, c.parcela, rodada);
+      pushLedger("saf", `SAF — aporte da compra (${c.dono})`, c.aporte, rodada);
       CAREER.saf[c.id].metaPendente = c.degraus || 1;
       const quitou = c.divida > 0 ? `, quitou ${fmtBRL(c.divida)} de caixa negativo` : "";
-      const texto = `${CAREER.clubName || nomeDo(c.id)} virou SAF: com o caixa abaixo de ${fmtBRL(SAF_CFG.limiteCaixa)}, ${c.dono} comprou o clube${quitou} e vai aportar ${fmtBRL(c.parcela)} por temporada durante ${SAF_CFG.parcelas} anos, se o clube fechar cada temporada no azul e com a folha dentro do teto.`;
+      const texto = `${antigo} virou SAF: com o caixa abaixo de ${fmtBRL(SAF_CFG.limiteCaixa)}, ${c.dono} comprou o clube${quitou}, aportou ${fmtBRL(c.aporte)} na hora e vai aportar ${fmtBRL(c.parcela)} por temporada durante ${SAF_CFG.parcelas} anos (da 2ª parcela em diante, se o clube fechar a temporada no azul e com a folha dentro do teto). ${extras}`;
       pushNotification("saf", texto);
-      noticiaSaf(CAREER, `${CAREER.clubName || nomeDo(c.id)} vira SAF: ${c.dono} assume o clube`, true);
+      noticiaSaf(CAREER, `${antigo} vira SAF: ${c.dono} assume e o clube passa a se chamar ${nome.novo}`, true);
       avisar({ title: "Seu clube virou SAF", detail: texto }, { type: "info" });
     } else {
-      moverCaixaCpu(c.id, c.divida + c.parcela);
+      moverCaixaCpu(c.id, c.divida + c.aporte);
       if (daDivisao(c.id)) {
-        pushNotification("saf", `${nomeDo(c.id)} virou SAF: ${c.dono} comprou o clube e vai aportar ${fmtBRL(c.parcela)} por temporada.`);
-        noticiaSaf(CAREER, `${nomeDo(c.id)} vira SAF: ${c.dono} assume o clube`, false);
+        pushNotification("saf", `${antigo} virou SAF: ${c.dono} comprou o clube, aportou ${fmtBRL(c.aporte)} e vai aportar ${fmtBRL(c.parcela)} por temporada. ${extras}`);
+        noticiaSaf(CAREER, `${antigo} vira SAF: ${c.dono} assume e o clube passa a se chamar ${nome.novo}`, false);
       }
     }
   }
   return plano;
+}
+
+// ---------- SAF-003: estádio, CT e nome novo ----------
+// S3: a obra do dono (não sai do caixa): +50% da capacidade de hoje (mín.
+// 5.000 lugares), pronta na metade da temporada que começa.
+export function estadioDaSaf(CAREER, id, dono, ano) {
+  const club = timePorId(id) || { id };
+  const capacidade = stadiumCapacity(club, (typeof ambiente.rngDaChave === "function" ? ambiente.rngDaChave : rngDaChave)(`stadium:${club.id ?? id}`), 0);
+  const rodada = Math.max(1, Math.round((rodadasDaTemporada(CAREER) || 38) / 2));
+  return { nome: `Arena ${siglaDoDono(dono)}`, lugares: lugaresDoEstadioNovo(capacidade), temporada: ano, rodada, pronto: false };
+}
+// S4: o nível do CT do clube (1 = o de sempre; 2 = o CT novo do dono, a
+// partir da temporada seguinte à compra).
+export function nivelDoCt(id, CAREER = carreiraAtual()) {
+  const s = CAREER && CAREER.saf && CAREER.saf[String(id)];
+  return s && s.ct && (CAREER.seasonYear || 0) >= s.ct.desde ? s.ct.nivel || 2 : 1;
+}
+
+// S5: aplica os nomes novos nos clubes do save (divisões, Série D e as
+// listas abertas em memória) e no seu clube. Os registros antigos (títulos,
+// histórico, notícias) guardam o nome da época e não mudam.
+export function aplicarNomesDaSaf(CAREER = carreiraAtual()) {
+  const nomes = new Map(Object.entries(CAREER.saf || {}).filter(([, s]) => s.nome && s.nome.novo).map(([id, s]) => [String(id), s.nome.novo]));
+  if (!nomes.size) return 0;
+  const listas = [...Object.values(CAREER.divisionTeams || {}), CAREER.serieDPool || [], ligaAtual() || [], todosTimes() || []];
+  for (const l of listas) for (const t of l) if (t && nomes.has(String(t.id))) t.name = nomes.get(String(t.id));
+  if (nomes.has(String(CAREER.clubId))) CAREER.clubName = nomes.get(String(CAREER.clubId));
+  return nomes.size;
+}
+// Depois da virada (virada.js, depois do registro da temporada que acabou e
+// da montagem das divisões novas): o nome novo passa a valer.
+export function posViradaDaSaf(CAREER = carreiraAtual()) {
+  for (const s of Object.values(CAREER.saf || {})) {
+    if (s.nomePendente) { s.nome = s.nomePendente; delete s.nomePendente; }
+  }
+  return aplicarNomesDaSaf(CAREER);
+}
+
+// S3: a obra fica pronta na rodada marcada (fim de rodada, rodadaDaSaf).
+// No seu clube: lugares a mais e as 3 melhorias concluídas (a obra em
+// andamento também). Na CPU vale na bilheteria (aovivo.stadiumUpgradeBonusFor).
+export function concluirEstadios(CAREER = carreiraAtual(), round = CAREER.currentRound) {
+  const prontos = [];
+  for (const [id, s] of Object.entries(CAREER.saf || {})) {
+    const e = s.estadio;
+    if (!e || e.pronto) continue;
+    if ((CAREER.seasonYear || 0) < e.temporada || ((CAREER.seasonYear || 0) === e.temporada && round < e.rodada)) continue;
+    e.pronto = true;
+    prontos.push(id);
+    if (String(id) === String(CAREER.clubId)) {
+      const st = CAREER.stadium || (CAREER.stadium = { capacityBonus: 0, pendingUpgrade: null, completed: [] });
+      const faltam = STADIUM_UPGRADES.filter((u) => !st.completed.includes(u.id));
+      st.capacityBonus = (st.capacityBonus || 0) + e.lugares + faltam.reduce((t, u) => t + (u.capacityGain || 0), 0);
+      st.completed = [...st.completed, ...faltam.map((u) => u.id)];
+      st.pendingUpgrade = null;
+      const texto = `${e.nome} pronta: o estádio novo pago por ${s.dono} tem ${e.lugares.toLocaleString("pt-BR")} lugares a mais e as melhorias concluídas.`;
+      pushNotification("saf", texto);
+      noticiaSaf(CAREER, `${CAREER.clubName || nomeDo(id)} inaugura a ${e.nome}`, true);
+      pushTransferLog(texto, round);
+    } else if (CAREER.standings && Object.prototype.hasOwnProperty.call(CAREER.standings, id)) {
+      noticiaSaf(CAREER, `${nomeDo(id)} inaugura a ${e.nome}`, false);
+    }
+  }
+  return prontos;
 }
 
 // R6: o novo dono sobe a meta da temporada seguinte à compra um degrau.
@@ -240,7 +350,7 @@ function noticiaSaf(CAREER, texto, mine) {
 // com a rodada que acabou de ser jogada. Devolve o que aconteceu (testes).
 export function rodadaDaSaf(CAREER = carreiraAtual(), round = CAREER.currentRound, cfg = SAF_CFG) {
   const total = rodadasDaTemporada(CAREER);
-  const feito = { rumores: [], andamentos: [], desistencias: [] };
+  const feito = { rumores: [], andamentos: [], desistencias: [], estadios: concluirEstadios(CAREER, round) };
   if (!total || round < total - cfg.rodadasAntesRadar) return feito;
   const meu = String(CAREER.clubId);
   const daDivisao = (id) => !!(CAREER.standings && Object.prototype.hasOwnProperty.call(CAREER.standings, id));
@@ -310,4 +420,4 @@ export function respostaColetiva(letra, CAREER = carreiraAtual()) {
   return r;
 }
 
-ganchosMundo.saf = { virada: viradaDaSaf, meta: aplicarMetaDoDono, rodada: rodadaDaSaf, querColetiva, entradaColetiva, respostaColetiva };
+ganchosMundo.saf = { virada: viradaDaSaf, meta: aplicarMetaDoDono, posVirada: posViradaDaSaf, nivelDoCt, rodada: rodadaDaSaf, querColetiva, entradaColetiva, respostaColetiva };

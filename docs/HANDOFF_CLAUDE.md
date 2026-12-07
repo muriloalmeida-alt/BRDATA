@@ -11,7 +11,8 @@ Demandas vigentes
 
 SAF-003 — SAF com aporte maior, estádio novo, CT novo e nome novo
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras S1–S8 aprovadas
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras S1–S8 aprovadas
 (Murilo, "Pode seguir", 06/12).
 
 Entregue:
@@ -102,7 +103,8 @@ S8 Save: campos opcionais (`saf[id].nome`, `estadio`, `ct`); saves antigos
 
 EMPRESTIMO-003 — Empréstimo sem pagar salário
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E5 aprovadas
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E5 aprovadas
 (Murilo, "Pode seguir", 06/12).
 
 Entregue (junto com PARCEIROS-001, módulo novo `motor/parceiros.js`):
@@ -146,7 +148,8 @@ E5 Anti-exploit*: no máximo 3 emprestados a 0% ao mesmo tempo no seu
 
 PARCEIROS-001 — Clubes parceiros
 
-Status: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras P1–P6 aprovadas
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras P1–P6 aprovadas
 (Murilo, "Pode seguir", 06/12).
 
 Entregue:

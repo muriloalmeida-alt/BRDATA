@@ -13,3 +13,13 @@
 .cl-actions { display: flex; gap: 10px; margin-top: 10px; }
 .cl-actions .state-btn { flex: 1; }
 .cl-prospect + .cl-prospect { margin-top: 14px; }
+/* SAF-003 (estádio novo, CT) e PARCEIROS-001 (clubes parceiros). */
+.cl-arena { margin-top: 4px; }
+.pc-list { margin: 8px 0 0; padding-left: 20px; color: var(--bd-text); }
+.pc-list li + li { margin-top: 6px; }
+.pc-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--bd-line); }
+.pc-row .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pc-acts { flex: none; display: flex; gap: 4px; }
+.pc-acts .text-btn { min-height: 44px; }
+.pc-div + .pc-div { margin-top: 12px; }
+.pc-div-t { margin: 12px 0 0; font-family: var(--bd-font-display); font-weight: 600; font-size: 17px; color: var(--bd-text); }

@@ -25,6 +25,10 @@ export const TRAINING_PRE_GAME_DAY = 4;
 export const TRAINING_POST_GAME_DAY = 6;
 export function isProtectedTrainingDay(i) { return i === TRAINING_PRE_GAME_DAY || i === TRAINING_POST_GAME_DAY; }
 export const TRAINING_INTENSITY_MULT = { leve: 0.5, moderada: 1, intensa: 1.8 };
+// SAF-003 (S4): o CT novo do dono (nível 2): o treino rende +10% de evolução
+// (em média: um ponto a mais com chance de 10% por ponto ganho) e o risco de
+// lesão cai 15% (fechamento.injuryChanceFor).
+export const CT_EFEITO = { evolucao: 0.10, lesao: 0.15 };
 export const TRAINING_DURATION_DEFAULT = { leve: 45, moderada: 60, intensa: 75 };
 export const FATIGUE_HISTORY_MAX = 16;
 export const TRAINING_SCHEMES = [
@@ -150,7 +154,7 @@ export function condicaoDaSemana(plan, squad) {
 // temporada; preseason: semana de pré-temporada (físico rende +1);
 // round: rodada do ponto do histórico de fadiga.
 // Devolve { patches: Map(id → campos novos), gains: Map(id → pontos ganhos) }.
-export function trainingWeek({ plan, squad, roundsSoFar, preseason, round }, rng) {
+export function trainingWeek({ plan, squad, roundsSoFar, preseason, round, ct = 1 }, rng) {
   const copies = squad.map(copyOf);
   const byId = new Map(copies.map((c) => [c.id, c]));
   const gains = new Map();
@@ -171,7 +175,8 @@ export function trainingWeek({ plan, squad, roundsSoFar, preseason, round }, rng
         const attrGain = (attrs.length > 1 ? Math.max(1, Math.round(baseGain / 2)) : baseGain) + preseasonBonus;
         const ceiling = p.potential != null ? p.potential : 99;
         const seasonRoom = seasonGainRoom(p, attr, roundsSoFar);
-        const gain = seasonRoom > 0 ? attributeTrainingGain(p[attr], ceiling, Math.min(attrGain, seasonRoom), rng) : 0;
+        let gain = seasonRoom > 0 ? attributeTrainingGain(p[attr], ceiling, Math.min(attrGain, seasonRoom), rng) : 0;
+        if (gain > 0 && ct >= 2 && rng() < gain * CT_EFEITO.evolucao) gain = Math.max(gain, Math.min(gain + 1, ceiling - p[attr], seasonRoom));
         if (gain > 0) {
           p[attr] = clamp(p[attr] + gain, 20, ceiling);
           recordSeasonGain(p, attr, gain);

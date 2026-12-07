@@ -471,6 +471,8 @@ export function negotiateOffer(player, buyingClubId, sellingClubId, context = {}
 
 export function simulateAiTransfers(round) {
   const CAREER = carreiraAtual();
+  // EMPRESTIMO-003 (E4) / PARCEIROS-001 (P5): jovens emprestados a 0% dentro dos grupos SAF da CPU.
+  if (ganchos.emprestimosDoGrupo) ganchos.emprestimosDoGrupo(round);
   // PARIDADE-CPU · E3, PR2: com os avaliadores do seu mercado (negociacao.js).
   if (PARIDADE_CPU.mercado && ganchos.mercadoCpu) return ganchos.mercadoCpu(round);
   let count = 0;
@@ -642,6 +644,12 @@ export function refreshAvailability(uptoRound) {
   }
 }
 
+// SAF-003 (S4): nível do CT do clube (saf.js registra o gancho; sem ele, 1).
+export function nivelDoCtDe(clubId) {
+  const g = ganchosMundo.saf;
+  return g && g.nivelDoCt ? g.nivelDoCt(clubId) : 1;
+}
+
 export function applyWeeklyTraining() {
   const CAREER = carreiraAtual();
   // GE-CALENDAR-001 — 1x por TURNO (semana no calendário; rodada no
@@ -654,6 +662,8 @@ export function applyWeeklyTraining() {
     // GE-CALENDAR-001 — pré-temporada: treino físico rende 1 ponto a mais.
     preseason: !!(calendarOn() && (calendarWeek() || {}).p === "pre"),
     round: CAREER.currentRound,
+    // SAF-003 (S4): o CT novo do dono.
+    ct: nivelDoCtDe(CAREER.clubId),
   }, Math.random);
   CAREER.squad.forEach((p) => Object.assign(p, patches.get(p.id)));
   // PARIDADE-CPU · E1a, PR2 (decisão do Murilo 19/11, "Semana da CPU só na
@@ -667,9 +677,9 @@ export function applyWeeklyTraining() {
     // histórico de fadiga e a tendência (só as telas do seu elenco usam).
     const plano = treino.defaultTrainingPlan();
     const preseason = !!(calendarOn() && (calendarWeek() || {}).p === "pre");
-    Object.values(CAREER.leagueSquads || {}).forEach((sq) => {
+    Object.entries(CAREER.leagueSquads || {}).forEach(([cid, sq]) => {
       if (!sq || !sq.length) return;
-      const { patches } = treino.trainingWeek({ plan: plano, squad: sq, roundsSoFar: CAREER.currentRound - 1, preseason, round: CAREER.currentRound }, Math.random);
+      const { patches } = treino.trainingWeek({ plan: plano, squad: sq, roundsSoFar: CAREER.currentRound - 1, preseason, round: CAREER.currentRound, ct: nivelDoCtDe(cid) }, Math.random);
       sq.forEach((p) => { Object.assign(p, patches.get(p.id)); delete p.fatigueHistory; delete p.attrTrend; });
     });
   } else if (PARIDADE_CPU.forca) {
@@ -863,6 +873,8 @@ export function maybeSpawnRivalOffer(o) {
   // JANELA-001 (J9): a proposta enviada fora da janela não ganha concorrente
   // enquanto ela estiver fechada (a CPU só negocia na janela).
   if (o.foraDaJanela && !transferWindowStatus(CAREER.currentRound).open) return;
+  // PARCEIROS-001 (P2): o parceiro não recebe proposta concorrente da CPU.
+  if (ganchos.ehParceiro && ganchos.ehParceiro(o.clubId)) return;
   if (Math.random() >= RIVAL_OFFER_CHANCE_PER_ROUND) return;
   const player = leagueSquadFor(o.clubId).find((x) => String(x.id) === String(o.playerId));
   if (!player) return; // jogador já não está mais lá — nada a disputar
@@ -909,7 +921,8 @@ export function resolvePendingOffersOutRound(round) {
 // Ganchos preenchidos por módulos que vêm depois deste (a negociação do
 // técnico, motor/negociacao.js), sem import circular.
 // JANELA-001: efetivarAcordos (motor/acordos.js).
-export const ganchos = { resolverProposta: null, mercadoCpu: null, efetivarAcordos: null };
+// PARCEIROS-001: ehParceiro e emprestimosDoGrupo (motor/parceiros.js).
+export const ganchos = { resolverProposta: null, mercadoCpu: null, efetivarAcordos: null, ehParceiro: null, emprestimosDoGrupo: null };
 
 export function processPendingInstallments() {
   const CAREER = carreiraAtual();

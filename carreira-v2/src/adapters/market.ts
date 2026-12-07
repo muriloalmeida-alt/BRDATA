@@ -6,7 +6,7 @@ import type { Res } from "./prep.ts";
 import type { Capacity, MarketInfo } from "../domain/market.ts";
 import type { OfferRole } from "../domain/types.ts";
 
-const SAFE = new Set(["limite-acordos", "limite", "jogador-invalido", "janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
+const SAFE = new Set(["limite-zero", "limite-acordos", "limite", "jogador-invalido", "janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
   "jogador-invalido", "ja-anunciado", "nao-principal", "minimo", "anuncio-invalido", "recusa", "sem-interessado", "sem-emprestimo", "opcao-invalida", "sem-proposta", "decisao-invalida", "elenco-cheio", "sem-mundo", "fora-do-mundo",
   // MERCADO-001 (economia v5): recusas da capacidade de compra, com a mensagem.
   "caixa", "parcelas", "fluxo", "orcamento"]);

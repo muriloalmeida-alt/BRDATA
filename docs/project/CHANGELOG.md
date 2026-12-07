@@ -79,6 +79,40 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-07 (3) — v13.22.0  (PARCEIROS-001, branch `claude/new-session-ygru7q`)
+
+- **Clubes parceiros** (PARCEIROS-001, aprovado pelo Murilo em 07/12/2026).
+  Clubes do mesmo dono de SAF são parceiros automáticos; além disso, até 2
+  parcerias avulsas com clubes de divisão abaixo (aceitam com reputação
+  ≥ 50 uma divisão abaixo, ≥ 30 duas ou mais), por 2 temporadas, renováveis
+  na última; encerrar vale na virada. Benefícios: empréstimo a 0% aceito e
+  sem taxa; com proposta sua aberta, o parceiro não recebe concorrente nem
+  vende o jogador a outro clube; à vista pelo valor de mercado, aceita sem
+  contraproposta. Tela "Clubes parceiros" (candidatos por divisão) e marca
+  "Parceiro" no Mercado. Módulo `motor/parceiros.js`.
+
+### 2026-12-07 (2) — v13.21.0  (EMPRESTIMO-003, branch `claude/new-session-ygru7q`)
+
+- **Empréstimo a 0%** (EMPRESTIMO-003, aprovado pelo Murilo em 07/12/2026).
+  Nova opção em que o clube de origem paga todo o salário, sem taxa. Parceiro
+  aceita sempre; fora disso, só jovem até 21 anos, reserva lá e titular no
+  seu time (o clube pode recusar ou pedir 20–50%). Máximo de 3 emprestados a
+  0% no elenco. Na CPU, clubes do mesmo dono emprestam jovens entre si a 0%
+  na janela, e eles voltam na virada.
+
+### 2026-12-07 (1) — v13.20.0  (SAF-003, branch `claude/new-session-ygru7q`)
+
+- **SAF com aporte maior, estádio novo, CT novo e nome novo** (SAF-003,
+  aprovado pelo Murilo em 07/12/2026). Na compra o dono aporta 60% da
+  receita anual (mínimo R$ 15 mi, teto R$ 160 mi) e quita o negativo;
+  parcelas de 30% da receita, teto R$ 80 mi; a 1ª parcela entra na virada
+  seguinte sem exigência. Arena do dono pronta na metade da temporada (+50%
+  de lugares, mínimo 5.000, conclui as melhorias). CT pronto na temporada
+  seguinte: +10% de evolução no treino e −15% de chance de lesão em jogo
+  (também na CPU). Nome novo ("HS Bragantino" ou "Maringá SA"), com títulos
+  antigos no nome da época. Telas: "Centro de treinamento", arena no
+  Estádio e aporte/nome antigo em Finanças › SAF.
+
 ### 2026-12-06 (8) — v13.19.0  (JANELA-001, branch `claude/new-session-ygru7q`)
 
 - **Contratações negociadas fora da janela** (JANELA-001, aprovado pelo

@@ -5,7 +5,7 @@ import { engine } from "./engine.ts";
 import type { Res } from "./prep.ts";
 
 const SAFE = new Set(["ja-contratada", "sem-comissao", "area-invalida", "sem-sugestao", "obra-invalida", "obra-em-andamento", "concluida", "bloqueada", "caixa",
-  "tipo-invalido", "com-contrato", "proposta-invalida", "olheiro-invalido", "ja-contratado", "em-missao", "opcao-invalida", "regiao-invalida", "prospecto-invalido", "indicacao-invalida", "decisao-invalida"]);
+  "tipo-invalido", "com-contrato", "proposta-invalida", "olheiro-invalido", "ja-contratado", "em-missao", "opcao-invalida", "regiao-invalida", "prospecto-invalido", "indicacao-invalida", "decisao-invalida", "clube-invalido", "ja-parceiro", "limite", "divisao", "recusa", "sem-parceria", "cedo"]);
 async function write<T = object>(name: string, ...args: unknown[]): Promise<Res<T>> {
   try {
     const s = await engine.get();
@@ -24,8 +24,19 @@ export type Target = { clubId: string; playerId: string };
 export interface Staff { contratada: boolean; custoMensal: number; sugestoes: { area: string; nome: string; texto: string; aplicavel: boolean; alvo: Target | null }[] }
 export interface Stadium {
   nome: string | null; capacidade: number; caixa: number;
+  // SAF-003 (S3): o estádio novo pago pelo dono (em obra ou pronto).
+  estadioNovo?: { nome: string; lugares: number; pronto: boolean; rodada: number; temporada: number; dono: string } | null;
   obra: { id: string; nome: string; rodadasRestantes: number } | null;
   melhorias: { id: string; nome: string; custo: number; rodadas: number; lugares: number; requer: string | null; estado: "disponivel" | "aguardando" | "bloqueada" | "em-obra" | "concluida" }[];
+}
+// SAF-003 (S4): o centro de treinamento.
+export interface TrainingCenter { nivel: number; dono: string | null; prontoEm: number | null; evolucao: number; lesao: number }
+// PARCEIROS-001 (P4): os clubes parceiros e os candidatos.
+export interface Partner { clubId: string; nome: string; tipo: "grupo" | "avulsa"; dono?: string; desde?: number; ate?: number; encerrar?: boolean; renova?: boolean; divisao: string | null }
+export interface Partners {
+  max: number; vagas: number; temporadas: number; temporada: number; reputacao: number;
+  lista: Partner[]; candidatos: { clubId: string; nome: string; divisao: string | null; aceita: boolean; motivo: string | null }[];
+  zero: { usados: number; max: number };
 }
 export interface SponsorDeal { empresa: string; valorTemporada: number; temporadasRestantes: number }
 export interface Sponsors { tipos: { tipo: "master" | "material"; nome: string; contrato: SponsorDeal | null; propostas: { empresa: string; valorTemporada: number; duracao: number }[] | null }[]; totalTemporada: number }
@@ -42,6 +53,11 @@ export const ClubGateway = {
   applySuggestion: (area: string) => write<{ alvo?: Target; texto?: string }>("aplicarSugestao", area),
   stadium: () => read<Stadium>("estadio"),
   startWork: (id: string) => write("iniciarObra", id),
+  trainingCenter: () => read<TrainingCenter>("ct"),
+  partners: () => read<Partners>("parceiros"),
+  signPartner: (clubId: string) => write<{ ate: number; texto: string }>("firmarParceria", clubId),
+  endPartner: (clubId: string, on: boolean) => write<{ encerrar: boolean }>("encerrarParceria", clubId, on),
+  renewPartner: (clubId: string) => write<{ ate: number }>("renovarParceria", clubId),
   sponsors: () => write<Sponsors>("patrocinios"),
   sign: (kind: string, idx: number) => write("assinarPatrocinio", kind, idx),
   scouting: () => read<Scouting>("olheiros"),

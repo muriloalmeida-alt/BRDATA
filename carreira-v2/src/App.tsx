@@ -50,7 +50,7 @@ import { PrepGateway } from "./adapters/prep.ts";
 import { ClubRoster, Compare, Contracts, Ficha, PressStandalone, Talk } from "./screens/SquadPlus.tsx";
 import { AwardsScreen, CupScreen, ContinentalScreen, WorldScreen, H2HScreen, StatsScreen } from "./screens/Games.tsx";
 import { AchievementsScreen, BudgetScreen, WageCapScreen, EditProfileScreen, HelpScreen, PurchaseHistoryScreen, RankingScreen, SavesScreen, SettingsScreen, ShopScreen } from "./screens/More.tsx";
-import { BaseScreen, HireScoutScreen, LedgerScreen, MissionScreen, ProspectsScreen, ScoutsScreen, SponsorsScreen, StadiumScreen, StaffScreen, SuggestionsScreen } from "./screens/Club.tsx";
+import { BaseScreen, HireScoutScreen, LedgerScreen, MissionScreen, ProspectsScreen, ScoutsScreen, SponsorsScreen, StadiumScreen, StaffScreen, SuggestionsScreen, TrainingCenterScreen, PartnersScreen } from "./screens/Club.tsx";
 import { FreeAgents, WorldMarketScreen, LoanListings, History as MarketHistory, Loan, Market, MyOffers, MySales, Negotiation, PendingOffer, Propose, SaleOffers, Target } from "./screens/Market.tsx";
 
 // Tutorial, assistente e recompensa diária: a abertura automática roda no
@@ -329,6 +329,8 @@ export function App() {
   {
     const q = new URLSearchParams(loc.search);
     if (loc.path === `${BASE}/comissao`) return <StaffScreen onChanged={reloadCareer} />;
+    if (loc.path === `${BASE}/ct`) return <TrainingCenterScreen />;
+    if (loc.path === `${BASE}/parceiros`) return <PartnersScreen onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/estadio` || loc.path === `${BASE}/estadio/obra`) return <StadiumScreen key={loc.path + loc.search} work={loc.path.endsWith("/obra") ? q.get("id") : null} onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/patrocinios`) return <SponsorsScreen onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/extrato`) return <LedgerScreen career={data.career} />;

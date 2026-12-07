@@ -33,6 +33,7 @@ import * as temporada from "./temporada.js";
 import * as economia from "./economia.js";
 import * as estadoDaCarreira from "./estado.js";
 import * as registro from "./registro.js";
+import { taxaDoEmprestimo } from "./parceiros.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const teamById = (id) => timePorId(id);
@@ -275,12 +276,13 @@ export function finalizeLoanInAgora(clubId, playerId, { returnRound, buyOption, 
   // MERCADO-001 (v6): a taxa do empréstimo (fora dos planos) ao clube de
   // origem e a obrigação de compra registrada como compromisso futuro.
   if (economia.economiaV6(CAREER)) {
-    const taxa = economia.taxaDeEmprestimo(p, wagePct);
+    const taxa = taxaDoEmprestimo(CAREER, clubId, p, wagePct); // PARCEIROS-001: sem taxa entre parceiros
     if (taxa) { CAREER.finances.cash -= taxa; moverCaixaCpu(clubId, taxa); pushLedger("transferencia", `Taxa de empréstimo — ${p.name} (${teamById(clubId).name})`, -taxa, CAREER.currentRound); p.loanFee = taxa; }
     if (buyOption && buyOption.mandatory) (CAREER.compromissos = CAREER.compromissos || []).push({ tipo: "obrigacao", playerId: p.id, valor: buyOption.value, mes: mesesAteORetorno(CAREER, returnRound) });
   }
   p.loanFromClubId = String(clubId);
   p.loanOriginalWage = p.wage;
+  if (wagePct === 0) p.loanWagePct = 0; // EMPRESTIMO-003 (E5): conta os emprestados a 0%
   p.wage = loanWage;
   p.origin = "loan";
   p.loanReturnRound = returnRound;

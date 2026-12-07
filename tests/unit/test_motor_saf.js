@@ -21,14 +21,14 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
   const S = await mod("saf.js");
   const E = await mod("estado.js");
 
-  await check("R1/R14: só compra quem teve interesse, avançou e segue abaixo de R$ 3 mi; o resto termina sem acordo; teto no seu clube", () => {
+  await check("R1/R14: só compra quem teve interesse, avançou e segue abaixo de R$ 3 mi; o resto termina sem acordo; aporte e teto (SAF-003)", () => {
     const radar = {
       a: { interesse: true, dono: "X", avancou: true, fracao: 0.15, degraus: 1 },
       b: { interesse: true, dono: "Y", avancou: true },
       c: { interesse: true, dono: "Z", avancou: false },
       d: { interesse: false },
       e: { interesse: true, dono: "W", avancou: true, encerrado: "desistiu" },
-      m: { interesse: true, dono: "K", avancou: true, fracao: 0.18, degraus: 2 },
+      m: { interesse: true, dono: "K", avancou: true, fracao: 0.36, degraus: 2 },
     };
     const p = S.planoDaVirada([
       { id: "a", caixa: -5_000_000, receitaAnual: 100_000_000, folha: 1, teto: 2 },
@@ -39,9 +39,10 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
       { id: "f", caixa: -1, receitaAnual: 100_000_000, folha: 1, teto: 2 },
       { id: "m", caixa: 1_000, receitaAnual: 300_000_000, folha: 1, teto: 2 },
     ], {}, 2027, S.SAF_CFG, radar, "m");
-    assert.deepStrictEqual(p.compras.map((c) => [c.id, c.dono, c.divida, c.parcela, c.degraus]), [["a", "X", 5_000_000, 15_000_000, 1], ["m", "K", 0, 30_000_000, 2]]);
+    // SAF-003: aporte na hora de 60% da receita (mín. R$ 15 mi); parcela com teto de R$ 80 mi para todos.
+    assert.deepStrictEqual(p.compras.map((c) => [c.id, c.dono, c.divida, c.aporte, c.parcela, c.degraus]), [["a", "X", 5_000_000, 60_000_000, 15_000_000, 1], ["m", "K", 0, 160_000_000, 80_000_000, 2]]);
     assert.deepStrictEqual(p.semAcordo.map((c) => c.id), ["b", "c"]);
-    assert.strictEqual(S.SAF_CFG.tetoParcelaMeu, 30_000_000);
+    assert.deepStrictEqual([S.SAF_CFG.tetoParcela, S.SAF_CFG.fracaoReceita, S.aporteDaCompra(20_000_000), S.aporteDaCompra(40_000_000), S.aporteDaCompra(2_000_000_000)], [80_000_000, 0.3, 15_000_000, 24_000_000, 160_000_000]);
   });
 
   await check("R5: parcela paga se saudável; retida com caixa negativo ou folha acima do teto", () => {
@@ -109,21 +110,21 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
     const e = A.pressLibraryEntry("22");
     assert.ok(e.pergunta.includes(C.safRadar["1"].dono) && e.respostas.length === 3);
     S.respostaColetiva("C", C);
-    assert.deepStrictEqual([C.safRadar["1"].chance, C.safRadar["1"].fracao, C.safRadar["1"].degraus, S.querColetiva(C)], [0.3, 0.12, 1, false]);
+    assert.deepStrictEqual([C.safRadar["1"].chance, C.safRadar["1"].fracao, C.safRadar["1"].degraus, S.querColetiva(C)], [0.3, 0.24, 1, false]);
     const D = carreira(1_000_000);
     S.rodadaDaSaf(D, 30, SEMPRE);
     S.respostaColetiva("A", D);
-    assert.deepStrictEqual([Math.round(D.safRadar["1"].chance * 100), D.safRadar["1"].fracao, D.safRadar["1"].degraus], [80, 0.18, 2]);
+    assert.deepStrictEqual([Math.round(D.safRadar["1"].chance * 100), D.safRadar["1"].fracao, D.safRadar["1"].degraus], [80, 0.36, 2]);
   });
 
-  await check("R13/R14: andamento 2 rodadas antes do fim; com avanço, a venda sai na virada (aporte 18%, meta +2)", () => {
+  await check("R13/R14: andamento 2 rodadas antes do fim; com avanço, a venda sai na virada (aporte 60% na hora, parcela 36%, meta +2)", () => {
     const C = carreira(-2_000_000);
     negociar(C, "A", { ...SEMPRE, chanceBase: 1 });
     assert.strictEqual(C.safRadar["1"].avancou, true);
     assert.ok(C.newsFeed.some((n) => /Negociação avança/.test(n.texto)));
     S.viradaDaSaf(C, 2027);
     const s = C.saf["1"];
-    assert.deepStrictEqual([s.parcela, s.divida, s.pagas, C.finances.cash], [21_600_000, 2_000_000, 1, 21_600_000]);
+    assert.deepStrictEqual([s.aporte, s.parcela, s.divida, s.pagas, C.finances.cash], [72_000_000, 43_200_000, 2_000_000, 0, 72_000_000]);
     assert.strictEqual(C.safRadar, undefined, "o radar zera na virada");
     S.aplicarMetaDoDono(C);
     assert.strictEqual(C.boardGoal.target, 4, "10 → 6 → 4");
@@ -158,18 +159,20 @@ const jogadores = (n, wage) => Array.from({ length: n }, (_, i) => ({ id: `j${i}
     assert.deepStrictEqual([p.compras.length, C.saf, C.finances.cash], [0, undefined, -2_000_000]);
   });
 
-  await check("Virada seguinte: saudável recebe a 2ª; no negativo, retida (aviso); 10 parcelas no total", () => {
+  await check("Viradas seguintes: a 1ª parcela entra sem exigência; da 2ª em diante, no negativo, retida (aviso); 10 parcelas no total", () => {
     const C = carreira(-2_000_000);
     negociar(C, "B", { ...SEMPRE, chanceBase: 1 });
     S.viradaDaSaf(C, 2027);
     const p1 = C.saf["1"].parcela;
     C.finances.cash = 1_000;
+    assert.strictEqual(C.saf["1"].pagas, 0, "na compra, só o aporte");
+    C.finances.cash = -1_000;
     S.viradaDaSaf(C, 2028);
-    assert.deepStrictEqual([C.saf["1"].pagas, C.finances.cash], [2, 1_000 + p1]);
+    assert.deepStrictEqual([C.saf["1"].pagas, C.finances.cash], [1, -1_000 + p1], "a 1ª parcela entra mesmo no negativo");
     C.finances.cash = -500;
     S.viradaDaSaf(C, 2029);
-    assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas, C.finances.cash], [2, 1, -500]);
-    assert.ok(C.notifications.some((x) => x.text.includes("reteve a parcela 3/10")));
+    assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas, C.finances.cash], [1, 1, -500]);
+    assert.ok(C.notifications.some((x) => x.text.includes("reteve a parcela 2/10")));
     for (let a = 2030; a < 2040; a++) { C.finances.cash = 0; C.currentRound = 30; S.rodadaDaSaf(C, 30, SEMPRE); S.viradaDaSaf(C, a); }
     assert.deepStrictEqual([C.saf["1"].pagas, C.saf["1"].retidas], [9, 1], "10 no total, e o clube não entra no radar de novo");
   });

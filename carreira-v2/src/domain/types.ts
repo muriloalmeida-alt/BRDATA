@@ -6,7 +6,14 @@
 
 // SAF-002: a negociação de SAF em andamento na temporada (motor/saf.js, safRadar).
 export interface SafTalkInfo { interesse: boolean; dono?: string; rodada?: number; chance?: number; avancou?: boolean | null; encerrado?: string; coletiva?: string | null }
-export interface SafInfo { dono: string; desde: number; divida?: number; parcela: number; total?: number; pagas?: number; retidas?: number; recebido?: number }
+export interface SafName { antigo: string; novo: string; formato?: string }
+export interface SafInfo {
+  dono: string; desde: number; divida?: number; parcela: number; total?: number; pagas?: number; retidas?: number; recebido?: number;
+  // SAF-003: aporte da compra, nome novo, estádio e CT (opcionais).
+  aporte?: number; nome?: SafName; nomePendente?: SafName;
+  estadio?: { nome: string; lugares: number; temporada: number; rodada: number; pronto: boolean };
+  ct?: { nivel: number; desde: number };
+}
 export interface Team {
   id: string | number;
   name: string;
@@ -52,7 +59,7 @@ export interface Player {
   seasonHistory?: { year: number; clubName?: string; apps?: number; goals?: number; assists?: number; overall?: number }[];
   // Fase 8 (mercado): empréstimos.
   onLoanFromClubId?: string | number; loanFromClubId?: string | number; loanReturnRound?: number | null;
-  loanBuyOption?: { mandatory: boolean; value: number } | null; loanOriginalWage?: number;
+  loanBuyOption?: { mandatory: boolean; value: number } | null; loanOriginalWage?: number; loanWagePct?: number;
   // EMPRESTIMO-DISPONIVEL (15/11): seu jogador disponível para empréstimo.
   loanListed?: boolean;
   // CAMPO-001 (03/12): número fixo da camisa no clube (motor/camisas.js).
@@ -107,6 +114,8 @@ export interface Career {
   parcelasMensais?: { valor: number; meses: number; label: string; banco?: boolean }[];
   // FAVORITOS-001: ids dos jogadores favoritos (ausente = nenhum).
   favoritos?: string[];
+  // PARCEIROS-001: parcerias avulsas do seu clube (as de grupo vêm de saf).
+  parceiros?: { avulsas?: { clubId: string; desde: number; ate: number; encerrar?: boolean }[] };
   // BANCO-001: empréstimo bancário ativo (null/ausente = nenhum).
   emprestimoBancario?: { valor: number; taxa: number; meses: number; parcela: number; pagas: number; temporada?: number } | null;
   // SAF-001: clubes que viraram SAF (o seu e os da CPU), por id.
@@ -168,6 +177,7 @@ export interface OfferOut {
   // JANELA-001: enviada fora da janela; "acordada" = acordo que chega na
   // abertura (chegaEm: "em julho"); tipo "emprestimo" = pedido de empréstimo.
   foraDaJanela?: boolean; chegaEm?: string; tipo?: "emprestimo";
+  emprestimo?: { duracao?: string; percentual?: number; buyOption?: { mandatory: boolean; value: number } | null };
 }
 export type OfferRole = "titular" | "rotacao" | "reserva";
 export interface Listing {
