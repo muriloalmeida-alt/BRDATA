@@ -37,7 +37,14 @@ export interface MarketInfo {
 export interface FreeAgent { id: string; nome: string; grupo: PlayerGroup; idade: number | null; overall: number; potencial: number | null; salario: number; ultimoClube: string | null; lesionado: boolean }
 export interface SaleListing { id: string; clubeId: string; motivos: string[]; motivo: string; papelNoSeuTime: "titular" | "rotacao" | "reserva"; chance: number; valorMinimo: number }
 export const DIVISION: Record<string, string> = { brasileirao: "Série A", serie_b: "Série B", serie_c: "Série C" };
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// DESEMPENHO-001: com muitas ligas o Mercado filtra milhares de nomes a cada
+// tecla; o nome normalizado fica guardado (nomes se repetem entre buscas).
+const NORM = new Map<string, string>();
+const norm = (s: string) => {
+  let v = NORM.get(s);
+  if (v === undefined) { v = s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); if (NORM.size > 60000) NORM.clear(); NORM.set(s, v); }
+  return v;
+};
 
 // ---------- Lista e filtros (CAP05-T01) ----------
 export type MarketSort = "valor" | "overall" | "idade";

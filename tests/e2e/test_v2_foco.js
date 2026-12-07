@@ -133,6 +133,9 @@ const { retomarParadasAutomaticas, newCareer, serverCareer, iniciarPeloPreJogo }
   // com a mesma sessão.
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", storageState: await ctx.storageState() });
   await retomarParadasAutomaticas(ctx3);
+  // DESEMPENHO-001: sem a janela de conciliação, o motor busca o save ao
+  // abrir (é essa busca que fica sem resposta aqui).
+  await ctx3.addInitScript(() => { window.__BRDATA_CONCILIACAO_MS__ = 0; });
   const v3 = await ctx3.newPage();
   let hang = true, motorPedido = false;
   v3.on("request", (r) => { if (new URL(r.url()).pathname === "/js/motor/v2.js") motorPedido = true; });

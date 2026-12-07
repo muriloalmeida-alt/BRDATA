@@ -747,6 +747,9 @@ export async function contarMercadoDoNovoSave(cfg, clubId, ligaDoClube, o) {
   const meuPais = paisDe(ligaDoClube);
   const clubes = [];
   const porLiga = {};
+  // DESEMPENHO-001: os elencos das ligas de fora chegam em paralelo (antes,
+  // uma liga por vez: com todas as ligas, segundos na Revisão).
+  if (indice) await Promise.all(cfg.ligas.filter((l) => !(meuPais === "BR" && paisDe(l) === "BR")).map((l) => elencosDaLigaDoMundo(l, o.buscar).catch(() => null)));
   for (const l of cfg.ligas) {
     if (meuPais === "BR" && paisDe(l) === "BR") {
       const times = await o.timesDoBrasil(l);
@@ -932,6 +935,11 @@ export async function vitrineDoMercado(CAREER, buscar) {
   const clubes = [];
   const elencos = {};
   const ativos = new Set(CAREER.mundoLeve.ativos || []);
+  // DESEMPENHO-001: na 1ª visita, os elencos das ligas em paralelo.
+  if (!vitrineEmCache.porClube.size) {
+    const ligas = Object.entries(CAREER.mundoLeve.paises).filter(([cod]) => !ativos.has(cod)).flatMap(([, P]) => Object.keys(P.ligas)).filter((l) => MC.ligaNoMercado(CAREER, l));
+    await Promise.all(ligas.map((l) => elencosDaLigaDoMundo(l, buscar).catch(() => null)));
+  }
   for (const [cod, P] of Object.entries(CAREER.mundoLeve.paises)) {
     if (ativos.has(cod)) continue;
     for (const [liga, L] of Object.entries(P.ligas)) {

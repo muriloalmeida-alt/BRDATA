@@ -15,6 +15,79 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+DESEMPENHO-001 — Velocidade do jogo com muitas ligas escolhidas
+
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; janela de 60 s, "Suba pra 60s").
+Antes: REVISÃO DO PM NECESSÁRIA (07/12/2026).
+Pedido (Murilo, 07/12/2026): "Vamos ter que lidar com a velocidade do jogo.
+Ficou muito lento em várias telas ao selecionar diversas ligas".
+
+Diagnóstico (medido no navegador, carreira nova com as 33 ligas e clube da
+Premier League; celular simulado: CPU 4× mais lenta e rede 4G de 150 ms /
+1,6 Mbps):
+D1 Causa principal: cada comando do motor (abrir o Mercado, o Treino, os
+   Clubes de outros países, cada prévia de proposta, cada passo da rodada)
+   conferia se o save mudou no servidor BAIXANDO o save inteiro (~700 KB;
+   ~70 KB em gzip) e recalculando o hash dele. O Mercado fazia isso 3 vezes
+   a cada abertura. Quanto maior o save (mais ligas, mais temporadas), pior.
+D2 Mercado: com todas as ligas a lista tem ~10 mil atletas, refeita a cada
+   desenho da tela e a cada tecla da busca (nome normalizado de novo a cada vez).
+D3 Criação: os elencos das ligas de fora eram baixados uma liga por vez
+   (contagem da Revisão e 1ª abertura do Mercado).
+As telas que não usam o motor (Início, Elenco, Tabela, Jogos, Clube,
+Finanças etc.) já eram rápidas (20–100 ms) e seguem iguais.
+
+O que foi feito:
+F1 A conferência com o servidor vale por 60 s na mesma janela do jogo
+   (`public/js/motor/repositorio.js`, CONCILIACAO_MS). O save do aparelho
+   continua lido a cada vez, então tudo o que este aparelho grava aparece
+   na hora. Só o progresso feito em OUTRO aparelho espera: entra na próxima
+   conferência (depois de 60 s, ao voltar para o jogo vindo de outro app, ou
+   ao recarregar). Conflito entre aparelhos já detectado sempre confere.
+   Apagar e importar carreira fecham a janela. Sem rede, nada muda.
+F2 Mercado (`carreira-v2/src/screens/Market.tsx`, `domain/market.ts`): a
+   lista só é refeita quando mudam os dados ou os filtros; a busca usa
+   `useDeferredValue` (a digitação não trava); nome normalizado guardado.
+F3 Motor (`carreiramundo.js`): elencos das ligas de fora em paralelo na
+   contagem da Revisão e na vitrine do Mercado.
+
+Medição (antes → depois, celular simulado):
+| Tela / ação | Antes | Depois |
+|---|---|---|
+| Mercado (volta à tela) | 1,7–2,1 s, 3 downloads do save | 0,17–0,22 s, nenhum |
+| Mercado (1ª abertura, abre o motor) | 4,0 s | 1,8 s |
+| Treino | 0,85 s | 0,07–0,1 s |
+| Clubes de outros países | 0,9 s | 0,1 s |
+| Rodada inteira (semana, jogo, pós-jogo) | 4,1–4,5 s | 2,1–2,3 s |
+| Busca no Mercado (6 teclas) | 0,45 s, travadas de 0,3 s | 0,21 s, 0,05 s |
+| Revisão da criação (contagem) | 4,4 s | 4,4 s (ver pendência P2) |
+
+Testes:
+- Novo: `tests/unit/test_repositorio_conciliacao.js` (7 casos: sem novo
+  download dentro da janela; gravação deste aparelho aparece na hora; outro
+  aparelho entra depois da janela; janela 0 fora do navegador; conflito
+  sempre confere; apagar fecha a janela; sem rede não abre janela).
+- `test_v2_escalacao` (passo 7, "outra aba grava no servidor") e
+  `test_v2_foco` (passo 4, "motor que não abre") simulam gravação/espera no
+  servidor: desligam a janela com `window.__BRDATA_CONCILIACAO_MS__ = 0`.
+- v2: tsc, 202 testes, build. Suíte completa: 233/233 (07/12/2026).
+
+Pontos para o PM:
+P1 Risco aceito por F1: se a mesma conta estiver aberta em DOIS aparelhos ao
+   mesmo tempo e os dois jogarem dentro de 60 s, a gravação de um pode cobrir
+   a do outro sem o aviso de conflito (antes o intervalo era de
+   milissegundos a poucos segundos). Duas abas do mesmo navegador seguem
+   protegidas (só uma joga por vez). Janela ajustada de 30 s para 60 s a
+   pedido do Murilo (07/12/2026, "Suba pra 60s").
+P2 A Revisão da criação ainda leva ~4 s no 1º uso: é o download e a
+   gravação no aparelho dos elencos das ~30 ligas (uma vez só; depois ficam
+   no aparelho). Melhorar exige mudar o servidor (um pacote só com a
+   contagem); fica para uma próxima demanda, se quiser.
+P3 A 1ª abertura do Mercado na sessão (1,8 s) inclui abrir o motor; já é
+   pré-carregado depois do Início.
+
+⸻
+
 ONBOARDING-001 — Onboarding da nova carreira (5 etapas) e mercado das ligas escolhidas
 
 Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).

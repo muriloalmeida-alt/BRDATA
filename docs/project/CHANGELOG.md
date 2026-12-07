@@ -79,6 +79,20 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-07 (6) — v13.23.1  (DESEMPENHO-001, branch `claude/new-session-ygru7q`)
+
+- **Jogo mais rápido com muitas ligas** (DESEMPENHO-001, aprovado pelo
+  Murilo em 07/12/2026). Cada comando do motor baixava o save inteiro do
+  servidor (~700 KB) só para conferir se mudou — o Mercado, 3 vezes por
+  abertura. Agora a conferência com o servidor vale por 60 s na mesma janela
+  (`public/js/motor/repositorio.js`; o save do aparelho segue lido a cada
+  vez; outro aparelho entra na próxima conferência, ao voltar ao jogo ou ao
+  recarregar). Mercado: lista refeita só quando mudam dados ou filtros, busca
+  sem travar (`carreira-v2/src/screens/Market.tsx`, `domain/market.ts`).
+  Elencos das ligas de fora baixados em paralelo (`motor/carreiramundo.js`).
+  Celular simulado: Mercado 1,7–2,1 s → 0,2 s; Treino 0,85 → 0,1 s; rodada
+  ~4,3 → ~2,2 s. Teste novo `tests/unit/test_repositorio_conciliacao.js`.
+
 ### 2026-12-07 (5) — v13.23.0  (ONBOARDING-001, branch `claude/new-session-ygru7q`)
 
 - **Nova carreira em 5 etapas e Mercado das ligas escolhidas**
