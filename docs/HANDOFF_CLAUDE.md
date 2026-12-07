@@ -9,8 +9,49 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
-Só ficam aqui as demandas do TL Player (Primeiro Contrato). As demais
-foram encerradas pelo Murilo em 07/12/2026 e estão no Histórico, abaixo.
+Em 07/12/2026 o Murilo encerrou todas as demandas, menos as do TL Player
+(Primeiro Contrato); as encerradas estão no Histórico, abaixo. Demandas
+novas entram aqui, acima das do TL Player.
+
+⸻
+
+CONEXAO-IDB — "Não foi possível carregar." e "Tentar novamente" sem efeito
+
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (07/12/2026). Defeito (P0), relatado pelo
+Murilo com captura do iPhone: quando aparece a tela "Não foi possível
+carregar.", o "Tentar novamente" nunca funciona; só fechar e abrir o app.
+
+Causa: a carreira mora no aparelho (IndexedDB, OFFLINE-001). O repositório
+(`public/js/motor/repositorio.js`) abria a conexão uma vez e a guardava para
+sempre. No iPhone, o sistema fecha essa conexão quando o app fica em segundo
+plano; a partir daí toda leitura falha ("connection is closing" /
+"Connection to Indexed Database server lost"), e o "Tentar novamente" refazia
+a carga sobre a mesma conexão morta. Fechar e abrir o app criava uma nova.
+
+Correção:
+- `repositorio.js`: a conexão fechada pelo sistema é esquecida (onclose e
+  onversionchange) e, se uma operação falhar por conexão perdida
+  (InvalidStateError, UnknownError ou mensagem de conexão), o repositório
+  abre outra e repete a operação uma vez (put e delete repetidos não mudam o
+  resultado). Outros erros (ex.: espaço cheio) chegam a quem chamou, como
+  antes. Vale para a tela e para o motor (as duas instâncias do repositório).
+- `carreira-v2/src/App.tsx`: rede de segurança — se a carga falhar de novo
+  depois de um "Tentar novamente", o botão seguinte recarrega o app inteiro
+  (o mesmo que fechar e abrir).
+
+Testes:
+- novo `tests/unit/test_repositorio_conexao.js` (4/4), com um IndexedDB falso
+  que perde a conexão: sem aviso, com aviso, no meio de uma gravação, e erro
+  que não é de conexão (não repete). Sem a correção, 3 dos 4 falham;
+- v2: tipos, unitários e build;
+- suíte completa: 230/230 (com o teste novo); v2: 196 unitários.
+
+Pontos para o PM:
+1. Não consegui reproduzir no iPhone daqui (só Chromium); a causa é a mais
+   provável pela captura e pelo comportamento conhecido do Safari. Vale
+   conferir no aparelho depois do deploy.
+2. A tela de erro continua a mesma ("Não foi possível carregar.").
 
 ⸻
 

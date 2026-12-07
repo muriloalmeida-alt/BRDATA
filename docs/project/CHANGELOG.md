@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-07 (4) — v13.22.1  (CONEXAO-IDB, branch `claude/new-session-ygru7q`)
+
+- **"Tentar novamente" volta a funcionar** (CONEXAO-IDB, aprovado pelo
+  Murilo em 07/12/2026). No iPhone, o sistema fecha a conexão do
+  armazenamento do aparelho (IndexedDB) com o app em segundo plano, e o
+  repositório seguia usando a conexão morta: a tela "Não foi possível
+  carregar." só saía fechando e abrindo o app. Agora a conexão perdida é
+  reaberta e a operação repetida uma vez (`motor/repositorio.js`); se a
+  carga falhar de novo depois de um "Tentar novamente", o botão recarrega o
+  app. Teste `tests/unit/test_repositorio_conexao.js`.
+
 ### 2026-12-07 (3) — v13.22.0  (PARCEIROS-001, branch `claude/new-session-ygru7q`)
 
 - **Clubes parceiros** (PARCEIROS-001, aprovado pelo Murilo em 07/12/2026).

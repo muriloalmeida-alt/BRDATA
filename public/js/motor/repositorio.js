@@ -68,6 +68,7 @@ export function criarRepositorio(opts = {}) {
   const idb = opts.indexedDB !== undefined ? opts.indexedDB : (typeof indexedDB !== "undefined" ? indexedDB : null);
   const buscar = opts.fetch || ((...a) => fetch(...a));
   let banco = null;
+  let conexao = null;
 
   function abrir() {
     if (!idb) return Promise.reject(new Error("sem-indexeddb"));
@@ -79,28 +80,56 @@ export function criarRepositorio(opts = {}) {
           if (!db.objectStoreNames.contains(LOJA_SAVES)) db.createObjectStore(LOJA_SAVES, { keyPath: "conta" });
           if (!db.objectStoreNames.contains(LOJA_PERFIL)) db.createObjectStore(LOJA_PERFIL, { keyPath: "chave" });
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {
+          const db = req.result;
+          // CONEXAO-IDB: no iPhone, o sistema fecha a conexão quando o app
+          // fica em segundo plano. Esquecida aqui, a próxima operação abre
+          // outra (antes, "Tentar novamente" usava a conexão morta para sempre).
+          const esquecer = () => { if (conexao === db) { conexao = null; banco = null; } };
+          db.onclose = esquecer;
+          db.onversionchange = () => { esquecer(); try { db.close(); } catch (_) { /* já fechada */ } };
+          conexao = db;
+          resolve(db);
+        };
         req.onerror = () => { banco = null; reject(req.error); };
         req.onblocked = () => { banco = null; reject(new Error("banco-bloqueado")); };
       });
     }
     return banco;
   }
-  async function lerLoja(loja, chave) {
-    const db = await abrir();
-    return prometer(db.transaction(loja, "readonly").objectStore(loja).get(chave));
+  // CONEXAO-IDB: conexão perdida (InvalidStateError ao abrir a transação,
+  // UnknownError/AbortError de conexão no iPhone): esquece, abre outra e tenta
+  // de novo, uma vez. put e delete repetidos não mudam o resultado.
+  function conexaoPerdida(e) {
+    const nome = e && e.name;
+    return nome === "InvalidStateError" || nome === "UnknownError" || /connection|conex|closing|closed/i.test(String((e && e.message) || ""));
   }
-  async function escreverLoja(loja, valor) {
+  async function comBanco(fn) {
     const db = await abrir();
-    const tx = db.transaction(loja, "readwrite");
-    tx.objectStore(loja).put(valor);
-    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("abortada")); });
+    try { return await fn(db); }
+    catch (e) {
+      if (!conexaoPerdida(e)) throw e;
+      if (conexao === db) { conexao = null; banco = null; }
+      try { db.close(); } catch (_) { /* já fechada */ }
+      return fn(await abrir());
+    }
   }
-  async function apagarLoja(loja, chave) {
-    const db = await abrir();
-    const tx = db.transaction(loja, "readwrite");
-    tx.objectStore(loja).delete(chave);
-    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+  function lerLoja(loja, chave) {
+    return comBanco((db) => prometer(db.transaction(loja, "readonly").objectStore(loja).get(chave)));
+  }
+  function escreverLoja(loja, valor) {
+    return comBanco(async (db) => {
+      const tx = db.transaction(loja, "readwrite");
+      tx.objectStore(loja).put(valor);
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("abortada")); });
+    });
+  }
+  function apagarLoja(loja, chave) {
+    return comBanco(async (db) => {
+      const tx = db.transaction(loja, "readwrite");
+      tx.objectStore(loja).delete(chave);
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("abortada")); });
+    });
   }
 
   // Pedido ao servidor. Devolve { rede: false } se não houve resposta.

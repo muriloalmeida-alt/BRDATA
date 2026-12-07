@@ -58,6 +58,8 @@ import { FreeAgents, WorldMarketScreen, LoanListings, History as MarketHistory, 
 let autoDone = false;
 // Conta cuja carreira esta aba segura (travarAba, OFFLINE-001).
 let abaTravada: string | null = null;
+// Cargas que falharam seguidas nesta abertura (CONEXAO-IDB).
+let falhas = 0;
 
 type Data = { career: Career; teamById: (id: string | number) => Team; user: SessionUser };
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "outra-aba"; conta: string } | { kind: "login" } | { kind: "nova"; user: SessionUser } | { kind: "ready"; data: Data };
@@ -115,13 +117,19 @@ export function App() {
       // OFFLINE-001: app fechado no meio de uma partida da liga → ela volta
       // pausada no mesmo minuto (o motor a retoma ao abrir).
       if (await CareerGateway.matchInProgress()) { autoDone = true; navigate(`${BASE}/partida`, { replace: true }); }
+      falhas = 0;
       setState({ kind: "ready", data: { career, teamById, user } });
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) { setState({ kind: "login" }); return; }
+      falhas += 1;
       setState({ kind: "error", message: "Não foi possível carregar." });
     }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // CONEXAO-IDB: "Tentar novamente" refaz a carga; se ela já falhou de novo
+  // depois de uma tentativa, recarrega o app inteiro (o mesmo que fechar e
+  // abrir), em vez de deixar o técnico preso na tela de erro.
+  const tentarDeNovo = useCallback(() => { if (falhas >= 2) { location.reload(); return; } load(); }, [load]);
 
   // Grava uma mudança de escalação (relê → aplica → PUT). Devolve a
   // mensagem de erro para a tela, null se gravou, ou a recomposição do banco
@@ -242,7 +250,7 @@ export function App() {
     return <CompetitionScreen />;
   }
   if (state.kind === "error" || !data || !home) {
-    return <div className="state" role="alert">{state.kind === "error" ? state.message : "Não foi possível carregar."}<button className="state-btn" onClick={load}>Tentar novamente</button></div>;
+    return <div className="state" role="alert">{state.kind === "error" ? state.message : "Não foi possível carregar."}<button className="state-btn" onClick={tentarDeNovo}>Tentar novamente</button></div>;
   }
 
   const sessionSheet = expired ? (
