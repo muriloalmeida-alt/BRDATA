@@ -27,6 +27,7 @@ import { pushNotification } from "./registro.js";
 import { ambiente, avisar, leagueSquadFor, marketClub, pushTransferLog, finalizeIncomingPurchase, maybeSpawnRivalOffer, calendarOn, CALENDAR_WINDOW_PHASES, ganchos, pickRandomOtherClub, temVagaCpu, entrarNoElencoCpu, moverCaixaCpu, transferScore, financeiroScore, pickWeightedByScore, minSquadSizeFor, SUBPOS_LABEL, subPositionOf, estadoFinanceiroDaCpu } from "./semana.js";
 import { wageBill } from "./financas.js";
 import { acordar, deveAcordar } from "./acordos.js";
+import * as parceiros from "./parceiros.js";
 
 export const PAPEIS = ["titular", "rotacao", "reserva"];
 export const ANOS = [1, 2, 3, 4, 5];
@@ -130,6 +131,8 @@ export function resolverProposta(o, round) {
       pushTransferLog(`${o.rivalOffer.clubName} venceu a disputa por ${o.playerName} (sua proposta era de ${fmtBRL(o.offerValue)}).`, round);
       return false;
     }
+    // PARCEIROS-001 (P2): à vista pelo valor de mercado, o parceiro aceita.
+    if (parceiros.parceiroAceitaAVista(o)) return fecharComAtleta(o, p, round);
     const aVenda = motivosAVendaNoClube(p, o.clubId).length > 0;
     // ECON-001b: demanda (comprador de mercado mais caro paga parte da diferença).
     const demanda = economia.fatorDeDemanda(carreiraAtual(), carreiraAtual().clubId, o.clubId);
@@ -366,7 +369,8 @@ export function mercadoCpuDaRodada(round) {
     // cache nele): o mesmo resultado de financeiroScore/transferScore por id.
     const clube = marketClub(comprador.id);
     const cands = vendedores.flatMap((v) => leagueSquadFor(v.id)
-      .filter((p) => p.onLoanFromClubId == null && mercado.financeiroScore(p, compradorSq, clube) > 0)
+      // PARCEIROS-001 (P2): o parceiro não vende para a CPU quem você quer.
+      .filter((p) => p.onLoanFromClubId == null && !parceiros.protegidoPeloParceiro(p, v.id) && mercado.financeiroScore(p, compradorSq, clube) > 0)
       .map((p) => ({ item: { p, v }, score: mercado.transferScore(p, clube) })))
       .sort((a, b) => b.score - a.score).slice(0, MERCADO_CPU.candidatos);
     if (!cands.length) continue;

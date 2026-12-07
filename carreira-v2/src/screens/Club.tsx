@@ -1,6 +1,8 @@
 // Fase 9 (plano de independência) — clube pela v2:
 // - /carreira/comissao: Comissão técnica (CAP02-T04, complemento 38 col. 1);
 // - /carreira/estadio e /estadio/obra?id=: Estádio e obras (CAP06-T07, 38 col. 2-3);
+// - /carreira/ct: Centro de treinamento (SAF-003, S4);
+// - /carreira/parceiros: Clubes parceiros (PARCEIROS-001, P4);
 // - /carreira/patrocinios: Propostas de patrocínio (CAP06-N01, 39 col. 1);
 // - /carreira/extrato: Extrato financeiro (CAP02-N05, 39 col. 2);
 // - /carreira/olheiros (+ /contratar, /missao, /indicacoes, /relatorios,
@@ -8,7 +10,7 @@
 //   e prospectos (CAP05-T09, 40 col. 1);
 // - /carreira/base: Categorias de base (CAP05-T10, 40 col. 2).
 import { useCallback, useState } from "react";
-import { ClubGateway, type Scouting, type Sponsors, type Stadium, type Staff } from "../adapters/club.ts";
+import { ClubGateway, type Scouting, type Sponsors, type Partners, type Stadium, type Staff, type TrainingCenter } from "../adapters/club.ts";
 import { MarketGateway } from "../adapters/market.ts";
 import type { Res } from "../adapters/prep.ts";
 import { BASE_CAT_LABEL, POSITION, REGION_LABEL, baseCounts, baseList, buildLedger, buildProspects, buildSuggestions, ledgerFilters, scoutStatus, type BaseCat } from "../domain/club.ts";
@@ -156,11 +158,122 @@ export function StadiumScreen({ work, onChanged }: { work: string | null; onChan
           <span className="tb-bar" aria-hidden="true" />
           <p className="screen-sub">Capacidade, obras e melhorias.</p>
           <section className="wk-sec"><Rows rows={[{ label: "Nome do estádio", value: s.nome || "—" }, { label: "Capacidade", value: `${s.capacidade.toLocaleString("pt-BR")} lugares` }, ...(s.obra ? [{ label: "Em obra", value: `${s.obra.nome} · ${s.obra.rodadasRestantes} rod.` }] : [])]} /></section>
+          {s.estadioNovo && !s.estadioNovo.pronto && <section className="wk-sec cl-arena" aria-labelledby="st-n"><h2 className="kicker-caps" id="st-n">Estádio novo</h2>
+            <p className="wk-note cl-lead">{s.estadioNovo.nome}: obra paga por {s.estadioNovo.dono}, sem sair do caixa.</p>
+            <Rows rows={[{ label: "Lugares a mais", value: `+${s.estadioNovo.lugares.toLocaleString("pt-BR")}` }, { label: "Pronto", value: `Rodada ${s.estadioNovo.rodada} de ${s.estadioNovo.temporada}` }]} />
+            <p className="wk-note">Quando ficar pronto, as melhorias abaixo também ficam concluídas.</p>
+          </section>}
+          {s.estadioNovo && s.estadioNovo.pronto && <p className="wk-note cl-arena">Estádio novo pago por {s.estadioNovo.dono}: +{s.estadioNovo.lugares.toLocaleString("pt-BR")} lugares.</p>}
           <nav className="wk-sec" aria-labelledby="st-m"><h2 className="kicker-caps" id="st-m">Melhorias</h2>
             {s.melhorias.map((x) => <NavRow key={x.id} to={`${BASE}/estadio/obra?id=${x.id}`} title={x.nome} sub={`${WORK_STATE[x.estado]} · ${moneyShort(x.custo)} · ${x.rodadas} rodadas`} value="Ver" />)}
             {s.melhorias.filter((x) => x.requer).map((x) => <p key={x.id} className="wk-note">{x.nome} exige {x.requer}.</p>)}
           </nav>
           <Foot />
+        </>);
+      }}</Loading>
+    </div>
+  );
+}
+
+// ---------- Centro de treinamento (SAF-003, S4) ----------
+export function TrainingCenterScreen() {
+  const load = useCallback(() => ClubGateway.trainingCenter(), []);
+  const [data] = useRead<TrainingCenter>(load);
+  return (
+    <div className="wk pr">
+      <Head ctx="Centro de treinamento" back={CLUBE} />
+      <Loading data={data}>{() => {
+        const c = data as TrainingCenter;
+        const novo = c.nivel >= 2;
+        return (<>
+          <h1 className="screen-title">{novo ? "CT novo em uso." : "Onde o elenco treina."}</h1>
+          <span className="tb-bar" aria-hidden="true" />
+          <p className="screen-sub">{novo ? `Pago por ${c.dono}, dono da SAF.` : c.dono ? `${c.dono} está construindo um CT novo.` : "O CT de sempre do clube."}</p>
+          <section className="wk-sec ct-sec"><Rows rows={[
+            { label: "Nível", value: `${c.nivel}` },
+            { label: "Evolução no treino", value: novo ? `+${c.evolucao}%` : "Normal" },
+            { label: "Risco de lesão", value: novo ? `−${c.lesao}%` : "Normal" },
+            ...(!novo && c.prontoEm ? [{ label: "CT novo pronto", value: `Temporada ${c.prontoEm}` }] : []),
+          ]} />
+          <p className="wk-note">{novo ? "O treino rende mais e os jogadores se machucam menos." : c.prontoEm ? "Quando ficar pronto, o treino rende 10% mais e o risco de lesão cai 15%." : "Um CT novo só vem com um dono de SAF."}</p>
+          </section>
+          <Foot />
+        </>);
+      }}</Loading>
+    </div>
+  );
+}
+
+// ---------- Clubes parceiros (PARCEIROS-001, P4) ----------
+const DIV_SHORT: Record<string, string> = { brasileirao: "Série A", serie_b: "Série B", serie_c: "Série C" };
+const divName = (d: string | null) => (d ? DIV_SHORT[d] || d : "Outra divisão");
+// Candidatos agrupados por divisão (na ordem do motor); quem aceita primeiro.
+type Candidate = Partners["candidatos"][number];
+function divisionsOf(list: Candidate[]): [string | null, Candidate[]][] {
+  const m = new Map<string | null, Candidate[]>();
+  for (const c of list) m.set(c.divisao, [...(m.get(c.divisao) || []), c]);
+  return [...m.entries()].map(([d, cs]) => [d, cs.slice().sort((x, y) => Number(y.aceita) - Number(x.aceita))]);
+}
+export function PartnersScreen({ onChanged }: { onChanged: () => Promise<void> | void }) {
+  const load = useCallback(() => ClubGateway.partners(), []);
+  const [data, reload] = useRead<Partners>(load);
+  const a = useAct();
+  const [ask, setAsk] = useState<{ id: string; nome: string; kind: "sign" | "end" } | null>(null);
+  const after = async (msg: string) => { setAsk(null); a.setMsg(msg); await onChanged(); reload(); };
+  return (
+    <div className="wk pr">
+      <Head ctx="Clubes parceiros" back={CLUBE} />
+      <Loading data={data}>{() => {
+        const s = data as Partners;
+        const groups = s.lista.filter((x) => x.tipo === "grupo"), own = s.lista.filter((x) => x.tipo === "avulsa");
+        return (<>
+          <h1 className="screen-title">Parceiros abrem portas.</h1>
+          <span className="tb-bar" aria-hidden="true" />
+          <p className="screen-sub">Clubes do mesmo dono e parcerias que você firma.</p>
+          <section className="wk-sec pc-ben" aria-labelledby="pc-b"><h2 className="kicker-caps" id="pc-b">Benefícios</h2>
+            <ul className="pc-list">
+              <li>Empréstimo a 0% (o parceiro paga o salário), sem taxa de empréstimo.</li>
+              <li>À vista pelo valor de mercado, o parceiro aceita sem contraproposta.</li>
+              <li>Prioridade: com a sua proposta aberta, ele não vende o jogador para outro clube.</li>
+            </ul>
+            <p className="wk-note">Emprestados a 0% no seu elenco: {s.zero.usados} de {s.zero.max}.</p>
+          </section>
+          <section className="wk-sec" aria-labelledby="pc-p"><h2 className="kicker-caps" id="pc-p">Seus parceiros</h2>
+            {!s.lista.length && <p className="wk-note">Nenhum parceiro ainda. Firme uma parceria com um clube de divisão abaixo da sua.</p>}
+            {groups.map((x) => <div key={x.clubId} className="pc-row"><span className="row-body"><span className="row-title">{x.nome}</span><span className="row-sub">Mesmo dono ({x.dono}) · {divName(x.divisao)}</span></span></div>)}
+            {own.map((x) => (
+              <div key={x.clubId} className="pc-row">
+                <span className="row-body"><span className="row-title">{x.nome}</span>
+                  <span className="row-sub">{x.encerrar ? `Termina na virada de ${x.ate}` : `Parceria até o fim de ${x.ate}`} · {divName(x.divisao)}</span></span>
+                <span className="pc-acts">
+                  {x.renova && <button type="button" className="text-btn" disabled={a.busy} onClick={() => a.run(ClubGateway.renewPartner(x.clubId), (r) => after(`Parceria com o ${x.nome} renovada até o fim de ${r.ate}.`))}>Renovar</button>}
+                  {x.encerrar
+                    ? <button type="button" className="text-btn" disabled={a.busy} onClick={() => a.run(ClubGateway.endPartner(x.clubId, false), () => after(`A parceria com o ${x.nome} continua.`))}>Manter</button>
+                    : <button type="button" className="text-btn pr-danger-text" disabled={a.busy} onClick={() => setAsk({ id: x.clubId, nome: x.nome, kind: "end" })}>Encerrar</button>}
+                </span>
+              </div>
+            ))}
+          </section>
+          <section className="wk-sec" aria-labelledby="pc-c"><h2 className="kicker-caps" id="pc-c">Firmar parceria</h2>
+            <p className="wk-note">{s.vagas ? `Você pode firmar ${s.vagas === 1 ? "mais 1 parceria" : `até ${s.vagas} parcerias`}, por ${s.temporadas} temporadas, com clubes de divisão abaixo da sua. O clube aceita conforme a sua reputação (${s.reputacao}).` : `Você já tem ${s.max} parcerias. Encerre uma para firmar outra.`}</p>
+            {s.vagas > 0 && !s.candidatos.length && <p className="wk-note">Nenhum clube de divisão abaixo da sua disponível.</p>}
+            {s.vagas > 0 && divisionsOf(s.candidatos).map(([div, cs]) => (
+              <div key={div || "outra"} className="pc-div">
+                <h3 className="pc-div-t">{divName(div)} · {cs.filter((c) => c.aceita).length} de {cs.length} aceitam</h3>
+                {cs.map((c) => (
+                  <div key={c.clubId} className="pc-row">
+                    <span className="row-body"><span className="row-title">{c.nome}</span>{c.motivo && <span className="row-sub">{c.motivo}</span>}</span>
+                    <span className="pc-acts"><button type="button" className="text-btn" aria-disabled={!c.aceita || a.busy || undefined} onClick={() => { if (c.aceita) setAsk({ id: c.clubId, nome: c.nome, kind: "sign" }); else a.setErr(c.motivo); }}>Propor</button></span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </section>
+          <Foot><Status msg={a.msg} err={a.err} /></Foot>
+          {ask && ask.kind === "sign" && <Confirm id="pcs" title={`Firmar parceria com o ${ask.nome}?`} text={`A parceria vale por ${s.temporadas} temporadas e pode ser renovada. Você pode encerrar na virada.`} ok="Firmar parceria" busy={a.busy} onClose={() => setAsk(null)}
+            onOk={() => a.run(ClubGateway.signPartner(ask.id), (r) => after(`Parceria firmada com o ${ask.nome} até o fim de ${r.ate}.`))} />}
+          {ask && ask.kind === "end" && <Confirm id="pce" danger title={`Encerrar a parceria com o ${ask.nome}?`} text="A parceria termina na virada da temporada. Até lá, os benefícios continuam." ok="Encerrar na virada" cancel="Manter parceria" busy={a.busy} onClose={() => setAsk(null)}
+            onOk={() => a.run(ClubGateway.endPartner(ask.id, true), () => after(`A parceria com o ${ask.nome} termina na virada.`))} />}
         </>);
       }}</Loading>
     </div>

@@ -38,3 +38,6 @@
 .mk-favchip.is-on { color: var(--bd-gold); border-color: var(--bd-gold); }
 .mk-favchip-ico { width: 18px; height: 18px; }
 .mk-favchip.is-on .mk-favchip-ico { fill: currentColor; }
+/* PARCEIROS-001 (P4): marca "Parceiro" no clube e no jogador. */
+.mk-partner { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--bd-gold); border-radius: var(--bd-radius-sm); color: var(--bd-gold); font-size: 12px; font-weight: 600; line-height: 16px; vertical-align: middle; }
+.mk-partner-note .mk-partner { margin: 0 6px 0 0; }

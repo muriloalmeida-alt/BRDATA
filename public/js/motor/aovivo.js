@@ -145,7 +145,11 @@ export const WANTS_TRANSFER_MORALE_MAX = 20;
 
 export function stadiumUpgradeBonusFor(club) {
   const CAREER = carreiraAtual();
-  return CAREER && String(club.id) === String(CAREER.clubId) ? (CAREER.stadium?.capacityBonus || 0) : 0;
+  if (!CAREER) return 0;
+  if (String(club.id) === String(CAREER.clubId)) return CAREER.stadium?.capacityBonus || 0;
+  // SAF-003 (S3/S7): o estádio novo do dono de um clube da CPU.
+  const e = CAREER.saf && CAREER.saf[String(club.id)] && CAREER.saf[String(club.id)].estadio;
+  return e && e.pronto ? e.lugares || 0 : 0;
 }
 
 export const RECENT_FORM_MAX = 5;

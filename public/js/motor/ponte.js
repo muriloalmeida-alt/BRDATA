@@ -44,6 +44,7 @@ import * as economia from "./economia.js";
 import * as banco from "./banco.js";
 import * as favoritos from "./favoritos.js";
 import * as acordos from "./acordos.js";
+import * as parceiros from "./parceiros.js";
 
 function achievementProgressFor(id) {
   return registro.achievementProgressFor(id);
@@ -397,15 +398,20 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       const pct = Number(percentual);
       const v6 = economia.economiaV6(CAREER);
       // MERCADO-001 (v6): desenvolvimento (20%–50%, jovem que vai jogar) e fora dos planos (50%–100%).
-      if (!(v6 ? economia.EMPRESTIMO_V6.percentuais : [50, 75, 100]).includes(pct)) return { ok: false, motivo: "opcao-invalida" };
+      // EMPRESTIMO-003 (E1): 0% — o clube de origem paga todo o salário.
+      if (!(v6 ? economia.EMPRESTIMO_V6.percentuais : [0, 50, 75, 100]).includes(pct)) return { ok: false, motivo: "opcao-invalida" };
       const opts = ponteOpcoesEmprestimo(duracao, clausula, valorClausula);
       if (!opts) return { ok: false, motivo: "opcao-invalida" };
-      if (v6 && pct < economia.EMPRESTIMO_V6.desenvolvimentoMax) {
+      const zero = pct === 0;
+      // E5: no máximo 3 emprestados a 0% no seu elenco (com os acordos).
+      if (zero && parceiros.emprestadosAZero(CAREER) >= parceiros.PARCEIROS_CFG.zeroMax) return { ok: false, motivo: "limite-zero", mensagem: parceiros.limiteZeroTexto() };
+      if (v6 && pct < economia.EMPRESTIMO_V6.desenvolvimentoMax && !zero) {
         const papelAqui = mercado.papelNoElenco(p, CAREER.squad);
         if ((p.age || 30) > economia.EMPRESTIMO_V6.desenvolvimentoIdade) return { ok: false, motivo: "recusa", mensagem: `Empréstimo de desenvolvimento (menos de 50% do salário) é para jovem de até ${economia.EMPRESTIMO_V6.desenvolvimentoIdade} anos.` };
         if (papelAqui === "reserva") return { ok: false, motivo: "recusa", mensagem: "No empréstimo de desenvolvimento o clube de origem quer minutos: ele seria reserva no seu time." };
       }
-      const av = negociacao.avaliarPedidoDeEmprestimo(clubId, p, duracao, pct);
+      // E2: a 0%, a regra do 0% (parceiro aceita; fora disso, jovem reserva lá que seria titular aqui).
+      const av = zero ? parceiros.avaliarEmprestimoZero(CAREER, String(clubId), p, duracao) : negociacao.avaliarPedidoDeEmprestimo(clubId, p, duracao, pct);
       if (av.decisao === "recusa") return { ok: false, motivo: "recusa", mensagem: `${av.lado === "jogador" ? abbreviateName(p.name) : teamById(clubId).name} recusou: ${av.motivo}` };
       if (av.decisao === "contra") return { ok: false, motivo: "contra", pctPedido: av.pctPedido, mensagem: av.motivo };
       const loanWage = Math.round((p.wage * (pct / 100)) / 100) * 100;
@@ -413,7 +419,7 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       if (v6) {
         // Taxa, a parte do salário e a obrigação de compra (com o salário cheio
         // depois dela) pela mesma avaliação de caixa, folha e projeção.
-        const taxa = economia.taxaDeEmprestimo(p, pct);
+        const taxa = parceiros.taxaDoEmprestimo(CAREER, clubId, p, pct);
         const comp = opts.buyOption && opts.buyOption.mandatory ? [{ mes: mesesAteORetorno(CAREER, opts.returnRound), valor: opts.buyOption.value, salarioExtra: Math.max(0, p.wage - loanWage) }] : [];
         const e = estadoFinanceiroDoTecnico(CAREER);
         const cap = economia.avaliarOperacao(e, { taxa, salario: loanWage, compromissos: comp });
@@ -422,12 +428,12 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       if (CAREER.squad.length + acordos.acordos(CAREER).length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-grande", mensagem: "Elenco já está muito grande — dispense ou negocie alguém antes." };
       if (fora) {
         if (jaTem) CAREER.pendingOffersOut = CAREER.pendingOffersOut.filter((x) => x !== jaTem);
-        const o = acordos.acordoDeEmprestimo(CAREER, String(clubId), teamById(clubId).name, p, { duracao, percentual: pct, buyOption: opts.buyOption, salario: loanWage, taxa: v6 ? economia.taxaDeEmprestimo(p, pct) : 0 });
-        return { ok: true, acordo: true, chegaEm: o.chegaEm, salario: loanWage, ...(v6 ? { taxa: economia.taxaDeEmprestimo(p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
+        const o = acordos.acordoDeEmprestimo(CAREER, String(clubId), teamById(clubId).name, p, { duracao, percentual: pct, buyOption: opts.buyOption, salario: loanWage, taxa: v6 ? parceiros.taxaDoEmprestimo(CAREER, clubId, p, pct) : 0 });
+        return { ok: true, acordo: true, chegaEm: o.chegaEm, salario: loanWage, ...(v6 ? { taxa: parceiros.taxaDoEmprestimo(CAREER, clubId, p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
       }
       const ok = await finalizeLoanIn(String(clubId), playerId, { ...opts, wagePct: pct, avaliado: true });
       if (!ok) return { ok: false, motivo: "recusa", mensagem: "O empréstimo não foi feito." };
-      return { ok: true, salario: loanWage, ...(v6 ? { taxa: economia.taxaDeEmprestimo(p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
+      return { ok: true, salario: loanWage, ...(v6 ? { taxa: parceiros.taxaDoEmprestimo(CAREER, clubId, p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
 }
 
 // Comandos de gestão da ponte (mesmo texto de window.BRDATA_PONTE).
@@ -794,8 +800,11 @@ export const comandosGestao = {
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
       const club = teamById(CAREER.clubId);
       const st = CAREER.stadium || initialStadium();
+      // SAF-003 (S3): o estádio novo pago pelo dono (em obra ou pronto).
+      const sf = CAREER.saf && CAREER.saf[String(CAREER.clubId)];
+      const novo = sf && sf.estadio ? { nome: sf.estadio.nome, lugares: sf.estadio.lugares, pronto: !!sf.estadio.pronto, rodada: sf.estadio.rodada, temporada: sf.estadio.temporada, dono: sf.dono } : null;
       return {
-        ok: true, nome: (club && club.venue && club.venue.name) || null, capacidade: stadiumCapacityFor(club), caixa: CAREER.finances.cash,
+        ok: true, nome: (novo && novo.pronto ? novo.nome : null) || (club && club.venue && club.venue.name) || null, capacidade: stadiumCapacityFor(club), caixa: CAREER.finances.cash, ...(novo ? { estadioNovo: novo } : {}),
         obra: st.pendingUpgrade ? { id: st.pendingUpgrade.id, nome: st.pendingUpgrade.name, rodadasRestantes: st.pendingUpgrade.roundsLeft } : null,
         melhorias: STADIUM_UPGRADES.map((u) => {
           const req = u.requires ? STADIUM_UPGRADES.find((x) => x.id === u.requires) : null;
@@ -804,6 +813,61 @@ export const comandosGestao = {
           return { id: u.id, nome: u.name, custo: u.cost, rodadas: u.roundsNeeded, lugares: u.capacityGain, requer: req ? req.name : null, estado };
         }),
       };
+    },
+    // SAF-003 (S4): o centro de treinamento (nível 1; nível 2 = o CT novo do dono).
+    ct() {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const sf = CAREER.saf && CAREER.saf[String(CAREER.clubId)];
+      const g = estado.ganchosMundo.saf;
+      const nivel = g && g.nivelDoCt ? g.nivelDoCt(CAREER.clubId) : 1;
+      return {
+        ok: true, nivel, dono: sf && sf.ct ? sf.dono : null, prontoEm: sf && sf.ct ? sf.ct.desde : null,
+        evolucao: nivel >= 2 ? Math.round(treino.CT_EFEITO.evolucao * 100) : 0, lesao: nivel >= 2 ? Math.round(treino.CT_EFEITO.lesao * 100) : 0,
+      };
+    },
+    // PARCEIROS-001 (P4): os clubes parceiros, os candidatos e os benefícios.
+    parceiros() {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const P = parceiros.PARCEIROS_CFG;
+      return {
+        ok: true, max: P.maxAvulsas, vagas: Math.max(0, P.maxAvulsas - parceiros.avulsas(CAREER).length), temporadas: P.temporadas,
+        temporada: CAREER.seasonYear, reputacao: CAREER.reputation == null ? 50 : Math.round(CAREER.reputation),
+        lista: parceiros.parceirosDoMeuClube(CAREER).map((x) => ({ ...x, divisao: parceiros.competicaoDe(CAREER, x.clubId), renova: x.tipo === "avulsa" && x.ate <= CAREER.seasonYear })),
+        candidatos: parceiros.candidatosAParceria(CAREER).map((c) => ({ clubId: c.clubId, nome: c.nome, divisao: c.divisao, aceita: c.avaliacao.ok, motivo: c.avaliacao.ok ? null : c.avaliacao.mensagem })),
+        zero: { usados: parceiros.emprestadosAZero(CAREER), max: P.zeroMax },
+      };
+    },
+    async firmarParceria(clubId) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = CAREER.parceiros ? JSON.parse(JSON.stringify(CAREER.parceiros)) : undefined;
+      const r = parceiros.firmar(CAREER, String(clubId));
+      if (!r.ok) return r;
+      const g = await ambiente.gravar();
+      if (!g.ok) { if (antes === undefined) delete CAREER.parceiros; else CAREER.parceiros = antes; return g; }
+      return r;
+    },
+    async encerrarParceria(clubId, ligar = true) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = CAREER.parceiros ? JSON.parse(JSON.stringify(CAREER.parceiros)) : undefined;
+      const r = parceiros.encerrar(CAREER, String(clubId), ligar !== false);
+      if (!r.ok) return r;
+      const g = await ambiente.gravar();
+      if (!g.ok) { CAREER.parceiros = antes; return g; }
+      return r;
+    },
+    async renovarParceria(clubId) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const antes = CAREER.parceiros ? JSON.parse(JSON.stringify(CAREER.parceiros)) : undefined;
+      const r = parceiros.renovar(CAREER, String(clubId));
+      if (!r.ok) return r;
+      const g = await ambiente.gravar();
+      if (!g.ok) { CAREER.parceiros = antes; return g; }
+      return r;
     },
     async iniciarObra(id) {
       const CAREER = carreiraAtual();

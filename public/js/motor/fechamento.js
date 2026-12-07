@@ -797,7 +797,7 @@ export function settleLoanIn(p) {
     moverCaixaCpu(p.loanFromClubId, option.value); // PARIDADE-CPU · E3 (D2)
     p.wage = p.loanOriginalWage;
     p.origin = "principal";
-    delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanReturnRound; delete p.loanBuyOption;
+    delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanWagePct; delete p.loanReturnRound; delete p.loanBuyOption;
     pushTransferLog(`Você acionou a cláusula e comprou ${p.name} em definitivo por ${fmtBRL(option.value)}.`, CAREER.currentRound);
     pushLedger("transferencia", `Cláusula de compra — ${p.name}`, -option.value, CAREER.currentRound);
     avisar(`${abbreviateName(p.name)} contratado em definitivo!`, { type: "pos" });
@@ -808,7 +808,7 @@ export function settleLoanIn(p) {
   CAREER.squad = CAREER.squad.filter((x) => x !== p);
   p.origin = "principal";
   if (p.loanOriginalWage != null) p.wage = p.loanOriginalWage;
-  delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanReturnRound; delete p.loanBuyOption;
+  delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanWagePct; delete p.loanReturnRound; delete p.loanBuyOption;
   entrarNoElencoCpu(fromId, p);
   const remainingIds = new Set(CAREER.squad.map((x) => x.id));
   CAREER.lineup.starters = CAREER.lineup.starters.map((id) => (id && remainingIds.has(id) ? id : null));
@@ -982,11 +982,25 @@ export function attributeGoals(starters, goals, suppress) {
   return events;
 }
 
+// SAF-003 (S4): o CT novo do dono (nível 2) corta o risco de lesão em 15%.
+// Só os clubes SAF podem ter o CT novo: procura o time dos titulares neles.
+export function multLesaoDoCt(CAREER, starters) {
+  const g = ganchosMundo.saf;
+  if (!g || !g.nivelDoCt || !CAREER || !CAREER.saf || !starters || !starters.length) return 1;
+  for (const id of Object.keys(CAREER.saf)) {
+    if (g.nivelDoCt(id) < 2) continue;
+    const sq = String(id) === String(CAREER.clubId) ? CAREER.squad : (CAREER.leagueSquads || {})[id];
+    if (sq && sq.includes(starters[0])) return 1 - treino.CT_EFEITO.lesao;
+  }
+  return 1;
+}
+
 export function applyMatchWearChunk(starters, round, chunkShare, appearedSet) {
   const CAREER = carreiraAtual();
   const events = [];
   const redCardIds = [];
   if (!starters || !starters.length) return { events, redCardIds };
+  const multCt = multLesaoDoCt(CAREER, starters);
   starters.forEach((p) => {
     if (appearedSet && !appearedSet.has(p.id)) {
       p.apps = (p.apps || 0) + 1;
@@ -1024,7 +1038,7 @@ export function applyMatchWearChunk(starters, round, chunkShare, appearedSet) {
         }
       }
     }
-    if (p.status === "ok" && Math.random() < injuryChanceFor(p) * chunkShare) {
+    if (p.status === "ok" && Math.random() < injuryChanceFor(p) * chunkShare * multCt) {
       const severity = rollInjurySeverity();
       const dur = severity.minRounds + Math.floor(Math.random() * (severity.maxRounds - severity.minRounds + 1));
       // Bloco 5 ("pendentes" — tela "Histórico de fadiga") — snapshot da

@@ -24,6 +24,7 @@ import { Crest, Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconCheck, IconChevron, IconStar } from "../ui/icons.tsx";
 import { FavStar } from "../ui/favstar.tsx";
+import { isPartner, zeroLoansUsed, ZERO_LOAN_AGE, ZERO_LOAN_MAX } from "../domain/partners.ts";
 import { BASE, Link, goBackTo, navigate } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
 import "./home.css";
@@ -218,7 +219,7 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
                   </Link>
                   <FavStar id={String(r.player.id)} name={shortName(r.player.name)} on={r.fav} onChanged={onChanged} />
                   </div>
-                  <dl className="wk-list"><div className="wk-item"><dt>{r.clubName}{r.division && i.multi ? ` · ${r.division}` : ""} · valor de mercado</dt><dd>{r.player.value != null ? moneyShort(r.player.value) : "—"}</dd></div></dl>
+                  <dl className="wk-list"><div className="wk-item"><dt>{r.clubName}{r.partner && <span className="mk-partner">Parceiro</span>}{r.division && i.multi ? ` · ${r.division}` : ""} · valor de mercado</dt><dd>{r.player.value != null ? moneyShort(r.player.value) : "—"}</dd></div></dl>
                 </li>
               ))}
             </ul>
@@ -252,6 +253,7 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
           <section className="wk-sec">
             <div className="mk-row"><PlayerRow name={t.short} position={`${t.position}${club ? ` · ${club.name}` : ""}`} />
               <FavStar id={String(p.id)} name={t.short} on={(career.favoritos || []).includes(String(p.id))} onChanged={onChanged} /></div>
+            {isPartner(career, clubId) && <p className="mk-hint mk-partner-note"><span className="mk-partner">Parceiro</span> Empréstimo a 0% sem taxa; à vista pelo valor de mercado, o clube aceita; e ele não vende para outro clube enquanto a sua proposta estiver aberta.</p>}
             <Rows rows={t.facts} />
           </section>
           <section className="wk-sec" aria-labelledby="ta-a"><h2 className="kicker-caps" id="ta-a">Atributos</h2><Rows rows={t.attrs} /></section>
@@ -866,6 +868,9 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
   );
   if (!p) return null;
   const club = incoming ? (career.divisionTeams ? Object.values(career.divisionTeams).flat() : []).find((t) => String(t.id) === clubId) : null;
+  // EMPRESTIMO-003 / PARCEIROS-001: 0% (parceiro aceita; limite de 3).
+  const partner = incoming && isPartner(career, clubId!);
+  const zeroUsed = zeroLoansUsed(career);
   const send = async (pctNow = pct) => {
     if (busy) return;
     setBusy(true); setErr(null); setAskPct(null);
@@ -881,8 +886,8 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
     await onChanged();
     const when = dur === "meia" ? "por 6 meses" : "até o fim da temporada";
     const acordo = incoming && (r as { acordo?: boolean }).acordo;
-    if (acordo) { setDone(`Acordo fechado: ${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${(r as { chegaEm?: string | null }).chegaEm || "na abertura da janela"}, quando a janela abrir (${when} a partir daí, com ${pct}% do salário pago por você). Acompanhe em Minhas propostas.`); return; }
-    setDone(incoming ? `${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${when}, com ${pct}% do salário pago por você.`
+    if (acordo) { setDone(`Acordo fechado: ${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${(r as { chegaEm?: string | null }).chegaEm || "na abertura da janela"}, quando a janela abrir (${when} a partir daí, ${pct === 0 ? "sem salário pago por você" : `com ${pct}% do salário pago por você`}). Acompanhe em Minhas propostas.`); return; }
+    setDone(incoming ? `${shortName(p.name)} chega emprestado do ${club ? club.name : "clube"} ${when}, ${pct === 0 ? "sem salário: o clube de origem paga tudo" : `com ${pct}% do salário pago por você`}.`
       : `${shortName(p.name)} vai emprestado para o ${prep!.clube.nome} ${when}. Você recebe ${moneyShort(dur === "meia" ? prep!.taxaMeia : prep!.taxaTemporada)}.`);
   };
   const blocked = !incoming && !prep;
@@ -903,8 +908,9 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
         <section className="wk-sec pr-pad">
           <Seg id="ln-d" label="Duração do empréstimo" value={dur} opts={[["temporada", "Temporada inteira"], ["meia", "6 meses"]]} onChange={setDur} />
           {incoming && <>
-            <Seg id="ln-p" label="Percentual do salário que você paga" value={pct} opts={[[50, "50%"], [75, "75%"], [100, "100%"]]} onChange={setPct} />
-            <p className="mk-hint">Você paga {moneyShort(loanWage(p.wage || 0, pct))} por mês.</p>
+            <Seg id="ln-p" label="Percentual do salário que você paga" value={pct} opts={[[0, "0%"], [50, "50%"], [75, "75%"], [100, "100%"]]} onChange={setPct} />
+            <p className="mk-hint">{pct === 0 ? "Você não paga salário: o clube de origem paga tudo, e não há taxa de empréstimo." : `Você paga ${moneyShort(loanWage(p.wage || 0, pct))} por mês.`}</p>
+            {pct === 0 && <p className="mk-hint mk-zero">{partner ? "Clube parceiro: o empréstimo a 0% é aceito." : `A 0% o clube só empresta jovem de até ${ZERO_LOAN_AGE} anos que é reserva lá e seria titular no seu time; ele ainda pode pedir uma porcentagem.`} Você tem {zeroUsed} de {ZERO_LOAN_MAX} emprestados a 0%.</p>}
             {available && <p className="mk-hint">Disponível para empréstimo: o clube libera a partir de 50% do salário, se ele for titular ou rotação no seu time.</p>}
           </>}
           <Seg id="ln-c" label="Cláusula de compra ao fim do empréstimo" value={clause} opts={[["nenhuma", "Nenhuma"], ["opcional", "Opcional"], ["obrigatoria", "Obrigatória"]]} onChange={setClause} />

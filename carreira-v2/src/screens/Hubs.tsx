@@ -94,9 +94,11 @@ export function ClubHub({ home, board, finance }: { home: HomeModel; board: Boar
         { title: "Histórico de negociações", to: `${BASE}/mercado/historico` },
         { title: "Base e olheiros", sub: "Missões, relatórios e categorias de base", to: `${BASE}/olheiros` },
         { title: "Comissão técnica", to: `${BASE}/comissao` },
+        { title: "Clubes parceiros", sub: "Empréstimo a 0% e prioridade na compra", to: `${BASE}/parceiros` },
       ]} />
       <Section title="Estrutura" items={[
         { title: "Estádio", sub: "Capacidade e obras", to: `${BASE}/estadio` },
+        { title: "Centro de treinamento", sub: finance.ct, to: `${BASE}/ct` },
         { title: "Patrocínios", to: `${BASE}/patrocinios` },
       ]} />
       <TabBar current="inicio" />

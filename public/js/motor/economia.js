@@ -887,7 +887,8 @@ export function custosDoLivre(salario) {
 // sem taxa; para jovem de até 23 anos que vai jogar) e fora dos planos
 // (destino paga 50%–100%; a taxa cai conforme o destino assume mais salário:
 // TAXA_EMPRESTIMO do valor com 50%, zero com 100%).
-export const EMPRESTIMO_V6 = { percentuais: [20, 30, 40, 50, 75, 100], desenvolvimentoMax: 50, desenvolvimentoIdade: 23, taxa: 0.1 };
+// EMPRESTIMO-003 (E1/E3): 0% — o clube de origem paga tudo, sem taxa (desenvolvimento).
+export const EMPRESTIMO_V6 = { percentuais: [0, 20, 30, 40, 50, 75, 100], desenvolvimentoMax: 50, desenvolvimentoIdade: 23, taxa: 0.1 };
 export function modalidadeDoEmprestimo(p, pct) {
   return pct < EMPRESTIMO_V6.desenvolvimentoMax || ((p.age || 30) <= EMPRESTIMO_V6.desenvolvimentoIdade && pct === EMPRESTIMO_V6.desenvolvimentoMax) ? "desenvolvimento" : "fora-dos-planos";
 }

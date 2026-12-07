@@ -668,6 +668,8 @@ export async function advanceSeason() {
   // quem voltou também envelhecer/ter o contrato checado como qualquer
   // outro jogador do elenco (ver resolveLoanReturns).
   resolveLoanReturns();
+  // EMPRESTIMO-003 (E4): os jovens emprestados dentro dos grupos SAF voltam.
+  if (estado.ganchosMundo.parceiros) estado.ganchosMundo.parceiros.devolver(CAREER);
   const humanRenewal = renewHumanSquad();
   // FASE 4 (item 6) — efeito em cascata já possível hoje: moral já
   // existe desde a Fase 2 (b), mesmo sem o sistema completo de
@@ -749,6 +751,11 @@ export async function advanceSeason() {
   CAREER.boardGoal = computeBoardGoal();
   // SAF-001 (R6): o novo dono sobe a meta da 1ª temporada um degrau.
   if (estado.ganchosMundo.saf) estado.ganchosMundo.saf.meta(CAREER);
+  // SAF-003 (S5): o nome novo do clube que virou SAF vale daqui em diante
+  // (a temporada que acabou já foi registrada com o nome antigo).
+  if (estado.ganchosMundo.saf && estado.ganchosMundo.saf.posVirada) estado.ganchosMundo.saf.posVirada(CAREER);
+  // PARCEIROS-001 (P3): as parcerias vencidas ou encerradas terminam.
+  if (estado.ganchosMundo.parceiros) estado.ganchosMundo.parceiros.virada(CAREER);
   // FASE 2 (a) — novo chaveamento da Copa do Brasil, mesmo motivo do
   // boardGoal acima (elenco renovado de todo mundo, não só o seu).
   if (!CAREER.mundo) setupCup(); // save do mundo: sem Copa do Brasil
@@ -1318,7 +1325,7 @@ export function trocarDeClube(clubId) {
     if (p.origin === "loan" && p.loanFromClubId != null) {
       const dono = String(p.loanFromClubId);
       if (p.loanOriginalWage != null) p.wage = p.loanOriginalWage;
-      delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanReturnRound; delete p.loanBuyOption;
+      delete p.loanFromClubId; delete p.loanOriginalWage; delete p.loanWagePct; delete p.loanReturnRound; delete p.loanBuyOption;
       if (dono !== novo) entrarNoElencoCpu(dono, p);
       else (prev.leagueSquads[novo] = prev.leagueSquads[novo] || []).push(p);
       return;

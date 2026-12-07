@@ -26,9 +26,11 @@ export interface FinanceModel {
   safTalk: SafTalkModel | null;
   // BANCO-001: linha "Empréstimo bancário" (null = caixa saudável e sem empréstimo).
   bank: { sub: string; active: boolean } | null;
+  // SAF-003 (S4): o subtítulo do Centro de treinamento no Clube (Estrutura).
+  ct: string;
 }
 export interface SafTalkModel { owner: string; status: string; stance: string | null }
-export interface SafModel { owner: string; since: number; perSeason: string; received: string; paid: number; held: number; total: number; left: number; rule: string }
+export interface SafModel { owner: string; since: number; perSeason: string; received: string; paid: number; held: number; total: number; left: number; rule: string; upfront: string | null; formerName: string | null }
 
 // SAF-001: dono, aporte por temporada, parcelas recebidas/retidas e a regra
 // da próxima (a mesma do motor, saf.js: caixa sem negativo e folha no teto).
@@ -36,10 +38,23 @@ export function buildSaf(career: Career): SafModel | null {
   const s = career.saf?.[String(career.clubId)];
   if (!s) return null;
   const total = s.total || 10, paid = s.pagas || 0, held = s.retidas || 0, left = Math.max(0, total - paid - held);
+  // SAF-003 (S2): na compra só entra o aporte; a 1ª parcela vem na virada
+  // seguinte sem exigência (SAFs de antes já receberam a 1ª na compra).
+  const rule = left <= 0 ? "O aporte do dono terminou."
+    : paid + held === 0 ? "A 1ª parcela entra na próxima virada. Da 2ª em diante, só se o clube fechar a temporada sem caixa negativo e com a folha dentro do teto."
+    : "A próxima parcela entra na virada se o clube fechar a temporada sem caixa negativo e com a folha dentro do teto.";
+  const nome = s.nome || s.nomePendente;
   return {
-    owner: s.dono, since: s.desde, perSeason: moneyShort(s.parcela), received: moneyShort(s.recebido || 0), paid, held, total, left,
-    rule: left > 0 ? "A próxima parcela entra na virada se o clube fechar a temporada sem caixa negativo e com a folha dentro do teto." : "O aporte do dono terminou.",
+    owner: s.dono, since: s.desde, perSeason: moneyShort(s.parcela), received: moneyShort(s.recebido || 0), paid, held, total, left, rule,
+    upfront: s.aporte ? moneyShort(s.aporte) : null, formerName: nome && nome.antigo ? nome.antigo : null,
   };
+}
+
+// SAF-003 (S4): o nível do CT (o mesmo do motor, saf.nivelDoCt).
+export function ctSub(career: Career): string {
+  const s = career.saf?.[String(career.clubId)];
+  if (!s?.ct) return "Nível 1";
+  return (career.seasonYear || 0) >= s.ct.desde ? "Nível 2 · CT novo do dono" : `Nível 1 · CT novo em ${s.ct.desde}`;
 }
 
 // SAF-002: o rumor/negociação do seu clube na temporada (safRadar).
@@ -68,6 +83,7 @@ export function buildFinance(career: Career): FinanceModel {
     saf: buildSaf(career),
     safTalk: buildSafTalk(career),
     bank: buildBankRow(career, cash),
+    ct: ctSub(career),
     ledger: (career.financeLedger || []).map((t) => ({
       round: t.round, label: t.label, amount: t.amount,
       text: `${t.amount >= 0 ? "+" : "−"}${moneyShort(Math.abs(t.amount))}`,

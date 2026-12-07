@@ -9,6 +9,205 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+SAF-003 — SAF com aporte maior, estádio novo, CT novo e nome novo
+
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras S1–S8 aprovadas
+(Murilo, "Pode seguir", 06/12).
+
+Entregue:
+- Motor (`motor/saf.js`): S1 aporte na compra de 60% da receita (mínimo
+  R$ 15 mi), além de quitar o negativo; S2 parcela de 30% da receita (as
+  respostas da coletiva dobraram: 36% / 30% / 24%), teto de R$ 80 mi para
+  todos os clubes. Na compra entra só o aporte; a 1ª parcela vem na virada
+  seguinte sem exigência e, da 2ª em diante, só com temporada saudável.
+  S3 estádio novo "Arena <sigla>" (+50% da capacidade, mín. 5.000; pronto
+  na metade da temporada; no seu clube conclui as 3 melhorias, inclusive a
+  obra em andamento; não sai do caixa; na CPU entra na bilheteria).
+  S4 CT nível 2 na temporada seguinte à compra (treino +10% de evolução em
+  média, `treino.js`; risco de lesão −15%, `fechamento.js`), seu clube e
+  CPU. S5 nome novo pela sigla do dono ("HS Bragantino") ou "<nome> SA",
+  metade cada pelo sorteio fixo; vale depois que a temporada que acabou foi
+  registrada (títulos e histórico ficam com o nome antigo) e é reaplicado
+  quando as divisões são remontadas na virada. Siglas fictícias, uma por
+  dono, nenhuma "RB". Notícia e notificação dizem aporte, estádio, CT e
+  nome. S8 campos opcionais (`aporte`, `nome`/`nomePendente`, `estadio`,
+  `ct`); SAFs de antes seguem sem nome, estádio e CT.
+- Ponte: `estadio()` traz o estádio novo (nome quando pronto); comando
+  novo `ct()`.
+- v2: Clube › Estrutura ganha "Centro de treinamento" (tela nova com nível
+  e efeito); Estádio mostra a arena em obra (lugares, rodada) e, pronta,
+  o nome novo; Finanças › SAF mostra o aporte da compra, o nome antigo e a
+  regra da 1ª parcela.
+- Testes: `test_motor_saf` atualizado (12, números novos);
+  `test_motor_saf003` novo (9: aporte, nomes, nome depois do registro,
+  estádio, CT no treino e na lesão, CPU, save antigo); `test_v2_saf`
+  ampliado (7 verificações: aporte, nome novo, estádio, CT, 1ª parcela no
+  negativo, 2ª retida).
+
+Pontos para o PM:
+1. S4 "risco de lesão no treino": o jogo não tem lesão no treino (só em
+   jogo, com chance que sobe com o cansaço). O −15% vale na chance de lesão
+   em jogo dos atletas do clube com CT novo (confirmado pelo Murilo, 06/12).
+2. S1/S2 (confirmado pelo Murilo, 06/12): aporte na compra; a 1ª parcela
+   na virada seguinte (sem exigência); antes a 1ª parcela entrava na compra.
+3. Decidido (Murilo, 06/12): aporte da compra com teto de R$ 160 mi
+   (`SAF_CFG.aporteMaximo`), já aplicado.
+4. S7 na CPU: o estádio entra na bilheteria (quando a conta da receita usa
+   a bilheteria) e o CT na evolução e nas lesões; o nome muda igual.
+
+Origem: Murilo (06/12/2026): "O valor que a SAF aporta deve ser mais
+substancial e deve vir junto de novo estádio, novo CT e até mesmo mudança
+de nome para o clube. Mudança de nome deve ser algo como: de Bragantino
+para RB Bragantino; de Maringá para Maringá SA."
+
+Como é hoje (SAF-001/002): na virada, o dono quita o negativo e paga 10
+parcelas anuais de 15% da receita anual da compra (teto de R$ 30 mi por
+parcela no seu clube); da 2ª em diante só com temporada saudável. Receitas
+no save: Série A de R$ 180 mi a R$ 2 bi; Série B de R$ 36 mi a R$ 218 mi;
+Série C de R$ 10 mi a R$ 49 mi. Um clube de Série C com R$ 20 mi de
+receita recebe hoje R$ 3 mi por ano. Estádio: só as 3 obras compráveis
+(Setor Norte, LED, camarotes). CT: não existe.
+
+Etapa do loop (CLAUDE.md §11): Board / Objectives (virada da temporada,
+como hoje) + Training (efeito do CT) + Finances (bilheteria do estádio).
+
+Regras propostas (* = proposta do Claude):
+S1 Aporte na compra*: 60% da receita anual, no mínimo R$ 15 mi, além de
+   quitar o negativo. Ex.: Série C de R$ 20 mi recebe R$ 15 mi na hora.
+S2 Parcelas*: 30% da receita anual por temporada (hoje 15%), 10
+   temporadas, teto de R$ 80 mi por parcela (hoje R$ 30 mi); continua
+   exigindo temporada saudável da 2ª em diante. Ex.: clube de R$ 40 mi:
+   R$ 24 mi na hora + R$ 12 mi/ano (hoje R$ 6 mi/ano).
+S3 Estádio novo*: o dono paga a obra (não sai do caixa); fica pronto em
+   meia temporada; +50% de capacidade (mín. +5.000 lugares) e as 3
+   melhorias atuais concluídas. Nome do estádio: "Arena <sigla do dono>".
+S4 CT novo* (sistema novo, nível 1 → 2): pronto na temporada seguinte à
+   compra; treino rende +10% de evolução e o risco de lesão no treino cai
+   15%. Aparece no Clube (Estrutura) com o nível e o efeito.
+S5 Nome novo: o dono escolhe um dos dois formatos (sorteio fixo pela seed,
+   metade cada)*: "<sigla do dono> <nome>" (ex.: "HS Bragantino", de
+   Horizonte Sports Holding) ou "<nome> SA" (ex.: "Maringá SA"). Só siglas
+   dos donos fictícios, sem marca real (não usar "RB"). O nome novo vale
+   em todas as telas daqui para frente; títulos e histórico antigos ficam
+   com o nome da época. Notícia e notificação.
+S6 Seu clube: o técnico é avisado na coletiva/notícia do desfecho; não
+   escolhe o nome nesta versão* (alternativa: o técnico escolhe entre os
+   dois formatos).
+S7 CPU: clubes da CPU que viram SAF também ganham aporte maior, estádio,
+   CT (efeito na evolução dos elencos da CPU) e nome novo*.
+S8 Save: campos opcionais (`saf[id].nome`, `estadio`, `ct`); saves antigos
+   e SAFs já feitas seguem como estão (sem nome novo retroativo)*.
+
+⸻
+
+EMPRESTIMO-003 — Empréstimo sem pagar salário
+
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras E1–E5 aprovadas
+(Murilo, "Pode seguir", 06/12).
+
+Entregue (junto com PARCEIROS-001, módulo novo `motor/parceiros.js`):
+- E1 opção 0% no pedido de empréstimo (`economia.EMPRESTIMO_V6` e ponte);
+  o jogador chega com salário zero (`loanWagePct: 0`).
+- E2 parceiro aceita sempre; fora disso, só jovem de até 21 anos, reserva
+  lá e que seria titular no seu time; o clube ainda pode recusar ou pedir
+  20%–50% (contraproposta, com o botão "Aceitar N% do salário" de sempre).
+- E3 sem taxa a 0%; cláusula de compra segue possível.
+- E4 na CPU, clubes do mesmo grupo SAF emprestam jovem reserva (até 21
+  anos, titular no parceiro) a 0% na janela, um por par por temporada;
+  volta na virada. Fica fora do mercado enquanto emprestado.
+- E5 no máximo 3 emprestados a 0% (elenco + acordos fora da janela).
+- v2: botão "0%" no percentual; texto explicando quem paga, a regra (ou
+  "Clube parceiro: aceito") e "n de 3"; tela final "sem salário".
+
+Pontos para o PM:
+1. A tela de empréstimo da v2 só oferecia 50/75/100% (o motor aceita
+   20–40% desde o MERCADO-001); mantive assim e acrescentei o 0%.
+2. E4: na CPU o salário do emprestado continua na folha do clube onde ele
+   joga (a folha da CPU é estimada pelo elenco).
+
+Origem: Murilo (06/12/2026): "Empréstimo sem pagar nenhum salário".
+
+Como é hoje: ao pegar emprestado, você paga 20% a 100% do salário
+(20%–50% só para jovem de até 23 anos que seria titular ou rotação).
+
+Regras propostas (* = proposta do Claude):
+E1 Nova opção "0%: o clube de origem paga tudo".
+E2 Quando o clube aceita 0%*: (a) sempre, entre clubes parceiros
+   (PARCEIROS-001); (b) fora disso, só jovem de até 21 anos que o clube
+   quer ver jogando (seria titular no seu time) e que é reserva lá; o
+   clube pode recusar ou pedir uma porcentagem (contraproposta, como hoje).
+E3 Sem taxa de empréstimo no 0%*; a cláusula de compra continua possível.
+E4 Vale para a CPU também*: clubes da CPU emprestam jovens entre si a 0%
+   (só entre parceiros nesta versão).
+E5 Anti-exploit*: no máximo 3 emprestados a 0% ao mesmo tempo no seu
+   elenco.
+
+⸻
+
+PARCEIROS-001 — Clubes parceiros
+
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (06/12/2026). Regras P1–P6 aprovadas
+(Murilo, "Pode seguir", 06/12).
+
+Entregue:
+- Motor (`motor/parceiros.js`): P1 grupo SAF (mesmo dono, sem nada no
+  save) e parceria avulsa com clube de divisão abaixo: aceita com
+  reputação 50+ (1 divisão abaixo) ou 30+ (2 ou mais); clube SAF de outro
+  dono recusa; até 2. P2 empréstimo a 0% aceito e sem taxa de empréstimo
+  (em qualquer percentual); sem proposta concorrente da CPU e sem venda à
+  CPU do jogador com a sua proposta aberta; à vista pelo valor de mercado
+  ou mais, o clube aceita. P3 2 temporadas; "Renovar" na última; "Encerrar"
+  vale na virada (com "Manter" para desfazer). P5 só grupo SAF na CPU. P6
+  `CAREER.parceiros.avulsas` (opcional).
+- Ponte: `parceiros()`, `firmarParceria`, `encerrarParceria`,
+  `renovarParceria` (desfazem se a gravação falhar).
+- v2: Clube › "Clubes parceiros" (benefícios, emprestados a 0% n de 3,
+  seus parceiros com Renovar/Encerrar, candidatos com "Propor" e motivo
+  quando o clube não aceita, confirmação); marca "Parceiro" na linha do
+  Mercado e explicação na ficha do alvo.
+- Testes: `test_motor_parceiros` (9: firmar, grupo, 0% com parceiro, 0%
+  fora de parceria, limite de 3, prioridade e preço, duração e virada, CPU,
+  save antigo); `test_v2_parceiros` (4, pela tela, 360 px).
+- Validação das três demandas: v2 tsc, 196 unitários e build; suíte
+  completa 228/229 (a falha era o teste de equivalência com a carreira
+  antiga, `test_motor_clube`, pelo campo novo `loanWagePct` em todo
+  empréstimo; agora só vai no empréstimo a 0%). Depois do ajuste e do teto,
+  de novo verdes: unitários do motor (saf, saf003, parceiros, clube, ponte,
+  módulos) e, pela tela, test_v2_saf, parceiros, janela, mercado,
+  emprestimo_disponivel e negociar.
+
+Pontos para o PM:
+1. Decidido (Murilo, 06/12): candidatos agrupados por divisão ("Série B ·
+   n de m aceitam"), quem aceita primeiro; já aplicado.
+2. A marca "Parceiro" aparece no clube da linha do jogador (Mercado) e na
+   ficha do alvo; a lista de clubes do mercado mundial não tem a marca.
+
+Origem: Murilo (06/12/2026): "Clubes parceiros".
+
+Como é hoje: não existe parceria entre clubes.
+
+Regras propostas (* = proposta do Claude):
+P1 Origem das parcerias*: (a) clubes com o mesmo dono de SAF viram
+   parceiros automaticamente (grupo multiclube); (b) o técnico pode firmar
+   parceria com até 2 clubes de divisão abaixo da sua (proposta ao clube,
+   que aceita conforme o prestígio e a divisão).
+P2 Benefícios*: empréstimo a 0% (EMPRESTIMO-003), sem taxa de empréstimo;
+   prioridade na compra (o parceiro não aceita proposta concorrente da CPU
+   pelo jogador que você quer, enquanto a sua estiver aberta); o parceiro
+   aceita à vista o valor de mercado sem contraproposta.
+P3 Custo/limite*: parceria dura 2 temporadas e pode ser renovada; você
+   pode encerrar na virada.
+P4 Telas: "Clubes parceiros" no Clube (lista, benefícios, firmar/encerrar);
+   no Mercado, marca "Parceiro" no clube e no jogador.
+P5 CPU*: parcerias de grupo SAF valem entre clubes da CPU (empréstimos de
+   jovens a 0%); a CPU não firma parcerias avulsas nesta versão.
+P6 Save: `CAREER.parceiros` (opcional).
+
+⸻
+
 FAVORITOS-001 — Marcar jogadores como favoritos e filtrar por eles
 
 Status: APROVADO (Murilo, 06/12/2026, "Aprovado"; pontos para o PM ficam como estão).

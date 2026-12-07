@@ -15,6 +15,7 @@ import { moneyShort } from "./home.ts";
 import { shortName, sortKey } from "./lineup.ts";
 import { POSITION } from "./squadplus.ts";
 import { potentialText } from "./potential.ts";
+import { partnerIds } from "./partners.ts";
 
 export interface MarketInfo {
   // JANELA-001: fechada, quando os acordos chegam e quantos ainda cabem.
@@ -48,7 +49,7 @@ const inRange = (v: number | undefined, r: Range) => (r.min == null || (v ?? -In
 export function marketFiltersActive(f: MarketFilters): number {
   return [f.pos !== "todas", !!f.div, !!f.club, rangeOn(f.ovr), rangeOn(f.age), rangeOn(f.val), f.sort !== "valor", !!f.loan || !!f.sale, !!f.fav].filter(Boolean).length;
 }
-export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; pendingAgreed?: boolean; loanAvailable: boolean; sale: SaleListing | null; fav: boolean }
+export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; pendingAgreed?: boolean; loanAvailable: boolean; sale: SaleListing | null; fav: boolean; partner?: boolean }
 // Mesmo universo de allMarketPlayers (sem os seus e sem quem você emprestou)
 // e a mesma ordem de renderMercado (valor; overall; idade).
 export function marketList(career: Career, info: MarketInfo, f: MarketFilters): MarketRow[] {
@@ -57,6 +58,7 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
   const loanSet = new Set(info.disponiveisEmprestimo || []);
   const saleMap = new Map((info.aVenda || []).map((s) => [`${s.clubeId}:${s.id}`, s]));
   const favs = new Set(career.favoritos || []);
+  const partners = partnerIds(career);
   const rows: MarketRow[] = [];
   for (const c of info.clubes) {
     if (c.id === String(career.clubId)) continue;
@@ -75,7 +77,7 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
       if (!inRange(p.overall, f.ovr) || !inRange(p.age, f.age) || !inRange(p.value, f.val)) continue;
       if (q && !clubHit && !norm(p.name).includes(q)) continue;
       rows.push({ player: p, clubId: c.id, clubName: c.nome, clubShort: c.sigla, division: DIVISION[c.divisao] || null,
-        pendingOfferId: pending.get(String(p.id))?.id || null, pendingRefused: pending.get(String(p.id))?.status === "recusada", pendingAgreed: pending.get(String(p.id))?.status === "acordada", loanAvailable, sale, fav });
+        pendingOfferId: pending.get(String(p.id))?.id || null, pendingRefused: pending.get(String(p.id))?.status === "recusada", pendingAgreed: pending.get(String(p.id))?.status === "acordada", loanAvailable, sale, fav, partner: partners.has(c.id) });
     }
   }
   const by = { valor: (a: MarketRow, b: MarketRow) => (b.player.value || 0) - (a.player.value || 0),
