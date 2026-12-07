@@ -18,7 +18,7 @@
 //  6) 360 px sem rolagem horizontal e alvos ≥ 44 px; nada por /carreira-old.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, serverCareer, skipAutoOpen } = require("./_v2_carreira");
+const { newCareer, serverCareer, skipAutoOpen, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 const base = "http://localhost:8787";
 
@@ -160,15 +160,9 @@ const base = "http://localhost:8787";
   await waitH1("O ciclo terminou.");
   const s5c = await serverCareer(v2);
   await v2.click(".dm .cal-foot .cta");
-  await v2.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
+  await v2.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 40000 });
   const gone = await v2.evaluate(async () => (await (await fetch("/api/career", { cache: "no-store" })).json()).career);
-  await v2.locator(".ac-opt").first().click();
-  await v2.click(".ac-foot .cta");
-  await v2.waitForSelector(".ac-club", { timeout: 40000 });
-  await v2.locator(".ac-club").first().click();
-  await v2.click(".ac-foot .cta");
-  await v2.waitForSelector(".ac-form .cta", { timeout: 20000 });
-  await v2.click(".ac-form .cta");
+  await etapasDaNovaCarreira(v2); // ONBOARDING-001: as 5 etapas (Brasil, Série A, 1º clube)
   await v2.waitForSelector(".ac-hero", { timeout: 60000 });
   const s5 = await serverCareer(v2);
   check("5) Demissão: 'O ciclo terminou.' com motivo e passagem; recarregar o Encerramento volta à demissão sem avançar de novo; a nova carreira mantém o histórico (com a demissão):",

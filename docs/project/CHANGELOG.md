@@ -79,6 +79,23 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-07 (5) — v13.23.0  (ONBOARDING-001, branch `claude/new-session-ygru7q`)
+
+- **Nova carreira em 5 etapas e Mercado das ligas escolhidas**
+  (ONBOARDING-001, aprovado pelo Murilo em 07/12/2026). Países → Ligas →
+  Competições → Clube e treinador → Revisão (`carreira-v2/src/screens/
+  NewCareer.tsx`), com rascunho guardado, prévia do clube (elenco,
+  orçamento, objetivo) e a contagem de atletas do Mercado na revisão. A
+  configuração fica no save (`CAREER.mundoConfig`, `motor/mundoconfig.js`):
+  o Mercado só tem as ligas escolhidas, desde a 1ª abertura com todos os
+  atletas delas (a vitrine, sem gravar os elencos estrangeiros) e filtros
+  de país e liga; proposta e empréstimo fora da seleção são recusados com o
+  motivo. Copa desligada: o clube do técnico fica fora e a vaga passa ao
+  próximo (sem Copa do Brasil, o save fica sem a copa). O resto do jogo
+  segue igual; saves anteriores, como antes. Testes
+  `tests/unit/test_motor_onboarding.js`, `tests/e2e/test_v2_onboarding_mundo.js`
+  e `carreira-v2/src/domain/newcareer.test.ts`.
+
 ### 2026-12-07 (4) — v13.22.1  (CONEXAO-IDB, branch `claude/new-session-ygru7q`)
 
 - **"Tentar novamente" volta a funcionar** (CONEXAO-IDB, aprovado pelo

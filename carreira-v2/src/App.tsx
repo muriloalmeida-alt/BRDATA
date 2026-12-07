@@ -28,7 +28,8 @@ import { buildFinance } from "./domain/finance.ts";
 import { Match } from "./screens/Match.tsx";
 import { BASE, goBackTo, navigate, useLocation, useScreenFocus } from "./ui/router.tsx";
 import { engine } from "./adapters/engine.ts";
-import { ClubScreen, CompetitionScreen, FirstEntryScreen, LoginScreen, NEW, SetupScreen, Splash } from "./screens/Access.tsx";
+import { FirstEntryScreen, LoginScreen, NEW, Splash } from "./screens/Access.tsx";
+import { NewCareer } from "./screens/NewCareer.tsx";
 import { DailyReward } from "./screens/DailyReward.tsx";
 import { ClubHub, GamesHub, MoreMenu } from "./screens/Hubs.tsx";
 import { LoginSheet } from "./ui/session.tsx";
@@ -240,14 +241,8 @@ export function App() {
   }
   if (state.kind === "login") return <LoginScreen onLoggedIn={load} />;
   if (state.kind === "nova") {
-    // Sem carreira: criação pela v2 (CAP01-T03 a T05).
-    const q = new URLSearchParams(loc.search);
-    if (loc.path === `${NEW}/clube` && q.get("comp")) return <ClubScreen key={q.get("comp")!} competitionId={q.get("comp")!} />;
-    if (loc.path === `${NEW}/treinador` && q.get("comp") && q.get("clube")) {
-      return <SetupScreen competitionId={q.get("comp")!} clubId={q.get("clube")!} coachName={state.user.name || ""} onCreated={load} />;
-    }
-    if (loc.path !== NEW) { queueMicrotask(() => navigate(NEW, { replace: true })); return null; }
-    return <CompetitionScreen />;
+    // Sem carreira: a nova carreira em 5 etapas (ONBOARDING-001).
+    return <NewCareer path={loc.path} coachName={state.user.name || ""} onCreated={load} />;
   }
   if (state.kind === "error" || !data || !home) {
     return <div className="state" role="alert">{state.kind === "error" ? state.message : "Não foi possível carregar."}<button className="state-btn" onClick={tentarDeNovo}>Tentar novamente</button></div>;

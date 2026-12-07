@@ -12,7 +12,7 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { contaNova, ateOInicio, noMotor, base } = require("./_v2_carreira");
+const { contaNova, ateOInicio, noMotor, base, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 const snap = (c) => JSON.parse(fs.readFileSync(path.join(__dirname, `../../server/frozen-catalog/snapshot-${c}.json`), "utf8"));
 const CAT = { brasileirao: snap("brasileirao"), serie_b: snap("serie_b"), serie_c: snap("serie_c") };
@@ -28,29 +28,21 @@ const CAT = { brasileirao: snap("brasileirao"), serie_b: snap("serie_b"), serie_
   await contaNova(page, `dadosreais${Date.now()}@teste.com`);
 
   // 1) Criação: as 3 divisões com os clubes reais.
-  const clubesDe = async (n) => {
-    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-    await page.locator(".ac-opt").nth(n).click();
-    await page.click(".ac-foot .cta");
-    await page.waitForSelector(".ac-club", { timeout: 40000 });
+  // ONBOARDING-001: as 3 divisões na etapa 2; a lista de cada uma na etapa 4.
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await etapasDaNovaCarreira(page, { ligas: ["Brasileirão Série B", "Brasileirão Série C"], ateClube: true });
+  const clubesDe = async (nome) => {
+    await page.locator(".nc-divs .ac-chip", { hasText: new RegExp(`^${nome}$`) }).click();
+    await page.waitForFunction((n) => document.querySelector(".ac-list[role=radiogroup]")?.getAttribute("aria-label") === `Clubes: ${n}`, nome, { timeout: 40000 });
     return page.evaluate(() => [...document.querySelectorAll(".ac-club")].map((c) => c.textContent));
   };
-  const lista = { brasileirao: await clubesDe(0), serie_b: await clubesDe(1), serie_c: await clubesDe(2) };
+  const lista = { serie_b: await clubesDe("Brasileirão Série B"), serie_c: await clubesDe("Brasileirão Série C"), brasileirao: await clubesDe("Brasileirão Série A") };
   const todasReais = Object.entries(lista).every(([c, l]) => l.length === 20 && CAT[c].teams.every((t) => l.some((x) => x.includes(t.name))));
   check("1) Na criação, as 3 divisões listam os 20 clubes reais do catálogo:", todasReais, JSON.stringify(Object.fromEntries(Object.entries(lista).map(([c, l]) => [c, l.length]))));
 
   // 2) Carreira na Série A.
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-  await page.locator(".ac-opt").first().click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-club", { timeout: 40000 });
-  await page.locator(".ac-club").first().click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-clubline", { timeout: 20000 });
-  await page.click(".ac-form .cta");
-  await page.waitForURL(/\/nova\/pronto$/, { timeout: 90000 });
+  await etapasDaNovaCarreira(page); // ONBOARDING-001: as 5 etapas (Brasil, Série A, 1º clube)
   await ateOInicio(page);
   const c = await noMotor(page, ({ CAREER, estado }) => {
     const nomes = (lista) => (lista || []).map((t) => t.name);

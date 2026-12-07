@@ -158,6 +158,8 @@ export interface Career {
   nomesDasLigas?: Record<string, string>;
   divisoes?: string[];
   mundoLeve?: unknown;
+  // ONBOARDING-001: ligas no Mercado e copas do clube (saves anteriores: sem o campo).
+  mundoConfig?: { formato: number; ligas: string[]; copas: Record<string, boolean> };
   // MUNDO-001: clubes de fora no save (M8) e copas continentais (M9).
   exterior?: { clubes: Record<string, Team> };
   copas?: { conmebol?: { pendente?: ContinentalPending | null; edicao?: unknown; historico?: unknown[] }; uefa?: { pendente?: ContinentalPending | null; edicao?: unknown; historico?: unknown[] } };

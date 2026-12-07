@@ -121,6 +121,7 @@ const APP_SHELL = [
   "/js/motor/uefa.js",
   "/js/motor/copasmundo.js",
   "/js/motor/copasuefa.js",
+  "/js/motor/mundoconfig.js",
   "/js/motor/calendariomundo.js",
   "/js/motor/carreiramundo.js",
   "/js/motor/copasvista.js",

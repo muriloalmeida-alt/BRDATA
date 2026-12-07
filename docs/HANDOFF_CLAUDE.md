@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 ONBOARDING-001 — Onboarding da nova carreira (5 etapas) e mercado das ligas escolhidas
 
-Status: REVISÃO DO PM NECESSÁRIA (07/12/2026).
-Antes: AGUARDANDO APROVAÇÃO DAS REGRAS; regras O1–O13 aprovadas (Murilo,
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
+Antes: REVISÃO DO PM NECESSÁRIA (07/12/2026); AGUARDANDO APROVAÇÃO DAS REGRAS; regras O1–O13 aprovadas (Murilo,
 07/12/2026, "Seguir"; os interruptores das copas ficaram como escritos em O6).
 Pedido (Murilo, 07/12/2026): pacote "TL Manager | Onboarding da nova
 carreira", guardado em `docs/carreira-v2/onboarding-mundo/` (especificação,
