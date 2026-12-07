@@ -11,7 +11,7 @@
 //  5) Com a rede de volta, a cópia vai ao servidor.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { base, contaNova, saveNoServidor, saveNoAparelho } = require("./_v2_carreira");
+const { base, contaNova, saveNoServidor, saveNoAparelho, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -35,10 +35,10 @@ const { base, contaNova, saveNoServidor, saveNoAparelho } = require("./_v2_carre
 
   // 2) Entra (com rede): o catálogo fica no aparelho; service worker no controle.
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
+  await page.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 40000 });
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
+  await page.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 40000 });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
   const lerCatalogo = () => page.evaluate(async () => {
     const db = await new Promise((r) => { const q = indexedDB.open("brdata-carreira"); q.onsuccess = () => r(q.result); });
@@ -53,10 +53,7 @@ const { base, contaNova, saveNoServidor, saveNoAparelho } = require("./_v2_carre
   // 3) Sem rede: a escolha de clube lista os clubes reais do catálogo.
   await ctx.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-  await page.locator(".ac-opt").first().click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-club", { timeout: 40000 });
+  await etapasDaNovaCarreira(page, { ateClube: true }); // ONBOARDING-001: Brasil, Série A
   const clubes = await page.evaluate(() => [...document.querySelectorAll(".ac-club")].map((c) => c.textContent));
   const nomesCat = cat.competicoes.brasileirao.teams.map((t) => t.name);
   const todosDoCatalogo = clubes.length === 20 && nomesCat.every((n) => clubes.some((c) => c.includes(n)));
@@ -65,8 +62,8 @@ const { base, contaNova, saveNoServidor, saveNoAparelho } = require("./_v2_carre
   // 4) Sem rede: cria a carreira com o 1º clube.
   await page.locator(".ac-club").first().click();
   await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-clubline", { timeout: 20000 });
-  await page.click(".ac-form .cta");
+  await page.waitForURL(/\/nova\/revisao$/, { timeout: 15000 });
+  await page.click(".ac-foot .cta");
   const criou = await page.waitForURL(/\/nova\/pronto$/, { timeout: 90000 }).then(() => true, () => false);
   const ap = await saveNoAparelho(page);
   const save = ap && ap.save;

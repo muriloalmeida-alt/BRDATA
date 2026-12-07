@@ -2,13 +2,13 @@
 // passar pela versão anterior:
 //  1) Sem sessão: abertura e login da v2 em / (senha errada mostra
 //     erro); "Criar conta" leva ao cadastro do portal.
-//  2) Sem carreira: Competição com os nomes reais; "Continuar" só depois de
-//     escolher.
-//  3) Clube: os clubes reais em ordem alfabética, sem pré-seleção; o botão
-//     só fica ativo depois de escolher ("Continuar com <clube>").
-//  4) Configurar: nome do treinador (gravado na conta) e "Iniciar carreira"
-//     cria a carreira (Série B, clube escolhido) → Primeira entrada com
-//     objetivo real e próximo jogo sem horário.
+//  2) Sem carreira (ONBOARDING-001, 5 etapas): Países por região, nada
+//     marcado; o Brasil traz a Série A; sem divisão não segue; copas ligadas.
+//  3) Clube: os clubes reais em ordem alfabética, sem pré-seleção; prévia
+//     (elenco, orçamento, objetivo); nome do treinador obrigatório.
+//  4) Revisão com "Editar" por seção e a contagem de atletas; "Iniciar
+//     carreira" cria a carreira (Série B, clube escolhido) → Primeira
+//     entrada com objetivo real e próximo jogo sem horário.
 //  5) "Ir para o clube": a recompensa diária abre sozinha; "Receber" aplica
 //     o prêmio real (R$ 500 no caixa) e mostra "Já recebida hoje"; o Início
 //     mostra a linha "Recompensa diária · Recebida hoje"; recarregar não
@@ -62,56 +62,76 @@ const { serverCareer } = require("./_v2_carreira");
   check("1) Sem sessão, / mostra o login da v2; senha errada mostra erro; 'Criar conta' leva a /brasileirao?signup=1; entrar sem carreira leva a /nova:",
     signup === "/brasileirao?signup=1" && !!wrong && /\/nova$/.test(v2.url()), JSON.stringify({ signup, wrong }));
 
-  // 2) Competição.
-  await v2.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-  const comps = await v2.evaluate(() => ({ items: [...document.querySelectorAll(".ac-opt")].map((b) => b.querySelector("b").textContent), checked: document.querySelectorAll('.ac-opt[aria-checked="true"]').length,
+  // 2) Países (ONBOARDING-001: a nova carreira em 5 etapas).
+  await v2.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 40000 });
+  const comps = await v2.evaluate(() => ({ items: [...document.querySelectorAll(".nc-opt b")].map((b) => b.textContent), groups: [...document.querySelectorAll(".nc-group-title")].map((h) => h.textContent),
+    checked: document.querySelectorAll('.nc-opt[aria-checked="true"]').length, step: document.querySelector(".nc-step").textContent,
     cta: document.querySelector(".ac-foot .cta").textContent, disabled: document.querySelector(".ac-foot .cta").getAttribute("aria-disabled") }));
   await v2.evaluate(() => document.querySelector(".ac-foot .cta").click()); // inativo: não sai
   await v2.waitForTimeout(200);
   const stay = new URL(v2.url()).pathname;
   await v2.setViewportSize({ width: 360, height: 780 }); sizes.comp = await small(); await v2.setViewportSize({ width: 390, height: 844 });
-  await v2.locator(".ac-opt", { hasText: "Série B" }).click();
+  await v2.locator(".nc-opt", { has: v2.locator("b", { hasText: /^Brasil$/ }) }).click();
+  const summary = await v2.locator(".nc-summary").textContent();
   const after = await v2.locator(".ac-foot .cta").textContent();
   await v2.click(".ac-foot .cta");
-  await v2.waitForURL(/\/nova\/clube\?comp=serie_b/, { timeout: 10000 });
-  check("2) Competição: Brasileirão Série A/B/C, nada pré-selecionado, 'Continuar' inativo até escolher:",
-    comps.items.join("|") === "Brasileirão Série A|Brasileirão Série B|Brasileirão Série C" && comps.checked === 0 && comps.disabled === "true" && stay === "/nova" && after === "Continuar",
-    JSON.stringify({ comps, stay, after }));
+  await v2.waitForURL(/\/nova\/ligas$/, { timeout: 10000 });
+  await v2.waitForSelector('.nc-opt[role="checkbox"]');
+  const ligas = await v2.evaluate(() => [...document.querySelectorAll(".nc-opt")].map((o) => [o.querySelector("b").textContent, o.getAttribute("aria-checked")]));
+  await v2.locator(".nc-opt", { hasText: "Série A" }).click();
+  const semLiga = await v2.locator(".ac-foot .cta").textContent();
+  await v2.locator(".nc-opt", { hasText: "Série B" }).click();
+  await v2.click(".ac-foot .cta");
+  await v2.waitForURL(/\/nova\/competicoes$/, { timeout: 10000 });
+  const copas = await v2.evaluate(() => [...document.querySelectorAll(".nc-cup")].map((c) => [c.querySelector("b").textContent, c.getAttribute("aria-checked")]));
+  await v2.click(".ac-foot .cta");
+  await v2.waitForURL(/\/nova\/clube$/, { timeout: 10000 });
+  check("2) Etapas 1 a 3: países por região (Brasil primeiro), nada marcado e 'Continuar' inativo; Brasil traz a Série A marcada; sem divisão não segue; copas ligadas:",
+    comps.items[0] === "Brasil" && comps.groups.includes("América do Sul") && comps.groups.includes("Europa") && comps.checked === 0 && comps.disabled === "true" && /Escolha ao menos um país/.test(comps.cta) && comps.step === "1 de 5" && stay === "/nova"
+      && /1 país · 1 divisão · 20 clubes/.test(summary) && /Continuar/.test(after) && ligas[0][1] === "true" && ligas.slice(1).every((x) => x[1] === "false") && /Escolha ao menos uma divisão de Brasil/.test(semLiga)
+      && copas.length >= 1 && copas.every((c) => c[1] === "true"),
+    JSON.stringify({ comps, stay, summary, after, ligas, semLiga, copas }));
 
-  // 3) Clube.
+  // 3) Clube e treinador.
   await v2.waitForSelector(".ac-club", { timeout: 40000 });
   const clubs = await v2.evaluate(() => ({ names: [...document.querySelectorAll(".ac-club b")].map((b) => b.textContent), checked: document.querySelectorAll('.ac-club[aria-checked="true"]').length,
-    cta: document.querySelector(".ac-foot .cta").textContent, disabled: document.querySelector(".ac-foot .cta").getAttribute("aria-disabled") }));
+    cta: document.querySelector(".ac-foot .cta").textContent, disabled: document.querySelector(".ac-foot .cta").getAttribute("aria-disabled"), name: document.querySelector(".ac-input input").value }));
   const sorted = [...clubs.names].sort((a, b) => a.localeCompare(b, "pt-BR"));
   await v2.setViewportSize({ width: 360, height: 780 }); sizes.club = await small(); await v2.setViewportSize({ width: 390, height: 844 });
   const pick = clubs.names[1];
   await v2.locator(".ac-club", { hasText: pick }).first().click();
-  const cta3 = await v2.locator(".ac-foot .cta").textContent();
-  check("3) Clube: clubes reais em ordem alfabética, sem pré-seleção; 'Escolha um clube' inativo até escolher, depois 'Continuar com <clube>':",
-    clubs.names.length >= 16 && JSON.stringify(sorted) === JSON.stringify(clubs.names) && clubs.checked === 0 && clubs.cta === "Escolha um clube" && clubs.disabled === "true" && cta3.startsWith(`Continuar com ${pick}`),
-    JSON.stringify({ n: clubs.names.length, cta: clubs.cta, cta3 }));
-  await v2.click(".ac-foot .cta");
-  await v2.waitForURL(/\/nova\/treinador/, { timeout: 10000 });
-
-  // 4) Configurar e criar.
-  await v2.waitForSelector(".ac-clubline", { timeout: 20000 });
-  const setup = await v2.evaluate(() => ({ club: document.querySelector(".ac-clubline b").textContent, name: document.querySelector(".ac-input input").value, cta: document.querySelector(".ac-form .cta").textContent }));
+  await v2.waitForFunction(() => /atletas/.test(document.querySelector(".nc-preview")?.textContent || ""), null, { timeout: 30000 });
+  const preview = await v2.evaluate(() => Object.fromEntries([...document.querySelectorAll(".nc-preview div")].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent])));
   await v2.click(".ac-clear");
-  await v2.click(".ac-form .cta");
-  const emptyErr = await v2.locator(".ac-form .inline-error").textContent();
+  await v2.evaluate(() => document.querySelector(".ac-foot .cta").click()); // inativo: não sai
+  await v2.waitForTimeout(200);
+  const emptyErr = await v2.locator(".ac-foot .cta").textContent();
+  const stay4 = new URL(v2.url()).pathname;
   await v2.fill(".ac-input input", "Técnico Teste");
-  await v2.click(".ac-form .cta");
+  const cta3 = await v2.locator(".ac-foot .cta").textContent();
+  check("3) Clube: clubes reais em ordem alfabética, sem pré-seleção, 'Escolha o seu clube' inativo; prévia com elenco, orçamento e objetivo; nome da conta preenchido e vazio não segue:",
+    clubs.names.length >= 16 && JSON.stringify(sorted) === JSON.stringify(clubs.names) && clubs.checked === 0 && /Escolha o seu clube/.test(clubs.cta) && clubs.disabled === "true" && clubs.name === "Murilo Almeida"
+      && /^\d+ atletas$/.test(preview.Elenco) && /R\$/.test(preview["Orçamento"]) && (preview.Objetivo || "").length > 3 && /Informe o nome/.test(emptyErr) && stay4 === "/nova/clube" && /Revisar/.test(cta3),
+    JSON.stringify({ n: clubs.names.length, cta: clubs.cta, preview, emptyErr, cta3 }));
+  await v2.click(".ac-foot .cta");
+  await v2.waitForURL(/\/nova\/revisao$/, { timeout: 10000 });
+
+  // 4) Revisão e criação.
+  await v2.waitForSelector(".nc-rev-count b", { timeout: 60000 });
+  const review = await v2.evaluate(() => ({ club: document.querySelector(".nc-clubline b").textContent, secs: [...document.querySelectorAll(".nc-rev")].map((s) => s.textContent),
+    edits: [...document.querySelectorAll(".nc-edit")].map((a) => new URL(a.href).pathname), count: Number(document.querySelector(".nc-rev-count b").textContent.replace(/\D/g, "")) }));
+  await v2.click(".ac-foot .cta");
   await v2.waitForURL(/\/nova\/pronto$/, { timeout: 90000 });
   await v2.waitForSelector(".ac-hero", { timeout: 20000 });
   const fe = await v2.evaluate(() => ({ title: document.querySelector("h1").textContent, club: document.querySelector(".ac-hero b").textContent, kicker: document.querySelector(".ac-hero .ac-kicker").textContent,
     objective: document.querySelector(".ac-sec-text")?.textContent || "", next: document.querySelector(".ac-match-line")?.textContent || null, cta: document.querySelector(".ac-foot .cta").textContent }));
   const created = await serverCareer(v2);
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).user);
-  check("4) Configurar: clube escolhido, nome da conta preenchido, vazio dá erro; 'Iniciar carreira' cria a carreira (Série B, clube escolhido) e grava o nome; Primeira entrada com objetivo real e próximo jogo sem horário:",
-    setup.club === pick && setup.name === "Murilo Almeida" && /Iniciar carreira/.test(setup.cta) && /Informe o nome/.test(emptyErr)
-      && created && created.competitionId === "serie_b" && created.clubName === pick && me.name === "Técnico Teste"
-      && /começa agora/i.test(fe.title) && fe.club === pick && /Série B/.test(fe.kicker) && fe.objective.length > 3 && (fe.next === null || !/\d{1,2}:\d{2}/.test(fe.next)) && /Ir para o clube/.test(fe.cta),
-    JSON.stringify({ setup, emptyErr, fe, comp: created && created.competitionId }));
+  check("4) Revisão (clube, países, divisões, competições, atletas, cada uma com Editar); 'Iniciar carreira' cria a carreira (Série B, clube escolhido, Mercado só da Série B) e grava o nome; Primeira entrada com objetivo da prévia e próximo jogo sem horário:",
+    review.club === pick && review.edits.join("|") === "/nova/clube|/nova|/nova/ligas|/nova/competicoes" && review.count > 300 && review.secs.some((t) => /Série B/.test(t))
+      && created && created.competitionId === "serie_b" && created.clubName === pick && me.name === "Técnico Teste" && JSON.stringify(created.mundoConfig && created.mundoConfig.ligas) === '["serie_b"]'
+      && /começa agora/i.test(fe.title) && fe.club === pick && /Série B/.test(fe.kicker) && fe.objective === preview.Objetivo && (fe.next === null || !/\d{1,2}:\d{2}/.test(fe.next)) && /Ir para o clube/.test(fe.cta),
+    JSON.stringify({ review, fe, comp: created && created.competitionId, cfg: created && created.mundoConfig }));
 
   // 5) Recompensa diária.
   const cash0 = created.finances.cash;

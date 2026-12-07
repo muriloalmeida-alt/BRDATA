@@ -3,7 +3,8 @@
 // carreira.js), com as regras de sempre.
 import { engine } from "./engine.ts";
 import type { Res } from "./prep.ts";
-import type { Capacity, MarketInfo } from "../domain/market.ts";
+import type { Capacity, MarketInfo, Showcase } from "../domain/market.ts";
+import type { NewOptions } from "../domain/newcareer.ts";
 import type { OfferRole } from "../domain/types.ts";
 
 const SAFE = new Set(["limite-zero", "limite-acordos", "limite", "jogador-invalido", "janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
@@ -65,6 +66,10 @@ export const MarketGateway = {
   // trazer um clube ao save (o elenco dele entra no mercado).
   worldClubs: async (filtro: { pais?: string; liga?: string; texto?: string }): Promise<WorldMarket | null> => { const s = await engine.get(); return (await s.run<WorldMarket | null>("clubesDoMundo", filtro)) || null; },
   openWorldClub: (clubId: string) => write<{ jogadores?: number }>("abrirClubeDoMundo", clubId),
+  // ONBOARDING-001: os atletas das ligas escolhidas que ainda não estão no
+  // save (null: save anterior, sem a configuração) e os nomes das ligas.
+  showcase: async (): Promise<Showcase | null> => { try { const s = await engine.get(); return (await s.run<Showcase | null>("vitrineDoMercado")) || null; } catch { return null; } },
+  leagues: async (): Promise<NewOptions | null> => { try { const s = await engine.get(); return (await s.run<NewOptions>("opcoesDoNovoSave")) || null; } catch { return null; } },
 };
 export interface WorldMarketClub { id: string; nome: string; sigla: string | null; escudo: string | null; pais: string; liga: string; ligaNome: string; noSave: boolean }
 export interface WorldMarket { paises: { codigo: string; nome: string; ligas: { id: string; nome: string }[] }[]; clubes: WorldMarketClub[] }

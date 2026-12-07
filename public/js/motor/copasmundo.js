@@ -25,6 +25,7 @@
    titulares da próxima edição. Ver docs/mundo/02_Plano_de_execucao.md.
 =================================================================== */
 import * as CT from "./continental.js";
+import * as MC from "./mundoconfig.js";
 import { rngDaChave } from "./desempate.js";
 import { scoreGoals, nivelDeGols, forcaComNivel } from "./partida.js";
 import { todosTimes } from "./estado.js";
@@ -256,7 +257,18 @@ export function montarEdicaoDoSave(CAREER, indice, ano) {
   const C = CAREER.copas.conmebol;
   const chave = `${CAREER.mundoLeve.chave}:conmebol:${ano}`;
   const ordens = ordensDaEdicao(CAREER, indice, ano, chave);
-  const { participantes, associacao } = vagasConmebol({ acesso: R.acesso, ordens, titulares: C.titulares || [null, null] });
+  let titulares = C.titulares || [null, null];
+  let { participantes, associacao } = vagasConmebol({ acesso: R.acesso, ordens, titulares });
+  // ONBOARDING-001 (O6): o técnico que desligou a copa não a disputa; a vaga
+  // passa ao próximo da fila (o titular vira vaga extra da associação).
+  const eu = S(CAREER.clubId);
+  const naLib = [...participantes.LIB.grupos, ...participantes.LIB.fase2, ...participantes.LIB.fase1].some((x) => S(x) === eu);
+  const naSud = [...participantes.SUD.grupos, ...Object.values(participantes.SUD.primeiraFase).flat()].some((x) => S(x) === eu);
+  if ((naLib && !MC.copaLigada(CAREER, "LIB")) || (naSud && !MC.copaLigada(CAREER, "SUD"))) {
+    for (const a of Object.keys(ordens)) ordens[a] = ordens[a].filter((x) => S(x) !== eu);
+    titulares = titulares.map((x) => (x != null && S(x) === eu ? null : x));
+    ({ participantes, associacao } = vagasConmebol({ acesso: R.acesso, ordens, titulares }));
+  }
   // Associação dos titulares (podem vir de qualquer país).
   for (const id of participantes.LIB.grupos) if (!associacao[S(id)]) associacao[S(id)] = associacaoDoClube(indice, CAREER, id);
   const ranking = rankingDaEdicao(CAREER, indice, associacao);

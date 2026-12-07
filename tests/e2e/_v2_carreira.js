@@ -27,17 +27,55 @@ async function saveNoServidor(page) {
 async function novaCarreiraV2(page, email, { clube = 0 } = {}) {
   await contaNova(page, email);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-  await page.locator(".ac-opt").first().click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-club", { timeout: 40000 });
-  await page.locator(".ac-club").nth(clube).click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-clubline", { timeout: 20000 });
-  await page.click(".ac-form .cta");
-  await page.waitForURL(/\/nova\/pronto$/, { timeout: 90000 });
+  await etapasDaNovaCarreira(page, { clube });
   await ateOInicio(page);
   return saveNoServidor(page);
+}
+
+// ONBOARDING-001: as 5 etapas da nova carreira pela tela (já em /nova).
+// paises: os países marcados na etapa 1 (só eles); ligas: divisões a
+// marcar e ligasOff: a desmarcar na etapa 2 (a 1ª divisão de cada país já
+// vem marcada); copasOff: copas a desligar; liga: divisão do clube na
+// etapa 4 (padrão: a 1ª); clube: posição na lista. Para na revisão se
+// `revisar`, ou na etapa do clube se `ateClube`.
+async function marcar(page, nomes, quer) {
+  for (const n of nomes) {
+    const opt = page.locator(".nc-opt", { has: page.locator("b", { hasText: new RegExp(`^${n}$`) }) });
+    if ((await opt.getAttribute("aria-checked")) !== String(quer)) await opt.click();
+  }
+}
+async function etapasDaNovaCarreira(page, { paises = ["Brasil"], ligas = [], ligasOff = [], copasOff = [], liga = null, clube = 0, revisar = false, ateClube = false } = {}) {
+  await page.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 60000 });
+  const todos = await page.locator(".nc-opt b").allTextContents();
+  await marcar(page, todos.filter((n) => !paises.includes(n)), false);
+  await marcar(page, paises, true);
+  await page.click(".ac-foot .cta");
+  await page.waitForURL(/\/nova\/ligas$/, { timeout: 15000 });
+  await page.waitForSelector('.nc-opt[role="checkbox"]');
+  await marcar(page, ligas, true);
+  await marcar(page, ligasOff, false);
+  await page.click(".ac-foot .cta");
+  await page.waitForURL(/\/nova\/competicoes$/, { timeout: 15000 });
+  for (const c of copasOff) {
+    const t = page.locator(".nc-cup", { hasText: c });
+    if ((await t.getAttribute("aria-checked")) === "true") await t.click();
+  }
+  await page.click(".ac-foot .cta");
+  await page.waitForURL(/\/nova\/clube$/, { timeout: 15000 });
+  if (liga) {
+    const chip = page.locator(".nc-divs .ac-chip", { hasText: new RegExp(`^${liga}$`) });
+    if (await chip.count()) await chip.click();
+  }
+  await page.waitForSelector(".ac-club", { timeout: 60000 });
+  if (ateClube) return;
+  await page.locator(".ac-club").nth(clube).click();
+  const nome = page.locator(".ac-input input");
+  if (!(await nome.inputValue()).trim()) await nome.fill("Técnico Teste");
+  await page.click(".ac-foot .cta");
+  await page.waitForURL(/\/nova\/revisao$/, { timeout: 15000 });
+  if (revisar) return;
+  await page.click(".ac-foot .cta");
+  await page.waitForURL(/\/nova\/pronto$/, { timeout: 120000 });
 }
 
 // Primeira entrada da v2 (tutorial, assistente de início e recompensa) até
@@ -500,5 +538,5 @@ async function retomarParadasAutomaticas(alvo) {
   });
 }
 
-module.exports = { retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
+module.exports = { etapasDaNovaCarreira, retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
   signup, newCareer, serverCareer, playV2MatchToEnd, motorNaPagina, continueToHome, sameSave, ensureDailyClaimed, skipAutoOpen };

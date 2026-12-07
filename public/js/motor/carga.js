@@ -889,7 +889,7 @@ export function migrateCareerDefaults() {
   // um chaveamento novo e fecha por trás (fast-forward, sem prêmio nem
   // log) qualquer fase cujo round já passou nessa temporada em
   // andamento — ver comentário em setupCup.
-  if (!CAREER.cup && !CAREER.mundo) setupCup(CAREER.currentRound); // save do mundo: sem Copa do Brasil
+  if (!CAREER.cup && !CAREER.mundo && !(CAREER.mundoConfig && CAREER.mundoConfig.copas && CAREER.mundoConfig.copas.copa_brasil === false)) setupCup(CAREER.currentRound); // save do mundo: sem Copa do Brasil
   // FASE 4 (item 5) — carreira criada antes do patrocínio existir:
   // assina um contrato inicial de cada tipo, mesma função de sempre
   // (ver initSponsorship) — sem isso o save ficaria pra sempre sem
@@ -1258,6 +1258,14 @@ export const comandosCarga = {
       const g = estado.ganchosMundo.mercadoMundo;
       return g ? g.clubes(carreiraAtual(), filtro || {}) : null;
     },
+    // ONBOARDING-001 (O9): os atletas dos clubes de fora das ligas escolhidas
+    // (null sem a configuração do mundo: o Mercado de sempre).
+    async vitrineDoMercado() {
+      const g = estado.ganchosMundo.mercadoMundo;
+      const CAREER = carreiraAtual();
+      if (!g || !g.vitrine || !CAREER) return null;
+      try { return await g.vitrine(CAREER, fetchJSON); } catch (_) { return null; }
+    },
     async abrirClubeDoMundo(id) {
       const g = estado.ganchosMundo.mercadoMundo;
       const CAREER = carreiraAtual();
@@ -1266,6 +1274,80 @@ export const comandosCarga = {
       if (!r.ok || r.ja) return r;
       const salvo = await persistCareer();
       return salvo ? r : { ok: false, motivo: ponte.erroGravacao || "falha" };
+    },
+    // ONBOARDING-001 (O1–O8): países, ligas e copas para o novo save; a
+    // contagem do Mercado e a prévia do clube, antes de criar a carreira.
+    async opcoesDoNovoSave() {
+      const g = estado.ganchosMundo.novoSave;
+      const mundo = g ? await g.ligas().catch(() => null) : null;
+      const brasil = { codigo: "BR", nome: "Brasil", regiao: "america_sul", ligas: CAREER_COMPETITIONS.map((c, i) => ({ id: c.id, nome: c.name, divisao: i + 1, clubes: 20 })) };
+      const paises = [brasil, ...((mundo && mundo.paises) || []).filter((p) => p.codigo !== "BR")];
+      const copas = [{ id: "copa_brasil", nome: "Copa do Brasil", criterio: "Clubes das Séries A, B e C e convidados da Série D", so: "BR" }];
+      if (mundo) copas.push(
+        { id: "LIB", nome: "Libertadores", criterio: "Vaga pela classificação na liga e pelos títulos", so: "america_sul" },
+        { id: "SUD", nome: "Sul-Americana", criterio: "Vaga pela classificação na liga", so: "america_sul" },
+        { id: "UCL", nome: "Champions League", criterio: "Vaga pela classificação na liga", so: "europa" },
+        { id: "UEL", nome: "Liga Europa", criterio: "Vaga pela classificação na liga", so: "europa" },
+        { id: "UECL", nome: "Conference League", criterio: "Vaga pela classificação na liga", so: "europa" },
+      );
+      return { paises, copas };
+    },
+    async contagemDoMercado(cfg, clubId, ligaDoClube) {
+      if (carreiraAtual()) return { ok: false, motivo: "ja-tem-carreira" };
+      const g = estado.ganchosMundo.novoSave;
+      if (!cfg || !Array.isArray(cfg.ligas) || !cfg.ligas.length) return { ok: false, motivo: "config-invalida" };
+      const brasil = CAREER_COMPETITIONS.map((c) => c.id);
+      const o = {
+        timesDoBrasil: async (l) => { await loadLeague(l); return ligaAtual().slice(); },
+        elencoDoBrasil: (id, l) => ambiente.buscarJogadores(id, l),
+        buscar: fetchJSON,
+      };
+      try {
+        let total;
+        if (g && g.contar) total = await g.contar(cfg, String(clubId), String(ligaDoClube), o);
+        else {
+          // Sem o mundo: só o Brasil.
+          total = 0;
+          const vistos = new Set();
+          for (const l of cfg.ligas.filter((x) => brasil.includes(x))) {
+            const times = await o.timesDoBrasil(l);
+            const [min, max] = l === ligaDoClube ? [semana.MIN_LEAGUE_SQUAD, semana.MAX_LEAGUE_SQUAD] : [semana.MIN_LEAGUE_SQUAD_OTHER_DIVISION, semana.MAX_LEAGUE_SQUAD_OTHER_DIVISION];
+            for (const t of times) {
+              if (String(t.id) === String(clubId)) continue;
+              const raw = (await Promise.resolve(o.elencoDoBrasil(t.id, l)).catch(() => [])).slice(0, max);
+              raw.forEach((p) => vistos.add(String(p.id)));
+              total += Math.max(0, min - raw.length);
+            }
+          }
+          total += vistos.size;
+        }
+        // A liga do clube volta a ser a carregada (o passo de criar a usa).
+        if (brasil.includes(ligaDoClube)) await loadLeague(ligaDoClube);
+        return { ok: true, atletas: total };
+      } catch (_) {
+        return { ok: false, motivo: "falha" };
+      }
+    },
+    async previaDoClube(clubId) {
+      if (carreiraAtual()) return { ok: false, motivo: "ja-tem-carreira" };
+      const g = estado.ganchosMundo.novoSave;
+      try {
+        if (ponte.ligaDoMundo) {
+          const r = g && g.previa ? await g.previa(ponte.ligaDoMundo, clubId, fetchJSON) : null;
+          return r ? { ok: true, ...r } : { ok: false, motivo: "clube-invalido" };
+        }
+        const times = ligaAtual();
+        const club = times.find((t) => String(t.id) === String(clubId));
+        if (!club) return { ok: false, motivo: "clube-invalido" };
+        const squad = await buildSquad(club);
+        const outros = await Promise.all(times.filter((t) => String(t.id) !== String(club.id)).map((t) => virada.buildLeagueSquad(t)));
+        const principal = squad.filter((p) => p.origin === "principal");
+        const meta = temporada.computeBoardGoal(principal, outros.flat());
+        const caixa = g && g.caixaInicial ? g.caixaInicial(competicaoAtual(), times, club.id) : null;
+        return { ok: true, elenco: principal.length, orcamento: caixa != null ? caixa : financas.initialFinances(squad).cash, moeda: "BRL", objetivo: meta ? meta.label : null };
+      } catch (_) {
+        return { ok: false, motivo: "falha" };
+      }
     },
     async competicoesDoMundo() {
       const g = estado.ganchosMundo.novoSave;
@@ -1291,9 +1373,28 @@ export const comandosCarga = {
       }));
       return { ok: true, competicao: id, clubes };
     },
-    async criarCarreira(clubId) {
+    async criarCarreira(clubId, config) {
       let CAREER = carreiraAtual();
       if (CAREER) return { ok: false, motivo: "ja-tem-carreira" };
+      // ONBOARDING-001 (O8/O12): a configuração do mundo, conferida antes.
+      let mundoConfig = null;
+      if (config) {
+        const op = await comandosCarga.opcoesDoNovoSave();
+        const conhecidas = new Set(op.paises.flatMap((p) => p.ligas.map((l) => String(l.id))));
+        const ligas = Array.isArray(config.ligas) ? [...new Set(config.ligas.map(String))] : [];
+        const liga = ponte.ligaDoMundo || competicaoAtual();
+        if (!ligas.length || ligas.some((l) => !conhecidas.has(l)) || !ligas.includes(String(liga))) return { ok: false, motivo: "config-invalida" };
+        mundoConfig = { formato: 1, ligas, copas: Object.fromEntries(["copa_brasil", "LIB", "SUD", "UCL", "UEL", "UECL"].map((k) => [k, !(config.copas && config.copas[k] === false)])) };
+      }
+      const aplicarConfig = (C) => {
+        if (!mundoConfig || !C) return;
+        C.mundoConfig = mundoConfig;
+        // Copa do Brasil desligada: o save fica sem a copa (como o do mundo).
+        if (!mundoConfig.copas.copa_brasil && C.cup) {
+          C.cup = null;
+          if (C.calendar && C.calendar.weeks) C.calendar.weeks.forEach((w) => { delete w.c; });
+        }
+      };
       // Liga do mundo escolhida (M10c): a carreira nasce no país dela.
       if (ponte.ligaDoMundo && estado.ganchosMundo.novoSave) {
         if (ponte.criando) return { ok: false, motivo: "em-andamento" };
@@ -1303,6 +1404,7 @@ export const comandosCarga = {
           if (!r.ok) return r;
           CAREER = carreiraAtual();
           if (!CAREER) return { ok: false, motivo: "falha" };
+          aplicarConfig(CAREER);
           const salvo = await persistCareer();
           if (salvo) delete ponte.ligaDoMundo;
           return salvo ? { ok: true } : { ok: false, motivo: ponte.erroGravacao || "falha" };
@@ -1316,6 +1418,7 @@ export const comandosCarga = {
       try {
         await startCareer(clubId); CAREER = carreiraAtual();
         if (!CAREER) return { ok: false, motivo: "falha" };
+        aplicarConfig(CAREER);
         const salvo = await persistCareer();
         return salvo ? { ok: true } : { ok: false, motivo: ponte.erroGravacao || "falha" };
       } finally {

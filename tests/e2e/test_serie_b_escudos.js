@@ -9,7 +9,7 @@
 //     adversário do próximo jogo) do próprio jogo, carregados.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { contaNova, carreiraV2, ateOInicio, pularPreTemporada, base } = require("./_v2_carreira");
+const { contaNova, carreiraV2, ateOInicio, pularPreTemporada, base, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 const escudos = (page, sel) => page.evaluate(async (sel) => {
   // Só escudos: a marca do jogo no cabeçalho (Touchline, .wordmark) não conta.
@@ -27,8 +27,8 @@ const escudos = (page, sel) => page.evaluate(async (sel) => {
 
   // 1) Escolha de clube.
   await contaNova(page, `serieb-escudos${Date.now()}@teste.com`);
-  await page.goto(base + "/nova/clube?comp=serie_b", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector(".ac-club", { timeout: 40000 });
+  await page.goto(base + "/nova", { waitUntil: "domcontentloaded" });
+  await etapasDaNovaCarreira(page, { ligas: ["Brasileirão Série B"], ligasOff: ["Brasileirão Série A"], ateClube: true }); // ONBOARDING-001
   const clubes = await page.evaluate(() => [...document.querySelectorAll(".ac-club")].map((c) => c.querySelector("b").textContent));
   const e1 = await escudos(page, ".ac-club");
   check("1) Escolha de clube (Série B): 20 clubes, todos com o escudo local carregado, sobre a chapinha:",

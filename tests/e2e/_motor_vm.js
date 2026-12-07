@@ -13,7 +13,7 @@ const { execSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "../..");
 // Ordem de dependência (quem importa vem depois).
-const ORDER = ["partida", "substituicao", "tabela", "calendario", "rodada", "financas", "treino", "mercado", "temporada", "camisas", "destaques", "estado", "eventos", "registro", "texto", "economia", "banco", "favoritos", "semana", "desempate", "parceiros", "fechamento", "aovivo", "posjogo", "clube", "virada", "relogio", "fases", "formatos", "viradapais", "mundoleve", "continental", "uefa", "copasmundo", "copasuefa", "calendariomundo", "carreiramundo", "copasvista", "escalacao", "acordos", "negociacao", "ponte", "jogo", "carga", "repositorio", "v2"];
+const ORDER = ["mundoconfig", "partida", "substituicao", "tabela", "calendario", "rodada", "financas", "treino", "mercado", "temporada", "camisas", "destaques", "estado", "eventos", "registro", "texto", "economia", "banco", "favoritos", "semana", "desempate", "parceiros", "fechamento", "aovivo", "posjogo", "clube", "virada", "relogio", "fases", "formatos", "viradapais", "mundoleve", "continental", "uefa", "copasmundo", "copasuefa", "calendariomundo", "carreiramundo", "copasvista", "escalacao", "acordos", "negociacao", "ponte", "jogo", "carga", "repositorio", "v2"];
 
 function readModule(name, rev) {
   try {

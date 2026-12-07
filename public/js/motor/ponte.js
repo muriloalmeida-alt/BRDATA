@@ -99,6 +99,27 @@ function wageBillOf(squad) {
   return financas.wageBill(squad);
 }
 
+// ONBOARDING-001 (O5/O9/O11): ligas fora do Mercado (CAREER.mundoConfig). A
+// liga de um clube de fora é a que ele joga agora no mundo leve (o Mercado
+// segue a liga). Sem a configuração, todos os clubes, como antes.
+function ligaDoClubeNoMercado(CAREER, t) {
+  if (t && t.exterior) {
+    const g = estado.ganchosMundo.mercadoMundo;
+    const agora = g && g.liga ? g.liga(CAREER, t.id) : null;
+    return agora || t.competitionId || null;
+  }
+  return (t && t.competitionId) || competicaoAtual();
+}
+function clubeNoMercado(CAREER, clubId) {
+  const cfg = CAREER && CAREER.mundoConfig;
+  if (!cfg || !Array.isArray(cfg.ligas)) return true;
+  const S = String(clubId);
+  const t = marketTeamsPool().find((x) => String(x.id) === S);
+  if (!t) return false;
+  return cfg.ligas.includes(String(ligaDoClubeNoMercado(CAREER, t)));
+}
+const FORA_DO_MERCADO = { ok: false, motivo: "fora-do-mercado", mensagem: "Este clube é de uma liga que você deixou fora do Mercado ao criar a carreira." };
+
 export const ponte = { pronta: false, ultimo: null, fim: null, ouvintes: new Set(), resumo: null, posJogo: false, salvando: false, erroGravacao: null, semana: null, antesSemana: null, seq: null };
 
 export const SECTOR_LABEL = { defesa: "Defesa", meio: "Meio", ataque: "Ataque" };
@@ -526,7 +547,7 @@ export const comandosGestao = {
       return {
         // JANELA-001: quando os acordos chegam e quantos ainda cabem (J7).
         ok: true, janela: { aberta: !!w.open, texto, chegaEm: w.open ? null : acordos.quandoChega(CAREER), vagasAcordo: acordos.vagasDeAcordo(CAREER) }, multi: CAREER.marketScope === "multi", aVenda,
-        clubes: marketTeamsPool().map((t) => ({ id: String(t.id), nome: t.name, sigla: t.short || null, divisao: t.competitionId || competicaoAtual() })),
+        clubes: marketTeamsPool().filter((t) => clubeNoMercado(CAREER, t.id)).map((t) => ({ id: String(t.id), nome: t.name, sigla: t.short || null, divisao: ligaDoClubeNoMercado(CAREER, t) })),
         desconto: CAREER.nextSigningDiscountPct || 0, parcelas: [1, 2, 3, 4], esperaRodadas: OFFER_WAIT_ROUNDS,
         recusaEmprestimo, disponiveisEmprestimo,
         // PARIDADE-CPU · E3, PR3: agentes livres (sem taxa, só o salário).
@@ -551,6 +572,7 @@ export const comandosGestao = {
     async fazerProposta(clubId, playerId, valor, parcelas, termos, opId) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (!clubeNoMercado(CAREER, clubId)) return { ...FORA_DO_MERCADO };
       return negociacao.comOperacao(opId, () => {
         // JANELA-001 (J2/J7): fora da janela a proposta corre igual (fechada, vira acordo).
         const fora = !transferWindowStatus(CAREER.currentRound).open;
@@ -587,6 +609,7 @@ export const comandosGestao = {
     previaProposta(clubId, playerId, valor, parcelas, salario, termos) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (!clubeNoMercado(CAREER, clubId)) return { ...FORA_DO_MERCADO };
       const p = leagueSquadFor(String(clubId)).find((x) => x.id === playerId);
       if (!p) return { ok: false, motivo: "indisponivel", mensagem: "Esse jogador não está mais disponível." };
       const v = Math.max(1000, Math.round(Number(valor) || p.value));
@@ -749,6 +772,7 @@ export const comandosGestao = {
     async pegarEmprestado(clubId, playerId, duracao, percentual, clausula, valorClausula, opId) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (!clubeNoMercado(CAREER, clubId)) return { ...FORA_DO_MERCADO };
       return negociacao.comOperacao(opId, () => pegarEmprestadoAgora(clubId, playerId, duracao, percentual, clausula, valorClausula));
     },
     // EMPRESTIMO-DISPONIVEL (15/11): seu jogador disponível para empréstimo

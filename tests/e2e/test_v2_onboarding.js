@@ -15,7 +15,7 @@
 //     alvos ≥ 44 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { base, signup, serverCareer } = require("./_v2_carreira");
+const { base, signup, serverCareer, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -31,15 +31,7 @@ const { base, signup, serverCareer } = require("./_v2_carreira");
   // Conta nova + carreira criada pela v2 (Série A, 1º clube da lista).
   await signup(v2, `v2onb${Date.now()}@teste.com`);
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await v2.waitForSelector('.ac-opt[role="radio"]', { timeout: 40000 });
-  await v2.locator(".ac-opt").first().click();
-  await v2.click(".ac-foot .cta");
-  await v2.waitForSelector(".ac-club", { timeout: 40000 });
-  await v2.locator(".ac-club").first().click();
-  await v2.click(".ac-foot .cta");
-  await v2.waitForSelector(".ac-clubline", { timeout: 20000 });
-  await v2.click(".ac-form .cta");
-  await v2.waitForURL(/\/nova\/pronto$/, { timeout: 90000 });
+  await etapasDaNovaCarreira(v2); // ONBOARDING-001: as 5 etapas (Brasil, Série A, 1º clube)
   const created = await serverCareer(v2);
 
   // 1) Tutorial.

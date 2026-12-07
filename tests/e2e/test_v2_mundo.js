@@ -11,7 +11,7 @@
 //  6) sem erro na página; 360 px sem rolagem horizontal na escolha do país.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { base, contaNova, ateOInicio, saveNoServidor } = require("./_v2_carreira");
+const { base, contaNova, ateOInicio, saveNoServidor, etapasDaNovaCarreira } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -23,8 +23,9 @@ const { base, contaNova, ateOInicio, saveNoServidor } = require("./_v2_carreira"
 
   await contaNova(page, `v2mundo${Date.now()}@teste.com`);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector(".ac-countries .ac-chip", { timeout: 60000 });
-  const paises = await page.locator(".ac-countries .ac-chip").allTextContents();
+  // ONBOARDING-001: países na etapa 1 (Brasil primeiro); divisões na etapa 2.
+  await page.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 60000 });
+  const paises = await page.locator(".nc-opt b").allTextContents();
   const ov360 = await (async () => {
     await page.setViewportSize({ width: 360, height: 780 });
     const v = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -33,16 +34,13 @@ const { base, contaNova, ateOInicio, saveNoServidor } = require("./_v2_carreira"
   })();
   check("1) A escolha do novo save mostra os países (Brasil primeiro) e as divisões do país:", paises.length === 11 && paises[0] === "Brasil" && paises.includes("Argentina"), JSON.stringify(paises));
 
-  await page.locator(".ac-countries .ac-chip", { hasText: "Argentina" }).click();
-  const divisoes = await page.locator(".ac-opt b").allTextContents();
-  await page.locator(".ac-opt").first().click();
+  await page.locator(".nc-opt", { has: page.locator("b", { hasText: /^Argentina$/ }) }).click();
   await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-club", { timeout: 60000 });
-  await page.locator(".ac-club").first().click();
-  await page.click(".ac-foot .cta");
-  await page.waitForSelector(".ac-clubline", { timeout: 30000 });
-  await page.click(".ac-form .cta");
-  await page.waitForURL(/\/nova\/pronto$/, { timeout: 120000 });
+  await page.waitForURL(/\/nova\/ligas$/, { timeout: 15000 });
+  await page.waitForSelector('.nc-opt[role="checkbox"]');
+  const divisoes = await page.locator(".nc-opt b").allTextContents();
+  await page.goto(base + "/nova", { waitUntil: "domcontentloaded" });
+  await etapasDaNovaCarreira(page, { paises: ["Argentina"] });
   await ateOInicio(page);
   const save = await saveNoServidor(page);
   const sub = await page.locator(".home-sub").textContent().catch(() => "");

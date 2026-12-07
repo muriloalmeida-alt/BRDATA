@@ -758,7 +758,8 @@ export async function advanceSeason() {
   if (estado.ganchosMundo.parceiros) estado.ganchosMundo.parceiros.virada(CAREER);
   // FASE 2 (a) — novo chaveamento da Copa do Brasil, mesmo motivo do
   // boardGoal acima (elenco renovado de todo mundo, não só o seu).
-  if (!CAREER.mundo) setupCup(); // save do mundo: sem Copa do Brasil
+  // ONBOARDING-001 (O6): Copa do Brasil desligada na criação: sem a copa.
+  if (!CAREER.mundo && !(CAREER.mundoConfig && CAREER.mundoConfig.copas && CAREER.mundoConfig.copas.copa_brasil === false)) setupCup(); // save do mundo: sem Copa do Brasil
   // FASE 4 (item 4) — checa proposta de outro clube pra temporada que
   // está começando agora (reputação já atualizada acima, elenco já
   // renovado nos dois lados) — ver showSeasonModal/btnSeasonContinue,

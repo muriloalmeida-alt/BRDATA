@@ -32,7 +32,7 @@ import * as Vp from "./viradapais.js";
 import { classificar, opcoesDaLiga, rngDaChave } from "./desempate.js";
 import { buildLeagueSquad } from "./virada.js";
 const montarElencoCpu = buildLeagueSquad;
-import { viradaDoCaixaCpu } from "./semana.js";
+import { viradaDoCaixaCpu, MIN_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD, MIN_LEAGUE_SQUAD_OTHER_DIVISION, MAX_LEAGUE_SQUAD_OTHER_DIVISION } from "./semana.js";
 import * as temporada from "./temporada.js";
 import * as tabela from "./tabela.js";
 import * as texto from "./texto.js";
@@ -41,6 +41,7 @@ import * as mercado from "./mercado.js";
 import * as E from "./economia.js";
 import * as Copas from "./copasmundo.js";
 import * as CopasUefa from "./copasuefa.js";
+import * as MC from "./mundoconfig.js";
 
 // Pontos de overall por unidade de nível da liga (gameplayLevel) acima de 1
 // (parâmetro de balanceamento; a Premier League, 1,22, ganha ~5,5).
@@ -694,6 +695,77 @@ export async function novaCarreiraNoMundo(liga, clubId, buscar) {
   await criarCarreiraNoMundo({ indice, liga, clubId, elencosDaLiga });
   return { ok: true };
 }
+// ONBOARDING-001 (O7): prévia do clube na liga do mundo (elenco, orçamento e
+// objetivo), com os construtores da criação e sem criar a carreira.
+export async function previaNoMundo(liga, clubId, buscar) {
+  const indice = indiceAtual || (await obterIndice(null));
+  if (!indice || !indice.competicoes[liga]) return null;
+  if (indiceAtual !== indice) definirIndiceDoMundo(indice);
+  const times = timesDaLiga(indice, liga);
+  const club = times.find((t) => String(t.id) === String(clubId));
+  if (!club) return null;
+  instalarElencos(await elencosDaLigaDoMundo(liga, buscar));
+  const antes = estado.competicaoAtual(), anoAntes = estado.temporadaReal();
+  definirCompeticaoAtual(liga);
+  estado.definirTemporadaReal(indice.competicoes[liga].temporada.anoInicial);
+  try {
+    const squad = await buildSquad(club);
+    const outros = await Promise.all(times.filter((t) => String(t.id) !== String(club.id)).map((t) => buildLeagueSquad(t)));
+    const principal = squad.filter((p) => p.origin === "principal");
+    const meta = temporada.computeBoardGoal(principal, outros.flat());
+    return { elenco: principal.length, orcamento: caixaInicialNaLiga(liga, times, club.id), moeda: moedaDoPais(indice, paisDaLiga(indice, liga).codigo), objetivo: meta ? meta.label : null };
+  } finally {
+    definirCompeticaoAtual(antes);
+    estado.definirTemporadaReal(anoAntes);
+  }
+}
+// O caixa inicial do clube na economia da criação (ativarEconomiaV2): a
+// ordem financeira da divisão como em clubesParaEconomia.
+export function caixaInicialNaLiga(liga, times, clubId) {
+  if (!E.ECONOMIA_V2.ativa || !E.PERFIS[liga]) return null;
+  const indice = indiceAtual;
+  const S = String;
+  const lista = times.map((t) => {
+    const c = indice && indice.clubes.find((x) => S(x.id) === S(t.id));
+    return { id: S(t.id), nome: t.name, receita: (c && c.financas && c.financas.annualRevenue) || 0, forca: (t.atk || 1) / (t.def || 1) };
+  }).sort((a, b) => b.receita - a.receita || b.forca - a.forca || a.id.localeCompare(b.id));
+  const eco = E.economiaDosClubes(liga, lista);
+  const b = eco && eco.get(S(clubId));
+  return b ? b.caixaInicial : null;
+}
+
+// ONBOARDING-001 (O8/O9): quantos atletas a busca do Mercado terá, antes de
+// criar a carreira, pelas mesmas fontes e limites da criação: o país do
+// técnico pelo caminho da criação (Brasil: elenco de cada clube; mundo: os
+// elencos da liga) e os outros países pelos elencos da liga (a vitrine).
+// o = { timesDoBrasil(liga), elencoDoBrasil(id, liga), buscar }.
+const DIVISOES_BR = ["brasileirao", "serie_b", "serie_c"];
+export async function contarMercadoDoNovoSave(cfg, clubId, ligaDoClube, o) {
+  const indice = indiceAtual || (await obterIndice(null));
+  if (indice && indiceAtual !== indice) definirIndiceDoMundo(indice);
+  const paisDe = (l) => (DIVISOES_BR.includes(l) ? "BR" : indice ? ((indice.paises.find((p) => p.ligas.includes(l)) || {}).codigo || null) : null);
+  const meuPais = paisDe(ligaDoClube);
+  const clubes = [];
+  const porLiga = {};
+  for (const l of cfg.ligas) {
+    if (meuPais === "BR" && paisDe(l) === "BR") {
+      const times = await o.timesDoBrasil(l);
+      const pares = await Promise.all(times.map(async (t) => [String(t.id), await Promise.resolve(o.elencoDoBrasil(t.id, l)).catch(() => [])]));
+      porLiga[l] = Object.fromEntries(pares);
+      times.forEach((t) => clubes.push({ id: String(t.id), liga: l }));
+      continue;
+    }
+    if (!indice) continue;
+    porLiga[l] = await elencosDaLigaDoMundo(l, o.buscar);
+    const ids = indice.brasil && indice.brasil.ligas[l] ? indice.brasil.ligas[l].clubes.map((c) => String(c.id)) : indice.clubes.filter((c) => c.liga === l).map((c) => String(c.id));
+    ids.forEach((id) => clubes.push({ id, liga: l }));
+  }
+  return MC.contarPopulacao({
+    clubes, elencos: async (l) => porLiga[l], excluir: clubId,
+    limites: (l) => (l === ligaDoClube ? [MIN_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD] : [MIN_LEAGUE_SQUAD_OTHER_DIVISION, MAX_LEAGUE_SQUAD_OTHER_DIVISION]),
+  });
+}
+
 // Mercado do mundo nas telas (M10c-3): os clubes dos outros países com os
 // filtros de país e liga, e trazer um clube ao save (o elenco dele entra no
 // mercado, M8a).
@@ -711,9 +783,15 @@ export function mercadoDoMundo(CAREER, filtro = {}) {
 ganchosMundo.mercadoMundo = {
   clubes: (CAREER, filtro) => mercadoDoMundo(CAREER, filtro),
   abrir: (CAREER, id, buscar) => abrirClubeDoMundo(CAREER, id, buscar),
+  // ONBOARDING-001: os atletas das ligas escolhidas (vitrine) e a liga em
+  // que um clube de fora está agora (o Mercado segue a liga).
+  vitrine: (CAREER, buscar) => vitrineDoMercado(CAREER, buscar),
+  liga: (CAREER, id) => { const o = ligaNoMundo(CAREER, id); return o ? o.liga : null; },
 };
 
-ganchosMundo.novoSave = { ligas: () => ligasDoMundo(), clubes: (liga) => clubesDaLigaDoMundo(liga), criar: (liga, clubId, buscar) => novaCarreiraNoMundo(liga, clubId, buscar) };
+ganchosMundo.novoSave = { ligas: () => ligasDoMundo(), clubes: (liga) => clubesDaLigaDoMundo(liga), criar: (liga, clubId, buscar) => novaCarreiraNoMundo(liga, clubId, buscar),
+  // ONBOARDING-001: contagem do Mercado e prévia do clube.
+  contar: (cfg, clubId, liga, o) => contarMercadoDoNovoSave(cfg, clubId, liga, o), previa: (liga, clubId, buscar) => previaNoMundo(liga, clubId, buscar), caixaInicial: (liga, times, id) => caixaInicialNaLiga(liga, times, id) };
 
 ganchosMundo.anexarMundo = (CAREER) => anexarMundoAoBrasil(CAREER);
 ganchosMundo.abrirIndice = (career, buscar) => abrirIndiceDoSave(career, buscar);
@@ -788,6 +866,20 @@ export async function abrirClubeDoMundo(CAREER, clubId, buscar) {
   const id = String(clubId);
   if (!indice || !CAREER || !CAREER.mundoLeve) return { ok: false, motivo: "sem-mundo" };
   if (CAREER.exterior && CAREER.exterior.clubes[id]) return { ok: true, ja: true };
+  const m = await montarClubeDeFora(CAREER, id, buscar);
+  if (!m.ok) return m;
+  CAREER.exterior = CAREER.exterior || { clubes: {}, saidas: {}, catalogo: {} };
+  CAREER.exterior.clubes[id] = m.time;
+  CAREER.exterior.catalogo[id] = m.catalogo;
+  CAREER.leagueSquads[id] = m.elenco;
+  escalaDoClubeDeFora(CAREER, indice, id, m.liga);
+  return { ok: true, clube: { id, nome: m.time.name, liga: m.liga, pais: m.pais }, jogadores: m.elenco.length };
+}
+
+// O time e o elenco de um clube de fora, como entram no save (sem gravar
+// nada no CAREER). ONBOARDING-001: a vitrine do Mercado usa o mesmo caminho.
+async function montarClubeDeFora(CAREER, id, buscar) {
+  const indice = indiceAtual;
   let onde = ligaNoMundo(CAREER, id);
   let c = clubeDoIndiceMundo(indice, id);
   // Clube andino (só nas copas da CONMEBOL, M9c): elenco do snapshot das copas.
@@ -813,27 +905,58 @@ export async function abrirClubeDoMundo(CAREER, clubId, buscar) {
     // clube com o nível da associação, e o ajuste de overall pelo nível.
     const gerado = estado.ganchosMundo.elencoGerado({ ...time, atk: time.atk * Math.pow(nivel || 1, 1), def: time.def / Math.pow(nivel || 1, 1) })
       .map((p) => ({ ...p, overall: Math.round(Math.max(40, Math.min(90, p.overall + AJUSTE_FICTICIO + ajusteNivel))) }));
-    CAREER.exterior = CAREER.exterior || { clubes: {}, saidas: {}, catalogo: {} };
-    CAREER.exterior.clubes[id] = time;
-    CAREER.exterior.catalogo[id] = [];
-    CAREER.leagueSquads[id] = gerado;
-    escalaDoClubeDeFora(CAREER, indice, id, null);
-    return { ok: true, clube: { id, nome: time.name, liga: null, pais: onde.pais }, jogadores: gerado.length };
+    return { ok: true, time, elenco: gerado, catalogo: [], liga: null, pais: onde.pais };
   }
   const porTime = await elencosDaLigaDoMundo(onde.liga, buscar);
-  CAREER.exterior = CAREER.exterior || { clubes: {}, saidas: {}, catalogo: {} };
-  const saiu = new Set((CAREER.exterior.saidas[id] || []).map(String));
+  const saiu = new Set(((CAREER.exterior && CAREER.exterior.saidas[id]) || []).map(String));
   const raw = (porTime[id] || []).filter((p) => !saiu.has(String(p.id)));
   instalarElencos({ [id]: raw });
   const elenco = await montarElencoCpu(time);
   // Idade: os anos que se passaram no save desde a temporada do pacote.
   const anos = Math.max(0, (CAREER.seasonYear || 0) - ambiente.temporadaReal());
   if (anos) elenco.forEach((p) => { p.age += anos; });
-  CAREER.exterior.clubes[id] = time;
-  CAREER.exterior.catalogo[id] = raw.map((p) => String(p.id));
-  CAREER.leagueSquads[id] = elenco;
-  escalaDoClubeDeFora(CAREER, indice, id, onde.liga);
-  return { ok: true, clube: { id, nome: time.name, liga: onde.liga, pais: onde.pais }, jogadores: elenco.length };
+  return { ok: true, time, elenco, catalogo: raw.map((p) => String(p.id)), liga: onde.liga, pais: onde.pais };
+}
+
+// ---------- vitrine do Mercado (ONBOARDING-001, O9) ----------
+// Os atletas dos clubes de fora das ligas escolhidas, como seriam no save
+// (mesmo construtor e mesma escala), sem gravar nada: o clube só entra no
+// save quando o técnico abre a ficha de um atleta dele (abrirClubeDoMundo).
+// Cache na memória por temporada do save.
+const vitrineEmCache = { chave: null, porClube: new Map() };
+export async function vitrineDoMercado(CAREER, buscar) {
+  const indice = indiceAtual;
+  if (!indice || !CAREER || !CAREER.mundoLeve || !MC.configDoMundo(CAREER)) return null;
+  const chave = `${CAREER.clubId}:${CAREER.seasonYear}`;
+  if (vitrineEmCache.chave !== chave) { vitrineEmCache.chave = chave; vitrineEmCache.porClube = new Map(); }
+  const clubes = [];
+  const elencos = {};
+  const ativos = new Set(CAREER.mundoLeve.ativos || []);
+  for (const [cod, P] of Object.entries(CAREER.mundoLeve.paises)) {
+    if (ativos.has(cod)) continue;
+    for (const [liga, L] of Object.entries(P.ligas)) {
+      if (!MC.ligaNoMercado(CAREER, liga)) continue;
+      for (const raw of L.clubes) {
+        const id = String(raw);
+        if (CAREER.exterior && CAREER.exterior.clubes[id]) continue; // já no save: vem do elenco gravado
+        const c = clubeDoIndiceMundo(indice, id);
+        if (!c) continue;
+        let sq = vitrineEmCache.porClube.get(id);
+        if (!sq) {
+          const m = await montarClubeDeFora(CAREER, id, buscar);
+          if (!m.ok) continue;
+          // A escala de salário e valor do save, numa cópia (nada é gravado).
+          const sombra = { ...CAREER, leagueSquads: { [id]: m.elenco }, economia: CAREER.economia ? { ...CAREER.economia, escalas: { ...CAREER.economia.escalas }, ligas: { ...CAREER.economia.ligas } } : CAREER.economia };
+          escalaDoClubeDeFora(sombra, indice, id, m.liga);
+          sq = m.elenco;
+          vitrineEmCache.porClube.set(id, sq);
+        }
+        clubes.push({ id, nome: c.nome, sigla: c.sigla || null, escudo: c.escudo || c.logoOrigem || null, divisao: liga, pais: cod, ligaNome: nomeDaLiga(indice, liga) });
+        elencos[id] = sq;
+      }
+    }
+  }
+  return { clubes, elencos };
 }
 
 // Na virada: sai do save o clube de fora que não tem vínculo com o técnico

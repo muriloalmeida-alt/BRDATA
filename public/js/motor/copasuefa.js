@@ -19,6 +19,7 @@
    titulares, coeficientes e as associações com a vaga extra).
 =================================================================== */
 import * as U from "./uefa.js";
+import * as MC from "./mundoconfig.js";
 import { dataNaEdicao } from "./continental.js";
 import { rngDaChave } from "./desempate.js";
 import { scoreGoals, nivelDeGols, forcaComNivel } from "./partida.js";
@@ -181,17 +182,32 @@ export function montarEdicaoUefa(CAREER, indice, ano) {
   const u = indice.copas.uefa;
   const chave = `${CAREER.mundoLeve.chave}:uefa:${ano}`;
   const ordens = ordensUefa(CAREER, indice, ano, chave);
-  let titulares = (C.titulares || []).filter((x) => x != null);
-  if (titulares.length < u.titulares.length) {
-    // 1ª edição: os 2 clubes mais fortes das 5 ligas (associações diferentes).
+  // 1ª edição (ou titular que saiu): completa com os clubes mais fortes das
+  // 5 ligas, um por associação.
+  const completar = (lista) => {
+    const tit = lista.slice();
+    if (tit.length >= u.titulares.length) return tit;
     const cand = Object.entries(u.associacoes).filter(([, a]) => a.pais).flatMap(([assoc]) => (ordens[assoc] || []).map((id) => ({ id, assoc, s: nota(CAREER, indice, id) })))
       .sort((x, y) => y.s - x.s || S(x.id).localeCompare(S(y.id)));
-    titulares = [];
-    const vistas = new Set();
-    for (const x of cand) { if (titulares.length >= u.titulares.length) break; if (vistas.has(x.assoc)) continue; vistas.add(x.assoc); titulares.push(x.id); }
-  }
+    const vistas = new Set(tit.map((id) => cand.find((x) => S(x.id) === S(id))?.assoc).filter(Boolean));
+    const ja = new Set(tit.map(S));
+    for (const x of cand) { if (tit.length >= u.titulares.length) break; if (vistas.has(x.assoc) || ja.has(S(x.id))) continue; vistas.add(x.assoc); tit.push(x.id); }
+    return tit;
+  };
+  let titulares = (C.titulares || []).filter((x) => x != null);
+  if (titulares.length < u.titulares.length) titulares = completar([]);
   const eps = C.eps && C.eps.length ? C.eps : u.eps.inicial;
-  const { participantes, associacao } = vagasUefa({ associacoes: u.associacoes, ordens, titulares, eps });
+  let { participantes, associacao } = vagasUefa({ associacoes: u.associacoes, ordens, titulares, eps });
+  // ONBOARDING-001 (O6): o técnico que desligou a copa não a disputa; a vaga
+  // passa ao próximo da fila (se ele era titular, a vaga de titular vai ao
+  // clube mais forte que sobra, como na 1ª edição).
+  const eu = S(CAREER.clubId);
+  const copaDoTecnico = Object.entries(participantes).find(([, fases]) => Object.values(fases).flat().some((x) => S(x) === eu));
+  if (copaDoTecnico && !MC.copaLigada(CAREER, copaDoTecnico[0])) {
+    for (const a of Object.keys(ordens)) ordens[a] = ordens[a].filter((x) => S(x) !== eu);
+    titulares = completar(titulares.filter((x) => S(x) !== eu));
+    ({ participantes, associacao } = vagasUefa({ associacoes: u.associacoes, ordens, titulares, eps }));
+  }
   for (const id of titulares) if (!associacao[S(id)]) associacao[S(id)] = associacaoUefa(indice, id);
   const todos = Object.keys(associacao);
   return U.montarEdicao({ ano, chave, regras: t.regras, calendario: t.calendario, acesso: t.acesso, participantes, coeficiente: coeficientes(CAREER, indice, todos), associacao });

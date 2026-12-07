@@ -42,17 +42,44 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 // ---------- Lista e filtros (CAP05-T01) ----------
 export type MarketSort = "valor" | "overall" | "idade";
 export interface Range { min: number | null; max: number | null }
-export interface MarketFilters { q: string; pos: "todas" | PlayerGroup; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean; fav?: boolean }
-export const NO_MARKET_FILTERS: MarketFilters = { q: "", pos: "todas", div: "", club: "", ovr: { min: null, max: null }, age: { min: null, max: null }, val: { min: null, max: null }, sort: "valor", loan: false, sale: false, fav: false };
+export interface MarketFilters { q: string; pos: "todas" | PlayerGroup; country?: string; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean; fav?: boolean }
+export const NO_MARKET_FILTERS: MarketFilters = { q: "", pos: "todas", country: "", div: "", club: "", ovr: { min: null, max: null }, age: { min: null, max: null }, val: { min: null, max: null }, sort: "valor", loan: false, sale: false, fav: false };
 const rangeOn = (r: Range) => r.min != null || r.max != null;
 const inRange = (v: number | undefined, r: Range) => (r.min == null || (v ?? -Infinity) >= r.min) && (r.max == null || (v ?? Infinity) <= r.max);
 export function marketFiltersActive(f: MarketFilters): number {
-  return [f.pos !== "todas", !!f.div, !!f.club, rangeOn(f.ovr), rangeOn(f.age), rangeOn(f.val), f.sort !== "valor", !!f.loan || !!f.sale, !!f.fav].filter(Boolean).length;
+  return [f.pos !== "todas", !!f.country, !!f.div, !!f.club, rangeOn(f.ovr), rangeOn(f.age), rangeOn(f.val), f.sort !== "valor", !!f.loan || !!f.sale, !!f.fav].filter(Boolean).length;
 }
-export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; pendingAgreed?: boolean; loanAvailable: boolean; sale: SaleListing | null; fav: boolean; partner?: boolean }
+export interface MarketRow { player: Player; clubId: string; clubName: string; clubShort: string | null; division: string | null; pendingOfferId: string | null; pendingRefused: boolean; pendingAgreed?: boolean; loanAvailable: boolean; sale: SaleListing | null; fav: boolean; partner?: boolean; showcase?: boolean }
+// ONBOARDING-001: a vitrine (atletas das ligas escolhidas cujo clube ainda
+// não está no save) e os nomes das ligas e dos países.
+export interface ShowcaseClub { id: string; nome: string; sigla: string | null; escudo: string | null; divisao: string; pais: string; ligaNome: string }
+export interface Showcase { clubes: ShowcaseClub[]; elencos: Record<string, Player[]> }
+export interface LeagueName { nome: string; pais: string; paisNome: string }
+export interface MarketExtra { showcase?: Showcase | null; leagues?: Record<string, LeagueName> | null }
+export function leagueNames(op: { paises: { codigo: string; nome: string; ligas: { id: string; nome: string }[] }[] } | null | undefined): Record<string, LeagueName> {
+  const out: Record<string, LeagueName> = {};
+  for (const p of op?.paises || []) for (const l of p.ligas) out[l.id] = { nome: DIVISION[l.id] || l.nome, pais: p.codigo, paisNome: p.nome };
+  return out;
+}
+// Ligas e países presentes no Mercado (para os filtros).
+export function marketLeagues(info: MarketInfo, x?: MarketExtra) {
+  const L = x?.leagues || {};
+  const ids = [...new Set([...info.clubes.map((c) => c.divisao), ...(x?.showcase?.clubes || []).map((c) => c.divisao)])];
+  // Na ordem do catálogo (o Brasil primeiro).
+  const ordem = Object.keys(L);
+  const pos = (id: string) => { const i = ordem.indexOf(id); return i < 0 ? (DIVISION[id] ? -1 : 1e6) : i; };
+  ids.sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
+  const ligas = ids.map((id) => ({ id, nome: DIVISION[id] || L[id]?.nome || id, pais: L[id]?.pais || (DIVISION[id] ? "BR" : ""), paisNome: L[id]?.paisNome || (DIVISION[id] ? "Brasil" : "") }));
+  const paises = [...new Map(ligas.filter((l) => l.pais).map((l) => [l.pais, { codigo: l.pais, nome: l.paisNome }])).values()];
+  return { ligas, paises };
+}
+const baseId = (id: string | number) => String(id).replace(/~\d+$/, "");
 // Mesmo universo de allMarketPlayers (sem os seus e sem quem você emprestou)
-// e a mesma ordem de renderMercado (valor; overall; idade).
-export function marketList(career: Career, info: MarketInfo, f: MarketFilters): MarketRow[] {
+// e a mesma ordem de renderMercado (valor; overall; idade). ONBOARDING-001:
+// mais a vitrine; cada atleta uma vez.
+export function marketList(career: Career, info: MarketInfo, f: MarketFilters, x?: MarketExtra): MarketRow[] {
+  const L = x?.leagues || {};
+  const countryOf = (div: string) => L[div]?.pais || (DIVISION[div] ? "BR" : "");
   const pending = new Map((career.pendingOffersOut || []).map((o) => [String(o.playerId), o]));
   const q = norm(f.q.trim());
   const loanSet = new Set(info.disponiveisEmprestimo || []);
@@ -60,13 +87,32 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
   const favs = new Set(career.favoritos || []);
   const partners = partnerIds(career);
   const rows: MarketRow[] = [];
-  for (const c of info.clubes) {
+  const inSave = new Set(info.clubes.map((c) => c.id));
+  const sources: { c: { id: string; nome: string; sigla: string | null; divisao: string }; squad: Player[]; showcase: boolean }[] = [
+    ...info.clubes.map((c) => ({ c, squad: (career.leagueSquads || {})[c.id] || [], showcase: false })),
+    ...(x?.showcase?.clubes || []).filter((c) => !inSave.has(c.id)).map((c) => ({ c, squad: x!.showcase!.elencos[c.id] || [], showcase: true })),
+  ];
+  // Cada atleta uma vez: o da vitrine sai se já aparece num clube do save ou
+  // num clube anterior da vitrine. Entre os clubes do save, como antes.
+  const seen = new Set<string>();
+  for (const { c, squad, showcase } of sources) {
+    if (showcase || c.id === String(career.clubId)) continue;
+    for (const p of squad) if (p.onLoanFromClubId == null) seen.add(baseId(p.id));
+  }
+  const owner = new Map<string, string>();
+  for (const { c, squad, showcase } of sources) {
+    if (!showcase) continue;
+    for (const p of squad) { const k = baseId(p.id); if (!seen.has(k) && !owner.has(k)) owner.set(k, c.id); }
+  }
+  for (const { c, squad, showcase } of sources) {
     if (c.id === String(career.clubId)) continue;
+    if (f.country && countryOf(c.divisao) !== f.country) continue;
     if (f.div && c.divisao !== f.div) continue;
     if (f.club && c.id !== f.club) continue;
     const clubHit = q && (norm(c.nome).includes(q) || (c.sigla ? norm(c.sigla).includes(q) : false));
-    for (const p of (career.leagueSquads || {})[c.id] || []) {
+    for (const p of squad) {
       if (p.onLoanFromClubId != null) continue;
+      if (showcase && owner.get(baseId(p.id)) !== c.id) continue;
       const loanAvailable = loanSet.has(String(p.id));
       if (f.loan && !loanAvailable) continue;
       const sale = saleMap.get(`${c.id}:${p.id}`) || null;
@@ -76,7 +122,7 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters): 
       if (f.pos !== "todas" && p.group !== f.pos) continue;
       if (!inRange(p.overall, f.ovr) || !inRange(p.age, f.age) || !inRange(p.value, f.val)) continue;
       if (q && !clubHit && !norm(p.name).includes(q)) continue;
-      rows.push({ player: p, clubId: c.id, clubName: c.nome, clubShort: c.sigla, division: DIVISION[c.divisao] || null,
+      rows.push({ player: p, clubId: c.id, clubName: c.nome, clubShort: c.sigla, division: DIVISION[c.divisao] || L[c.divisao]?.nome || null, showcase,
         pendingOfferId: pending.get(String(p.id))?.id || null, pendingRefused: pending.get(String(p.id))?.status === "recusada", pendingAgreed: pending.get(String(p.id))?.status === "acordada", loanAvailable, sale, fav, partner: partners.has(c.id) });
     }
   }

@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
 import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, offerCost, type PayTerms } from "../domain/market.ts";
-import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
+import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
 import { moneyShort } from "../domain/home.ts";
@@ -65,7 +65,7 @@ function useInfo() {
 
 // ---------- Mercado (CAP05-T01) ----------
 const PAGE = 40;
-function FiltersSheet({ f, info, onApply, onClose }: { f: MarketFilters; info: MarketInfo; onApply: (f: MarketFilters) => void; onClose: () => void }) {
+function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; info: MarketInfo; extra?: MarketExtra; onApply: (f: MarketFilters) => void; onClose: () => void }) {
   const [d, setD] = useState(f);
   const range = (k: "ovr" | "age" | "val", label: string, money = false) => {
     const r = d[k];
@@ -81,7 +81,12 @@ function FiltersSheet({ f, info, onApply, onClose }: { f: MarketFilters; info: M
       </div>
     );
   };
-  const clubs = info.clubes.filter((c) => !d.div || c.divisao === d.div).slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  // ONBOARDING-001: com ligas de outros países no Mercado, filtros de país e liga.
+  const { ligas, paises } = marketLeagues(info, extra);
+  const world = !!extra && (paises.length > 1 || ligas.some((l) => !DIVISION[l.id]));
+  const allClubs = [...info.clubes, ...(extra?.showcase?.clubes || []).filter((c) => !info.clubes.some((x) => x.id === c.id))];
+  const clubLeague = (div: string) => ligas.find((l) => l.id === div);
+  const clubs = allClubs.filter((c) => (!d.div || c.divisao === d.div) && (!d.country || clubLeague(c.divisao)?.pais === d.country)).slice().sort((a, b) => a.nome.localeCompare(b.nome));
   const divs = [...new Set(info.clubes.map((c) => c.divisao))].filter((x) => DIVISION[x]);
   return (
     <Sheet labelledBy="mf-t" onDismiss={onClose}>
@@ -95,7 +100,23 @@ function FiltersSheet({ f, info, onApply, onClose }: { f: MarketFilters; info: M
               <button key={v} type="button" role="radio" aria-checked={d.pos === v} className={`pr-seg-btn${d.pos === v ? " is-on" : ""}`} onClick={() => setD({ ...d, pos: v })}>{l}</button>)}
           </div>
         </div>
-        {info.multi && divs.length > 1 && (
+        {world && (<>
+          <div className="pr-field">
+            <label className="pr-label" htmlFor="mf-country">País</label>
+            <select id="mf-country" className="pr-input" value={d.country || ""} onChange={(e) => setD({ ...d, country: e.target.value, div: "", club: "" })}>
+              <option value="">Todos os países</option>
+              {paises.map((p) => <option key={p.codigo} value={p.codigo}>{p.nome}</option>)}
+            </select>
+          </div>
+          <div className="pr-field">
+            <label className="pr-label" htmlFor="mf-league">Liga</label>
+            <select id="mf-league" className="pr-input" value={d.div} onChange={(e) => setD({ ...d, div: e.target.value, club: "" })}>
+              <option value="">Todas as ligas</option>
+              {ligas.filter((l) => !d.country || l.pais === d.country).map((l) => <option key={l.id} value={l.id}>{l.paisNome ? `${l.nome} (${l.paisNome})` : l.nome}</option>)}
+            </select>
+          </div>
+        </>)}
+        {!world && info.multi && divs.length > 1 && (
           <div className="pr-field">
             <span className="pr-label" id="mf-div">Divisão</span>
             <div className="pr-seg" role="radiogroup" aria-labelledby="mf-div">
@@ -149,8 +170,34 @@ let KEPT: MarketFilters = NO_MARKET_FILTERS;
 // quantidade carregada e na mesma rolagem (nesta visita ao jogo).
 let KEPT_SHOWN = PAGE;
 let KEPT_SCROLL = 0;
+// ONBOARDING-001: vitrine e nomes das ligas (null: save anterior).
+function useExtra(career: Career): MarketExtra | null | undefined {
+  const [x, setX] = useState<MarketExtra | null | undefined>(career.mundoConfig ? undefined : null);
+  const key = `${career.clubId}:${career.seasonYear}:${Object.keys(career.leagueSquads || {}).length}`;
+  useEffect(() => {
+    if (!career.mundoConfig) { setX(null); return; }
+    let live = true;
+    Promise.all([MarketGateway.showcase(), MarketGateway.leagues()]).then(([sc, op]) => { if (live) setX({ showcase: sc, leagues: leagueNames(op) }); });
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return x;
+}
 export function Market({ career, onChanged }: { career: Career; onChanged?: () => Promise<void> | void }) {
   const [info] = useInfo();
+  const extra = useExtra(career);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [openErr, setOpenErr] = useState<string | null>(null);
+  // Atleta da vitrine: o clube dele entra no save antes da ficha (O9).
+  const openShowcase = async (clubId: string, id: string) => {
+    if (opening) return;
+    setOpening(clubId); setOpenErr(null);
+    KEPT_SCROLL = window.scrollY;
+    const r = await MarketGateway.openWorldClub(clubId);
+    if (!r.ok) { setOpening(null); setOpenErr(msgOf(r)); return; }
+    await onChanged?.();
+    setOpening(null);
+    navigate(ALVO(clubId, id));
+  };
   const [f, setF] = useState<MarketFilters>(KEPT);
   const [sheet, setSheet] = useState(false);
   const [shown, setShownState] = useState(KEPT_SHOWN);
@@ -171,9 +218,10 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
       <h1 className="screen-title">Busque seu reforço.</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">Encontre jogadores no mercado.</p>
-      <Loading data={info}>{() => {
+      <Loading data={extra === undefined && info && info !== "erro" ? null : info}>{() => {
         const i = info as MarketInfo;
-        const list = marketList(career, i, f);
+        const list = marketList(career, i, f, extra || undefined);
+        const showDiv = i.multi || !!extra;
         const active = marketFiltersActive(f);
         return (<>
           {career.pendingOffer && (
@@ -206,12 +254,14 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
           })()}
           <p className={`mk-window${i.janela.aberta ? "" : " is-closed"}`}>{i.janela.aberta ? i.janela.texto : `${i.janela.texto} · negociações fechadas agora chegam ${i.janela.chegaEm || "na abertura"}`}</p>
           <section className="sq-sec" aria-label="Jogadores">
+            {openErr && <p className="inline-error" role="alert">{openErr}</p>}
+            {opening && <p className="sr-only" role="status" aria-live="polite">Abrindo o clube…</p>}
             <p className="sq-count">{list.length ? `Mostrando ${Math.min(shown, list.length)} de ${list.length} jogador${list.length === 1 ? "" : "es"}.` : (f.fav && !(career.favoritos || []).length ? "Nenhum favorito ainda. Toque na estrela de um jogador para marcá-lo." : "Nenhum jogador encontrado.")}</p>
             <ul className="mk-list">
               {list.slice(0, shown).map((r) => (
                 <li key={`${r.clubId}-${r.player.id}`}>
                   <div className="mk-row">
-                  <Link className="row sp-player" to={ALVO(r.clubId, r.player.id)} onClick={() => { KEPT_SCROLL = window.scrollY; }}>
+                  <Link className="row sp-player" to={ALVO(r.clubId, r.player.id)} aria-busy={opening === r.clubId || undefined} onClick={(e) => { if (r.showcase) { e.preventDefault(); void openShowcase(r.clubId, String(r.player.id)); return; } KEPT_SCROLL = window.scrollY; }}>
                     <Jersey value="" size={44} />
                     <span className="row-body"><span className="row-title">{shortName(r.player.name)}</span>
                       <span className="row-sub">{POSITION[r.player.group]} · overall {r.player.overall}{r.player.age != null ? ` · ${r.player.age} anos` : ""}{r.sale ? ` · à venda (${r.sale.motivo.toLowerCase()})` : ""}{r.loanAvailable ? " · disponível para empréstimo" : ""}{r.pendingOfferId ? (r.pendingRefused ? " · proposta recusada" : r.pendingAgreed ? " · acordo fechado" : " · proposta enviada") : ""}</span></span>
@@ -219,13 +269,13 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
                   </Link>
                   <FavStar id={String(r.player.id)} name={shortName(r.player.name)} on={r.fav} onChanged={onChanged} />
                   </div>
-                  <dl className="wk-list"><div className="wk-item"><dt>{r.clubName}{r.partner && <span className="mk-partner">Parceiro</span>}{r.division && i.multi ? ` · ${r.division}` : ""} · valor de mercado</dt><dd>{r.player.value != null ? moneyShort(r.player.value) : "—"}</dd></div></dl>
+                  <dl className="wk-list"><div className="wk-item"><dt>{r.clubName}{r.partner && <span className="mk-partner">Parceiro</span>}{r.division && showDiv ? ` · ${r.division}` : ""} · valor de mercado</dt><dd>{r.player.value != null ? moneyShort(r.player.value) : "—"}</dd></div></dl>
                 </li>
               ))}
             </ul>
             {shown < list.length && <button type="button" className="state-btn mk-more" onClick={() => setShown(shown + 60)}>Carregar mais</button>}
           </section>
-          {sheet && <FiltersSheet f={f} info={i} onClose={() => setSheet(false)} onApply={(x) => { set(x); setSheet(false); }} />}
+          {sheet && <FiltersSheet f={f} info={i} extra={extra || undefined} onClose={() => setSheet(false)} onApply={(x) => { set(x); setSheet(false); }} />}
         </>);
       }}</Loading>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(`${BASE}/clube`)}>Voltar ao clube</button></div>
