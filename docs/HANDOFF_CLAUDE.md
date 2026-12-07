@@ -37,11 +37,11 @@ As telas que não usam o motor (Início, Elenco, Tabela, Jogos, Clube,
 Finanças etc.) já eram rápidas (20–100 ms) e seguem iguais.
 
 O que foi feito:
-F1 A conferência com o servidor vale por 30 s na mesma janela do jogo
+F1 A conferência com o servidor vale por 60 s na mesma janela do jogo
    (`public/js/motor/repositorio.js`, CONCILIACAO_MS). O save do aparelho
    continua lido a cada vez, então tudo o que este aparelho grava aparece
    na hora. Só o progresso feito em OUTRO aparelho espera: entra na próxima
-   conferência (depois de 30 s, ao voltar para o jogo vindo de outro app, ou
+   conferência (depois de 60 s, ao voltar para o jogo vindo de outro app, ou
    ao recarregar). Conflito entre aparelhos já detectado sempre confere.
    Apagar e importar carreira fecham a janela. Sem rede, nada muda.
 F2 Mercado (`carreira-v2/src/screens/Market.tsx`, `domain/market.ts`): a
@@ -73,11 +73,11 @@ Testes:
 
 Pontos para o PM:
 P1 Risco aceito por F1: se a mesma conta estiver aberta em DOIS aparelhos ao
-   mesmo tempo e os dois jogarem dentro de 30 s, a gravação de um pode cobrir
+   mesmo tempo e os dois jogarem dentro de 60 s, a gravação de um pode cobrir
    a do outro sem o aviso de conflito (antes o intervalo era de
    milissegundos a poucos segundos). Duas abas do mesmo navegador seguem
-   protegidas (só uma joga por vez). Se preferir, a janela pode ser menor
-   (ex.: 10 s) com ganho parecido.
+   protegidas (só uma joga por vez). Janela ajustada de 30 s para 60 s a
+   pedido do Murilo (07/12/2026, "Suba pra 60s").
 P2 A Revisão da criação ainda leva ~4 s no 1º uso: é o download e a
    gravação no aparelho dos elencos das ~30 ligas (uma vez só; depois ficam
    no aparelho). Melhorar exige mudar o servidor (um pacote só com a
