@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 DESEMPENHO-001 — Velocidade do jogo com muitas ligas escolhidas
 
-Status: REVISÃO DO PM NECESSÁRIA (07/12/2026).
+Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; janela de 60 s, "Suba pra 60s").
+Antes: REVISÃO DO PM NECESSÁRIA (07/12/2026).
 Pedido (Murilo, 07/12/2026): "Vamos ter que lidar com a velocidade do jogo.
 Ficou muito lento em várias telas ao selecionar diversas ligas".
 

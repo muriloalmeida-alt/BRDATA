@@ -176,6 +176,26 @@ export function criarRepositorio(opts = {}) {
   // Cópia ao servidor em andamento, por conta (ver copiarParaServidor). Uma
   // só para a janela: a v2 tem duas instâncias do repositório (a do motor,
   // /js/motor, e a cópia no build da v2) e as duas mandam a cópia.
+  // DESEMPENHO-001 (07/12/2026): a conciliação com o servidor (baixar o
+  // save inteiro e conferir o hash) vale por CONCILIACAO_MS nesta janela.
+  // Antes, toda leitura (cada comando do motor, cada tela que relê a
+  // carreira) baixava o save de novo — no celular, segundos por tela com
+  // saves grandes (muitas ligas). O save do aparelho continua lido a cada
+  // vez (as gravações desta janela aparecem na hora); só o avanço feito em
+  // OUTRO aparelho espera a próxima conciliação: depois da janela, ao voltar
+  // para o jogo (página visível de novo) ou ao recarregar. Uma janela só para
+  // as duas instâncias (motor e build da v2). Fora do navegador (testes do
+  // motor em Node), 0: concilia sempre, como antes.
+  // Testes que simulam outro aparelho gravando direto no servidor desligam a
+  // janela com globalThis.__BRDATA_CONCILIACAO_MS__ = 0 (antes de abrir a página).
+  const CONCILIACAO_MS = opts.conciliacaoMs != null ? opts.conciliacaoMs
+    : globalThis.__BRDATA_CONCILIACAO_MS__ != null ? Number(globalThis.__BRDATA_CONCILIACAO_MS__)
+    : (typeof document !== "undefined" ? 60000 : 0);
+  const conciliadas = globalThis.__BRDATA_CONCILIADAS__ || (globalThis.__BRDATA_CONCILIADAS__ = new Map());
+  if (CONCILIACAO_MS && typeof document !== "undefined" && !globalThis.__BRDATA_CONCILIADAS_VIS__) {
+    globalThis.__BRDATA_CONCILIADAS_VIS__ = true;
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") conciliadas.clear(); });
+  }
   const COPIA_PRESA_MS = 45000;
   const COPIA_ESPERA_MS = 15000;
   const copiasEmAndamento = globalThis.__BRDATA_COPIAS_EM_ANDAMENTO__ || (globalThis.__BRDATA_COPIAS_EM_ANDAMENTO__ = new Map());
@@ -235,7 +255,12 @@ export function criarRepositorio(opts = {}) {
         if (d.rede && d.ok) await escreverLoja(LOJA_PERFIL, { chave: `situacao:${id}`, semCarreira: true, apagarNoServidor: false }).catch(() => {});
         else return { career: null, origem: "aparelho", rev: 0, pendente: true, offline: !d.rede };
       }
+      const ultima = conciliadas.get(id);
+      if (reg && !reg.conflito && ultima && Date.now() - ultima < CONCILIACAO_MS) {
+        return { career: reg.save, origem: "aparelho", rev: reg.rev, pendente: reg.hash !== reg.sincronizado };
+      }
       const r = await servidor("/api/career");
+      if (r.rede && r.ok && CONCILIACAO_MS) conciliadas.set(id, Date.now());
       if (!r.rede || !r.ok) {
         // Sem cópia no aparelho e sem saber se a conta tem carreira: erro
         // (com "Tentar novamente"), nunca "sem carreira" — criar uma nova
@@ -384,6 +409,7 @@ export function criarRepositorio(opts = {}) {
     // Apaga a carreira da conta: no aparelho e (com rede) no servidor.
     async apagar(conta) {
       const id = String(conta);
+      conciliadas.delete(id);
       if (id !== "local") {
         const r = await servidor("/api/career", { method: "DELETE" });
         if (r.rede && r.status === 401) { const e = new Error("sessao"); e.status = 401; throw e; }
@@ -409,6 +435,7 @@ export function criarRepositorio(opts = {}) {
     // Ela passa a valer e a cópia vai ao servidor na próxima vez (com rede).
     async importar(conta, save) {
       const id = String(conta);
+      conciliadas.delete(id);
       if (globalThis.__BRDATA_ABA_ATIVA__ === false) return { ok: false, motivo: "outra-aba" };
       try {
         const ant = await repo.registro(id);

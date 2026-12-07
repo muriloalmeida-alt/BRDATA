@@ -11,7 +11,7 @@
 // - /carreira/mercado/emprestimo?id= (saída) e ?clube=&id= (entrada) (CAP05-N06, 36);
 // - /carreira/mercado/historico: Histórico (CAP05-T07, 37 col. 2 e 3);
 // - /carreira/mercado/oferta: proposta pendente por um jogador seu (CAP05-T05, 18).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
 import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, offerCost, type PayTerms } from "../domain/market.ts";
 import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
@@ -204,6 +204,11 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
   const setShown = (n: number) => { KEPT_SHOWN = n; setShownState(n); };
   const set = (x: MarketFilters) => { KEPT = x; setF(x); setShown(PAGE); KEPT_SCROLL = 0; };
   const loaded = !!info && info !== "erro";
+  // DESEMPENHO-001: a lista (milhares de atletas com muitas ligas) só é
+  // refeita quando muda o que ela usa; a busca segue a digitação sem travar.
+  const q = useDeferredValue(f.q);
+  const list = useMemo(() => (loaded && extra !== undefined ? marketList(career, info as MarketInfo, { ...f, q }, extra || undefined) : []),
+    [career, info, extra, loaded, f.country, f.div, f.club, f.loan, f.sale, f.fav, f.pos, f.ovr, f.age, f.val, f.sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!loaded || !KEPT_SCROLL) return;
     const y = KEPT_SCROLL; KEPT_SCROLL = 0;
@@ -220,7 +225,6 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
       <p className="screen-sub">Encontre jogadores no mercado.</p>
       <Loading data={extra === undefined && info && info !== "erro" ? null : info}>{() => {
         const i = info as MarketInfo;
-        const list = marketList(career, i, f, extra || undefined);
         const showDiv = i.multi || !!extra;
         const active = marketFiltersActive(f);
         return (<>

@@ -12,6 +12,9 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // DESEMPENHO-001: o passo 7 simula outra aba gravando direto no servidor;
+  // sem a janela de conciliação, a v2 vê essa gravação na hora (como antes).
+  await ctx.addInitScript(() => { window.__BRDATA_CONCILIACAO_MS__ = 0; });
   const page = await ctx.newPage();
   page.on("dialog", (d) => d.dismiss());
   page.on("pageerror", (err) => console.log("PAGE ERROR:", err.message));
