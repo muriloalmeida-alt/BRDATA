@@ -15,6 +15,86 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+ONBOARDING-001 — Onboarding da nova carreira (5 etapas) e mercado das ligas escolhidas
+
+Status: AGUARDANDO APROVAÇÃO DAS REGRAS (07/12/2026).
+Pedido (Murilo, 07/12/2026): pacote "TL Manager | Onboarding da nova
+carreira", guardado em `docs/carreira-v2/onboarding-mundo/` (especificação,
+checklist de aceite e prancha). O design vigente do TL Manager manda; a
+prancha define fluxo, hierarquia e ações.
+
+O que existe hoje (MUNDO-001): o novo save escolhe um país e uma divisão e
+depois o clube. O país do técnico joga com simulação completa (Brasil: Séries
+A, B e C, e a Série D para a Copa do Brasil; nos outros, as 2 divisões); os
+outros 10 países jogam sempre no mundo leve. No Mercado, os clubes dos
+outros países aparecem por clube e o elenco só entra no save quando o
+técnico abre o clube (M8a). O catálogo tem 11 países com liga jogável:
+Brasil; Inglaterra, Espanha, Itália, Alemanha, França; Argentina, Chile,
+Colômbia, Equador, Uruguai. Paraguai, Bolívia, Peru e Venezuela só têm
+clubes para a Libertadores e a Sul-Americana (sem liga jogável).
+
+Regras propostas:
+O1 Fluxo: Países → Ligas → Competições → Clube e treinador → Revisão, uma
+   etapa por tela, "N de 5" com a barra de progresso, ação principal no
+   rodapé. Substitui as telas atuais do novo save ("Onde começa sua
+   história?", clube e nome). Componentes e tokens atuais (cabeçalho com a
+   marca, Crest, cta, lg-field, listas ac-*). O rascunho fica guardado ao
+   voltar, avançar e recarregar a página (no aparelho, até criar a carreira).
+O2 Países: os 11 com liga jogável, agrupados por região (América do Sul,
+   Europa), com as divisões e o número de clubes. Pelo menos 1. O Paraguai
+   não aparece (sem liga jogável no catálogo).
+O3 Ligas: por país escolhido, as divisões jogáveis; ao marcar o país, a 1ª
+   divisão vem marcada. Pelo menos 1 por país.
+O4 País do treinador: o país do clube escolhido joga com simulação completa
+   e precisa de todas as divisões que o motor simula (acesso e
+   rebaixamento). Elas entram sozinhas ao escolher o clube, com aviso na
+   etapa e na revisão (ver pergunta 4).
+O5 Outros países escolhidos: simulação leve (o mundo leve de hoje). Países e
+   ligas não escolhidos ficam fora da carreira (ver pergunta 1).
+O6 Competições: Copa do Brasil (com o Brasil), Libertadores e Sul-Americana
+   (com algum país da América do Sul), Champions, Liga Europa e Conference
+   (com algum país da Europa). Cada uma liga e desliga, mostra o critério de
+   vaga ("pela classificação") e nunca garante vaga ao seu clube. Desligada,
+   não é jogada. Países da copa que ficaram de fora: ver pergunta 2.
+O7 Clube e treinador: só clubes das ligas escolhidas, com filtros de país e
+   divisão; o escolhido mostra escudo, tamanho do elenco, orçamento e
+   objetivo calculados pelas mesmas regras da criação. Nome do treinador com
+   o campo e a validação de hoje.
+O8 Revisão: clube, países, ligas, copas e a contagem de atletas únicos do
+   Mercado; cada linha volta à etapa dela. "Iniciar carreira" confere a
+   seleção e carrega os elencos antes de gravar; se falhar, as escolhas
+   ficam e dá para tentar de novo; clique repetido cria uma carreira só.
+O9 Mercado: desde a primeira abertura, a busca tem todos os atletas dos
+   elencos das ligas escolhidas (sem o seu elenco, cada um uma vez, com
+   clube e contrato atuais), paginada, com filtros de clube, país, liga,
+   posição e faixa de valor. A contagem da revisão é essa mesma população.
+   Para não estourar o save (teto de 768 KB comprimidos), os atletas de
+   clubes estrangeiros vêm do pacote do mundo e o clube entra no save quando
+   o técnico faz proposta (como o "abrir clube" de hoje, M8a).
+O10 Propostas: compra e empréstimo pelos fluxos de hoje (janela, orçamento,
+   salário, inscrição, contrato, negociação e decisão do clube); bloqueio
+   mostra o motivo; atleta fora da lista de transferências pode receber
+   proposta. Propostas, contratos e empréstimos ficam ao reabrir.
+O11 Viradas: o Mercado segue as ligas escolhidas; com acesso e rebaixamento,
+   os clubes entram e saem conforme a liga em que estão (ver pergunta 3).
+   Contratos e empréstimos em andamento continuam.
+O12 Save: a configuração do mundo (países, ligas, copas) é gravada na criação
+   (`CAREER.mundoConfig`, com versão). Saves antigos não têm o campo e seguem
+   como hoje (todos os países no mundo leve, mercado como hoje). A seleção
+   só acontece na criação.
+O13 Depois de criar: "Seu trabalho começa agora.", tutorial e assistente de
+   escalação e tática como hoje.
+
+Fora de escopo: mudar a seleção depois de criada a carreira; ligas que não
+existem no catálogo (Paraguai, Bolívia, Peru, Venezuela).
+
+Riscos: tamanho do save e tempo de criação com muitos países (a contagem e
+a busca vêm do pacote, sem gravar os elencos estrangeiros); copas
+continentais com países de fora; validação no Safari do iPhone fica com o
+Murilo (aqui só Chromium).
+
+⸻
+
 CONEXAO-IDB — "Não foi possível carregar." e "Tentar novamente" sem efeito
 
 Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
