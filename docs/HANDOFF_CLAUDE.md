@@ -9,6 +9,1245 @@ divergências, aprovação) — elas não são repetidas aqui.
 
 Demandas vigentes
 
+Só ficam aqui as demandas do TL Player (Primeiro Contrato). As demais
+foram encerradas pelo Murilo em 07/12/2026 e estão no Histórico, abaixo.
+
+⸻
+
+PC-010 — TL Player: voltar à posição de origem
+
+Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em 0552183, #185).
+Ponto 1 aprovado como está (confiança −3 com plano ativo).
+
+Origem: pedido do Murilo (01/12/2026): "Quando o jogador muda de posição
+por sugestão do treinador ele deve ter a opção de voltar a posição
+original".
+
+Como era: aceitar a adaptação (ou cobrir/ajustar função) trocava a função
+da temporada, que no mesmo clube passava para a temporada seguinte, sem
+caminho de volta.
+
+Entregue:
+1. Motor (`src/engine/carreira.ts`): `previaVoltaPosicao` (sem mudar o
+   save) e `voltarPosicaoOriginal`: volta à `atleta.posicao`, concorrentes
+   da posição de origem, previsão e papel recalculados; plano de adaptação
+   ativo em outra função é encerrado ("o atleta pediu para voltar à posição
+   de origem") e a confiança do treinador cai 3 pontos; a familiaridade
+   ganha fica; decisão registrada; consequência explicada.
+2. Tela "Sua temporada" (fora da reprodução dos jogos, inclusive no início
+   da temporada seguinte no mesmo clube): "jogando como {função}" ao lado
+   do clube e o link "Voltar a jogar como {posição de origem}", com
+   confirmação que mostra a disputa e a previsão de minutos.
+
+Arquivos: `src/engine/carreira.ts`, `src/screens/Carreira.tsx`,
+`src/App.tsx`, `src/engine/posicao.test.ts` (novo) e o build.
+
+Validação (01/12/2026): `npm test` 75/75 (2 novos); tela em 390 e 320 px
+(ponta esquerda → centroavante), sem erro e sem rolagem horizontal.
+Capturas em `docs/primeiro-contrato/v10/evidencia/`.
+
+Ponto para o PM decidir:
+1. Custo de voltar com o plano do treinador em andamento: confiança −3
+   pontos. Ok? Sem plano ativo (temporada seguinte), não há custo.
+
+Observação: no caso testado, a sugestão do treinador (ponta esquerda,
+35–55% dos minutos) prevê menos minutos que a posição de origem
+(centroavante, 60–80%) no clube do empréstimo. A regra da sugestão não
+mudou nesta entrega; se quiser, reviso quando o treinador deve sugerir a
+troca.
+
+⸻
+
+PC-009 — TL Player: elencos reais do Touchline
+
+Status: APROVADO (Murilo, 01/12/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c01182c, #184).
+Ponto 1 aprovado como está (2ª metade de carreira longa volta a nomes
+gerados); a 2ª etapa (ponto 2) fica para uma demanda nova, quando pedida.
+
+Origem: pedido do Murilo (01/12/2026): "Quero que os elencos reais do
+Touchline sejam melhor explorados no TL Player". Escopo aprovado ("Ok") com
+as recomendações: 1ª etapa nos concorrentes, vaga aberta, reforço e textos
+do mercado; posição só por setor; envelhecer e aposentar aos 35.
+
+Entregue:
+1. **Arquivo versionado** `primeiro-contrato/public/elencos/2026.12-1.json`
+   (script `scripts/importar-elencos.mjs`, imutável por versão): 450 clubes
+   do catálogo, 11.057 jogadores com setor (nome, setor G/D/M/A, idade,
+   jogos, gols, assistências da temporada 2026), dos retratos congelados do
+   Touchline (`server/frozen-catalog`, Sportmonks). Ficam de fora a Série D e
+   as terceiras divisões (sem elenco real) e 3.229 jogadores sem setor.
+   516 KB (~180 KB compactado), carregado junto com o catálogo; sem o
+   arquivo, tudo segue gerado.
+2. **Concorrentes reais** (`src/engine/elenco.ts`): o dono da vaga e o
+   reserva são jogadores reais do setor do clube, ordenados por jogos,
+   gols e assistências na temporada de referência; os titulares do setor se
+   distribuem entre as funções (cada função da defesa, do meio e do ataque
+   tem o seu). Nível pela força do clube (titular ≈ força, reserva 7 abaixo,
+   como antes), com ajuste pela idade. Faltando jogador real, nome gerado
+   (marcado como simulado).
+3. **Tempo**: a idade sobe a cada temporada e quem passa dos 35 sai. Medido:
+   titular real em ~76% das vagas até 2031, 70% em 2036, 60% em 2038, 32%
+   em 2041 e 0% em 2046.
+4. **Reforço real**: jogador de outro clube do mesmo país, 22 a 29 anos na
+   temporada, com 10+ jogos na referência ("O clube contratou X, que estava
+   no Y, (nível N) para a sua posição.").
+5. **Vaga aberta e textos do mercado/negociação/balanço** passam a citar o
+   jogador real; "simulado" só aparece para nome gerado.
+6. Carreiras salvas: a temporada em andamento não muda; a próxima já usa os
+   elencos reais.
+
+Arquivos: `primeiro-contrato/scripts/importar-elencos.mjs`,
+`public/elencos/`, `src/engine/elenco.ts`, `catalogo.ts`, `carreira.ts`,
+`mercado.ts`, `negociacao.ts`, `teste-catalogo.ts`, `src/store/catalogo.ts`,
+`src/engine/elencos.test.ts` (novo) e o build em `public/primeiro-contrato/`.
+
+Validação (01/12/2026):
+- Testes: 73/73 (`npm test`), 6 novos (arquivo, concorrentes reais por
+  função, clube sem elenco, envelhecimento e aposentadoria, reforço real,
+  textos sem "simulado" em clube real). E2E `test_primeiro_contrato.js` e
+  `test_pc_decisao.js` ok.
+- Equilíbrio (120 carreiras automáticas, gerados × reais): participação
+  média 43,7% × 44,8%, titular 30,2% × 31,6%, nível máximo 73,0 × 73,1,
+  convocados 25% × 30%, títulos 0,72 × 0,63 por carreira (variação dentro
+  do ruído da amostra; o ajuste de idade foi recentrado para isso).
+- Tela: "Vinícius Barata está fora até a rodada 12. A vaga está aberta."
+  (390 px). Captura em `docs/primeiro-contrato/v9/evidencia/`.
+
+Pontos para o PM decidir:
+1. Com o envelhecimento, a 2ª metade de uma carreira longa volta a ter
+   nomes gerados (2041: 32% reais; 2046: nenhum). Ok, ou prefere que os
+   elencos reais "renovem" (jovens da base reais não existem no dado)?
+2. Segunda etapa (companheiros nas partidas e notícias: artilheiro,
+   capitão, quem fez os gols): sigo depois desta?
+
+⸻
+
+PC-008 — TL Player: decisão sem tela de confirmação
+
+Status: APROVADO (Murilo, 01/12/2026, "Sim" à proposta). Código commitado na
+branch `claude/new-session-ygru7q`.
+
+Origem: pergunta do Murilo sobre o painel "Confirmar permanência" (print
+com Termos negociados / Renovar / Cumprir): "Essa tela é necessária? A
+decisão foi tomada na tela anterior". Proposta aceita: tirar a
+confirmação e levar a escolha do contrato para a coluna.
+
+Entregue (`src/screens/Decisao.tsx`, `src/ui/decisao.ts`, CSS):
+1. Sem painel de confirmação: "Aceitar proposta do {clube}" / "Continuar no
+   {clube}" grava direto pelo `decidir` do motor, uma vez, travado
+   ("Salvando…") enquanto salva; falha mantém a tela com "Tente de novo".
+2. Escolha do contrato na própria coluna quando há mais de uma variante
+   (ex.: "Negociado · 2042", "Renovar · 2042", "Cumprir · 2041"); a coluna
+   mostra os termos da opção marcada; tocar numa opção também seleciona o
+   clube.
+3. A consequência ("Você segue no CRB sem renovar. O contrato termina em
+   2029.") aparece abaixo da comparação para o clube selecionado.
+4. A negociação continua em painel inferior.
+
+Validação (01/12/2026): `npm test` 67/67; E2E `test_pc_decisao.js`
+atualizado (sem confirmação, consequência na tela, selecionar não grava,
+botão grava uma vez e avança); tela em 390 e 320 px com renovação e
+contrato atual, sem rolagem horizontal. Capturas em
+`docs/primeiro-contrato/v8/evidencia/`.
+
+⸻
+
+PC-007 — TL Player: propostas para encerrar a carreira em casa
+
+Status: APROVADO (Murilo, 01/12/2026, "Commit e PR"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c24b1bc, #182).
+Os pontos 1 a 3 de revisão foram aprovados como estão (31 anos, uma
+proposta garantida por janela, além das transferências normais).
+
+Origem: pedido do Murilo (30/11/2026): "Perto do final da carreira devem
+chegar propostas do país de origem para que o atleta possa encerrar a
+carreira em casa."
+
+Entregue:
+1. **Regra** (`ofertasDeCasa` em `src/engine/mercado.ts`): atleta jogando
+   fora do país de origem (pelo clube do vínculo) e com 31 anos ou mais na
+   temporada seguinte recebe, em toda janela, uma proposta de clube do país
+   de origem; em 35% das janelas, duas. Vale até os 39 (limite da carreira
+   é 40). Quem já joga em casa, ou está emprestado por um clube de casa,
+   não recebe.
+2. **Quem propõe**: primeiro ex-clubes do país (maior identificação com a
+   torcida, depois o clube onde a carreira começou); depois clubes de nível
+   próximo ao do atleta. Só entra proposta com papel em campo (nunca
+   "Promessa"). Contrato de 2 anos até os 33 e de 1 ano depois.
+3. **Texto**: "O {clube} quer você para encerrar a carreira no {país}." e,
+   quando for verdade, "A torcida ainda lembra de você: identificação X de
+   100." ou "Foi lá que a sua carreira começou.".
+4. **Tela**: etiqueta "Volta para casa" na comparação e no seletor;
+   confirmação "Você volta ao Brasil e assina com o {clube}, até {ano}.";
+   em "Mais uma temporada?" (33+), aviso da proposta de casa antes da
+   escolha.
+5. Save: campo opcional `casa` na oferta, sem migração.
+6. Texto: preposição de direção do país ("ao Brasil", "à Argentina").
+
+Arquivos: `primeiro-contrato/src/engine/mercado.ts`, `src/engine/estado.ts`
+(campo opcional), `src/engine/casa.test.ts` (novo), `src/ui/decisao.ts`,
+`src/screens/Mercado.tsx` e o build em `public/primeiro-contrato/`.
+
+Validação (30/11/2026):
+- Testes: 65/65 (`npm test`), 4 novos: brasileiro, argentino e uruguaio
+  fora com 31, 33 e 36 anos recebem 1 ou 2 propostas de casa (país certo,
+  papel em campo, duração, motivo); antes dos 31 ou já em casa, nenhuma;
+  ex-clube com torcida tem prioridade; 6 carreiras inteiras na França:
+  toda janela elegível tem proposta de casa e a volta pode ser aceita.
+- Tela em 390 px: comparação com "Volta para casa", confirmação e "Mais
+  uma temporada?" com o aviso. Capturas em
+  `docs/primeiro-contrato/v7/evidencia/`.
+
+Pontos para o PM decidir:
+1. Idade de início: 31 (temporada seguinte). Ok, ou prefere 32/33?
+2. Uma proposta garantida por janela (duas em 35%). Ok?
+3. A proposta de casa entra além das transferências normais (não ocupa a
+   vaga delas). Ok?
+
+Validação pendente do Murilo: Safari do iPhone.
+
+⸻
+
+PC-006 — TL Player: resumo do fim da carreira (títulos, convocações e notícia)
+
+Status: APROVADO (Murilo, 30/11/2026, "Manda ver"). Código commitado na
+branch `claude/new-session-ygru7q`. Os pontos 1 e 2 de revisão foram
+aprovados como estão (notícia só na tela; ídolo com identificação 70+).
+
+Origem: pedido do Murilo (30/11/2026): "Ao final da carreira, deve-se
+trazer um resumo com os títulos, convocações e uma notícia contando como
+foi a carreira do atleta."
+
+Entregue (tela "Seu legado", depois do cartão):
+1. **Títulos**: todos, em ordem de temporada, com competição, temporada e
+   clube ("emprestado" quando for o caso; registros de versões anteriores
+   marcados).
+2. **Seleção**: total de convocações pela seleção do país do atleta, ano
+   da primeira e quantas por ano. Convocações de saves antigos entram no
+   total, com aviso de que não têm o ano detalhado.
+3. **Notícia de despedida**: manchete pelo feito mais forte (títulos e
+   convocações, títulos, campeão, seleção ou jogos), linha fina com
+   temporadas, clubes, jogos e a métrica da posição, e parágrafos com o
+   começo (clube, liga e idade), o auge (melhor média com 10+ jogos e a
+   colocação do clube), os títulos agrupados por clube, a seleção, o clube
+   em que mais jogou e o ídolo (identificação 70+ com a torcida) e a
+   despedida (último clube e totais). Cada frase sai de um dado do save;
+   sem título ou convocação, a notícia não fala neles.
+4. Motor: `src/engine/resumo.ts` (`resumoDaCarreira`), derivado do save,
+   sem campo novo e determinístico.
+
+Arquivos: `primeiro-contrato/src/engine/resumo.ts` e
+`src/engine/resumo.test.ts` (novos), `src/screens/Legado.tsx`,
+`src/styles/app.css` e o build em `public/primeiro-contrato/`.
+
+Validação (30/11/2026):
+- Testes: 61/61 (`npm test`), 3 novos: 16 carreiras encerradas (títulos e
+  convocações batem com o save, a notícia cita começo, despedida, totais,
+  clubes dos títulos e seleção, sem "undefined", determinística), save
+  antigo (título e convocações legadas) e plural/goleiro.
+- Tela "Seu legado" em 390 e 320 px com uma carreira de 10 títulos e 11
+  convocações, sem erro de página e sem rolagem horizontal. Capturas em
+  `docs/primeiro-contrato/v6/evidencia/`.
+
+Pontos para o PM decidir:
+1. A notícia fica na própria tela "Seu legado", abaixo do resumo. Deve
+   entrar também no cartão compartilhável (imagem)?
+2. "Ídolo" = identificação da torcida 70+ de 100. Ok?
+
+Validação pendente do Murilo: Safari do iPhone.
+
+⸻
+
+PC-005 — TL Player: decisão de carreira e comparação de propostas
+
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (a partir de `main` em c6ae009, #180).
+Os pontos 1 a 4 de revisão foram aprovados junto com a entrega.
+
+Origem: handoff do Murilo (30/11/2026), versionado em
+`docs/primeiro-contrato/v5/LEIA_PRIMEIRO_CLAUDE.md`. As duas pranchas citadas
+são links da biblioteca do ChatGPT e não abrem deste ambiente: a tela segue
+o texto do handoff e o design system atual do jogo (header, tipografia,
+botões, painel inferior do Dialogo, tokens).
+
+Entregue:
+1. **Comparação direta** (`src/screens/Decisao.tsx`): substitui "Janela
+   aberta", "Qual caminho você escolhe?" com 4 respostas e a tela de
+   negociação. Dois clubes lado a lado, papel e minutos em destaque,
+   salário mensal (moeda da proposta), vínculo e prazo nas mesmas linhas;
+   bônus e compromisso só quando algum dos dois tem. Abre com a primeira
+   proposta na ordem do jogo e o clube atual; sem clube atual, as duas
+   primeiras; uma opção, uma coluna.
+2. **Seletor por coluna** (mais de duas opções): botão "Trocar" acima de
+   cada coluna abre painel inferior com escudo, nome, tipo e papel; marca
+   "Nesta coluna", bloqueia o da outra com "Já na comparação"; troca só a
+   coluna e fecha. Duas propostas externas podem ser comparadas.
+3. **Seleção para agir**: abre sem seleção; tocar na coluna seleciona
+   (contorno de 3 px, "✓ Selecionado" e aria-checked). Trocar a outra
+   coluna mantém; tirar o clube selecionado limpa. Rodapé: "Aceitar
+   proposta do {clube}" ou "Continuar no {clube}" e, quando elegível,
+   "Negociar com o {clube}".
+4. **Confirmação em painel inferior**: clube, consequência em uma frase e
+   termos; "Confirmar transferência" ou "Confirmar permanência". Voltar,
+   Fechar, Esc ou toque no fundo preservam comparação e seleção. A decisão
+   só é gravada na confirmação, pela operação existente (`decidir`), com o
+   botão bloqueado durante o envio; termos que mudaram entre abrir e
+   confirmar pedem nova conferência; falha mantém o painel com "Tente de
+   novo".
+5. **Negociação em painel inferior** (`negociar` do motor, um pedido por
+   proposta): resposta do clube; com contraproposta, "Usar os novos termos"
+   ou "Manter a proposta original". Os termos negociados entram na própria
+   coluna, com os campos alterados em lima e "· novo"; a outra coluna fica
+   como estava. Proposta retirada sai da comparação e a coluna é completada
+   com a próxima opção.
+6. **Clube atual com renovação**: renovação e contrato vigente viram uma
+   coluna só (um clube nunca aparece duas vezes). A coluna mostra a
+   renovação; a confirmação de permanência deixa escolher "Renovar · Até
+   2031" ou "Cumprir o contrato atual · Até 2029".
+7. **Empréstimo**: salário mostra o valor e quem paga ("metade pelo
+   destino"); prazo "Só 2029, volta ao {clube}".
+8. **Texto**: "Primeira chance de jogar fora, na Itália/na Espanha/no
+   Chile" (antes "em Itália"). Saves já abertos guardam o texto antigo até
+   a próxima janela.
+9. Painel inferior reutilizável (`Painel` em `src/ui/componentes.tsx`), no
+   visual do Dialogo: foco no item marcado ao abrir e de volta ao controle
+   de origem ao fechar, Tab preso no painel, rolagem própria.
+
+Motor, regras de elegibilidade, validade das ofertas e save não mudam.
+
+Arquivos: `primeiro-contrato/src/screens/Decisao.tsx` (novo),
+`src/ui/decisao.ts` e `src/ui/decisao.test.ts` (novos), `src/App.tsx`,
+`src/screens/Mercado.tsx` (só "Mais uma temporada?"),
+`src/ui/componentes.tsx`, `src/styles/app.css`, `src/engine/mercado.ts`
+(preposição do país), build em `public/primeiro-contrato/` e
+`tests/e2e/test_pc_decisao.js` (novo).
+
+Validação (30/11/2026):
+- Testes do motor e da decisão: 58/58 (`npm test`), 5 novos.
+- E2E novo `test_pc_decisao.js` (joga até a janela pela tela, 360 px):
+  comparação direta, seletor, ação, confirmação, voltar sem gravar,
+  confirmar grava uma vez e avança. Smoke `test_primeiro_contrato.js` e
+  `test_pwa_manifest.js` continuam passando.
+- Cenários pela interface em 390, 360 e 320 px, sem erro de página e sem
+  rolagem horizontal: três opções (empréstimo, transferência para a Itália,
+  CRB com renovação), duas externas lado a lado, troca da coluna
+  selecionada, permanência com escolha de contrato, negociação com
+  contraproposta, Esc, transferência confirmada; duas opções (sem seletor);
+  uma opção. Capturas em `docs/primeiro-contrato/v5/evidencia/`.
+
+Pontos para o PM decidir:
+1. Clube atual com renovação: uma coluna só, mostrando a renovação, e a
+   escolha "Renovar / Cumprir o contrato atual" dentro da confirmação. Ok?
+2. Empréstimo confirma como "Confirmar transferência" (o handoff só define
+   transferência e permanência). Prefere "Confirmar empréstimo"?
+3. A ordem do jogo põe a renovação e a compra primeiro, depois encaixe e
+   papel; por isso a comparação pode abrir com um empréstimo à frente de
+   uma transferência. Manter?
+4. Depois de negociar, o mesmo clube não mostra mais "Negociar" (regra
+   atual: um pedido por proposta); a escolha entre termos novos e originais
+   fica na confirmação.
+
+Validação pendente do Murilo: Safari do iPhone (nomes longos, rolagem dos
+painéis, rodapé).
+
+⸻
+
+TOUCHLINE-002 — Ícones e nomes no celular: TL Manager e TL Player
+
+Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em 7d87b4e,
+#179). Os pontos 1 e 2 de revisão foram aprovados junto com a entrega.
+
+Origem: pedido do Murilo (30/11/2026), com as duas logos (originais em
+`docs/marca/`): "Alterar as logos para facilitar a identificação no
+celular. 1. A logo em Azul Escuro é a do TL Manager e esse deve ser o nome
+que vai aparecer no celular. 2. A logo em lima é a do TL Player."
+
+Entregue:
+1. **TL Manager** (carreira de treinador, `/`): ícones de
+   `public/img/touchline/` trocados pela logo azul-escuro (apple-touch 180,
+   favicons 16/32/48, 192 e 512, maskable 192 e 512 com margem de
+   segurança); `manifest-treinador.json` com name e short_name
+   "TL Manager"; `apple-mobile-web-app-title` e `application-name`
+   "TL Manager" na v2. O `id` do manifest não muda: quem já instalou não
+   ganha um segundo ícone.
+2. **TL Player** (Primeiro Contrato, `/primeiro-contrato`): ícones trocados
+   pela logo lima e manifest próprio novo (`/primeiro-contrato/manifest.json`,
+   name e short_name "TL Player", escopo `/primeiro-contrato`), mais as
+   mesmas tags do iPhone.
+3. Símbolo do header dentro dos apps e títulos das abas não mudaram.
+4. Teste `tests/e2e/test_pwa_manifest.js` atualizado (nome TL Manager,
+   título do iPhone e o app TL Player com ícones 200). Passam também
+   `test_sw_offline_carreira.js` e `test_primeiro_contrato.js`.
+   Prévia: `docs/marca/evidencia/tela_inicial_previa.png`.
+
+Pontos para o PM decidir:
+1. Nome no celular do Primeiro Contrato: assumi "TL Player" (o pedido
+   nomeia a logo). Ok?
+2. No iPhone, o ícone e o nome ficam gravados quando o atalho é criado:
+   quem já adicionou à Tela de Início precisa remover e adicionar de novo
+   para ver a mudança (Android atualiza sozinho com o tempo).
+
+Validação pendente do Murilo: adicionar os dois à Tela de Início no iPhone.
+
+⸻
+
+PC-004 — Primeiro Contrato: perfil do atleta, competições e seleção
+
+Status: APROVADO (Murilo, 29/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em a3ec9ac,
+#178). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega, como
+estão descritos abaixo.
+
+Origem: handoff do Murilo (26/11/2026), versionado em
+`docs/primeiro-contrato/v4/LEIA_PRIMEIRO_CLAUDE.md`, e decisão do Murilo de
+29/11/2026 para o Brasil: Séries A, B, C e D com 20 clubes, os 4 primeiros
+sobem e os 4 últimos descem (referência: livro de regras CBF 2025-2026).
+
+Especificação (chapéu PM) e o que foi entregue:
+
+1. **Perfil** (`src/engine/perfil.ts`):
+   - pé dominante (direito ou esquerdo) na criação, com seletor de toque
+     entre nacionalidade e número;
+   - save antigo: o pé é definido uma vez, na abertura da próxima janela
+     (tela "Seu pé dominante"); até lá, encaixe neutro;
+   - país de origem = nacionalidade do save (seleção elegível);
+   - encaixe por clube (estilo estável por ID: ponta aberto ou invertido em
+     cada lado, zagueiro e lateral canhotos pela esquerda) entra no papel
+     previsto, na chance e na ordem das propostas, nas sugestões iniciais e
+     na conversa de adaptação (frase do técnico na tela). Peso 1,5 ponto só
+     na disputa daquela vaga; nenhum bônus geral de nível;
+   - mercado: doméstico com peso 1,5 no início; o internacional cresce com
+     reputação, minutos e passagem anterior por outro país; o catálogo
+     inteiro continua disponível na escolha de clube. Sem regra de
+     estrangeiro (não há dado verificado);
+   - até dois motivos concretos por proposta, sem contar o mesmo sinal duas
+     vezes.
+
+2. **Competições** (`src/engine/competicoes.ts`, dados em
+   `primeiro-contrato/public/competicoes/2026.11-1.json`, gerados por
+   `scripts/importar-competicoes.mjs`):
+   - 24 ligas com edição oficial, todas jogáveis com tabela e título:
+     - 10 europeias em pontos corridos, com o desempate oficial de cada
+       regulamento (`desempate.js` do Touchline);
+     - 10 sul-americanas (Argentina, Chile, Colômbia, Equador e Uruguai, 1ª
+       e 2ª divisões) com zonas, grupos, quadrangulares, mata-mata, finais,
+       prorrogação e pênaltis pelo `formatos.js` do Touchline;
+     - 4 séries brasileiras pela decisão de 29/11: 20 clubes, turno e
+       returno, 4 sobem e 4 descem. Na Série D (40 clubes no catálogo),
+       jogam os 20 mais fortes no primeiro ano; os 4 últimos saem e entram
+       os 4 mais fortes de fora. A série do clube muda de ano para ano pela
+       pirâmide, inclusive a do clube do atleta;
+   - ficam simplificadas, sem título: as terceiras divisões fora do Brasil
+     e o clube da Série D que não está entre os 20 do ano;
+   - calendário: a agenda real do pacote (2026 e 2026-27) como modelo de
+     semanas, com confrontos gerados para cada temporada da carreira
+     (`relogio.js` do Touchline). Brasil: agenda gerada, uma rodada por
+     domingo a partir de abril;
+   - todos os jogos da edição são simulados de uma vez pela semente. A tela,
+     a tabela, a chave, o card do jogo e os títulos leem o mesmo registro;
+     assistir, acelerar ou pular dá o mesmo resultado (teste);
+   - Tabela (posição, J, V, E, D, GP, GC, SG, Pts; uma por zona ou grupo) e
+     Chave (confrontos por etapa, com pênaltis e prorrogação) em Sua
+     temporada, parcial até o último jogo exibido, e no balanço, final; o
+     clube do atleta destacado. O card mostra a fase ("Apertura · Oitavas
+     de final");
+   - título por ID da edição e torneio (Apertura, Clausura, Intermedio,
+     Competencia, campeonato), gravado uma vez, para o atleta com minutos
+     pelo clube campeão nas fases daquele torneio (inclusive emprestado),
+     com jogos, minutos e fases. Aparece no balanço, na trajetória e no
+     legado. Títulos antigos do save ficam como "registro de versão
+     anterior", sem recálculo.
+
+3. **Seleção** (`src/engine/selecao.ts`, configuração `ESTRELA`, versão
+   `estrela-v1`):
+   - classificação de estrela centralizada (janelas e fim de temporada):
+     últimos 76 jogos do clube, atravessando temporadas; minutos e jogos
+     mínimos; minutos recentes; nota ajustada à força da liga; produção da
+     função contra a referência por posição; reputação (a nacional
+     considera a tradição do país); a mundial exige liga de nível alto. Um
+     título na janela vale pouco, sem substituir consistência;
+   - convocação só numa janela da seleção (março, junho, setembro, outubro
+     e novembro, pelas datas da edição), com o atleta sem lesão e com vaga
+     na função (sorteio determinístico, mais fácil para estrela mundial e
+     para quem já foi chamado);
+   - primeira convocação: tela com a razão esportiva. As seguintes: registro
+     e manchete. Marco só quando há convocação;
+   - removidos os caminhos antigos (overall + reputação no checkpoint e no
+     fim da temporada). Convocação legada ainda não exibida sai da fila na
+     migração e só volta se passar pelo critério novo; convocações antigas
+     ficam como histórico.
+
+4. **Save v4**: pé (null em save antigo), títulos, estado da seleção e
+   edição da temporada. A temporada em andamento numa versão anterior
+   termina no calendário em que começou.
+
+Resultado da entrega (29/11/2026):
+- Testes do motor: 53/53 (`npm test` em `primeiro-contrato/`), com os novos
+  `competicoes.test.ts` (liga, grupos, zonas e mata-mata, pontos e
+  desempate recalculados pela lista de placares, pirâmide brasileira,
+  título uma vez depois de recarregar, simplificada sem título, saves
+  antigos) e `selecao.test.ts` (boa fase abaixo do patamar, estrela
+  nacional e mundial, sem vaga, lesão, janela fechada, convocação legada,
+  determinismo, perfil de pé e país).
+- Tipos e build ok; smoke E2E `tests/e2e/test_primeiro_contrato.js` ok.
+- Navegação pela interface em 390 e 360 px (Argentina e Flamengo, seis
+  temporadas cada), sem erro de página. Capturas em
+  `docs/primeiro-contrato/v4/evidencia/`.
+- Calibração (150 carreiras automáticas): ~22% chegam a ser convocadas ao
+  menos uma vez; estrela mundial é rara (exige as cinco grandes ligas).
+- Bug achado e corrigido na validação: a folha (Tabela/Chave) aberta de
+  dentro de Sua temporada ficava sob o header; agora abre por portal.
+
+Fontes dos regulamentos por edição: no próprio arquivo de competições
+(`fontes.regulamento` e `fontes.calendario` de cada liga), herdadas do
+catálogo Touchline (Premier League, EFL, RFEF, Lega Serie A, Lega B, DFL,
+LFP, AFA, ANFP, Dimayor, LigaPro e AUF). Brasil: livro de regras da CBF
+2025-2026 (link do Murilo) e o critério de desempate do REC 2026 como
+noticiado (Trivela, NetVasco): pontos, vitórias, saldo, gols pró, confronto
+direto só entre dois clubes, cartões e sorteio. O site da CBF não abre
+deste ambiente; o jogo não registra cartões, então depois do confronto
+direto vale sorteio determinístico.
+
+Pontos para o PM decidir:
+1. Brasil: o formato de 29/11 é regra do jogo. Na vida real, as Séries C e
+   D têm fases com grupos e mata-mata. Manter assim?
+2. Série D: começar com os 20 mais fortes dos 40 do catálogo e repor os 4
+   que caem com os 4 mais fortes de fora. Ok, ou prefere outro critério
+   (sorteio, região)?
+3. Playoffs e barragens de acesso na Europa (EFL, LaLiga Hypermotion,
+   Serie B, 2. Bundesliga, Ligue 2) não entram nesta entrega: título e
+   tabela da liga sim, acesso e queda fora do Brasil não mudam a liga do
+   clube (o catálogo é fixo).
+4. Tabela anual e líder anual (Argentina, Uruguai) não contam como título.
+   Torneo Intermedio conta.
+5. Faixas de estrela (`ESTRELA`): ~22% das carreiras convocadas. Subir ou
+   baixar?
+
+Validação pendente do Murilo (fora do bloqueio da aprovação): Safari do iPhone (seletor de pé, Tabela,
+Chave e histórico de conquistas).
+
+⸻
+
+PC-003 — Primeiro Contrato: relações (diretoria, técnico, imprensa, torcida) e evolução de carreira
+
+Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em 16663ea,
+#177). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega.
+
+Origem: handoff do Murilo (26/11/2026), versionado em
+`docs/primeiro-contrato/v3/LEIA_PRIMEIRO_CLAUDE.md`.
+
+Especificação (chapéu PM). O handoff é a especificação; a ordem de entrega
+é a dele:
+- **A. Diretoria e técnico:**
+  - negociação com um único pedido por proposta (mais espaço, contrato mais
+    curto, melhores condições, buscar empréstimo);
+  - resposta da diretoria: aceita, recusa, alternativa ou retirada;
+  - termos com salário e bônus;
+  - compromissos com rodada de revisão;
+  - planos do técnico com janela de avaliação de 4 partidas elegíveis e
+    critério por função;
+  - devolutiva com os jogos da janela.
+- **B. Imprensa e torcida:**
+  - declarações com memória;
+  - identificação da torcida por par carreira–clube;
+  - primeiro gol em clássico (rivalidades cadastradas);
+  - reação da arquibancada;
+  - rumor que reaparece no desfecho;
+  - recepção no antigo estádio, só como reação no jogo a jogo.
+- **C. Evolução e mercado:**
+  - as quatro dimensões (nível e familiaridade, forma e confiança,
+    reputação, identificação);
+  - sem ganho automático por prestígio da liga: sai o "ambiente de treino"
+    da PC-002;
+  - a oferta explica por que o clube procurou o atleta e qual vaga existe;
+  - comparação das três rotas.
+- **D. Jornada completa** como teste de ponta a ponta do motor.
+- **E. Validação mobile:**
+  - medição no Chromium em tamanhos de iPhone;
+  - o Safari real fica com o Murilo.
+
+Recortes desta entrega:
+- **Salário:**
+  - estimado por liga e papel, com moeda por país (R$, €, £, US$) e
+    valores mensais;
+  - fallback documentado no código, já que o primeiro-contrato não lê o
+    modelo financeiro do Modo Técnico;
+  - vínculos de saves antigos ficam sem salário ("não mapeado"), em vez de
+    reconstruir dados.
+- **Rivalidades:** cadastro editorial por ID do catálogo, só com clássicos
+  conhecidos; sem cadastro, não há evento de clássico.
+- **Save v3:** migração v2 → v3 com estados novos neutros.
+
+Relatório de implementação (26/11/2026)
+
+**A. Diretoria e técnico**
+- **Negociação** (`src/engine/negociacao.ts`):
+  - pedidos: mais espaço, contrato mais curto, melhores condições e buscar
+    empréstimo (este só no clube atual);
+  - um pedido por proposta, sem cadeia de negociação;
+  - resposta determinística, gravada na pendência da janela: reabrir
+    recupera a mesma resposta;
+  - respostas possíveis:
+    - aceita, com os termos atualizados;
+    - alternativa: salário fixo menor, bônus único por jogos ou empréstimo
+      autorizado;
+    - recusa: a original continua válida;
+    - retirada: a proposta expira e não pode mais ser assinada;
+  - o vínculo só muda quando o jogador confirma;
+  - na tela, Comparar ganhou a opção "Negociar com o {clube}", e a tela
+    Negociar mostra os termos, o pedido e a resposta com a razão.
+- **Termos** (`src/engine/financas.ts`):
+  - salário mensal na moeda do país (R$, €, £, US$);
+  - faixa por função calculada pelo nível da liga e pelo papel (fallback
+    documentado no arquivo);
+  - bônus único por jogos na temporada, pago uma vez se a condição for
+    cumprida;
+  - o primeiro contrato e a comparação mostram o salário;
+  - vínculos de saves antigos aparecem como "não mapeado".
+- **Compromissos** (diretoria):
+  - guardam clube, origem (a decisão que os criou), termos, rodada de
+    revisão, estado, evidência e motivo;
+  - na rodada combinada, "A diretoria te chamou" mostra os jogos, os
+    minutos e a nota média reais;
+  - cumprido: o papel é revisto; a escalação continua com o técnico;
+  - não cumprido: a decisão é explicada;
+  - lesão ou mudança de clube encerram o compromisso com o motivo.
+- **Técnico:** planos com janela de 4 partidas elegíveis e meta por função,
+  normalizada por 90 minutos:
+  - volantes e zagueiros: desarmes e interceptações;
+  - meia: criação;
+  - goleiro: defesas;
+  - nunca exige gols de defensores;
+  - devolutiva com os jogos da janela;
+  - amostra insuficiente não penaliza e permite encerrar ou revisar o plano
+    (um plano revisado por temporada);
+  - gatilhos novos: vaga aberta (o concorrente principal fica fora por
+    algumas rodadas), boas entradas (3 seguidas) e reforço na posição;
+  - "Focar no treino" e a adaptação também passam a gerar plano.
+
+**B. Imprensa e torcida**
+- Declarações com memória.
+- Manchetes que refletem o que foi dito.
+- Identificação da torcida por par carreira–clube: regularidade, atuação,
+  jogos marcantes e tempo de casa, além da forma como o atleta saiu.
+- Rivalidades cadastradas por ID (`src/engine/rivalidades.ts`, 46
+  clássicos): o primeiro gol em clássico gera a cena "Gol no clássico".
+- Reação da arquibancada depois de 5 jogos ruins.
+- Declaração de permanência que reaparece se o atleta se transfere na mesma
+  janela, com manchete e saída "ruim".
+- Reencontro no estádio do ex-clube confirmado pelo calendário: aplausos,
+  vaias ou recepção dividida, só como reação no card do jogo a jogo.
+- Prioridade: pendências contratuais e esportivas vêm antes da imprensa, que
+  tem limite de 2 interrupções por temporada.
+
+**C. Evolução e mercado**
+- Sai o "ambiente de treino" da PC-002: a liga não dá ganho por prestígio.
+- A reputação ganha exposição (nível da liga) e cobertura.
+- A oferta explica a temporada e a vaga, com fatos do save. Exemplo: "Você
+  ganhou a vaga na rodada 18 e disputou 64% dos minutos. O Ceará busca meia
+  para a rotação."
+- Três rotas, mesma semente, meia de potencial 80, 30 carreiras, 6
+  temporadas (mediana):
+
+| Rota | Minutos | Nível | Reputação | Salário do 1º contrato | Propostas |
+|---|---|---|---|---|---|
+| Titular em clube menor | 15.159 | 75 | 44,5 | € 2,4 mil | 6 |
+| Com empréstimo | 9.526 | 72 | 26,2 | € 4,0 mil | 7 |
+| Banco em clube maior | 1.561 | 66 | 9,2 | € 4,0 mil | 9 |
+
+  - O titular evolui e ganha reputação.
+  - O banco paga mais e atrai mais propostas, mas trava a evolução.
+  - O empréstimo fica no meio.
+
+**D. Jornada:** teste de ponta a ponta com reserva, empréstimo, ganho de
+espaço, retorno com o histórico intacto e renegociação do papel. Os jogos do
+balanço batem com o registro jogo a jogo.
+
+**E. Mobile (Chromium)**
+- Com a rolagem no topo, o botão principal fica 0 px fora da primeira dobra
+  em todas as telas, inclusive negociação, resposta e revisões, em 430×932,
+  390×844, 390×664, 375×667 e 360×740.
+- Card do jogo sob os controles: 0 de 390×844 a 320×568.
+- Safari no iPhone: com o Murilo.
+
+**Save v3:**
+- migração v2 → v3 com relações vazias e vínculo sem salário;
+- pendência e histórico preservados.
+
+**Tempos:**
+- motor: 8,8 ms por temporada (mediana de 2 ms por avanço; máximo de 83
+  ms);
+- reprodução de 8 a 15 s por trecho, sem mudança;
+- pausado, acelerado e pulado dão o mesmo resultado (teste da PC-002 segue
+  verde).
+
+**Testes:**
+- `primeiro-contrato`: 36/36, dos quais 10 novos em `relacoes.test.ts`;
+- E2E `test_primeiro_contrato.js`: atualizado para o salário no contrato;
+  passou;
+- rota rápida: 65/65;
+- suíte completa: 206/206;
+- `verificar-tela-antiga`: OK;
+- typecheck limpo.
+
+Evidência em `docs/primeiro-contrato/v3/evidencia/`: diretoria e
+negociação, técnico e revisões, imprensa e torcida, balanço e cenas.
+
+**Para a revisão do Murilo:**
+1. **Telas novas sem prancha**, montadas com os mesmos componentes:
+   - Negociar com a diretoria e a resposta da diretoria;
+   - A diretoria te chamou e a revisão do plano;
+   - A arquibancada reagiu;
+   - Gol no clássico.
+2. **Linhas novas:**
+   - "Salário" no primeiro contrato;
+   - "Salário", "Bônus" e "Compromisso" na comparação;
+   - "Torcida", "Salário", "Bônus pago", compromissos e uma manchete no
+     balanço.
+3. **Salário estimado:** fallback por liga e papel, porque o
+   primeiro-contrato não lê o modelo financeiro do Modo Técnico.
+4. **Rivalidades:** cadastro editorial; só clássicos conhecidos geram a cena.
+5. **Reencontro:** recepção só como reação no card; não interrompe a
+   temporada.
+
+**Riscos:**
+- o reencontro com aplausos depende de passagens longas e de saída "boa":
+  nas carreiras automáticas, que trocam de clube quase toda janela,
+  predominam as vaias e a recepção dividida;
+- a retirada de proposta é rara (cerca de 5% dos pedidos de melhores
+  condições).
+
+⸻
+
+PC-002 — Primeiro Contrato: temporada visível, treinador e imprensa, evolução coerente
+
+Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q` (recriada a partir de `main` em cd175c2,
+#175). Os pontos de homologação 1 a 6 do relatório foram aprovados junto com
+a entrega; o ritmo dos trechos curtos pode ser ajustado depois de testado no
+iPhone. Mesclado em `main` pelo #176 (ab0e0cc), na versão sem os ajustes
+abaixo. Os dois ajustes pedidos pelo Murilo depois da aprovação foram
+enviados à branch depois do merge e não entraram no #176 (o registro anterior
+dizia o contrário, por engano). Eles entram no PR seguinte:
+- rolagens desnecessárias: medido em 390×844 e 360×740, 13 estados de tela
+  rolavam; agora só rolam a lista de clubes e as trajetórias longas;
+- o card do jogo não fica mais sob Pausar/Acelerar: sobreposição 0 de
+  390×844 a 320×568;
+- no iPhone (captura do Murilo, 26/11/2026) o card ainda ficava sob os
+  botões, porque o aparelho rodava a versão do #176. Mesmo assim, a
+  reprodução passou a usar o fluxo normal da página:
+  - foto como fundo, card e controles em sequência, sem posição fixa;
+  - sobreposição 0 nos 6 tamanhos medidos;
+- o escudo em branco no card (Araguaína) era o carregamento preguiçoso da
+  imagem dentro de um contêiner com rolagem própria no Safari: o escudo
+  passa a carregar na hora, exceto na lista de clubes.
+- botão cortado na primeira dobra (captura do Murilo na entrevista, versão
+  do #176):
+  - nas decisões, as respostas ficam no conteúdo e o "Confirmar" numa barra
+    fixa embaixo; nas telas com cena, o CTA também fica fixo;
+  - a foto encolhe antes;
+  - medido com a rolagem no topo: o botão principal fica 0 px fora da
+    primeira dobra em todas as telas, em 430×932, 390×844, 390×664,
+    375×667 e 360×740.
+- logo do header achatada e sem respiro:
+  - o `marca-t.webp` (198×160) era um recorte com o topo do T cortado;
+  - o símbolo passa a ser extraído do ícone oficial do pacote
+    (`Touchline_Icone_App.png`), em alta resolução (`simbolo-t.webp`), com a
+    mesma proporção (1,24);
+  - o header ganhou o respiro da prancha: 20 px acima, símbolo de 30 px e
+    26 px até o título;
+  - o botão principal continua 0 px fora da primeira dobra nos tamanhos
+    medidos.
+
+Aprovação final reconfirmada pelo Murilo em 26/11/2026 ("Aprovado").
+
+Origem: pacote "Temporada" do Murilo (26/11/2026), versionado em
+`docs/primeiro-contrato/v2/` (`LEIA_PRIMEIRO_CLAUDE.md` e `ASSETS.md`). Os 5
+fundos novos (WebP) estão em `primeiro-contrato/public/fundos/`.
+
+Especificação (chapéu PM; o pacote é a especificação, com estes recortes):
+1. **Temporada visível:**
+   - o motor gera o calendário da liga (rodízio entre os clubes da inscrição)
+     e o placar de todos os jogos da rodada;
+   - gols e assistências do atleta saem dos gols do próprio time;
+   - a classificação é calculada da mesma fonte;
+   - cada partida do atleta é gravada com chave estável `ano:rodada` (rodada,
+     adversário, mando, placar, situação titular/entrou/banco/indisponível,
+     minutos, nota e destaques da função);
+   - a reprodução na tela é separada do avanço do domínio: o motor avança até
+     a decisão e a tela reproduz os jogos novos em trechos de 8–15 s;
+   - controles **Pausar**, **Acelerar** e **Ir à próxima decisão**;
+   - o ponteiro da reprodução é persistido no save;
+   - com movimento reduzido, não há animação.
+2. **Treinador e imprensa**, como eventos tipados do sistema atual:
+   - plano do treinador na pré-temporada;
+   - disputa por vaga: é o evento de perda de espaço já existente, com a
+     cena nova e os textos da prancha aprovada;
+   - entrevista pós-jogo por atuação marcante ou gol decisivo do registro;
+   - rumor de saída quando há interesse concreto, com reação conforme o
+     desfecho real da janela;
+   - volta ao treino, com a cena nova na decisão de retorno.
+
+   Limite: uma conversa de pré-temporada e até duas interrupções novas
+   (entrevista e rumor) por temporada.
+3. **Evolução:**
+   - nível (capacidade duradoura);
+   - forma e confiança (no clube, mudam mais rápido após transferência,
+     adaptação ou mudança de papel);
+   - reputação (lenta; entra na observação e no mercado).
+4. **Save:**
+   - esquema v2 com migração v1 → v2;
+   - temporadas antigas preservadas com a origem "resumo";
+   - temporada em andamento migrada sem perder pendência nem jogos.
+
+Fora deste recorte: validação no Safari de um iPhone real (fica com o
+Murilo; entrego as capturas e os tempos de reprodução).
+
+Relatório de implementação (26/11/2026)
+
+**Temporada visível (motor):**
+- módulo novo `src/engine/calendario.ts`:
+  - participantes: com formato verificado, todos os inscritos da liga; na
+    temporada simplificada, um grupo simulado do tamanho do calendário;
+  - rodízio pelo método do círculo (turno e returno);
+  - placar de cada jogo pelo perfil de ataque e defesa do catálogo e pela
+    força relativa;
+  - classificação calculada desses mesmos placares;
+  - tudo regenerado da semente e nunca gravado inteiro.
+- o simulador por jogo de `carreira.ts` foi reaproveitado:
+  - situação: titular, entrou, banco ou indisponível;
+  - gols e assistências do atleta saem de cada gol do próprio time com ele
+    em campo, então nunca passam do placar;
+  - goleiro: jogo sem sofrer gol só como titular por 90 minutos com 0 gol
+    contra;
+  - cada partida é gravada com chave `ano:rodada`, adversário, mando, placar,
+    minutos, nota, destaques e marcos (estreia, volta da lesão, gol decisivo,
+    atuação acima da média).
+- **Balanço:**
+  - minutos previstos × realizados, titularidades, nota média, métricas da
+    posição e reputação;
+  - motivo verificável, por exemplo "Você ganhou a vaga na rodada 18…",
+    calculado pela sequência de titularidades;
+  - campanha (V/E/D, pontos), com posição e título só com formato
+    verificado;
+  - jogos da temporada e classificação consultáveis.
+
+**Reprodução (tela):**
+- o motor avança até a decisão, e "Sua temporada" reproduz os jogos novos;
+- CTA "Iniciar temporada" no primeiro trecho e "Continuar temporada" nos
+  seguintes;
+- trecho de 8 a 15 s (8 s + 0,25 s por jogo);
+- Pausar, Acelerar (1×, 2×, 4×) e Ir à próxima decisão (só pula a
+  exibição);
+- o ponteiro `exibidos` é gravado no save a cada jogo; recarregar retoma do
+  ponto (rodada 9 → 9 na captura);
+- com movimento reduzido, a entrada do card não é animada;
+- a cena muda com o marco: gol decisivo usa `gol-decisivo` e volta da lesão
+  usa `volta-ao-treino`;
+- se uma cena falhar, a tela usa o fundo original.
+
+**Treinador e imprensa** (eventos tipados, com chave de repetição e a
+referência ao fato no contexto):
+- **plano do treinador:** na pré-temporada, quando há necessidade numa função
+  compatível. Usa a cena `plano-treinador`, o título aprovado "O treinador te
+  chamou" e as respostas da prancha. A adaptação do meio da temporada não se
+  repete no mesmo ano;
+- **disputa por vaga:** é o evento de perda de espaço, agora com o gatilho
+  "participação recente abaixo do papel previsto", a cena `disputa-por-vaga`
+  e a linha "Nos últimos 8 jogos você teve X% dos minutos; a previsão era
+  Y%";
+- **entrevista pós-jogo:** dispara por gol decisivo ou nota 8+ no registro.
+  "Valorizar o time" dá confiança e +1 de reputação; "Assumir a ambição" dá
+  +3 de reputação e expectativa, que pesa no balanço se a temporada ficar
+  abaixo da previsão;
+- **rumor de saída:** dispara por interesse concreto (clube com necessidade
+  na posição, nível compatível e orçamento para a taxa). O rumor vira
+  proposta na janela se ainda couber no orçamento, e a reação ao que o atleta
+  disse é aplicada conforme o desfecho real;
+- **volta ao treino:** a decisão "Voltar antes da hora?" usa a cena
+  `volta-ao-treino`, com as mesmas regras de indisponibilidade e recaída;
+- **limite:** uma conversa de pré-temporada e até 2 interrupções novas por
+  temporada. Os eventos obrigatórios de antes continuam.
+
+**Evolução:**
+- confiança no clube (0–1):
+  - entra no nível efetivo da escalação;
+  - recomeça pelo papel em clube novo;
+  - cai com a adaptação;
+  - muda jogo a jogo;
+- reputação (0–100, lenta):
+  - vem de minutos, nível da liga, nota, gols, títulos, convocação e
+    entrevistas;
+  - amplia a observação e o teto das propostas;
+  - entra no critério da convocação;
+- a evolução usa os minutos ponderados pela nota e o ambiente de treino (um
+  clube acima do nível do atleta acelera a evolução);
+- o motivo das propostas cita a temporada ("Acompanhou seus 31 jogos, 9 gols
+  e nota 7,1 em 2028").
+
+**Calibração (60 sementes, meia de potencial 80, nível mediano):**
+
+| Rota | Aos 20 anos | Aos 24 anos | Jogos em 8 temporadas |
+|---|---|---|---|
+| Titular em clube menor | 73 | 77 | 268 |
+| Com empréstimo | 69 | 74 | 201 |
+| Banco em clube maior | 66 | 71 | 126 |
+
+As três rotas são viáveis. Sem o ajuste do ambiente de treino, a rota de
+banco ficava em 68 aos 24 anos.
+
+Em 200 carreiras automáticas: cerca de 470 jogos, pico mediano de 75,
+cerca de uma entrevista a cada duas temporadas e 29% de convocados.
+
+**Save v2:**
+- migração v1 → v2: confiança 0,5, reputação estimada pelo histórico,
+  temporadas antigas com origem "resumo";
+- a temporada em andamento guarda `origemParcial` (jogos sem registro) e
+  segue sem perder a pendência;
+- trajetória e balanço indicam a origem.
+
+**Testes:**
+- `primeiro-contrato`: 26/26. São 8 novos, cobrindo:
+  - rodízio;
+  - totais = soma das partidas;
+  - gols cabem no placar;
+  - campanha e tabela;
+  - título com formato verificado;
+  - mesmos resultados com reprodução normal, acelerada ou pulada (com
+    recargas);
+  - sem duplicação após recarregar;
+  - eventos e limite;
+  - migração v1 → v2;
+  - determinismo;
+- E2E `test_primeiro_contrato.js`: atualizado para o CTA inicial, o card com
+  placar e a reprodução; passou;
+- rota rápida: 65/65;
+- suíte completa: 205/206. O `test_v2_semana.js`, da carreira do treinador,
+  estourou o tempo de espera; rodado de novo isolado, passou;
+- `verificar-tela-antiga`: OK;
+- typecheck limpo.
+
+**Evidência** (`docs/primeiro-contrato/v2/evidencia/`):
+- reprodução: início, jogando, pausado, marco e trecho seguinte;
+- plano do treinador e disputa (opção selecionada e consequência);
+- entrevista, rumor e volta ao treino;
+- balanço com jogos e classificação;
+- conjunto a 360 px;
+- as 16 telas anteriores continuam alcançáveis pela interface (rodada de
+  regressão sem erro).
+
+Tempos medidos no app (log por rodada):
+
+| Trecho | Velocidade | Tempo | Esperado pela fórmula |
+|---|---|---|---|
+| 9 jogos | normal | 10,1 s | 10,25 s |
+| 16 jogos | normal | 11,9 s | 12 s |
+| 25 jogos | normal | 14,3 s | — |
+| 13 jogos | 2× | 5,7 s | — |
+| temporada inteira (38 jogos) | normal | 15 s | teto de 15 s |
+
+**Para homologação com o Murilo:**
+1. O ritmo: um trecho de 1 jogo dura 8 s, o piso da faixa. Talvez valha um
+   piso menor para trechos curtos.
+2. As telas novas "Entrevista pós-jogo" e "Rumor de saída" não têm prancha;
+   usam os mesmos componentes e tokens.
+3. Na tela "O treinador te chamou" do plano, entrou o subtítulo "Plano para
+   a temporada {ano}".
+4. A linha de contexto da disputa por vaga (minutos recentes × previsão) é
+   nova.
+5. O card da partida aparece só durante a reprodução; parado, a tela mostra
+   os totais.
+6. Na temporada simplificada (14 ligas sem rodadas no catálogo, entre elas a
+   Série B), o card mostra "simulada" e o balanço mostra a campanha sem
+   classificação.
+
+**Gaps e riscos:**
+- o placar do clube não depende da atuação do atleta: é a mesma fonte para a
+  tabela, ao custo de o atleta não mudar o resultado do time;
+- o save cresce cerca de 8 KB por temporada com o registro jogo a jogo
+  (IndexedDB, sem limite prático);
+- falta validar no Safari de um iPhone real.
+
+⸻
+
+PC-001 — Touchline · Primeiro Contrato (carreira de atleta, app independente)
+
+Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
+branch `claude/new-session-ygru7q`. Base: `main` em 5060b61 (#172).
+As divergências visuais 1 a 9 do relatório foram aprovadas junto com a
+entrega. As fotos que faltam podem ser trocadas quando chegarem os ativos.
+
+Origem: o Murilo enviou o pacote "Primeiro Contrato" (26/11/2026). O pacote
+está versionado em `docs/primeiro-contrato/`:
+- `LEIA_PRIMEIRO_CLAUDE.md` governa a parte visual;
+- `PROJETO.md` traz o produto, as regras e a arquitetura;
+- `CATALOGO.md` define o catálogo;
+- `FUNDOS.md` define os fundos;
+- `pranchas/` traz as 4 pranchas aprovadas.
+
+Decisões do Murilo (26/11/2026, nesta sessão):
+- **Prioridade:** o MERCADO-001 fica PAUSADO na etapa 2 (já mesclada); o
+  PC-001 é a demanda vigente;
+- **Local:** pasta nova `primeiro-contrato/` neste repositório, com Vite,
+  React e TypeScript próprios (o mesmo stack da `carreira-v2`), build em
+  `public/primeiro-contrato/` e rota `/primeiro-contrato`;
+- **Escopo desta entrega:** as etapas 1 e 2 do `PROJETO.md` (fundação e
+  carreira completa), com as 16 telas e o motor, da criação à aposentadoria.
+
+Especificação (chapéu PM):
+
+Objetivo: jogar uma carreira de atleta inteira no celular, numa sessão
+curta. Nela o jogador:
+- escolhe a posição e qualquer clube do snapshot;
+- assina o contrato;
+- simula as temporadas;
+- decide nos momentos-chave (adaptação, lesão, perda de espaço, janela,
+  convocação, aposentadoria);
+- termina com o cartão de legado compartilhável.
+
+Escopo:
+1. **Fundação:**
+   - app separado;
+   - tokens e fontes originais (`touchline/`);
+   - símbolo T original (`/img/touchline/marca-t.webp`, o mesmo da v2);
+   - snapshot do catálogo versionado (795 clubes e 34 ligas);
+   - escudos resolvidos por ID pelo índice `escudos-touchline.json`;
+   - busca sem acentos por nome, sigla, país e liga, com filtros de país e
+     liga;
+   - qualquer clube pode ser escolhido.
+2. **Motor puro** (`primeiro-contrato/src/engine/`, sem DOM e
+   determinístico por semente):
+   - atributos e potencial derivados da semente;
+   - goleiro e linha com perfis próprios;
+   - disputa por minutos contra concorrentes fictícios persistidos e
+     marcados como simulados, calibrados pela força do clube;
+   - previsão em intervalo;
+   - temporada com jogos e minutos limitados ao calendário da liga e
+     métricas por posição;
+   - evolução por idade e minutos, com pico e declínio;
+   - eventos tipados (id, condição, prioridade, chave de repetição, opções,
+     efeitos, texto da consequência);
+   - mercado (transferência, empréstimo, renovação ou ficar);
+   - empréstimo com clube de origem e retorno;
+   - primeira convocação, como marco único;
+   - aposentadoria só depois de confirmada.
+3. **As 16 telas do mapa do `LEIA_PRIMEIRO_CLAUDE.md`**, fiéis às pranchas.
+4. **Save anônimo em IndexedDB:**
+   - versão de esquema e versão de catálogo;
+   - decisão pendente que volta igual depois de recarregar;
+   - efeitos gravados uma vez só.
+5. **Cartão de legado** em imagem exportável: compartilhamento nativo, com
+   download como alternativa.
+
+Fora de escopo nesta entrega:
+- etapa 3 (cobertura mundial e API-Football);
+- etapa 4 (competições continentais, desafios, sincronização);
+- conta e login;
+- métricas de produto (instrumentação).
+
+Critérios de aceite:
+- os do `LEIA_PRIMEIRO_CLAUDE.md` ("Evidência de aceite");
+- os do `PROJETO.md` ("Aceite do MVP"), exceto os testes de usabilidade com
+  pessoas, que ficam com o Murilo;
+- mesma semente e mesmas decisões dão o mesmo resultado;
+- decisões diferentes dão efeitos coerentes.
+
+Riscos e lacunas conhecidos:
+- as pranchas usam fotos que não vieram em `fundos/`:
+  - lesão;
+  - banco de reservas;
+  - camisa 9 de costas;
+  - convocação na escada;
+  - retrato do cartão de legado.
+
+  Nessas telas uso o fundo mais próximo do pacote ou um degradê, e registro
+  como divergência visual para aprovação.
+- 70 dos 795 clubes não têm escudo no índice e caem nas iniciais (fallback
+  previsto). Outros 60 usam URL externa (sportmonks), que também cai nas
+  iniciais se falhar.
+
+Relatório de implementação (26/11/2026)
+
+O que foi feito, etapas 1 e 2 completas, nas 16 telas do mapa:
+- **App independente** `primeiro-contrato/`:
+  - Vite, React e TypeScript nas mesmas versões da `carreira-v2`;
+  - build versionado em `public/primeiro-contrato/`;
+  - rota `/primeiro-contrato` no `server.js` (index da raiz do app; asset
+    inexistente é 404, como na v2);
+  - não importa nada do Modo Técnico: nem estado global, nem sessão, nem
+    `public/js/motor`.
+- **Fundação:**
+  - tokens e fontes originais do pacote (WOFF2 locais, OFL);
+  - símbolo T original (`marca-t.webp`, o mesmo da v2) como único elemento do
+    header.
+- **Catálogo:**
+  - importador `scripts/importar-catalogo.mjs`, com validação de duplicata,
+    país, liga e inscrição órfã;
+  - snapshot imutável por versão (`public/primeiro-contrato/catalogo/2026.11-1.json`)
+    e ponteiro `ativo.json`. Uma versão já publicada não é sobrescrita;
+  - escudo por ID: a cópia local do BRDATA (`LOCAL_CREST_BY_ID`, ESCUDOS-001)
+    tem precedência sobre a URL externa do índice. Com isso, 0 escudos externos
+    e 725 locais;
+  - os 70 clubes sem ativo caem nas iniciais;
+  - busca sem acento por nome e sigla, também antes dos filtros;
+  - filtros de país (agrupados por continente) e de liga;
+  - três sugestões com papéis diferentes;
+  - lista paginada de 40 em 40, com volta à posição anterior da lista.
+- **Motor puro** (`src/engine/`, sem DOM, determinístico por semente):
+  - atleta com perfis próprios de goleiro e de linha;
+  - concorrentes fictícios persistidos, marcados como simulados e calibrados
+    pela força do clube (nível da liga ± perfil de ataque e defesa do
+    catálogo);
+  - previsão de minutos em intervalo;
+  - simulação jogo a jogo, limitada às rodadas da liga. Sem formato
+    verificado (14 das 34 ligas), a temporada é "simplificada", identificada
+    na tela, sem classificação nem título;
+  - métricas por posição: gols, assistências, desarmes e jogos sem sofrer gol;
+  - evolução por idade e minutos, com pico e declínio (goleiro mais tarde);
+  - eventos tipados (id, prioridade, chave de repetição, condição, opções,
+    efeitos, texto da consequência): adaptação, volta antes da hora, perda de
+    espaço e primeira convocação;
+  - janela com renovação, transferência (taxa dentro da capacidade do
+    comprador), empréstimo (só com vaga e orçamento no destino), compra
+    depois do empréstimo e agente livre;
+  - empréstimo com origem e destino separados, retorno automático e passagem
+    preservada;
+  - aposentadoria só com confirmação: opcional a partir dos 33 anos,
+    obrigatória aos 40.
+- **Save** em IndexedDB (localStorage e memória como reserva):
+  - versão de esquema, versão do catálogo e migração explícita v0 → v1;
+  - uma única transação por avanço ou decisão;
+  - a decisão pendente volta igual depois de recarregar;
+  - repetir a resposta não aplica o efeito de novo.
+- **Cartão de legado:** PNG de 1080×1350, com compartilhamento nativo quando o
+  aparelho aceita arquivo e download como alternativa.
+
+Testes:
+- motor e importador: `npm test` em `primeiro-contrato/`, 18/18:
+  - determinismo;
+  - decisões divergentes;
+  - pendência após recarregar;
+  - efeito único;
+  - empréstimo com retorno;
+  - aposentadoria;
+  - calendário;
+  - métricas por posição;
+  - convocação única;
+  - migração;
+  - catálogo e escudos;
+- E2E novo `tests/e2e/test_primeiro_contrato.js`, PASS:
+  - rota e catálogo;
+  - 404 de asset;
+  - header só com o T;
+  - famílias e pesos computados;
+  - 11 posições com seleção única;
+  - busca sem acento;
+  - contrato;
+  - decisão;
+  - retomada depois de recarregar;
+- rota rápida 65/65;
+- suíte completa: ver abaixo;
+- `verificar-tela-antiga`: OK;
+- typecheck limpo;
+- balanceamento em 200 carreiras automáticas:
+  - fim mediano aos 35 anos;
+  - cerca de 500 jogos (p25 de 473, p75 de 521);
+  - nível de pico mediano de 76;
+  - 35% de convocados;
+  - 83% com empréstimo, com uma política de decisões que força empréstimos.
+
+Evidência (`docs/primeiro-contrato/evidencia/`):
+- as 4 pranchas com as 4 telas reais a 390 px embaixo
+  (`*_comparacao.jpg`);
+- as 16 telas a 360 px com nome longo (`360/`);
+- os estados selecionados (lima + Confirmar) e o detalhe da convocação
+  (`estado_*.jpg`);
+- o cartão exportado (`cartao_legado.jpg`).
+
+As 16 telas foram alcançadas jogando pela interface (Playwright), sem erro de
+console. Famílias computadas depois de `document.fonts.ready`:
+- título: Barlow Condensed 700;
+- CTA: Barlow Condensed 600;
+- apoio e campos: Barlow 400;
+- rótulos: Barlow 500.
+
+A navegação só por teclado foi exercitada: foco visível e setas no campo de
+posições.
+
+Divergências visuais para aprovação do Murilo:
+1. **Fotos ausentes no pacote** (`fundos/` só tem 4):
+   - lesão, banco, convocação na escada e camisa 9 de costas: usei o
+     02_estadio e o 01_tunel;
+   - retrato do cartão de legado: usei o 04_despedida.
+2. **Camisa de "Seu jogador":** é vetorial, com número dinâmico, no lugar da
+   foto.
+3. **Confirmação:** nas telas de decisão, a resposta escolhida fica lima e
+   surge o CTA "Confirmar", conforme a regra "Decisões" do briefing. As
+   pranchas mostram a ênfase direto na opção.
+4. **Textos dependentes do dado:**
+   - "O clássico é domingo" virou "O próximo jogo é contra {adversário da
+     liga}";
+   - "Tentar jogar o clássico" virou "Tentar jogar o próximo jogo";
+   - "Duas propostas chegaram" conta as propostas reais.
+5. **Elementos de apoio a mais:**
+   - em "Escolha seu clube": os grupos "Sugestões para você" e "Todos os
+     clubes · temporada 2026", e a linha do catálogo (versão e fonte);
+   - linha de jogo/temporada simplificada em "Sua temporada";
+   - fato explicativo e aviso de simulação no balanço (PROJETO.md: "um fato
+     que explique o resultado");
+   - linha "Interesse" na comparação (PROJETO.md: "exibir motivos do
+     interesse");
+   - nota "estimativas" na janela;
+   - consequência da decisão em "Sua temporada".
+6. **Título do balanço** conforme o resultado:
+   - "Você ganhou espaço";
+   - "Temporada de afirmação";
+   - "Temporada de pouco espaço";
+   - "Temporada interrompida".
+7. **Métrica principal** por posição: o meia mostra assistências, enquanto a
+   prancha mostra gols com MEI selecionado. A regra 3 do PROJETO.md prevalece
+   sobre o exemplo.
+8. **Liga com o nome canônico do catálogo** ("Brasileirão Série B"), em vez do
+   curto da prancha ("Série B").
+9. **Trajetória e comparação:** escudos por ID no lugar das letras.
+
+Gaps e riscos:
+- capturas no Chromium (emulação de 390 px), sem Safari iOS real: falta a
+  validação em iPhone (safe areas via `env()`; zoom não bloqueado);
+- "marcar interesse" em clubes durante a carreira está no motor
+  (`clubesDeInteresse` aumenta a chance de proposta), mas ainda sem tela;
+- métricas de produto (início, conclusão, compartilhamento) ficaram fora,
+  conforme o escopo;
+- a primeira convocação depende do nível (exigência de 70 a 79 pela tradição
+  da seleção), e 65% das carreiras não chegam lá.
+
+Commit: o commit do código foi barrado nesta sessão, de acordo com a regra de
+governança "sem commit de código antes da aprovação". Nesta branch estão só o
+handoff, o pacote e a evidência. O código está na área de trabalho do
+container (efêmera) e precisa ser commitado assim que o Murilo autorizar.
+
+Recomendação: aprovar a fundação e o motor, e decidir as divergências 1 a 9
+(principalmente as fotos que faltam).
+
+⸻
+
+Histórico
+
+Demanda	Data	Commit	Changelog
+S4-B5-QA-001 — Batch 5: QA Visual/UX transversal (fecha a S4)	26/10/2026	branch `claude/s4-b5-qa-001` (`09a967b`)	docs/project/CHANGELOG.md (v11.0.0)
+
+Encerramento em lote (07/12/2026): todas as demandas do TL Manager que
+estavam em "Demandas vigentes" foram encerradas a pedido do Murilo ("Registre
+o encerramento de todas as demandas com exceção das relacionadas ao TL
+Player"). As que não estavam aprovadas ficaram com o status ENCERRADA e o
+status anterior em "Antes:". Nenhum código mudou.
+
+⸻
+
 SAF-003 — SAF com aporte maior, estádio novo, CT novo e nome novo
 
 Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; pontos para o PM ficam como estão).
@@ -1662,1230 +2901,10 @@ Pontos para o PM:
 
 ⸻
 
-PC-010 — TL Player: voltar à posição de origem
-
-Status: APROVADO (Murilo, 01/12/2026, "Manda ver"). Código commitado na
-branch `claude/new-session-ygru7q` (a partir de `main` em 0552183, #185).
-Ponto 1 aprovado como está (confiança −3 com plano ativo).
-
-Origem: pedido do Murilo (01/12/2026): "Quando o jogador muda de posição
-por sugestão do treinador ele deve ter a opção de voltar a posição
-original".
-
-Como era: aceitar a adaptação (ou cobrir/ajustar função) trocava a função
-da temporada, que no mesmo clube passava para a temporada seguinte, sem
-caminho de volta.
-
-Entregue:
-1. Motor (`src/engine/carreira.ts`): `previaVoltaPosicao` (sem mudar o
-   save) e `voltarPosicaoOriginal`: volta à `atleta.posicao`, concorrentes
-   da posição de origem, previsão e papel recalculados; plano de adaptação
-   ativo em outra função é encerrado ("o atleta pediu para voltar à posição
-   de origem") e a confiança do treinador cai 3 pontos; a familiaridade
-   ganha fica; decisão registrada; consequência explicada.
-2. Tela "Sua temporada" (fora da reprodução dos jogos, inclusive no início
-   da temporada seguinte no mesmo clube): "jogando como {função}" ao lado
-   do clube e o link "Voltar a jogar como {posição de origem}", com
-   confirmação que mostra a disputa e a previsão de minutos.
-
-Arquivos: `src/engine/carreira.ts`, `src/screens/Carreira.tsx`,
-`src/App.tsx`, `src/engine/posicao.test.ts` (novo) e o build.
-
-Validação (01/12/2026): `npm test` 75/75 (2 novos); tela em 390 e 320 px
-(ponta esquerda → centroavante), sem erro e sem rolagem horizontal.
-Capturas em `docs/primeiro-contrato/v10/evidencia/`.
-
-Ponto para o PM decidir:
-1. Custo de voltar com o plano do treinador em andamento: confiança −3
-   pontos. Ok? Sem plano ativo (temporada seguinte), não há custo.
-
-Observação: no caso testado, a sugestão do treinador (ponta esquerda,
-35–55% dos minutos) prevê menos minutos que a posição de origem
-(centroavante, 60–80%) no clube do empréstimo. A regra da sugestão não
-mudou nesta entrega; se quiser, reviso quando o treinador deve sugerir a
-troca.
-
-⸻
-
-PC-009 — TL Player: elencos reais do Touchline
-
-Status: APROVADO (Murilo, 01/12/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (a partir de `main` em c01182c, #184).
-Ponto 1 aprovado como está (2ª metade de carreira longa volta a nomes
-gerados); a 2ª etapa (ponto 2) fica para uma demanda nova, quando pedida.
-
-Origem: pedido do Murilo (01/12/2026): "Quero que os elencos reais do
-Touchline sejam melhor explorados no TL Player". Escopo aprovado ("Ok") com
-as recomendações: 1ª etapa nos concorrentes, vaga aberta, reforço e textos
-do mercado; posição só por setor; envelhecer e aposentar aos 35.
-
-Entregue:
-1. **Arquivo versionado** `primeiro-contrato/public/elencos/2026.12-1.json`
-   (script `scripts/importar-elencos.mjs`, imutável por versão): 450 clubes
-   do catálogo, 11.057 jogadores com setor (nome, setor G/D/M/A, idade,
-   jogos, gols, assistências da temporada 2026), dos retratos congelados do
-   Touchline (`server/frozen-catalog`, Sportmonks). Ficam de fora a Série D e
-   as terceiras divisões (sem elenco real) e 3.229 jogadores sem setor.
-   516 KB (~180 KB compactado), carregado junto com o catálogo; sem o
-   arquivo, tudo segue gerado.
-2. **Concorrentes reais** (`src/engine/elenco.ts`): o dono da vaga e o
-   reserva são jogadores reais do setor do clube, ordenados por jogos,
-   gols e assistências na temporada de referência; os titulares do setor se
-   distribuem entre as funções (cada função da defesa, do meio e do ataque
-   tem o seu). Nível pela força do clube (titular ≈ força, reserva 7 abaixo,
-   como antes), com ajuste pela idade. Faltando jogador real, nome gerado
-   (marcado como simulado).
-3. **Tempo**: a idade sobe a cada temporada e quem passa dos 35 sai. Medido:
-   titular real em ~76% das vagas até 2031, 70% em 2036, 60% em 2038, 32%
-   em 2041 e 0% em 2046.
-4. **Reforço real**: jogador de outro clube do mesmo país, 22 a 29 anos na
-   temporada, com 10+ jogos na referência ("O clube contratou X, que estava
-   no Y, (nível N) para a sua posição.").
-5. **Vaga aberta e textos do mercado/negociação/balanço** passam a citar o
-   jogador real; "simulado" só aparece para nome gerado.
-6. Carreiras salvas: a temporada em andamento não muda; a próxima já usa os
-   elencos reais.
-
-Arquivos: `primeiro-contrato/scripts/importar-elencos.mjs`,
-`public/elencos/`, `src/engine/elenco.ts`, `catalogo.ts`, `carreira.ts`,
-`mercado.ts`, `negociacao.ts`, `teste-catalogo.ts`, `src/store/catalogo.ts`,
-`src/engine/elencos.test.ts` (novo) e o build em `public/primeiro-contrato/`.
-
-Validação (01/12/2026):
-- Testes: 73/73 (`npm test`), 6 novos (arquivo, concorrentes reais por
-  função, clube sem elenco, envelhecimento e aposentadoria, reforço real,
-  textos sem "simulado" em clube real). E2E `test_primeiro_contrato.js` e
-  `test_pc_decisao.js` ok.
-- Equilíbrio (120 carreiras automáticas, gerados × reais): participação
-  média 43,7% × 44,8%, titular 30,2% × 31,6%, nível máximo 73,0 × 73,1,
-  convocados 25% × 30%, títulos 0,72 × 0,63 por carreira (variação dentro
-  do ruído da amostra; o ajuste de idade foi recentrado para isso).
-- Tela: "Vinícius Barata está fora até a rodada 12. A vaga está aberta."
-  (390 px). Captura em `docs/primeiro-contrato/v9/evidencia/`.
-
-Pontos para o PM decidir:
-1. Com o envelhecimento, a 2ª metade de uma carreira longa volta a ter
-   nomes gerados (2041: 32% reais; 2046: nenhum). Ok, ou prefere que os
-   elencos reais "renovem" (jovens da base reais não existem no dado)?
-2. Segunda etapa (companheiros nas partidas e notícias: artilheiro,
-   capitão, quem fez os gols): sigo depois desta?
-
-⸻
-
-PC-008 — TL Player: decisão sem tela de confirmação
-
-Status: APROVADO (Murilo, 01/12/2026, "Sim" à proposta). Código commitado na
-branch `claude/new-session-ygru7q`.
-
-Origem: pergunta do Murilo sobre o painel "Confirmar permanência" (print
-com Termos negociados / Renovar / Cumprir): "Essa tela é necessária? A
-decisão foi tomada na tela anterior". Proposta aceita: tirar a
-confirmação e levar a escolha do contrato para a coluna.
-
-Entregue (`src/screens/Decisao.tsx`, `src/ui/decisao.ts`, CSS):
-1. Sem painel de confirmação: "Aceitar proposta do {clube}" / "Continuar no
-   {clube}" grava direto pelo `decidir` do motor, uma vez, travado
-   ("Salvando…") enquanto salva; falha mantém a tela com "Tente de novo".
-2. Escolha do contrato na própria coluna quando há mais de uma variante
-   (ex.: "Negociado · 2042", "Renovar · 2042", "Cumprir · 2041"); a coluna
-   mostra os termos da opção marcada; tocar numa opção também seleciona o
-   clube.
-3. A consequência ("Você segue no CRB sem renovar. O contrato termina em
-   2029.") aparece abaixo da comparação para o clube selecionado.
-4. A negociação continua em painel inferior.
-
-Validação (01/12/2026): `npm test` 67/67; E2E `test_pc_decisao.js`
-atualizado (sem confirmação, consequência na tela, selecionar não grava,
-botão grava uma vez e avança); tela em 390 e 320 px com renovação e
-contrato atual, sem rolagem horizontal. Capturas em
-`docs/primeiro-contrato/v8/evidencia/`.
-
-⸻
-
-PC-007 — TL Player: propostas para encerrar a carreira em casa
-
-Status: APROVADO (Murilo, 01/12/2026, "Commit e PR"). Código commitado na
-branch `claude/new-session-ygru7q` (a partir de `main` em c24b1bc, #182).
-Os pontos 1 a 3 de revisão foram aprovados como estão (31 anos, uma
-proposta garantida por janela, além das transferências normais).
-
-Origem: pedido do Murilo (30/11/2026): "Perto do final da carreira devem
-chegar propostas do país de origem para que o atleta possa encerrar a
-carreira em casa."
-
-Entregue:
-1. **Regra** (`ofertasDeCasa` em `src/engine/mercado.ts`): atleta jogando
-   fora do país de origem (pelo clube do vínculo) e com 31 anos ou mais na
-   temporada seguinte recebe, em toda janela, uma proposta de clube do país
-   de origem; em 35% das janelas, duas. Vale até os 39 (limite da carreira
-   é 40). Quem já joga em casa, ou está emprestado por um clube de casa,
-   não recebe.
-2. **Quem propõe**: primeiro ex-clubes do país (maior identificação com a
-   torcida, depois o clube onde a carreira começou); depois clubes de nível
-   próximo ao do atleta. Só entra proposta com papel em campo (nunca
-   "Promessa"). Contrato de 2 anos até os 33 e de 1 ano depois.
-3. **Texto**: "O {clube} quer você para encerrar a carreira no {país}." e,
-   quando for verdade, "A torcida ainda lembra de você: identificação X de
-   100." ou "Foi lá que a sua carreira começou.".
-4. **Tela**: etiqueta "Volta para casa" na comparação e no seletor;
-   confirmação "Você volta ao Brasil e assina com o {clube}, até {ano}.";
-   em "Mais uma temporada?" (33+), aviso da proposta de casa antes da
-   escolha.
-5. Save: campo opcional `casa` na oferta, sem migração.
-6. Texto: preposição de direção do país ("ao Brasil", "à Argentina").
-
-Arquivos: `primeiro-contrato/src/engine/mercado.ts`, `src/engine/estado.ts`
-(campo opcional), `src/engine/casa.test.ts` (novo), `src/ui/decisao.ts`,
-`src/screens/Mercado.tsx` e o build em `public/primeiro-contrato/`.
-
-Validação (30/11/2026):
-- Testes: 65/65 (`npm test`), 4 novos: brasileiro, argentino e uruguaio
-  fora com 31, 33 e 36 anos recebem 1 ou 2 propostas de casa (país certo,
-  papel em campo, duração, motivo); antes dos 31 ou já em casa, nenhuma;
-  ex-clube com torcida tem prioridade; 6 carreiras inteiras na França:
-  toda janela elegível tem proposta de casa e a volta pode ser aceita.
-- Tela em 390 px: comparação com "Volta para casa", confirmação e "Mais
-  uma temporada?" com o aviso. Capturas em
-  `docs/primeiro-contrato/v7/evidencia/`.
-
-Pontos para o PM decidir:
-1. Idade de início: 31 (temporada seguinte). Ok, ou prefere 32/33?
-2. Uma proposta garantida por janela (duas em 35%). Ok?
-3. A proposta de casa entra além das transferências normais (não ocupa a
-   vaga delas). Ok?
-
-Validação pendente do Murilo: Safari do iPhone.
-
-⸻
-
-PC-006 — TL Player: resumo do fim da carreira (títulos, convocações e notícia)
-
-Status: APROVADO (Murilo, 30/11/2026, "Manda ver"). Código commitado na
-branch `claude/new-session-ygru7q`. Os pontos 1 e 2 de revisão foram
-aprovados como estão (notícia só na tela; ídolo com identificação 70+).
-
-Origem: pedido do Murilo (30/11/2026): "Ao final da carreira, deve-se
-trazer um resumo com os títulos, convocações e uma notícia contando como
-foi a carreira do atleta."
-
-Entregue (tela "Seu legado", depois do cartão):
-1. **Títulos**: todos, em ordem de temporada, com competição, temporada e
-   clube ("emprestado" quando for o caso; registros de versões anteriores
-   marcados).
-2. **Seleção**: total de convocações pela seleção do país do atleta, ano
-   da primeira e quantas por ano. Convocações de saves antigos entram no
-   total, com aviso de que não têm o ano detalhado.
-3. **Notícia de despedida**: manchete pelo feito mais forte (títulos e
-   convocações, títulos, campeão, seleção ou jogos), linha fina com
-   temporadas, clubes, jogos e a métrica da posição, e parágrafos com o
-   começo (clube, liga e idade), o auge (melhor média com 10+ jogos e a
-   colocação do clube), os títulos agrupados por clube, a seleção, o clube
-   em que mais jogou e o ídolo (identificação 70+ com a torcida) e a
-   despedida (último clube e totais). Cada frase sai de um dado do save;
-   sem título ou convocação, a notícia não fala neles.
-4. Motor: `src/engine/resumo.ts` (`resumoDaCarreira`), derivado do save,
-   sem campo novo e determinístico.
-
-Arquivos: `primeiro-contrato/src/engine/resumo.ts` e
-`src/engine/resumo.test.ts` (novos), `src/screens/Legado.tsx`,
-`src/styles/app.css` e o build em `public/primeiro-contrato/`.
-
-Validação (30/11/2026):
-- Testes: 61/61 (`npm test`), 3 novos: 16 carreiras encerradas (títulos e
-  convocações batem com o save, a notícia cita começo, despedida, totais,
-  clubes dos títulos e seleção, sem "undefined", determinística), save
-  antigo (título e convocações legadas) e plural/goleiro.
-- Tela "Seu legado" em 390 e 320 px com uma carreira de 10 títulos e 11
-  convocações, sem erro de página e sem rolagem horizontal. Capturas em
-  `docs/primeiro-contrato/v6/evidencia/`.
-
-Pontos para o PM decidir:
-1. A notícia fica na própria tela "Seu legado", abaixo do resumo. Deve
-   entrar também no cartão compartilhável (imagem)?
-2. "Ídolo" = identificação da torcida 70+ de 100. Ok?
-
-Validação pendente do Murilo: Safari do iPhone.
-
-⸻
-
-PC-005 — TL Player: decisão de carreira e comparação de propostas
-
-Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (a partir de `main` em c6ae009, #180).
-Os pontos 1 a 4 de revisão foram aprovados junto com a entrega.
-
-Origem: handoff do Murilo (30/11/2026), versionado em
-`docs/primeiro-contrato/v5/LEIA_PRIMEIRO_CLAUDE.md`. As duas pranchas citadas
-são links da biblioteca do ChatGPT e não abrem deste ambiente: a tela segue
-o texto do handoff e o design system atual do jogo (header, tipografia,
-botões, painel inferior do Dialogo, tokens).
-
-Entregue:
-1. **Comparação direta** (`src/screens/Decisao.tsx`): substitui "Janela
-   aberta", "Qual caminho você escolhe?" com 4 respostas e a tela de
-   negociação. Dois clubes lado a lado, papel e minutos em destaque,
-   salário mensal (moeda da proposta), vínculo e prazo nas mesmas linhas;
-   bônus e compromisso só quando algum dos dois tem. Abre com a primeira
-   proposta na ordem do jogo e o clube atual; sem clube atual, as duas
-   primeiras; uma opção, uma coluna.
-2. **Seletor por coluna** (mais de duas opções): botão "Trocar" acima de
-   cada coluna abre painel inferior com escudo, nome, tipo e papel; marca
-   "Nesta coluna", bloqueia o da outra com "Já na comparação"; troca só a
-   coluna e fecha. Duas propostas externas podem ser comparadas.
-3. **Seleção para agir**: abre sem seleção; tocar na coluna seleciona
-   (contorno de 3 px, "✓ Selecionado" e aria-checked). Trocar a outra
-   coluna mantém; tirar o clube selecionado limpa. Rodapé: "Aceitar
-   proposta do {clube}" ou "Continuar no {clube}" e, quando elegível,
-   "Negociar com o {clube}".
-4. **Confirmação em painel inferior**: clube, consequência em uma frase e
-   termos; "Confirmar transferência" ou "Confirmar permanência". Voltar,
-   Fechar, Esc ou toque no fundo preservam comparação e seleção. A decisão
-   só é gravada na confirmação, pela operação existente (`decidir`), com o
-   botão bloqueado durante o envio; termos que mudaram entre abrir e
-   confirmar pedem nova conferência; falha mantém o painel com "Tente de
-   novo".
-5. **Negociação em painel inferior** (`negociar` do motor, um pedido por
-   proposta): resposta do clube; com contraproposta, "Usar os novos termos"
-   ou "Manter a proposta original". Os termos negociados entram na própria
-   coluna, com os campos alterados em lima e "· novo"; a outra coluna fica
-   como estava. Proposta retirada sai da comparação e a coluna é completada
-   com a próxima opção.
-6. **Clube atual com renovação**: renovação e contrato vigente viram uma
-   coluna só (um clube nunca aparece duas vezes). A coluna mostra a
-   renovação; a confirmação de permanência deixa escolher "Renovar · Até
-   2031" ou "Cumprir o contrato atual · Até 2029".
-7. **Empréstimo**: salário mostra o valor e quem paga ("metade pelo
-   destino"); prazo "Só 2029, volta ao {clube}".
-8. **Texto**: "Primeira chance de jogar fora, na Itália/na Espanha/no
-   Chile" (antes "em Itália"). Saves já abertos guardam o texto antigo até
-   a próxima janela.
-9. Painel inferior reutilizável (`Painel` em `src/ui/componentes.tsx`), no
-   visual do Dialogo: foco no item marcado ao abrir e de volta ao controle
-   de origem ao fechar, Tab preso no painel, rolagem própria.
-
-Motor, regras de elegibilidade, validade das ofertas e save não mudam.
-
-Arquivos: `primeiro-contrato/src/screens/Decisao.tsx` (novo),
-`src/ui/decisao.ts` e `src/ui/decisao.test.ts` (novos), `src/App.tsx`,
-`src/screens/Mercado.tsx` (só "Mais uma temporada?"),
-`src/ui/componentes.tsx`, `src/styles/app.css`, `src/engine/mercado.ts`
-(preposição do país), build em `public/primeiro-contrato/` e
-`tests/e2e/test_pc_decisao.js` (novo).
-
-Validação (30/11/2026):
-- Testes do motor e da decisão: 58/58 (`npm test`), 5 novos.
-- E2E novo `test_pc_decisao.js` (joga até a janela pela tela, 360 px):
-  comparação direta, seletor, ação, confirmação, voltar sem gravar,
-  confirmar grava uma vez e avança. Smoke `test_primeiro_contrato.js` e
-  `test_pwa_manifest.js` continuam passando.
-- Cenários pela interface em 390, 360 e 320 px, sem erro de página e sem
-  rolagem horizontal: três opções (empréstimo, transferência para a Itália,
-  CRB com renovação), duas externas lado a lado, troca da coluna
-  selecionada, permanência com escolha de contrato, negociação com
-  contraproposta, Esc, transferência confirmada; duas opções (sem seletor);
-  uma opção. Capturas em `docs/primeiro-contrato/v5/evidencia/`.
-
-Pontos para o PM decidir:
-1. Clube atual com renovação: uma coluna só, mostrando a renovação, e a
-   escolha "Renovar / Cumprir o contrato atual" dentro da confirmação. Ok?
-2. Empréstimo confirma como "Confirmar transferência" (o handoff só define
-   transferência e permanência). Prefere "Confirmar empréstimo"?
-3. A ordem do jogo põe a renovação e a compra primeiro, depois encaixe e
-   papel; por isso a comparação pode abrir com um empréstimo à frente de
-   uma transferência. Manter?
-4. Depois de negociar, o mesmo clube não mostra mais "Negociar" (regra
-   atual: um pedido por proposta); a escolha entre termos novos e originais
-   fica na confirmação.
-
-Validação pendente do Murilo: Safari do iPhone (nomes longos, rolagem dos
-painéis, rodapé).
-
-⸻
-
-TOUCHLINE-002 — Ícones e nomes no celular: TL Manager e TL Player
-
-Status: APROVADO (Murilo, 30/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (recriada a partir de `main` em 7d87b4e,
-#179). Os pontos 1 e 2 de revisão foram aprovados junto com a entrega.
-
-Origem: pedido do Murilo (30/11/2026), com as duas logos (originais em
-`docs/marca/`): "Alterar as logos para facilitar a identificação no
-celular. 1. A logo em Azul Escuro é a do TL Manager e esse deve ser o nome
-que vai aparecer no celular. 2. A logo em lima é a do TL Player."
-
-Entregue:
-1. **TL Manager** (carreira de treinador, `/`): ícones de
-   `public/img/touchline/` trocados pela logo azul-escuro (apple-touch 180,
-   favicons 16/32/48, 192 e 512, maskable 192 e 512 com margem de
-   segurança); `manifest-treinador.json` com name e short_name
-   "TL Manager"; `apple-mobile-web-app-title` e `application-name`
-   "TL Manager" na v2. O `id` do manifest não muda: quem já instalou não
-   ganha um segundo ícone.
-2. **TL Player** (Primeiro Contrato, `/primeiro-contrato`): ícones trocados
-   pela logo lima e manifest próprio novo (`/primeiro-contrato/manifest.json`,
-   name e short_name "TL Player", escopo `/primeiro-contrato`), mais as
-   mesmas tags do iPhone.
-3. Símbolo do header dentro dos apps e títulos das abas não mudaram.
-4. Teste `tests/e2e/test_pwa_manifest.js` atualizado (nome TL Manager,
-   título do iPhone e o app TL Player com ícones 200). Passam também
-   `test_sw_offline_carreira.js` e `test_primeiro_contrato.js`.
-   Prévia: `docs/marca/evidencia/tela_inicial_previa.png`.
-
-Pontos para o PM decidir:
-1. Nome no celular do Primeiro Contrato: assumi "TL Player" (o pedido
-   nomeia a logo). Ok?
-2. No iPhone, o ícone e o nome ficam gravados quando o atalho é criado:
-   quem já adicionou à Tela de Início precisa remover e adicionar de novo
-   para ver a mudança (Android atualiza sozinho com o tempo).
-
-Validação pendente do Murilo: adicionar os dois à Tela de Início no iPhone.
-
-⸻
-
-PC-004 — Primeiro Contrato: perfil do atleta, competições e seleção
-
-Status: APROVADO (Murilo, 29/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (recriada a partir de `main` em a3ec9ac,
-#178). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega, como
-estão descritos abaixo.
-
-Origem: handoff do Murilo (26/11/2026), versionado em
-`docs/primeiro-contrato/v4/LEIA_PRIMEIRO_CLAUDE.md`, e decisão do Murilo de
-29/11/2026 para o Brasil: Séries A, B, C e D com 20 clubes, os 4 primeiros
-sobem e os 4 últimos descem (referência: livro de regras CBF 2025-2026).
-
-Especificação (chapéu PM) e o que foi entregue:
-
-1. **Perfil** (`src/engine/perfil.ts`):
-   - pé dominante (direito ou esquerdo) na criação, com seletor de toque
-     entre nacionalidade e número;
-   - save antigo: o pé é definido uma vez, na abertura da próxima janela
-     (tela "Seu pé dominante"); até lá, encaixe neutro;
-   - país de origem = nacionalidade do save (seleção elegível);
-   - encaixe por clube (estilo estável por ID: ponta aberto ou invertido em
-     cada lado, zagueiro e lateral canhotos pela esquerda) entra no papel
-     previsto, na chance e na ordem das propostas, nas sugestões iniciais e
-     na conversa de adaptação (frase do técnico na tela). Peso 1,5 ponto só
-     na disputa daquela vaga; nenhum bônus geral de nível;
-   - mercado: doméstico com peso 1,5 no início; o internacional cresce com
-     reputação, minutos e passagem anterior por outro país; o catálogo
-     inteiro continua disponível na escolha de clube. Sem regra de
-     estrangeiro (não há dado verificado);
-   - até dois motivos concretos por proposta, sem contar o mesmo sinal duas
-     vezes.
-
-2. **Competições** (`src/engine/competicoes.ts`, dados em
-   `primeiro-contrato/public/competicoes/2026.11-1.json`, gerados por
-   `scripts/importar-competicoes.mjs`):
-   - 24 ligas com edição oficial, todas jogáveis com tabela e título:
-     - 10 europeias em pontos corridos, com o desempate oficial de cada
-       regulamento (`desempate.js` do Touchline);
-     - 10 sul-americanas (Argentina, Chile, Colômbia, Equador e Uruguai, 1ª
-       e 2ª divisões) com zonas, grupos, quadrangulares, mata-mata, finais,
-       prorrogação e pênaltis pelo `formatos.js` do Touchline;
-     - 4 séries brasileiras pela decisão de 29/11: 20 clubes, turno e
-       returno, 4 sobem e 4 descem. Na Série D (40 clubes no catálogo),
-       jogam os 20 mais fortes no primeiro ano; os 4 últimos saem e entram
-       os 4 mais fortes de fora. A série do clube muda de ano para ano pela
-       pirâmide, inclusive a do clube do atleta;
-   - ficam simplificadas, sem título: as terceiras divisões fora do Brasil
-     e o clube da Série D que não está entre os 20 do ano;
-   - calendário: a agenda real do pacote (2026 e 2026-27) como modelo de
-     semanas, com confrontos gerados para cada temporada da carreira
-     (`relogio.js` do Touchline). Brasil: agenda gerada, uma rodada por
-     domingo a partir de abril;
-   - todos os jogos da edição são simulados de uma vez pela semente. A tela,
-     a tabela, a chave, o card do jogo e os títulos leem o mesmo registro;
-     assistir, acelerar ou pular dá o mesmo resultado (teste);
-   - Tabela (posição, J, V, E, D, GP, GC, SG, Pts; uma por zona ou grupo) e
-     Chave (confrontos por etapa, com pênaltis e prorrogação) em Sua
-     temporada, parcial até o último jogo exibido, e no balanço, final; o
-     clube do atleta destacado. O card mostra a fase ("Apertura · Oitavas
-     de final");
-   - título por ID da edição e torneio (Apertura, Clausura, Intermedio,
-     Competencia, campeonato), gravado uma vez, para o atleta com minutos
-     pelo clube campeão nas fases daquele torneio (inclusive emprestado),
-     com jogos, minutos e fases. Aparece no balanço, na trajetória e no
-     legado. Títulos antigos do save ficam como "registro de versão
-     anterior", sem recálculo.
-
-3. **Seleção** (`src/engine/selecao.ts`, configuração `ESTRELA`, versão
-   `estrela-v1`):
-   - classificação de estrela centralizada (janelas e fim de temporada):
-     últimos 76 jogos do clube, atravessando temporadas; minutos e jogos
-     mínimos; minutos recentes; nota ajustada à força da liga; produção da
-     função contra a referência por posição; reputação (a nacional
-     considera a tradição do país); a mundial exige liga de nível alto. Um
-     título na janela vale pouco, sem substituir consistência;
-   - convocação só numa janela da seleção (março, junho, setembro, outubro
-     e novembro, pelas datas da edição), com o atleta sem lesão e com vaga
-     na função (sorteio determinístico, mais fácil para estrela mundial e
-     para quem já foi chamado);
-   - primeira convocação: tela com a razão esportiva. As seguintes: registro
-     e manchete. Marco só quando há convocação;
-   - removidos os caminhos antigos (overall + reputação no checkpoint e no
-     fim da temporada). Convocação legada ainda não exibida sai da fila na
-     migração e só volta se passar pelo critério novo; convocações antigas
-     ficam como histórico.
-
-4. **Save v4**: pé (null em save antigo), títulos, estado da seleção e
-   edição da temporada. A temporada em andamento numa versão anterior
-   termina no calendário em que começou.
-
-Resultado da entrega (29/11/2026):
-- Testes do motor: 53/53 (`npm test` em `primeiro-contrato/`), com os novos
-  `competicoes.test.ts` (liga, grupos, zonas e mata-mata, pontos e
-  desempate recalculados pela lista de placares, pirâmide brasileira,
-  título uma vez depois de recarregar, simplificada sem título, saves
-  antigos) e `selecao.test.ts` (boa fase abaixo do patamar, estrela
-  nacional e mundial, sem vaga, lesão, janela fechada, convocação legada,
-  determinismo, perfil de pé e país).
-- Tipos e build ok; smoke E2E `tests/e2e/test_primeiro_contrato.js` ok.
-- Navegação pela interface em 390 e 360 px (Argentina e Flamengo, seis
-  temporadas cada), sem erro de página. Capturas em
-  `docs/primeiro-contrato/v4/evidencia/`.
-- Calibração (150 carreiras automáticas): ~22% chegam a ser convocadas ao
-  menos uma vez; estrela mundial é rara (exige as cinco grandes ligas).
-- Bug achado e corrigido na validação: a folha (Tabela/Chave) aberta de
-  dentro de Sua temporada ficava sob o header; agora abre por portal.
-
-Fontes dos regulamentos por edição: no próprio arquivo de competições
-(`fontes.regulamento` e `fontes.calendario` de cada liga), herdadas do
-catálogo Touchline (Premier League, EFL, RFEF, Lega Serie A, Lega B, DFL,
-LFP, AFA, ANFP, Dimayor, LigaPro e AUF). Brasil: livro de regras da CBF
-2025-2026 (link do Murilo) e o critério de desempate do REC 2026 como
-noticiado (Trivela, NetVasco): pontos, vitórias, saldo, gols pró, confronto
-direto só entre dois clubes, cartões e sorteio. O site da CBF não abre
-deste ambiente; o jogo não registra cartões, então depois do confronto
-direto vale sorteio determinístico.
-
-Pontos para o PM decidir:
-1. Brasil: o formato de 29/11 é regra do jogo. Na vida real, as Séries C e
-   D têm fases com grupos e mata-mata. Manter assim?
-2. Série D: começar com os 20 mais fortes dos 40 do catálogo e repor os 4
-   que caem com os 4 mais fortes de fora. Ok, ou prefere outro critério
-   (sorteio, região)?
-3. Playoffs e barragens de acesso na Europa (EFL, LaLiga Hypermotion,
-   Serie B, 2. Bundesliga, Ligue 2) não entram nesta entrega: título e
-   tabela da liga sim, acesso e queda fora do Brasil não mudam a liga do
-   clube (o catálogo é fixo).
-4. Tabela anual e líder anual (Argentina, Uruguai) não contam como título.
-   Torneo Intermedio conta.
-5. Faixas de estrela (`ESTRELA`): ~22% das carreiras convocadas. Subir ou
-   baixar?
-
-Validação pendente do Murilo (fora do bloqueio da aprovação): Safari do iPhone (seletor de pé, Tabela,
-Chave e histórico de conquistas).
-
-⸻
-
-PC-003 — Primeiro Contrato: relações (diretoria, técnico, imprensa, torcida) e evolução de carreira
-
-Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (recriada a partir de `main` em 16663ea,
-#177). Os pontos 1 a 5 de revisão foram aprovados junto com a entrega.
-
-Origem: handoff do Murilo (26/11/2026), versionado em
-`docs/primeiro-contrato/v3/LEIA_PRIMEIRO_CLAUDE.md`.
-
-Especificação (chapéu PM). O handoff é a especificação; a ordem de entrega
-é a dele:
-- **A. Diretoria e técnico:**
-  - negociação com um único pedido por proposta (mais espaço, contrato mais
-    curto, melhores condições, buscar empréstimo);
-  - resposta da diretoria: aceita, recusa, alternativa ou retirada;
-  - termos com salário e bônus;
-  - compromissos com rodada de revisão;
-  - planos do técnico com janela de avaliação de 4 partidas elegíveis e
-    critério por função;
-  - devolutiva com os jogos da janela.
-- **B. Imprensa e torcida:**
-  - declarações com memória;
-  - identificação da torcida por par carreira–clube;
-  - primeiro gol em clássico (rivalidades cadastradas);
-  - reação da arquibancada;
-  - rumor que reaparece no desfecho;
-  - recepção no antigo estádio, só como reação no jogo a jogo.
-- **C. Evolução e mercado:**
-  - as quatro dimensões (nível e familiaridade, forma e confiança,
-    reputação, identificação);
-  - sem ganho automático por prestígio da liga: sai o "ambiente de treino"
-    da PC-002;
-  - a oferta explica por que o clube procurou o atleta e qual vaga existe;
-  - comparação das três rotas.
-- **D. Jornada completa** como teste de ponta a ponta do motor.
-- **E. Validação mobile:**
-  - medição no Chromium em tamanhos de iPhone;
-  - o Safari real fica com o Murilo.
-
-Recortes desta entrega:
-- **Salário:**
-  - estimado por liga e papel, com moeda por país (R$, €, £, US$) e
-    valores mensais;
-  - fallback documentado no código, já que o primeiro-contrato não lê o
-    modelo financeiro do Modo Técnico;
-  - vínculos de saves antigos ficam sem salário ("não mapeado"), em vez de
-    reconstruir dados.
-- **Rivalidades:** cadastro editorial por ID do catálogo, só com clássicos
-  conhecidos; sem cadastro, não há evento de clássico.
-- **Save v3:** migração v2 → v3 com estados novos neutros.
-
-Relatório de implementação (26/11/2026)
-
-**A. Diretoria e técnico**
-- **Negociação** (`src/engine/negociacao.ts`):
-  - pedidos: mais espaço, contrato mais curto, melhores condições e buscar
-    empréstimo (este só no clube atual);
-  - um pedido por proposta, sem cadeia de negociação;
-  - resposta determinística, gravada na pendência da janela: reabrir
-    recupera a mesma resposta;
-  - respostas possíveis:
-    - aceita, com os termos atualizados;
-    - alternativa: salário fixo menor, bônus único por jogos ou empréstimo
-      autorizado;
-    - recusa: a original continua válida;
-    - retirada: a proposta expira e não pode mais ser assinada;
-  - o vínculo só muda quando o jogador confirma;
-  - na tela, Comparar ganhou a opção "Negociar com o {clube}", e a tela
-    Negociar mostra os termos, o pedido e a resposta com a razão.
-- **Termos** (`src/engine/financas.ts`):
-  - salário mensal na moeda do país (R$, €, £, US$);
-  - faixa por função calculada pelo nível da liga e pelo papel (fallback
-    documentado no arquivo);
-  - bônus único por jogos na temporada, pago uma vez se a condição for
-    cumprida;
-  - o primeiro contrato e a comparação mostram o salário;
-  - vínculos de saves antigos aparecem como "não mapeado".
-- **Compromissos** (diretoria):
-  - guardam clube, origem (a decisão que os criou), termos, rodada de
-    revisão, estado, evidência e motivo;
-  - na rodada combinada, "A diretoria te chamou" mostra os jogos, os
-    minutos e a nota média reais;
-  - cumprido: o papel é revisto; a escalação continua com o técnico;
-  - não cumprido: a decisão é explicada;
-  - lesão ou mudança de clube encerram o compromisso com o motivo.
-- **Técnico:** planos com janela de 4 partidas elegíveis e meta por função,
-  normalizada por 90 minutos:
-  - volantes e zagueiros: desarmes e interceptações;
-  - meia: criação;
-  - goleiro: defesas;
-  - nunca exige gols de defensores;
-  - devolutiva com os jogos da janela;
-  - amostra insuficiente não penaliza e permite encerrar ou revisar o plano
-    (um plano revisado por temporada);
-  - gatilhos novos: vaga aberta (o concorrente principal fica fora por
-    algumas rodadas), boas entradas (3 seguidas) e reforço na posição;
-  - "Focar no treino" e a adaptação também passam a gerar plano.
-
-**B. Imprensa e torcida**
-- Declarações com memória.
-- Manchetes que refletem o que foi dito.
-- Identificação da torcida por par carreira–clube: regularidade, atuação,
-  jogos marcantes e tempo de casa, além da forma como o atleta saiu.
-- Rivalidades cadastradas por ID (`src/engine/rivalidades.ts`, 46
-  clássicos): o primeiro gol em clássico gera a cena "Gol no clássico".
-- Reação da arquibancada depois de 5 jogos ruins.
-- Declaração de permanência que reaparece se o atleta se transfere na mesma
-  janela, com manchete e saída "ruim".
-- Reencontro no estádio do ex-clube confirmado pelo calendário: aplausos,
-  vaias ou recepção dividida, só como reação no card do jogo a jogo.
-- Prioridade: pendências contratuais e esportivas vêm antes da imprensa, que
-  tem limite de 2 interrupções por temporada.
-
-**C. Evolução e mercado**
-- Sai o "ambiente de treino" da PC-002: a liga não dá ganho por prestígio.
-- A reputação ganha exposição (nível da liga) e cobertura.
-- A oferta explica a temporada e a vaga, com fatos do save. Exemplo: "Você
-  ganhou a vaga na rodada 18 e disputou 64% dos minutos. O Ceará busca meia
-  para a rotação."
-- Três rotas, mesma semente, meia de potencial 80, 30 carreiras, 6
-  temporadas (mediana):
-
-| Rota | Minutos | Nível | Reputação | Salário do 1º contrato | Propostas |
-|---|---|---|---|---|---|
-| Titular em clube menor | 15.159 | 75 | 44,5 | € 2,4 mil | 6 |
-| Com empréstimo | 9.526 | 72 | 26,2 | € 4,0 mil | 7 |
-| Banco em clube maior | 1.561 | 66 | 9,2 | € 4,0 mil | 9 |
-
-  - O titular evolui e ganha reputação.
-  - O banco paga mais e atrai mais propostas, mas trava a evolução.
-  - O empréstimo fica no meio.
-
-**D. Jornada:** teste de ponta a ponta com reserva, empréstimo, ganho de
-espaço, retorno com o histórico intacto e renegociação do papel. Os jogos do
-balanço batem com o registro jogo a jogo.
-
-**E. Mobile (Chromium)**
-- Com a rolagem no topo, o botão principal fica 0 px fora da primeira dobra
-  em todas as telas, inclusive negociação, resposta e revisões, em 430×932,
-  390×844, 390×664, 375×667 e 360×740.
-- Card do jogo sob os controles: 0 de 390×844 a 320×568.
-- Safari no iPhone: com o Murilo.
-
-**Save v3:**
-- migração v2 → v3 com relações vazias e vínculo sem salário;
-- pendência e histórico preservados.
-
-**Tempos:**
-- motor: 8,8 ms por temporada (mediana de 2 ms por avanço; máximo de 83
-  ms);
-- reprodução de 8 a 15 s por trecho, sem mudança;
-- pausado, acelerado e pulado dão o mesmo resultado (teste da PC-002 segue
-  verde).
-
-**Testes:**
-- `primeiro-contrato`: 36/36, dos quais 10 novos em `relacoes.test.ts`;
-- E2E `test_primeiro_contrato.js`: atualizado para o salário no contrato;
-  passou;
-- rota rápida: 65/65;
-- suíte completa: 206/206;
-- `verificar-tela-antiga`: OK;
-- typecheck limpo.
-
-Evidência em `docs/primeiro-contrato/v3/evidencia/`: diretoria e
-negociação, técnico e revisões, imprensa e torcida, balanço e cenas.
-
-**Para a revisão do Murilo:**
-1. **Telas novas sem prancha**, montadas com os mesmos componentes:
-   - Negociar com a diretoria e a resposta da diretoria;
-   - A diretoria te chamou e a revisão do plano;
-   - A arquibancada reagiu;
-   - Gol no clássico.
-2. **Linhas novas:**
-   - "Salário" no primeiro contrato;
-   - "Salário", "Bônus" e "Compromisso" na comparação;
-   - "Torcida", "Salário", "Bônus pago", compromissos e uma manchete no
-     balanço.
-3. **Salário estimado:** fallback por liga e papel, porque o
-   primeiro-contrato não lê o modelo financeiro do Modo Técnico.
-4. **Rivalidades:** cadastro editorial; só clássicos conhecidos geram a cena.
-5. **Reencontro:** recepção só como reação no card; não interrompe a
-   temporada.
-
-**Riscos:**
-- o reencontro com aplausos depende de passagens longas e de saída "boa":
-  nas carreiras automáticas, que trocam de clube quase toda janela,
-  predominam as vaias e a recepção dividida;
-- a retirada de proposta é rara (cerca de 5% dos pedidos de melhores
-  condições).
-
-⸻
-
-PC-002 — Primeiro Contrato: temporada visível, treinador e imprensa, evolução coerente
-
-Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q` (recriada a partir de `main` em cd175c2,
-#175). Os pontos de homologação 1 a 6 do relatório foram aprovados junto com
-a entrega; o ritmo dos trechos curtos pode ser ajustado depois de testado no
-iPhone. Mesclado em `main` pelo #176 (ab0e0cc), na versão sem os ajustes
-abaixo. Os dois ajustes pedidos pelo Murilo depois da aprovação foram
-enviados à branch depois do merge e não entraram no #176 (o registro anterior
-dizia o contrário, por engano). Eles entram no PR seguinte:
-- rolagens desnecessárias: medido em 390×844 e 360×740, 13 estados de tela
-  rolavam; agora só rolam a lista de clubes e as trajetórias longas;
-- o card do jogo não fica mais sob Pausar/Acelerar: sobreposição 0 de
-  390×844 a 320×568;
-- no iPhone (captura do Murilo, 26/11/2026) o card ainda ficava sob os
-  botões, porque o aparelho rodava a versão do #176. Mesmo assim, a
-  reprodução passou a usar o fluxo normal da página:
-  - foto como fundo, card e controles em sequência, sem posição fixa;
-  - sobreposição 0 nos 6 tamanhos medidos;
-- o escudo em branco no card (Araguaína) era o carregamento preguiçoso da
-  imagem dentro de um contêiner com rolagem própria no Safari: o escudo
-  passa a carregar na hora, exceto na lista de clubes.
-- botão cortado na primeira dobra (captura do Murilo na entrevista, versão
-  do #176):
-  - nas decisões, as respostas ficam no conteúdo e o "Confirmar" numa barra
-    fixa embaixo; nas telas com cena, o CTA também fica fixo;
-  - a foto encolhe antes;
-  - medido com a rolagem no topo: o botão principal fica 0 px fora da
-    primeira dobra em todas as telas, em 430×932, 390×844, 390×664,
-    375×667 e 360×740.
-- logo do header achatada e sem respiro:
-  - o `marca-t.webp` (198×160) era um recorte com o topo do T cortado;
-  - o símbolo passa a ser extraído do ícone oficial do pacote
-    (`Touchline_Icone_App.png`), em alta resolução (`simbolo-t.webp`), com a
-    mesma proporção (1,24);
-  - o header ganhou o respiro da prancha: 20 px acima, símbolo de 30 px e
-    26 px até o título;
-  - o botão principal continua 0 px fora da primeira dobra nos tamanhos
-    medidos.
-
-Aprovação final reconfirmada pelo Murilo em 26/11/2026 ("Aprovado").
-
-Origem: pacote "Temporada" do Murilo (26/11/2026), versionado em
-`docs/primeiro-contrato/v2/` (`LEIA_PRIMEIRO_CLAUDE.md` e `ASSETS.md`). Os 5
-fundos novos (WebP) estão em `primeiro-contrato/public/fundos/`.
-
-Especificação (chapéu PM; o pacote é a especificação, com estes recortes):
-1. **Temporada visível:**
-   - o motor gera o calendário da liga (rodízio entre os clubes da inscrição)
-     e o placar de todos os jogos da rodada;
-   - gols e assistências do atleta saem dos gols do próprio time;
-   - a classificação é calculada da mesma fonte;
-   - cada partida do atleta é gravada com chave estável `ano:rodada` (rodada,
-     adversário, mando, placar, situação titular/entrou/banco/indisponível,
-     minutos, nota e destaques da função);
-   - a reprodução na tela é separada do avanço do domínio: o motor avança até
-     a decisão e a tela reproduz os jogos novos em trechos de 8–15 s;
-   - controles **Pausar**, **Acelerar** e **Ir à próxima decisão**;
-   - o ponteiro da reprodução é persistido no save;
-   - com movimento reduzido, não há animação.
-2. **Treinador e imprensa**, como eventos tipados do sistema atual:
-   - plano do treinador na pré-temporada;
-   - disputa por vaga: é o evento de perda de espaço já existente, com a
-     cena nova e os textos da prancha aprovada;
-   - entrevista pós-jogo por atuação marcante ou gol decisivo do registro;
-   - rumor de saída quando há interesse concreto, com reação conforme o
-     desfecho real da janela;
-   - volta ao treino, com a cena nova na decisão de retorno.
-
-   Limite: uma conversa de pré-temporada e até duas interrupções novas
-   (entrevista e rumor) por temporada.
-3. **Evolução:**
-   - nível (capacidade duradoura);
-   - forma e confiança (no clube, mudam mais rápido após transferência,
-     adaptação ou mudança de papel);
-   - reputação (lenta; entra na observação e no mercado).
-4. **Save:**
-   - esquema v2 com migração v1 → v2;
-   - temporadas antigas preservadas com a origem "resumo";
-   - temporada em andamento migrada sem perder pendência nem jogos.
-
-Fora deste recorte: validação no Safari de um iPhone real (fica com o
-Murilo; entrego as capturas e os tempos de reprodução).
-
-Relatório de implementação (26/11/2026)
-
-**Temporada visível (motor):**
-- módulo novo `src/engine/calendario.ts`:
-  - participantes: com formato verificado, todos os inscritos da liga; na
-    temporada simplificada, um grupo simulado do tamanho do calendário;
-  - rodízio pelo método do círculo (turno e returno);
-  - placar de cada jogo pelo perfil de ataque e defesa do catálogo e pela
-    força relativa;
-  - classificação calculada desses mesmos placares;
-  - tudo regenerado da semente e nunca gravado inteiro.
-- o simulador por jogo de `carreira.ts` foi reaproveitado:
-  - situação: titular, entrou, banco ou indisponível;
-  - gols e assistências do atleta saem de cada gol do próprio time com ele
-    em campo, então nunca passam do placar;
-  - goleiro: jogo sem sofrer gol só como titular por 90 minutos com 0 gol
-    contra;
-  - cada partida é gravada com chave `ano:rodada`, adversário, mando, placar,
-    minutos, nota, destaques e marcos (estreia, volta da lesão, gol decisivo,
-    atuação acima da média).
-- **Balanço:**
-  - minutos previstos × realizados, titularidades, nota média, métricas da
-    posição e reputação;
-  - motivo verificável, por exemplo "Você ganhou a vaga na rodada 18…",
-    calculado pela sequência de titularidades;
-  - campanha (V/E/D, pontos), com posição e título só com formato
-    verificado;
-  - jogos da temporada e classificação consultáveis.
-
-**Reprodução (tela):**
-- o motor avança até a decisão, e "Sua temporada" reproduz os jogos novos;
-- CTA "Iniciar temporada" no primeiro trecho e "Continuar temporada" nos
-  seguintes;
-- trecho de 8 a 15 s (8 s + 0,25 s por jogo);
-- Pausar, Acelerar (1×, 2×, 4×) e Ir à próxima decisão (só pula a
-  exibição);
-- o ponteiro `exibidos` é gravado no save a cada jogo; recarregar retoma do
-  ponto (rodada 9 → 9 na captura);
-- com movimento reduzido, a entrada do card não é animada;
-- a cena muda com o marco: gol decisivo usa `gol-decisivo` e volta da lesão
-  usa `volta-ao-treino`;
-- se uma cena falhar, a tela usa o fundo original.
-
-**Treinador e imprensa** (eventos tipados, com chave de repetição e a
-referência ao fato no contexto):
-- **plano do treinador:** na pré-temporada, quando há necessidade numa função
-  compatível. Usa a cena `plano-treinador`, o título aprovado "O treinador te
-  chamou" e as respostas da prancha. A adaptação do meio da temporada não se
-  repete no mesmo ano;
-- **disputa por vaga:** é o evento de perda de espaço, agora com o gatilho
-  "participação recente abaixo do papel previsto", a cena `disputa-por-vaga`
-  e a linha "Nos últimos 8 jogos você teve X% dos minutos; a previsão era
-  Y%";
-- **entrevista pós-jogo:** dispara por gol decisivo ou nota 8+ no registro.
-  "Valorizar o time" dá confiança e +1 de reputação; "Assumir a ambição" dá
-  +3 de reputação e expectativa, que pesa no balanço se a temporada ficar
-  abaixo da previsão;
-- **rumor de saída:** dispara por interesse concreto (clube com necessidade
-  na posição, nível compatível e orçamento para a taxa). O rumor vira
-  proposta na janela se ainda couber no orçamento, e a reação ao que o atleta
-  disse é aplicada conforme o desfecho real;
-- **volta ao treino:** a decisão "Voltar antes da hora?" usa a cena
-  `volta-ao-treino`, com as mesmas regras de indisponibilidade e recaída;
-- **limite:** uma conversa de pré-temporada e até 2 interrupções novas por
-  temporada. Os eventos obrigatórios de antes continuam.
-
-**Evolução:**
-- confiança no clube (0–1):
-  - entra no nível efetivo da escalação;
-  - recomeça pelo papel em clube novo;
-  - cai com a adaptação;
-  - muda jogo a jogo;
-- reputação (0–100, lenta):
-  - vem de minutos, nível da liga, nota, gols, títulos, convocação e
-    entrevistas;
-  - amplia a observação e o teto das propostas;
-  - entra no critério da convocação;
-- a evolução usa os minutos ponderados pela nota e o ambiente de treino (um
-  clube acima do nível do atleta acelera a evolução);
-- o motivo das propostas cita a temporada ("Acompanhou seus 31 jogos, 9 gols
-  e nota 7,1 em 2028").
-
-**Calibração (60 sementes, meia de potencial 80, nível mediano):**
-
-| Rota | Aos 20 anos | Aos 24 anos | Jogos em 8 temporadas |
-|---|---|---|---|
-| Titular em clube menor | 73 | 77 | 268 |
-| Com empréstimo | 69 | 74 | 201 |
-| Banco em clube maior | 66 | 71 | 126 |
-
-As três rotas são viáveis. Sem o ajuste do ambiente de treino, a rota de
-banco ficava em 68 aos 24 anos.
-
-Em 200 carreiras automáticas: cerca de 470 jogos, pico mediano de 75,
-cerca de uma entrevista a cada duas temporadas e 29% de convocados.
-
-**Save v2:**
-- migração v1 → v2: confiança 0,5, reputação estimada pelo histórico,
-  temporadas antigas com origem "resumo";
-- a temporada em andamento guarda `origemParcial` (jogos sem registro) e
-  segue sem perder a pendência;
-- trajetória e balanço indicam a origem.
-
-**Testes:**
-- `primeiro-contrato`: 26/26. São 8 novos, cobrindo:
-  - rodízio;
-  - totais = soma das partidas;
-  - gols cabem no placar;
-  - campanha e tabela;
-  - título com formato verificado;
-  - mesmos resultados com reprodução normal, acelerada ou pulada (com
-    recargas);
-  - sem duplicação após recarregar;
-  - eventos e limite;
-  - migração v1 → v2;
-  - determinismo;
-- E2E `test_primeiro_contrato.js`: atualizado para o CTA inicial, o card com
-  placar e a reprodução; passou;
-- rota rápida: 65/65;
-- suíte completa: 205/206. O `test_v2_semana.js`, da carreira do treinador,
-  estourou o tempo de espera; rodado de novo isolado, passou;
-- `verificar-tela-antiga`: OK;
-- typecheck limpo.
-
-**Evidência** (`docs/primeiro-contrato/v2/evidencia/`):
-- reprodução: início, jogando, pausado, marco e trecho seguinte;
-- plano do treinador e disputa (opção selecionada e consequência);
-- entrevista, rumor e volta ao treino;
-- balanço com jogos e classificação;
-- conjunto a 360 px;
-- as 16 telas anteriores continuam alcançáveis pela interface (rodada de
-  regressão sem erro).
-
-Tempos medidos no app (log por rodada):
-
-| Trecho | Velocidade | Tempo | Esperado pela fórmula |
-|---|---|---|---|
-| 9 jogos | normal | 10,1 s | 10,25 s |
-| 16 jogos | normal | 11,9 s | 12 s |
-| 25 jogos | normal | 14,3 s | — |
-| 13 jogos | 2× | 5,7 s | — |
-| temporada inteira (38 jogos) | normal | 15 s | teto de 15 s |
-
-**Para homologação com o Murilo:**
-1. O ritmo: um trecho de 1 jogo dura 8 s, o piso da faixa. Talvez valha um
-   piso menor para trechos curtos.
-2. As telas novas "Entrevista pós-jogo" e "Rumor de saída" não têm prancha;
-   usam os mesmos componentes e tokens.
-3. Na tela "O treinador te chamou" do plano, entrou o subtítulo "Plano para
-   a temporada {ano}".
-4. A linha de contexto da disputa por vaga (minutos recentes × previsão) é
-   nova.
-5. O card da partida aparece só durante a reprodução; parado, a tela mostra
-   os totais.
-6. Na temporada simplificada (14 ligas sem rodadas no catálogo, entre elas a
-   Série B), o card mostra "simulada" e o balanço mostra a campanha sem
-   classificação.
-
-**Gaps e riscos:**
-- o placar do clube não depende da atuação do atleta: é a mesma fonte para a
-  tabela, ao custo de o atleta não mudar o resultado do time;
-- o save cresce cerca de 8 KB por temporada com o registro jogo a jogo
-  (IndexedDB, sem limite prático);
-- falta validar no Safari de um iPhone real.
-
-⸻
-
-PC-001 — Touchline · Primeiro Contrato (carreira de atleta, app independente)
-
-Status: APROVADO (Murilo, 26/11/2026, "Aprovado"). Código commitado na
-branch `claude/new-session-ygru7q`. Base: `main` em 5060b61 (#172).
-As divergências visuais 1 a 9 do relatório foram aprovadas junto com a
-entrega. As fotos que faltam podem ser trocadas quando chegarem os ativos.
-
-Origem: o Murilo enviou o pacote "Primeiro Contrato" (26/11/2026). O pacote
-está versionado em `docs/primeiro-contrato/`:
-- `LEIA_PRIMEIRO_CLAUDE.md` governa a parte visual;
-- `PROJETO.md` traz o produto, as regras e a arquitetura;
-- `CATALOGO.md` define o catálogo;
-- `FUNDOS.md` define os fundos;
-- `pranchas/` traz as 4 pranchas aprovadas.
-
-Decisões do Murilo (26/11/2026, nesta sessão):
-- **Prioridade:** o MERCADO-001 fica PAUSADO na etapa 2 (já mesclada); o
-  PC-001 é a demanda vigente;
-- **Local:** pasta nova `primeiro-contrato/` neste repositório, com Vite,
-  React e TypeScript próprios (o mesmo stack da `carreira-v2`), build em
-  `public/primeiro-contrato/` e rota `/primeiro-contrato`;
-- **Escopo desta entrega:** as etapas 1 e 2 do `PROJETO.md` (fundação e
-  carreira completa), com as 16 telas e o motor, da criação à aposentadoria.
-
-Especificação (chapéu PM):
-
-Objetivo: jogar uma carreira de atleta inteira no celular, numa sessão
-curta. Nela o jogador:
-- escolhe a posição e qualquer clube do snapshot;
-- assina o contrato;
-- simula as temporadas;
-- decide nos momentos-chave (adaptação, lesão, perda de espaço, janela,
-  convocação, aposentadoria);
-- termina com o cartão de legado compartilhável.
-
-Escopo:
-1. **Fundação:**
-   - app separado;
-   - tokens e fontes originais (`touchline/`);
-   - símbolo T original (`/img/touchline/marca-t.webp`, o mesmo da v2);
-   - snapshot do catálogo versionado (795 clubes e 34 ligas);
-   - escudos resolvidos por ID pelo índice `escudos-touchline.json`;
-   - busca sem acentos por nome, sigla, país e liga, com filtros de país e
-     liga;
-   - qualquer clube pode ser escolhido.
-2. **Motor puro** (`primeiro-contrato/src/engine/`, sem DOM e
-   determinístico por semente):
-   - atributos e potencial derivados da semente;
-   - goleiro e linha com perfis próprios;
-   - disputa por minutos contra concorrentes fictícios persistidos e
-     marcados como simulados, calibrados pela força do clube;
-   - previsão em intervalo;
-   - temporada com jogos e minutos limitados ao calendário da liga e
-     métricas por posição;
-   - evolução por idade e minutos, com pico e declínio;
-   - eventos tipados (id, condição, prioridade, chave de repetição, opções,
-     efeitos, texto da consequência);
-   - mercado (transferência, empréstimo, renovação ou ficar);
-   - empréstimo com clube de origem e retorno;
-   - primeira convocação, como marco único;
-   - aposentadoria só depois de confirmada.
-3. **As 16 telas do mapa do `LEIA_PRIMEIRO_CLAUDE.md`**, fiéis às pranchas.
-4. **Save anônimo em IndexedDB:**
-   - versão de esquema e versão de catálogo;
-   - decisão pendente que volta igual depois de recarregar;
-   - efeitos gravados uma vez só.
-5. **Cartão de legado** em imagem exportável: compartilhamento nativo, com
-   download como alternativa.
-
-Fora de escopo nesta entrega:
-- etapa 3 (cobertura mundial e API-Football);
-- etapa 4 (competições continentais, desafios, sincronização);
-- conta e login;
-- métricas de produto (instrumentação).
-
-Critérios de aceite:
-- os do `LEIA_PRIMEIRO_CLAUDE.md` ("Evidência de aceite");
-- os do `PROJETO.md` ("Aceite do MVP"), exceto os testes de usabilidade com
-  pessoas, que ficam com o Murilo;
-- mesma semente e mesmas decisões dão o mesmo resultado;
-- decisões diferentes dão efeitos coerentes.
-
-Riscos e lacunas conhecidos:
-- as pranchas usam fotos que não vieram em `fundos/`:
-  - lesão;
-  - banco de reservas;
-  - camisa 9 de costas;
-  - convocação na escada;
-  - retrato do cartão de legado.
-
-  Nessas telas uso o fundo mais próximo do pacote ou um degradê, e registro
-  como divergência visual para aprovação.
-- 70 dos 795 clubes não têm escudo no índice e caem nas iniciais (fallback
-  previsto). Outros 60 usam URL externa (sportmonks), que também cai nas
-  iniciais se falhar.
-
-Relatório de implementação (26/11/2026)
-
-O que foi feito, etapas 1 e 2 completas, nas 16 telas do mapa:
-- **App independente** `primeiro-contrato/`:
-  - Vite, React e TypeScript nas mesmas versões da `carreira-v2`;
-  - build versionado em `public/primeiro-contrato/`;
-  - rota `/primeiro-contrato` no `server.js` (index da raiz do app; asset
-    inexistente é 404, como na v2);
-  - não importa nada do Modo Técnico: nem estado global, nem sessão, nem
-    `public/js/motor`.
-- **Fundação:**
-  - tokens e fontes originais do pacote (WOFF2 locais, OFL);
-  - símbolo T original (`marca-t.webp`, o mesmo da v2) como único elemento do
-    header.
-- **Catálogo:**
-  - importador `scripts/importar-catalogo.mjs`, com validação de duplicata,
-    país, liga e inscrição órfã;
-  - snapshot imutável por versão (`public/primeiro-contrato/catalogo/2026.11-1.json`)
-    e ponteiro `ativo.json`. Uma versão já publicada não é sobrescrita;
-  - escudo por ID: a cópia local do BRDATA (`LOCAL_CREST_BY_ID`, ESCUDOS-001)
-    tem precedência sobre a URL externa do índice. Com isso, 0 escudos externos
-    e 725 locais;
-  - os 70 clubes sem ativo caem nas iniciais;
-  - busca sem acento por nome e sigla, também antes dos filtros;
-  - filtros de país (agrupados por continente) e de liga;
-  - três sugestões com papéis diferentes;
-  - lista paginada de 40 em 40, com volta à posição anterior da lista.
-- **Motor puro** (`src/engine/`, sem DOM, determinístico por semente):
-  - atleta com perfis próprios de goleiro e de linha;
-  - concorrentes fictícios persistidos, marcados como simulados e calibrados
-    pela força do clube (nível da liga ± perfil de ataque e defesa do
-    catálogo);
-  - previsão de minutos em intervalo;
-  - simulação jogo a jogo, limitada às rodadas da liga. Sem formato
-    verificado (14 das 34 ligas), a temporada é "simplificada", identificada
-    na tela, sem classificação nem título;
-  - métricas por posição: gols, assistências, desarmes e jogos sem sofrer gol;
-  - evolução por idade e minutos, com pico e declínio (goleiro mais tarde);
-  - eventos tipados (id, prioridade, chave de repetição, condição, opções,
-    efeitos, texto da consequência): adaptação, volta antes da hora, perda de
-    espaço e primeira convocação;
-  - janela com renovação, transferência (taxa dentro da capacidade do
-    comprador), empréstimo (só com vaga e orçamento no destino), compra
-    depois do empréstimo e agente livre;
-  - empréstimo com origem e destino separados, retorno automático e passagem
-    preservada;
-  - aposentadoria só com confirmação: opcional a partir dos 33 anos,
-    obrigatória aos 40.
-- **Save** em IndexedDB (localStorage e memória como reserva):
-  - versão de esquema, versão do catálogo e migração explícita v0 → v1;
-  - uma única transação por avanço ou decisão;
-  - a decisão pendente volta igual depois de recarregar;
-  - repetir a resposta não aplica o efeito de novo.
-- **Cartão de legado:** PNG de 1080×1350, com compartilhamento nativo quando o
-  aparelho aceita arquivo e download como alternativa.
-
-Testes:
-- motor e importador: `npm test` em `primeiro-contrato/`, 18/18:
-  - determinismo;
-  - decisões divergentes;
-  - pendência após recarregar;
-  - efeito único;
-  - empréstimo com retorno;
-  - aposentadoria;
-  - calendário;
-  - métricas por posição;
-  - convocação única;
-  - migração;
-  - catálogo e escudos;
-- E2E novo `tests/e2e/test_primeiro_contrato.js`, PASS:
-  - rota e catálogo;
-  - 404 de asset;
-  - header só com o T;
-  - famílias e pesos computados;
-  - 11 posições com seleção única;
-  - busca sem acento;
-  - contrato;
-  - decisão;
-  - retomada depois de recarregar;
-- rota rápida 65/65;
-- suíte completa: ver abaixo;
-- `verificar-tela-antiga`: OK;
-- typecheck limpo;
-- balanceamento em 200 carreiras automáticas:
-  - fim mediano aos 35 anos;
-  - cerca de 500 jogos (p25 de 473, p75 de 521);
-  - nível de pico mediano de 76;
-  - 35% de convocados;
-  - 83% com empréstimo, com uma política de decisões que força empréstimos.
-
-Evidência (`docs/primeiro-contrato/evidencia/`):
-- as 4 pranchas com as 4 telas reais a 390 px embaixo
-  (`*_comparacao.jpg`);
-- as 16 telas a 360 px com nome longo (`360/`);
-- os estados selecionados (lima + Confirmar) e o detalhe da convocação
-  (`estado_*.jpg`);
-- o cartão exportado (`cartao_legado.jpg`).
-
-As 16 telas foram alcançadas jogando pela interface (Playwright), sem erro de
-console. Famílias computadas depois de `document.fonts.ready`:
-- título: Barlow Condensed 700;
-- CTA: Barlow Condensed 600;
-- apoio e campos: Barlow 400;
-- rótulos: Barlow 500.
-
-A navegação só por teclado foi exercitada: foco visível e setas no campo de
-posições.
-
-Divergências visuais para aprovação do Murilo:
-1. **Fotos ausentes no pacote** (`fundos/` só tem 4):
-   - lesão, banco, convocação na escada e camisa 9 de costas: usei o
-     02_estadio e o 01_tunel;
-   - retrato do cartão de legado: usei o 04_despedida.
-2. **Camisa de "Seu jogador":** é vetorial, com número dinâmico, no lugar da
-   foto.
-3. **Confirmação:** nas telas de decisão, a resposta escolhida fica lima e
-   surge o CTA "Confirmar", conforme a regra "Decisões" do briefing. As
-   pranchas mostram a ênfase direto na opção.
-4. **Textos dependentes do dado:**
-   - "O clássico é domingo" virou "O próximo jogo é contra {adversário da
-     liga}";
-   - "Tentar jogar o clássico" virou "Tentar jogar o próximo jogo";
-   - "Duas propostas chegaram" conta as propostas reais.
-5. **Elementos de apoio a mais:**
-   - em "Escolha seu clube": os grupos "Sugestões para você" e "Todos os
-     clubes · temporada 2026", e a linha do catálogo (versão e fonte);
-   - linha de jogo/temporada simplificada em "Sua temporada";
-   - fato explicativo e aviso de simulação no balanço (PROJETO.md: "um fato
-     que explique o resultado");
-   - linha "Interesse" na comparação (PROJETO.md: "exibir motivos do
-     interesse");
-   - nota "estimativas" na janela;
-   - consequência da decisão em "Sua temporada".
-6. **Título do balanço** conforme o resultado:
-   - "Você ganhou espaço";
-   - "Temporada de afirmação";
-   - "Temporada de pouco espaço";
-   - "Temporada interrompida".
-7. **Métrica principal** por posição: o meia mostra assistências, enquanto a
-   prancha mostra gols com MEI selecionado. A regra 3 do PROJETO.md prevalece
-   sobre o exemplo.
-8. **Liga com o nome canônico do catálogo** ("Brasileirão Série B"), em vez do
-   curto da prancha ("Série B").
-9. **Trajetória e comparação:** escudos por ID no lugar das letras.
-
-Gaps e riscos:
-- capturas no Chromium (emulação de 390 px), sem Safari iOS real: falta a
-  validação em iPhone (safe areas via `env()`; zoom não bloqueado);
-- "marcar interesse" em clubes durante a carreira está no motor
-  (`clubesDeInteresse` aumenta a chance de proposta), mas ainda sem tela;
-- métricas de produto (início, conclusão, compartilhamento) ficaram fora,
-  conforme o escopo;
-- a primeira convocação depende do nível (exigência de 70 a 79 pela tradição
-  da seleção), e 65% das carreiras não chegam lá.
-
-Commit: o commit do código foi barrado nesta sessão, de acordo com a regra de
-governança "sem commit de código antes da aprovação". Nesta branch estão só o
-handoff, o pacote e a evidência. O código está na área de trabalho do
-container (efêmera) e precisa ser commitado assim que o Murilo autorizar.
-
-Recomendação: aprovar a fundação e o motor, e decidir as divergências 1 a 9
-(principalmente as fotos que faltam).
-
-⸻
-
 MERCADO-001 — Implementação do mercado e da economia (Touchline)
 
-Status: PAUSADO (Murilo, 26/11/2026) depois da etapa 2 mesclada (#172), para
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: PAUSADO (Murilo, 26/11/2026) depois da etapa 2 mesclada (#172), para
 priorizar o PC-001. Próximo ao retomar: etapa 3. Histórico abaixo.
 Status anterior: EM IMPLEMENTAÇÃO — etapa 1 (valor de mercado inicial por atleta),
 branch `claude/mercado-e1-valor`. Pedido do Murilo (25/11/2026): "Faça o
@@ -3107,7 +3126,8 @@ Pendências:
 
 ECON-001 — Recalibração da economia do Modo Carreira (Touchline)
 
-Status: Entrega 1 mesclada (#167, 25/11/2026). EM IMPLEMENTAÇÃO — Entrega 2
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: Entrega 1 mesclada (#167, 25/11/2026). EM IMPLEMENTAÇÃO — Entrega 2
 (mercado), branch `claude/economia-e2`. Pedido do Murilo (25/11/2026): "execute esse md"
 (proposta em `docs/economia/00_Proposta.md`), com o merge na main
 autorizado depois do commit. Especificação e decisões de PM em
@@ -3335,7 +3355,8 @@ manifesto do app e no rodapé das imagens de compartilhar (texto, não logo).
 
 MUNDO-001 — Ligas da Europa e da América do Sul, em paralelo, com continentais
 
-Status: M1 a M9 APROVADAS e mescladas (Murilo: #154 mesclado por ele;
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: M1 a M9 APROVADAS e mescladas (Murilo: #154 mesclado por ele;
 #155 a #157 com "Vamos fazer os merges pendentes?", 24/11/2026; #158 com
 "158 aprovado" e #159 com "Aprovado", 25/11/2026). M10a e M10b
 aprovadas e mescladas (#160 e #161, "Aprovado", 25/11/2026). M10c aprovada e
@@ -4994,7 +5015,8 @@ Relatório (15/11):
 
 SONS-V2 — efeitos sonoros na partida da v2
 
-Status: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
 Origem: lacuna achada no lote L6a (docs/carreira-v2/ENTREGA_TESTES_L6.md).
 A tela antiga tocava apito de início e fim, som de gol e torcida ambiente
 (Web Audio, sem arquivo de áudio, em `public/js/carreira.js`). A v2 tem o
@@ -5009,7 +5031,8 @@ Pendente: decidir quando levar os sons para a partida da v2. O teste antigo
 
 OBJETIVOS-V2 — objetivos diários, semanais e da temporada na v2
 
-Status: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
 Origem: lacuna achada no lote L6a (docs/carreira-v2/ENTREGA_TESTES_L6.md).
 A tela antiga tinha a aba Objetivos (3 diários, 2 semanais, 2 da temporada,
 com prêmio ao coletar). O motor ainda conta o progresso (`CAREER.objectives`,
@@ -5022,7 +5045,8 @@ itens 3 a 5 do `test_engajamento` antigo não têm equivalente até lá.
 
 SHARE-RESULTADO-V2 — compartilhar o resultado da rodada como imagem
 
-Status: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REGISTRADA (Murilo, 15/11, "Registrar demanda"); aguarda priorização.
 Origem: lacuna achada no lote L6a (docs/carreira-v2/ENTREGA_TESTES_L6.md).
 A tela antiga tinha "Compartilhar" em "Seu jogo" (cartão PNG do resultado).
 A v2 compartilha conquista (`test_share_cards`) e título
@@ -5143,7 +5167,8 @@ Relatório (17/11):
 
 PARIDADE-E4-3 — Minutos para os jovens; orçamento e base do clube na troca (PARIDADE-CPU, E4, PR3)
 
-Status: REVISÃO DO PM NECESSÁRIA.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA.
 Decisões do Murilo (24/11), sobre os pontos em aberto do relatório final:
 "1. Dar minutos para os jovens"; "2. Pode considerar concluído" (validação
 no iPhone, D5/V09); "3. O orçamento e a base é do clube e não do treinador.
@@ -5190,7 +5215,8 @@ Validação de 5 temporadas (real e exemplo, 3 seeds; RELATORIO_FINAL.md):
 
 PARIDADE-E4-2 — Troca de clube sem recomeçar o mundo (PARIDADE-CPU, E4, PR2)
 
-Status: REVISÃO DO PM NECESSÁRIA.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA.
 Requisitos: CPU-10, V07, V08; achado A12. Decisão do Murilo (22/11): "Mundo
 segue, clube novo como está".
 Feito (motor, virada.trocarDeClube, chamado por aceitarPropostaClube):
@@ -5238,7 +5264,8 @@ Testes:
 
 PARIDADE-E4-1 — Treino, evolução e moral da CPU (PARIDADE-CPU, E4, PR1)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Requisito: CPU-09; achado A11.
 Decisões do Murilo (22/11):
 - "Treino semanal igual ao seu";
@@ -5284,7 +5311,8 @@ Testes:
 
 PARIDADE-E3-3 — Contratos da CPU e agentes livres (PARIDADE-CPU, E3, PR3)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Requisito: CPU-08. Decisão do Murilo: "Lista de agentes livres" (20/11).
 Feito (motor):
 - Virada (virada.renovarElencoDaCpu):
@@ -5320,7 +5348,8 @@ Testes:
 
 PARIDADE-E3-2 — Mercado CPU × CPU com os avaliadores do seu mercado (PARIDADE-CPU, E3, PR2)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Requisitos: CPU-07 e V06; achado A9.
 Decisões do Murilo:
 - 20/11: "Libera excedente antes" e "Lista de agentes livres";
@@ -5374,7 +5403,8 @@ Testes:
 
 PARIDADE-E3-1 — Caixa da CPU guardado por clube (PARIDADE-CPU, E3, PR1)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Decisão do Murilo (20/11): D2 "Guardado por clube". Achado A10.
 Feito (motor):
 - semana.caixaDaCpu / moverCaixaCpu: o caixa de cada clube da CPU fica em
@@ -5406,7 +5436,8 @@ Testes:
 
 PARIDADE-D6 — Save comprimido no envio (PARIDADE-CPU, antes do E3)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Decisão do Murilo (20/11): D6 "Comprimir o envio".
 Feito:
 - Servidor: o PUT /api/career aceita o corpo em gzip (Content-Encoding:
@@ -5433,7 +5464,8 @@ Testes:
 - suíte completa: 178/178.
 PARIDADE-E2 — Outras divisões e Copa jogando com os jogadores (PARIDADE-CPU, E2)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Requisitos: CPU-05 e V05 (parte da liga e da Copa); achados A6 e A7.
 Decisões do Murilo (20/11):
 - tempo "Aceitar ~+6–10%";
@@ -5481,7 +5513,8 @@ Testes:
 
 PARIDADE-E1b-2 — Substituições da CPU na sua partida e o resumo do adversário (PARIDADE-CPU, E1b, PR2)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Requisitos: CPU-04 (substituições pela mesma cota) e V03; D3 "Lances +
 resumo" (a parte do resumo).
 Feito (motor):
@@ -5513,7 +5546,8 @@ Testes:
 
 PARIDADE-E1b-1 — O técnico da CPU: perfil, postura no pré-jogo e intervalo (PARIDADE-CPU, E1b, PR1)
 
-Status: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA (mesclado dentro da autorização de 20/11).
 Decisões do Murilo (20/11):
 - D1 "Do clube + variação";
 - D3 "Lances + resumo";
@@ -5669,7 +5703,8 @@ com a regra desligada.
 
 PARIDADE-D7 — Elenco curto: Série D com 22 e base sob demanda (PARIDADE-CPU, antes do E1a)
 
-Status: REVISÃO DO PM NECESSÁRIA.
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: REVISÃO DO PM NECESSÁRIA.
 Decisão do Murilo (17/11, D7): "Série D 22 + base sob demanda".
 - Série D com elenco gerado de 22 (ELENCO_SERIE_D, virada.elencoSerieD):
   os 12 de sempre (mesma semente e ordem) e mais 10. Fica fora do save,
@@ -5729,7 +5764,8 @@ Testes:
 
 PARIDADE-CPU — Paridade esportiva dos clubes geridos pela CPU (nova fase)
 
-Status: PLANO APROVADO (Murilo, 17/11: "Autorizado"). E0 APROVADO
+Status: ENCERRADA (Murilo, 07/12/2026, "Registre o encerramento de todas as demandas com exceção das relacionadas ao TL Player").
+Antes: PLANO APROVADO (Murilo, 17/11: "Autorizado"). E0 APROVADO
 (Murilo, 17/11, "Aprovado para o merge"; PR #138,
 docs/paridade-cpu/RELATORIO_E0.md).
 Pedido (Murilo, 17/11): "Temos uma nova fase do projeto pela frente que visa
@@ -5867,7 +5903,6 @@ Relatório (17/11):
     valem excedente, fim de contrato e salário alto.
   - Um excedente também aparece como "disponível para empréstimo" (a
     linha mostra as duas marcas).
-
 
 ⸻
 
@@ -6098,7 +6133,6 @@ fechado; conflito entre aparelhos não sobrescreve nada sozinho.
 
 ⸻
 
-
 S4-AUDIT-BACKLOG-001 — Auditoria de prontidão das demandas #12 a #21
 
 Status: APROVADO
@@ -6322,11 +6356,6 @@ do rename de `S4_REQUISITOS_VIGENTES.md` confirmado e resolvido
 manualmente em cada merge, sem perda de conteúdo.
 
 ⸻
-
-Histórico
-
-Demanda	Data	Commit	Changelog
-S4-B5-QA-001 — Batch 5: QA Visual/UX transversal (fecha a S4)	26/10/2026	branch `claude/s4-b5-qa-001` (`09a967b`)	docs/project/CHANGELOG.md (v11.0.0)
 
 S4-B5-QA-001 — Batch 5: QA Visual/UX transversal — fecha a S4
 
