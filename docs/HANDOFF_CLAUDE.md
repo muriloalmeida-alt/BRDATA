@@ -17,7 +17,11 @@ novas entram aqui, acima das do TL Player.
 
 SEMANA-001 — TL Manager | A semana do treinador (R01–R10, 24 telas)
 
-Status: AGUARDANDO DECISÕES DO PM (16/12/2026) — etapa 0 (inventário) entregue.
+Status: EM IMPLEMENTAÇÃO (16/12/2026).
+Antes: AGUARDANDO DECISÕES DO PM (16/12/2026) — etapa 0 (inventário) entregue.
+Decisões (Murilo, 16/12/2026): D1 relógio diário (a); D2 atributos detalhados
+como origem; D3 "Tudo de uma vez": as etapas 1 a 5 em sequência, com um
+relatório único no final.
 Pedido (Murilo, 16/12/2026): pacote "TL_Manager_Claude" (handoff de produto
 e design de 16/12/2026), guardado em `docs/carreira-v2/semana-do-treinador/`
 (00 a 04 do pacote + `pranchas/`; telas recortadas e PDF/HTML ficam no
