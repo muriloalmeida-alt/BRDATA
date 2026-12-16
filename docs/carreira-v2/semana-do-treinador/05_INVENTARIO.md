@@ -123,3 +123,23 @@ Classificação: **existente validado** (já atende e tem teste),
 Medido em DESEMPENHO-001 (07/12/2026, celular simulado): Início 20–60 ms,
 Mercado 0,2 s, rodada ~2,2 s, save ~700–780 KB. Avanço de 7 e 30 dias:
 a medir quando o relógio diário existir.
+
+## Situação depois da entrega (etapas 1 a 5, 16/12/2026)
+
+Detalhe, testes e gaps no relatório de SEMANA-001 em `docs/HANDOFF_CLAUDE.md`.
+
+| Requisito | Antes | Agora |
+|---|---|---|
+| R01 relógio, Início, Avançar até, prazos | parcial / ausente | atendido (`motor/dia.js`, `jogo.avancarAte`); prazo por dia, não por hora (G1) |
+| R02 notícias, sino, níveis, histórico e filtros | parcial / ausente | atendido; sem registro único de eventos (G2) |
+| R03 perfil único, 32 atributos, ações | parcial / ausente | atendido (`motor/atributos.js`, `/atleta`); rescisão com custo fora (G7) |
+| R04 cláusulas, comparar ofertas de venda, resumo | ausente / parcial | bônus por jogos, sigilosa, "agora" e marcas nas ofertas, resumo por temporada (G5); troca e obrigação de compra fora (G7) |
+| R05 delegar, atenção, plano individual, aprender posição | ausente / parcial | atendido (`motor/treinoindividual.js`); posição sem efeito na força (G3) |
+| R06 Com bola / Sem bola, instruções individuais | ausente | atendido (`motor/taticafases.js`, ±8% explicado) |
+| R07 análise do adversário, regras, sugestão com desfazer | parcial | atendido (`/preparacao`); limite de estrangeiros fora (G7) |
+| R08 busca global, página de clube e competição | ausente / parcial | atendido (`/explorar`, `/clube-ver`); página de treinador fora (G7) |
+| R09 promessa de minutos com prazo e histórico | parcial | atendido (`motor/promessas.js`); avaliada no avanço, não no apito (G6) |
+| R10 contrato visual | existente | mantido (tokens e componentes da v2) |
+
+Desempenho: avançar 7 dias 35–87 ms e 30 dias 70–110 ms no motor, igual
+com uma ou todas as ligas no Mercado.
