@@ -15,6 +15,58 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+SEMANA-001 — TL Manager | A semana do treinador (R01–R10, 24 telas)
+
+Status: AGUARDANDO DECISÕES DO PM (16/12/2026) — etapa 0 (inventário) entregue.
+Pedido (Murilo, 16/12/2026): pacote "TL_Manager_Claude" (handoff de produto
+e design de 16/12/2026), guardado em `docs/carreira-v2/semana-do-treinador/`
+(00 a 04 do pacote + `pranchas/`; telas recortadas e PDF/HTML ficam no
+pacote original). Jornada diária na carreira oficial: o treinador percebe o
+que mudou, decide no contexto da notícia e chega à partida com poucos toques.
+Escopo: R01–R10 (P0: R01–R04 e R10; P1: R05–R09), em 6 etapas (0 a 5,
+`02_INTEGRACAO.md`). Aprovação final: Murilo. Não altera o TL Player.
+
+Etapa 0 — inventário: `docs/carreira-v2/semana-do-treinador/05_INVENTARIO.md`
+(cada requisito com situação, arquivo e lacuna). Resumo:
+- Já existe e fica: identidade visual (R10), quatro abas, Mais, notícias do
+  save, conversas, promessa de papel na contratação, coletiva, diretoria,
+  proposta com parcelas/salário/papel/contraproposta, empréstimo com % de
+  salário e cláusula, treino semanal por dia, escalação automática, 14
+  formações, instruções por setor, campo com 22 atletas, pré e pós-jogo.
+- Parcial: Início (destaque fixo, sem faixa da semana), sino (só contagem),
+  perfil do atleta (três telas diferentes), comparação, vendas com várias
+  propostas, análise do adversário, página de clube e de competição.
+- Ausente: relógio por dia e período, "Avançar até…", prazos com hora e
+  adiar, histórico com filtros, registro único de eventos, 32 atributos
+  detalhados, bônus/revenda/troca/sigilosa, delegar treino, aprender
+  posição, Com bola/Sem bola, instruções individuais, regras da competição
+  na tela, busca global, promessa de minutos com prazo.
+
+Decisões pedidas antes da etapa 1 (os três itens mudam o motor e o save):
+D1 Relógio. (a) Relógio diário de verdade: a carreira passa a ter data e
+   período (manhã, tarde, noite); a semana de hoje é dividida em dias (o
+   treino já é planejado por dia; respostas do mercado, prazos, coletivas e
+   recuperação ganham dia e período). Migração única dos saves com versão e
+   cópia; teste de equivalência: avançar a semana de uma vez = dia a dia,
+   mesma semente. (b) Agenda por cima da semana: só a tela mostra dias e
+   períodos; o motor segue resolvendo tudo na virada da semana (mais rápido
+   de fazer, mas prazos "até quinta 18h" e pausas no meio da semana viram
+   aproximação). Recomendação: (a), feito em passos com o teste de
+   equivalência a cada passo.
+D2 Atributos detalhados (R03, 24 de linha + 8 de goleiro). Hoje o atleta
+   tem só geral, ataque, defesa e físico. Proposta: os detalhados passam a
+   ser a origem e ataque/defesa/físico/geral são calculados deles por
+   fórmula calibrada para dar os mesmos números de hoje (o equilíbrio do
+   jogo não muda; nada é contado duas vezes). Guardados só no elenco do
+   técnico; dos outros clubes, gerados na hora a partir do id e dos números
+   atuais (o save não cresce com milhares de atletas). Saves antigos: gerados
+   uma vez na migração.
+D3 Entrega: uma etapa por vez (1: R01+R02; 2: R03+R04; 3: R05+R06; 4:
+   R07+R08; 5: R09 e regressão), cada uma com testes, capturas 390 × 844 e
+   relatório para aprovação antes da seguinte.
+
+⸻
+
 DESEMPENHO-001 — Velocidade do jogo com muitas ligas escolhidas
 
 Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; janela de 60 s, "Suba pra 60s").
