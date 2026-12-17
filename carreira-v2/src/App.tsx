@@ -6,7 +6,7 @@ import { buildHome } from "./domain/home.ts";
 import { buildLineup, buildSubstitute, currentLineup, shortName, type LineupChange, type Recomposicao, type SwapTarget } from "./domain/lineup.ts";
 // FASE1-ESC: resultado de gravar a escalação (ver save).
 export type SaveOutcome = string | null | { recompose: Recomposicao };
-import type { Career, Team } from "./domain/types.ts";
+import type { Career, Player, Team } from "./domain/types.ts";
 import { Home } from "./screens/Home.tsx";
 import { Lineup } from "./screens/Lineup.tsx";
 import { Substitute } from "./screens/Substitute.tsx";
@@ -39,14 +39,20 @@ import { pedirArmazenamentoPersistente, travarAba } from "./adapters/local.ts";
 import { rewardPending } from "./domain/reward.ts";
 import { autoOpen, wizardPending, wizardStepOf } from "./domain/onboarding.ts";
 import { Tutorial, WizardBar } from "./screens/Onboarding.tsx";
-import { buildFriendly, buildNews, buildNotices, skipInfo } from "./domain/week.ts";
-import { FriendlyPre, News, WeekDone } from "./screens/Week.tsx";
+import { buildFriendly, buildNotices } from "./domain/week.ts";
+import { FriendlyPre, WeekDone } from "./screens/Week.tsx";
+import { AdvanceTo, NewsDay } from "./screens/Day.tsx";
+import { ClubPage, Explore, Preparation } from "./screens/Explore.tsx";
+import { Athlete, AthleteActions, type AthleteTab } from "./screens/Athlete.tsx";
+import { buildAthlete, buildAthleteCompare, athleteActions } from "./domain/athlete.ts";
+import { buildDay, buildNewsDay, type NewsFilter } from "./domain/day.ts";
+import { DayGateway } from "./adapters/day.ts";
 import { WeekGateway } from "./adapters/week.ts";
 import { PostMatch } from "./screens/PostMatch.tsx";
 import { ClubOffer, CoachProfile, Dismissal, History, NewSeason, SeasonEnd } from "./screens/Season.tsx";
 import { buildClubOffer, buildSeasonEnd, dismissalPending, seasonEnded } from "./domain/season.ts";
-import { TacticsAxes, TacticsHub, TacticsMarking, TacticsSchemes, TacticsSectors } from "./screens/Tactics.tsx";
-import { Evolution, TrainingCondition, TrainingWeek } from "./screens/Training.tsx";
+import { TacticsAxes, TacticsHub, TacticsIndividual, TacticsMarking, TacticsSchemes, TacticsSectors, errText } from "./screens/Tactics.tsx";
+import { Evolution, IndividualList, IndividualPlan, TrainingCondition, TrainingWeek } from "./screens/Training.tsx";
 import { PrepGateway } from "./adapters/prep.ts";
 import { ClubRoster, Compare, Contracts, Ficha, PressStandalone, Talk } from "./screens/SquadPlus.tsx";
 import { AwardsScreen, CupScreen, ContinentalScreen, WorldScreen, H2HScreen, StatsScreen } from "./screens/Games.tsx";
@@ -388,8 +394,22 @@ export function App() {
   if (loc.path === `${BASE}/tatica/setor`) return <TacticsSectors onSaved={reloadCareer} />;
   if (loc.path === `${BASE}/tatica/esquemas`) return <TacticsSchemes onSaved={reloadCareer} />;
   if (loc.path === `${BASE}/tatica/marcacao`) return <TacticsMarking onSaved={reloadCareer} />;
+  // SEMANA-001 (R06): instruções individuais dos titulares.
+  if (loc.path === `${BASE}/tatica/individual`) {
+    const sq = data.career.squad || [];
+    const starters = (data.career.lineup?.starters || []).map((id) => sq.find((p) => p.id === id)).filter((p): p is Player => !!p);
+    return <TacticsIndividual starters={starters} instructions={data.career.instrucoesIndividuais || {}} onSaved={reloadCareer} />;
+  }
   if (loc.path === `${BASE}/treino`) return <TrainingWeek onChanged={reloadCareer} />;
   if (loc.path === `${BASE}/treino/condicao`) return <TrainingCondition onChanged={reloadCareer} />;
+  // SEMANA-001 (R05): plano individual (lista e atleta).
+  if (loc.path === `${BASE}/treino/individual`) {
+    const id = new URLSearchParams(loc.search).get("id");
+    if (!id) return <IndividualList squad={data.career.squad || []} />;
+    const pl = (data.career.squad || []).find((p) => String(p.id) === id);
+    if (!pl) { queueMicrotask(() => navigate(`${BASE}/treino/individual`, { replace: true })); return null; }
+    return <IndividualPlan key={pl.id} player={pl} onChanged={reloadCareer} />;
+  }
   if (loc.path === `${BASE}/treino/evolucao`) {
     const pl = (data.career.squad || []).find((p) => p.id === new URLSearchParams(loc.search).get("id"));
     if (!pl) { queueMicrotask(() => navigate(`${BASE}/treino/condicao`, { replace: true })); return null; }
@@ -433,8 +453,30 @@ export function App() {
     if (!fm) { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
     return <FriendlyPre m={fm} onChanged={reloadCareer} onExpired={() => setExpired(true)} />;
   }
+  // SEMANA-001 (R02): notícias por dia, com filtros e o que aguarda você.
   if (loc.path === `${BASE}/noticias`) {
-    return <News m={buildNews(data.career)} />;
+    const f = new URLSearchParams(loc.search).get("filtro");
+    const filter = (["clube", "mercado", "competicoes", "mundo"].includes(String(f)) ? f : "todas") as NewsFilter;
+    return <NewsDay m={buildNewsDay(data.career, filter)} filter={filter} club={{ name: home.club.name, season: home.club.season, crest: home.club.crest }}
+      onPostpone={async (key) => { const r = await DayGateway.postpone(key); if (r.ok) await reloadCareer(); }} />;
+  }
+  // SEMANA-001 (R03): perfil único do atleta e ações (seu elenco ou outro clube).
+  if (loc.path === `${BASE}/atleta` || loc.path === `${BASE}/atleta/acoes`) {
+    const q = new URLSearchParams(loc.search);
+    const id = q.get("id") || "";
+    const am = buildAthlete(data.career, id, (cid) => data.teamById(cid).name);
+    if (!am) { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
+    const team = data.teamById(am.clubId);
+    if (loc.path.endsWith("/acoes")) { const ac = athleteActions(data.career, id)!; return <AthleteActions m={am} team={team} own={ac.own} list={ac.list} primary={ac.primary} />; }
+    const a = q.get("aba");
+    const tab: AthleteTab = a === "atributos" || a === "comparar" ? a : "geral";
+    return <Athlete key={id + tab} m={am} team={team} tab={tab} compare={tab === "comparar" ? buildAthleteCompare(data.career, id, q.get("com")) : null} />;
+  }
+  // SEMANA-001 (R01): "Avançar até…".
+  if (loc.path === `${BASE}/avancar`) {
+    const dm = buildDay(data.career);
+    if (!dm || home.state === "ended") { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
+    return <AdvanceTo m={dm} club={{ name: home.club.name, season: home.club.season, crest: home.club.crest }} onAdvanced={reloadCareer} onExpired={() => setExpired(true)} />;
   }
   if (loc.path === `${BASE}/financas`) {
     return <Finance m={buildFinance(data.career)} />;
@@ -461,6 +503,16 @@ export function App() {
     const division = new URLSearchParams(loc.search).get("divisao");
     return <Table m={buildTable(data.career, data.teamById, division)} cup={buildCup(data.career, data.teamById)} />;
   }
+  // SEMANA-001 (R07, R08): preparação do jogo, Explorar e página do clube.
+  if (loc.path === `${BASE}/preparacao`) {
+    if (home.state !== "match") { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
+    return <Preparation onChanged={reloadCareer} />;
+  }
+  if (loc.path === `${BASE}/explorar`) return <Explore career={data.career} teamById={data.teamById} q0={new URLSearchParams(loc.search).get("q") || ""} />;
+  if (loc.path === `${BASE}/clube-ver`) {
+    const id = new URLSearchParams(loc.search).get("id") || String(data.career.clubId);
+    return <ClubPage key={id} career={data.career} teamById={data.teamById} id={id} />;
+  }
   if (loc.path === `${BASE}/pre-jogo`) {
     const pm = buildPreMatch(data.career, data.teamById);
     if (!pm.available) {
@@ -471,8 +523,10 @@ export function App() {
     return <PreMatch m={pm} myId={String(data.career.clubId)} onAutoLineup={() => bestLineup(false)} />;
   }
   if (loc.path === `${BASE}/escalacao`) {
+    const f = new URLSearchParams(loc.search).get("fase");
     return <Lineup m={buildLineup(data.career)} cta={home.cta} onFormation={async (formation) => { const o = await save({ kind: "formation", formation }); return typeof o === "string" || o === null ? o : null; }}
-      onAutoLineup={bestLineup} />;
+      onAutoLineup={bestLineup} phase={f === "com" || f === "sem" ? f : "formacao"} phases={data.career.taticaFases || {}}
+      onPhases={async (p) => { const r = await PrepGateway.savePhases({ comBola: p.comBola || null, semBola: p.semBola || null }); if (!r.ok) return errText(r); await reloadCareer(); return null; }} />;
   }
   if (loc.path === `${BASE}/escalacao/trocar`) {
     const q = new URLSearchParams(loc.search);
@@ -496,8 +550,8 @@ export function App() {
       }} />
     );
   }
-  return <Home m={home} reward={{ pending: rewardPending(data.user.dailyLogin) }} skip={skipInfo(data.career)}
-    notices={buildNotices(data.career, Date.now())}
+  return <Home m={home} day={buildDay(data.career)} reward={{ pending: rewardPending(data.user.dailyLogin) }}
+    notices={buildNotices(data.career, Date.now())} onAdvanced={reloadCareer} onExpired={() => setExpired(true)}
     onNoticesOpened={() => { WeekGateway.markNoticesRead().then((r) => { if (r.ok) reloadCareer(); }); }} />;
   }
 }

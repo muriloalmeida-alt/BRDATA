@@ -136,7 +136,9 @@ export function buildSubstitute(career: Career, target: SwapTarget): SubstituteM
     .filter((p) => p.id !== outgoingId && isAvailable(p, career.currentRound))
     .filter((p) => target.kind !== "bench-empty" || (!starters.includes(p.id) && !bench.includes(p.id)))
     .sort((a, b) => {
-      const g = outGroup ? Number(b.group === outGroup) - Number(a.group === outGroup) : 0;
+      // SEMANA-001 (R05): quem aprendeu a posição entra junto com os da posição.
+      const fits = (p: Player) => p.group === outGroup || (p.posicoesExtras || []).includes(outGroup as "D" | "M" | "F");
+      const g = outGroup ? Number(fits(b)) - Number(fits(a)) : 0;
       return g || sortKey(a) - sortKey(b);
     })
     .map((player) => ({ player, where: starters.includes(player.id) ? "titular" as const : bench.includes(player.id) ? "banco" as const : null }));

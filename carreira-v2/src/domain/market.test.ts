@@ -93,7 +93,7 @@ test("Vendas e histórico: anúncio com propostas; abas pela regra do jogo, sem 
   const c = career();
   const s = buildSales(c);
   assert.equal(s[0].asking, "R$ 9 mi");
-  assert.deepEqual(s[0].offers[0], { id: "lo1", club: "Palmeiras", value: "R$ 8,5 mi", installments: "2x" });
+  assert.deepEqual(s[0].offers[0], { id: "lo1", club: "Palmeiras", value: "R$ 8,5 mi", installments: "2x", now: "R$ 4,3 mi", tags: [] });
   assert.equal(classifyLog("Bahia contratou Zé do Sport."), null);
   assert.equal(buildHistory(c, "compras").items.length, 2, "contratação + proposta recusada");
   assert.equal(buildHistory(c, "vendas").items.length, 1);

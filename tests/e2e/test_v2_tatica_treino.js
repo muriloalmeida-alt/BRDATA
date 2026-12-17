@@ -54,7 +54,7 @@ const base = "http://localhost:8787";
   await waitH1("Seu time em campo.");
   const hub = await v2.evaluate(() => [...document.querySelectorAll(".row .row-title")].map((t) => t.textContent));
   await at360("tatica");
-  check("1) Escalação → 'Tática e instruções' abre o índice da v2:", JSON.stringify(hub) === JSON.stringify(["Instruções táticas", "Instruções por setor", "Esquemas salvos", "Marcação individual"]), JSON.stringify(hub));
+  check("1) Escalação → 'Tática e instruções' abre o índice da v2:", JSON.stringify(hub) === JSON.stringify(["Instruções táticas", "Instruções por setor", "Esquemas salvos", "Marcação individual", "Desenhos com e sem bola", "Instruções individuais"]), JSON.stringify(hub));
 
   // 2) Instruções táticas.
   await v2.click('.row[href$="/tatica/instrucoes"]');

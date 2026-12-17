@@ -138,11 +138,18 @@ const ROTEIRO = (seed) => `(async () => {
     // FASE1-ESC (12/11): o "desfazer" da comissão é um token opaco que cada
     // lado devolve a si mesmo (a v2 faz igual); o formato dele mudou de
     // propósito (escalação antes/depois), então não entra na comparação.
-    const vis = ret && ret.desfazer ? { ...ret, desfazer: "<token>" } : ret;
+    let vis = ret && ret.desfazer ? { ...ret, desfazer: "<token>" } : ret;
+    // SEMANA-001 (16/12/2026): o treino passou a devolver também a comissão
+    // (delegar), quem pede atenção e os planos individuais, de propósito
+    // (test_motor_treino_tatica cobre); a comparação fica nos campos de antes.
+    if (c === "treino" && vis && vis.ok !== false) { vis = { ...vis }; delete vis.delegado; delete vis.comissao; delete vis.atencao; delete vis.planos; }
     out.push([c, JSON.parse(JSON.stringify(vis === undefined ? null : vis))]);
   }
   const ponte = {}; Object.keys(PONTE).forEach((k) => { if (k !== "ouvintes") ponte[k] = PONTE[k]; });
-  return { out, career: JSON.parse(JSON.stringify(CAREER)), ponte: JSON.parse(JSON.stringify(ponte)) };
+  // SEMANA-001: "prometer" agora grava o prazo da promessa no jogador
+  // (test_motor_promessas cobre); fora da comparação.
+  const career = JSON.parse(JSON.stringify(CAREER)); career.squad.forEach((p) => { delete p.promessaMinutos; });
+  return { out, career, ponte: JSON.parse(JSON.stringify(ponte)) };
 })()`;
 
 (async () => {

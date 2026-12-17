@@ -116,6 +116,7 @@ export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">Conta, carreira e preferências.</p>
       <Section items={[
+        { title: "Explorar", sub: "Busca de jogadores, clubes e competições", to: `${BASE}/explorar` },
         { title: "Perfil do treinador", sub: "Reputação, histórico e objetivos", to: `${BASE}/perfil` },
         { title: "Conquistas", to: `${BASE}/conquistas` },
         { title: "Premiações", to: `${BASE}/premiacoes` },

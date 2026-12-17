@@ -1,0 +1,96 @@
+/* ===================================================================
+   MOTOR — TREINO DELEGADO E PLANO INDIVIDUAL (SEMANA-001, R05, 16/12/2026)
+   -------------------------------------------------------------------
+   Puro (não lê CAREER, DOM nem save):
+   - planoDaComissao: com o treino delegado, a comissão escolhe o esquema
+     da semana pelo estado do elenco (cansaço) e pela fase do ano.
+   - atencaoDaComissao: quem a comissão sugere poupar (condição baixa).
+   - semanaIndividual: aplica os planos individuais da semana ao elenco
+     (atributo escolhido, recuperação ou aprender posição).
+
+   Regras (balanceamento):
+   - Atributo: uma tentativa por semana de +1 no atributo escolhido, com
+     chance pela idade (≤ 23: 60%, ≤ 29: 45%, depois 25%). O overall/eixo
+     derivado não passa do potencial (o ganho volta atrás se passar).
+   - Recuperação: +15 de condição na semana (até 100); o atleta não
+     ganha atributo pelo plano individual.
+   - Aprender posição: 10 semanas de adaptação; depois a posição entra
+     em `posicoesExtras` do atleta (o plano sai sozinho).
+=================================================================== */
+import * as atributos from "./atributos.js";
+
+export const PLANOS = ["atributo", "recuperacao", "posicao"];
+export const SEMANAS_PARA_POSICAO = 10;
+export const RECUPERACAO_SEMANA = 15;
+export const GRUPOS_POSICAO = { G: "Goleiro", D: "Defensor", M: "Meio-campista", F: "Atacante" };
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const media = (xs) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : 100);
+const cond = (p) => (p.condition == null ? 100 : p.condition);
+
+// Esquema da semana delegada: elenco cansado → recuperação; pré-temporada
+// → física; senão equilíbrio.
+export function planoDaComissao({ squad, preseason = false }) {
+  const principal = (squad || []).filter((p) => p.origin === "principal" || p.origin === "loan");
+  const m = media(principal.map(cond));
+  const cansados = principal.filter((p) => cond(p) < 60).length;
+  if (m < 72 || cansados >= 4) return { id: "recuperacao", motivo: cansados ? `${cansados} atleta${cansados === 1 ? "" : "s"} abaixo de 60% de condição` : `Condição média de ${Math.round(m)}%` };
+  if (preseason) return { id: "pretemporada", motivo: "Pré-temporada: base física" };
+  return { id: "equilibrio", motivo: "Elenco em boa condição" };
+}
+
+// Quem poupar antes do próximo jogo: titulares abaixo de 70% de condição.
+export function atencaoDaComissao({ squad, titulares = [] }) {
+  const xi = new Set((titulares || []).filter(Boolean).map(String));
+  return (squad || [])
+    .filter((p) => xi.has(String(p.id)) && p.status !== "contundido" && cond(p) < 70)
+    .sort((a, b) => cond(a) - cond(b))
+    .map((p) => ({ id: String(p.id), name: p.name, condicao: Math.round(cond(p)) }));
+}
+
+const chanceDaIdade = (age) => (age <= 23 ? 0.6 : age <= 29 ? 0.45 : 0.25);
+
+export function validarPlano(p, plano) {
+  if (!plano) return true;
+  if (!PLANOS.includes(plano.tipo)) return false;
+  if (plano.tipo === "atributo") return atributos.ATRIBUTOS.some((a) => a.id === plano.atributo);
+  if (plano.tipo === "posicao") return !!GRUPOS_POSICAO[plano.grupo] && plano.grupo !== p.group && plano.grupo !== "G" && p.group !== "G";
+  return true;
+}
+
+// Aplica os planos ao elenco (muda os atletas). Devolve o que aconteceu,
+// por atleta: { id, tipo, ganho?, atributo?, semanas?, aprendeu? }.
+export function semanaIndividual({ squad, planos }, rng) {
+  const out = [];
+  if (!planos) return out;
+  for (const p of squad || []) {
+    const plano = planos[String(p.id)];
+    if (!plano || !validarPlano(p, plano)) continue;
+    if (plano.tipo === "recuperacao") {
+      p.condition = clamp(cond(p) + RECUPERACAO_SEMANA, 0, 100);
+      out.push({ id: String(p.id), tipo: "recuperacao" });
+    } else if (plano.tipo === "atributo") {
+      const teto = p.potential != null ? p.potential : 99;
+      const antes = { overall: p.overall, atk: p.atk, def: p.def, phys: p.phys, at: p.at ? p.at.slice() : null };
+      let ganho = 0;
+      if (rng() < chanceDaIdade(p.age || 25)) {
+        const r = atributos.aplicarGanho(p, plano.atributo, 1);
+        if (r && r.depois > r.antes) ganho = 1;
+        // O derivado não passa do potencial.
+        if (["overall", "atk", "def", "phys"].some((k) => p[k] > Math.max(teto, antes[k]))) {
+          Object.assign(p, { overall: antes.overall, atk: antes.atk, def: antes.def, phys: antes.phys });
+          if (antes.at) p.at = antes.at;
+          ganho = 0;
+        }
+      }
+      out.push({ id: String(p.id), tipo: "atributo", atributo: plano.atributo, ganho });
+    } else if (plano.tipo === "posicao") {
+      plano.semanas = (plano.semanas || 0) + 1;
+      if (plano.semanas >= SEMANAS_PARA_POSICAO) {
+        p.posicoesExtras = [...new Set([...(p.posicoesExtras || []), plano.grupo])];
+        out.push({ id: String(p.id), tipo: "posicao", aprendeu: plano.grupo, semanas: plano.semanas });
+      } else out.push({ id: String(p.id), tipo: "posicao", semanas: plano.semanas });
+    }
+  }
+  return out;
+}

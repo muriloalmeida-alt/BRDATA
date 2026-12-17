@@ -81,3 +81,9 @@
 .lu-issues li + li { margin-top: 2px; }
 .lu-issues-hint { margin: 8px 0 0; color: var(--bd-muted); font-size: 14px; }
 .lu-res--empty .lu-name { color: var(--bd-muted); }
+/* SEMANA-001 (R06): três desenhos (formação, com bola, sem bola). */
+.lu-phases { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px var(--bd-gutter) 0; border-bottom: 1px solid var(--bd-line); }
+.lu-phase { display: flex; align-items: center; justify-content: center; min-height: var(--bd-touch); font-family: var(--bd-font-display); font-weight: 600; font-size: 16px; color: var(--bd-muted); text-decoration: none; border-bottom: 3px solid transparent; }
+.lu-phase.is-on { color: var(--bd-gold); border-bottom-color: var(--bd-gold); }
+.lu-phase-foot { padding-bottom: 96px; }
+.lu-effect { margin: 4px 0 8px; font-size: 15px; color: var(--bd-muted); }

@@ -1,5 +1,6 @@
 // Carreira 2.0 — fase 3 do plano de independência (a semana), pela UI real.
-//  1) Semana sem jogo: "Avançar semana" do Início abre a Semana concluída
+//  1) Semana sem jogo: o Início tem "Avançar" (SEMANA-001: avança o dia no
+//     lugar); a rota da semana inteira (/semana?avancar=semana) abre a Semana concluída
 //     da v2 (treino, condição, prazos e caixa); o save avança 1 semana e o
 //     caixa da tela é o do save; recarregar a tela não avança outra semana.
 //  2) "Continuar" volta ao Início.
@@ -10,9 +11,9 @@
 //     a semana e não mexe na rodada.
 //  4) Amistoso de julho (opcional): linha no Início; Pré-jogo sem adversário
 //     ("Escolha um convite") e "Avançar sem amistoso".
-//  5) "Avançar até o próximo jogo": confirmação quando há amistoso no
-//     caminho; avança até a semana do jogo e avisa os amistosos pulados.
-//  6) Notícias da v2: "Nos bastidores.", situação do elenco e manchetes.
+//  5) "Avançar até…" (SEMANA-001): "Próxima partida" para no sábado do
+//     amistoso obrigatório do caminho.
+//  6) Notícias da v2: "Notícias", elenco que pede atenção e manchetes.
 //  7) Sino: número de não lidos; a folha "Avisos" lista e marca como lidos.
 //  8) 360 px sem rolagem horizontal e alvos ≥ 44 px (semana, amistoso,
 //     notícias); nenhuma navegação passou por /carreira-old.
@@ -64,7 +65,7 @@ const base = "http://localhost:8787";
   const w1 = await setWeek("plain");
   await home();
   const cta = await v2.evaluate(() => { const a = document.querySelector(".home-main .cta"); return [a.textContent.trim(), a.getAttribute("href")]; });
-  await v2.click(".home-main .cta");
+  await v2.goto(base + "/semana?avancar=semana", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".wk h1", { timeout: 30000 });
   const wk = await v2.evaluate(() => ({ url: location.pathname + location.search, h1: document.querySelector("h1").textContent,
     secs: [...document.querySelectorAll(".wk-sec .kicker-caps")].map((k) => k.textContent),
@@ -77,7 +78,7 @@ const base = "http://localhost:8787";
   const cashRow = (wk.rows.find((r) => r[0] === "Caixa") || [])[1];
   const fmtCash = (v) => `R$ ${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
   check("1) Avançar semana pela v2: Semana concluída (treino, condição, prazos, caixa = save), save +1 semana; recarregar não avança outra:",
-    cta[0] === "Avançar semana" && cta[1] === "/semana?avancar=semana" && wk.url === "/semana" && wk.h1 === "A semana avançou."
+    cta[0] === "Avançar" && cta[1] === null && wk.url === "/semana" && wk.h1 === "A semana avançou."
       && wk.secs.join("|") === "Treino aplicado|Condição do elenco|Prazos e finanças" && s1.calendar.idx === w1.wi + 1 && cashRow === fmtCash(s1.finances.cash)
       && s1b.calendar.idx === w1.wi + 1,
     JSON.stringify({ cta, wk, idx: [w1.wi, s1.calendar.idx, s1b.calendar.idx], cash: [cashRow, s1.finances.cash] }));
@@ -85,7 +86,7 @@ const base = "http://localhost:8787";
   // 2) Continuar → Início (com uma nova semana avançada, sem recarregar).
   await setWeek("plain");
   await home();
-  await v2.click(".home-main .cta");
+  await v2.goto(base + "/semana?avancar=semana", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".wk h1", { timeout: 30000 });
   await v2.click(".cal-foot .cta");
   await v2.waitForSelector(".home", { timeout: 15000 });
@@ -130,23 +131,35 @@ const base = "http://localhost:8787";
   await v2.waitForSelector(".am h1", { timeout: 15000 });
   const am4 = await v2.evaluate(() => ({ checked: [...document.querySelectorAll('.am-opt[aria-checked="true"]')].length, start: document.querySelector(".am .cal-foot .cta").textContent, startDisabled: document.querySelector(".am .cal-foot .cta").getAttribute("aria-disabled"),
     second: document.querySelector(".am .cal-foot .link-back").textContent, empty: !!document.querySelector(".am-empty") }));
-  check("4) Amistoso de julho: linha no Início, 'Avançar semana' no botão; Pré-jogo sem adversário, 'Escolha um convite' e 'Avançar sem amistoso':",
-    h4.cta === "Avançar semana" && h4.row && am4.checked === 0 && am4.startDisabled === "true" && am4.start === "Escolha um convite" && am4.second === "Avançar sem amistoso" && am4.empty,
+  check("4) Amistoso de julho: linha no Início, 'Avançar' no botão; Pré-jogo sem adversário, 'Escolha um convite' e 'Avançar sem amistoso':",
+    h4.cta === "Avançar" && h4.row && am4.checked === 0 && am4.startDisabled === "true" && am4.start === "Escolha um convite" && am4.second === "Avançar sem amistoso" && am4.empty,
     JSON.stringify({ h4, am4 }));
 
-  // 5) Avançar até o próximo jogo (com amistosos no caminho).
+  // 5) SEMANA-001: "Avançar até…" → "Próxima partida". Com amistoso
+  // obrigatório no caminho, o avanço para no sábado do amistoso.
   await setWeek("before-pre");
   await home();
   await v2.click(".home-skip");
-  await v2.waitForSelector("#sk-t", { timeout: 5000 });
-  const sheet = await v2.evaluate(() => ({ t: document.querySelector("#sk-t").textContent, d: document.querySelector("#sk-d").textContent }));
-  await v2.click(".sheet .text-btn");
-  await v2.waitForSelector(".wk h1", { timeout: 30000 });
-  const wk5 = await v2.evaluate(() => ({ h1: document.querySelector("h1").textContent, note: document.querySelector(".wk-note")?.textContent }));
+  await v2.waitForSelector(".dy h1", { timeout: 15000 });
+  const opts5 = await v2.evaluate(() => [...document.querySelectorAll(".dy-opt .row-title")].map((t) => t.textContent));
+  await at360("avancar");
+  // Uma proposta recebida no caminho (janela aberta) também para o avanço:
+  // segue de novo até chegar ao amistoso.
+  let h5 = null;
+  for (let k = 0; k < 6; k++) {
+    if (k) { await v2.goto(base + "/avancar", { waitUntil: "domcontentloaded" }); await v2.waitForSelector(".dy h1", { timeout: 15000 }); }
+    await v2.click('.dy-opt:nth-child(3)');
+    await v2.click(".dy-foot .cta");
+    await v2.waitForSelector(".home .dy-pause", { timeout: 40000 });
+    h5 = await v2.evaluate(() => ({ pause: document.querySelector(".dy-pause").textContent, cta: document.querySelector(".home-main .cta").textContent.trim(), title: document.querySelector(".home-title").textContent }));
+    if (/amistoso/i.test(h5.pause)) break;
+  }
   const s5 = await serverCareer(v2);
-  check("5) Avançar até o próximo jogo: confirmação dos amistosos, semanas avançadas até a do jogo e aviso dos pulados:",
-    /amistosos/.test(sheet.t) && wk5.h1 === "As semanas avançaram." && /amistosos ficaram sem ser jogados/.test(wk5.note || "") && !!s5.calendar.weeks[s5.calendar.idx].r,
-    JSON.stringify({ sheet, wk5, idx: s5.calendar.idx }));
+  const fr5 = (s5.calendar.friendlies || []).find((f) => f.wi === s5.calendar.idx);
+  check("5) Avançar até… → Próxima partida: para no sábado do amistoso obrigatório (sem pular), Início com 'Ir para o amistoso':",
+    /^Próxima (decisão|novidade)$/.test(opts5[0]) && opts5.slice(1).join("|") === "Amanhã de manhã|Próxima partida|Escolher uma data" && /amistoso/i.test(h5.pause) && h5.cta === "Ir para o amistoso" && /^Sábado, /.test(h5.title)
+      && fr5 && !fr5.played && s5.relogioDia && s5.relogioDia.dia === 5,
+    JSON.stringify({ opts5, h5, idx: s5.calendar.idx, rel: s5.relogioDia, fr5 }));
 
   // 6) Notícias (o amistoso do passo 3 pode ter deixado outro lesionado: a
   // verificação procura o lesionado injetado aqui, sem exigir que seja o único).
@@ -162,19 +175,19 @@ const base = "http://localhost:8787";
   await home();
   await v2.click('.home-list a.row[href$="/noticias"]');
   await v2.waitForSelector(".nw h1", { timeout: 15000 });
-  const nw = await v2.evaluate(() => ({ h1: document.querySelector("h1").textContent, squad: [...document.querySelectorAll(".nw-item--sq")].map((i) => i.textContent), heads: [...document.querySelectorAll(".nw-title")].map((i) => i.textContent) }));
+  const nw = await v2.evaluate(() => ({ h1: document.querySelector("h1").textContent, squad: [...document.querySelectorAll(".nw-item--sq .row-title")].map((i) => i.textContent), heads: [...document.querySelectorAll(".nw-title")].map((i) => i.textContent) }));
   await at360("noticias");
-  await v2.click(".cal-foot .link-back");
+  await v2.click(".cal-foot .cta");
   await v2.waitForSelector(".home", { timeout: 15000 });
-  check("6) Notícias da v2: título, elenco (lesionado com volta) e manchetes; 'Voltar ao clube' → Início:",
-    nw.h1 === "Nos bastidores." && nw.squad.some((t) => /lesionado · volta na rodada 6$/.test(t)) && nw.squad.every((t) => /· (lesionado|suspenso)/.test(t)) && nw.heads[0] === "Flamengo assume a ponta" && new URL(v2.url()).pathname === "/",
+  check("6) Notícias da v2 (SEMANA-001): título, elenco que pede atenção (lesionado com volta) e manchetes; 'Voltar ao Início':",
+    nw.h1 === "Notícias" && nw.squad.some((t) => /lesionado · volta na rodada 6$/.test(t)) && nw.squad.every((t) => /· (lesionado|suspenso)/.test(t)) && nw.heads[0] === "Flamengo assume a ponta" && new URL(v2.url()).pathname === "/",
     JSON.stringify(nw));
 
   // 7) Sino.
   const badge = await v2.evaluate(() => ({ label: document.querySelector(".home-bell").getAttribute("aria-label"), n: document.querySelector(".home-bell-badge")?.textContent }));
   await v2.click(".home-bell");
   await v2.waitForSelector("#nt-t", { timeout: 5000 });
-  const items = await v2.evaluate(() => [...document.querySelectorAll(".nt-item .nt-text")].map((t) => t.textContent));
+  const items = await v2.evaluate(() => [...document.querySelectorAll(".nt-item:not(.nt-item--dec) .nt-text")].map((t) => t.textContent));
   const lidos = await esperarAssincrono(v2, async () => { const c = (await (await fetch("/api/career", { cache: "no-store" })).json()).career; return c.notifications.every((n) => n.read); }, null, { timeout: 15000 });
   await v2.click(".sheet .text-btn");
   await v2.waitForFunction(() => !document.querySelector(".home-bell-badge"), null, { timeout: 15000 });

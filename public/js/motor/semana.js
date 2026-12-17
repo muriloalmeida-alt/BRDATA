@@ -19,6 +19,7 @@
    sempre. Nomes de jogador, sorteio por chave e o ano da temporada real
    vêm do ambiente (dados do mundo real, definirAmbiente).
 =================================================================== */
+import * as treinoInd from "./treinoindividual.js";
 import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, PARIDADE_CPU, rodadasDaTemporada, ganchosMundo } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { pushNotification, ensureObjectivesFresh, bumpObjective } from "./registro.js";
@@ -327,43 +328,117 @@ export function advanceCalendarWeek() {
   return money;
 }
 
-export function runCalendarOffWeek() {
+// SEMANA-001 (R01, D1 — relógio diário, decisão do Murilo 16/12/2026): a
+// semana sem jogo em etapas com dia e período. A ordem das operações é a
+// mesma de antes (o sorteio sai na mesma sequência): rodar todas as etapas
+// de uma vez dá exatamente a semana antiga. O que já rodou fica em
+// CAREER.relogioDia (motor/dia.js), válido só para a semana atual.
+// dia: 0 = segunda … 6 = domingo; per: 0 manhã, 1 tarde, 2 noite.
+export const ETAPAS_DA_SEMANA = [
+  { id: "treino", dia: 0, per: 0, rotulo: "Treino e recuperação" },
+  { id: "obras", dia: 1, per: 1, rotulo: "Obras e olheiros" },
+  { id: "mercado", dia: 2, per: 0, rotulo: "Mercado" },
+  { id: "respostas", dia: 3, per: 2, rotulo: "Respostas às suas propostas" },
+  { id: "vendas", dia: 4, per: 1, rotulo: "Vendas e empréstimos" },
+  { id: "virada", dia: 6, per: 2, rotulo: "Fechamento da semana" },
+];
+function etapaDaSemana(i, week) {
+  const CAREER = carreiraAtual();
+  const round = CAREER.currentRound;
+  if (i === 0) {
+    // PARIDADE-CPU · E1a, PR2 (19/11): a semana sem jogo recupera a CPU como
+    // recupera o seu elenco (férias: condição cheia; senão, +15).
+    const elencosCpu = PARIDADE_CPU.forca ? Object.values(CAREER.leagueSquads || {}) : [];
+    if (week.p === "ferias") {
+      CAREER.squad.forEach((p) => { p.condition = 100; });
+      elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = 100; }));
+    } else {
+      applyWeeklyTraining();
+      CAREER.squad.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); });
+      elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); }));
+    }
+    const healOneWeek = (p) => { if (p.status === "contundido" && p.outUntilRound != null && p.outUntilRound >= round) p.outUntilRound -= 1; };
+    CAREER.squad.forEach(healOneWeek);
+    Object.values(CAREER.leagueSquads || {}).forEach((sq) => sq.forEach(healOneWeek));
+    refreshAvailability(round);
+  } else if (i === 1) {
+    tickStadiumUpgrade();
+    tickScoutMissions(round);
+  } else if (i === 2) {
+    // JANELA-001 (J4): na janela aberta, os acordos chegam antes do mercado da CPU.
+    if (ganchos.efetivarAcordos) ganchos.efetivarAcordos(round);
+    if (transferWindowStatus(round).open && CAREER.calendar.idx % 2 === 0) {
+      simulateAiTransfers(round);
+      maybeGenerateOffer(round);
+    }
+  } else if (i === 3) {
+    resolvePendingOffersOutRound(round);
+  } else if (i === 4) {
+    resolvePendingListingsRound();
+    resolveLoanListingsRound(); // EMPRESTIMO-DISPONIVEL
+  } else {
+    const installmentsPaid = processPendingInstallments();
+    if (installmentsPaid) pushLedger("parcela", "Parcela de contratação", -installmentsPaid, round);
+    const installmentsReceived = processPendingReceivables();
+    if (installmentsReceived) pushLedger("transferencia", "Parcela de venda", installmentsReceived, round);
+    const money = advanceCalendarWeek();
+    return { phase: week.p, ...money, installmentsPaid, installmentsReceived };
+  }
+  return null;
+}
+// Quantas etapas da semana atual já rodaram (0 sem relógio ou de outra semana).
+export function etapasFeitas() {
+  const CAREER = carreiraAtual();
+  const r = CAREER && CAREER.relogioDia;
+  return r && r.wi === CAREER.calendar.idx && r.ano === CAREER.calendar.year ? Math.max(0, Math.min(ETAPAS_DA_SEMANA.length, r.feitos | 0)) : 0;
+}
+// Roda a próxima etapa da semana sem jogo. Devolve { etapa, fim } — fim é o
+// resultado da semana (como runCalendarOffWeek) quando a etapa a fechou.
+export function rodarProximaEtapa() {
   const CAREER = carreiraAtual();
   const week = calendarWeek();
   if (!week || week.r) return null;
-  const round = CAREER.currentRound;
-  // PARIDADE-CPU · E1a, PR2 (19/11): a semana sem jogo recupera a CPU como
-  // recupera o seu elenco (férias: condição cheia; senão, +15).
-  const elencosCpu = PARIDADE_CPU.forca ? Object.values(CAREER.leagueSquads || {}) : [];
-  if (week.p === "ferias") {
-    CAREER.squad.forEach((p) => { p.condition = 100; });
-    elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = 100; }));
-  } else {
-    applyWeeklyTraining();
-    CAREER.squad.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); });
-    elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); }));
+  const i = etapasFeitas();
+  if (i >= ETAPAS_DA_SEMANA.length) return null;
+  const { idx, year } = CAREER.calendar;
+  const e = ETAPAS_DA_SEMANA[i];
+  // O relógio não volta: se já passou da hora da etapa (avanço por dia), fica.
+  const r0 = CAREER.relogioDia && CAREER.relogioDia.wi === idx && CAREER.relogioDia.ano === year ? CAREER.relogioDia : null;
+  const depois = r0 && r0.dia * 3 + r0.per > e.dia * 3 + e.per;
+  CAREER.relogioDia = { ano: year, wi: idx, feitos: i + 1, dia: depois ? r0.dia : e.dia, per: depois ? r0.per : e.per };
+  if (r0 && r0.pausas) CAREER.relogioDia.pausas = r0.pausas;
+  const fim = etapaDaSemana(i, week);
+  // Semana fechada: o relógio volta à segunda de manhã da nova semana (sem o
+  // campo — o save da semana inteira fica como era antes do relógio).
+  if (fim) delete CAREER.relogioDia;
+  return { etapa: e, fim };
+}
+
+// SEMANA-001 (R04): paga o bônus por jogos que o atleta atingiu na
+// temporada (uma vez); vira a temporada sem atingir, o bônus cai.
+export function pagarBonusDeJogos() {
+  const CAREER = carreiraAtual();
+  let pago = 0;
+  for (const p of CAREER.squad || []) {
+    const b = p.bonusJogos;
+    if (!b) continue;
+    if (b.temporada !== CAREER.seasonYear) { delete p.bonusJogos; continue; }
+    if ((p.appsSeason ?? p.apps ?? 0) < b.jogos) continue;
+    CAREER.finances.cash -= b.valor;
+    pushLedger("transferencia", `Bônus por jogos — ${p.name} (${b.clubName || "clube vendedor"})`, -b.valor, CAREER.currentRound);
+    pushNotification("proposta", `${abbreviateName(p.name)} chegou a ${b.jogos} jogos: bônus de ${fmtBRL(b.valor)} pago ao ${b.clubName || "clube vendedor"}.`);
+    pago += b.valor;
+    delete p.bonusJogos;
   }
-  const healOneWeek = (p) => { if (p.status === "contundido" && p.outUntilRound != null && p.outUntilRound >= round) p.outUntilRound -= 1; };
-  CAREER.squad.forEach(healOneWeek);
-  Object.values(CAREER.leagueSquads || {}).forEach((sq) => sq.forEach(healOneWeek));
-  refreshAvailability(round);
-  tickStadiumUpgrade();
-  tickScoutMissions(round);
-  // JANELA-001 (J4): na janela aberta, os acordos chegam antes do mercado da CPU.
-  if (ganchos.efetivarAcordos) ganchos.efetivarAcordos(round);
-  if (transferWindowStatus(round).open && CAREER.calendar.idx % 2 === 0) {
-    simulateAiTransfers(round);
-    maybeGenerateOffer(round);
-  }
-  resolvePendingOffersOutRound(round);
-  resolvePendingListingsRound();
-  resolveLoanListingsRound(); // EMPRESTIMO-DISPONIVEL
-  const installmentsPaid = processPendingInstallments();
-  if (installmentsPaid) pushLedger("parcela", "Parcela de contratação", -installmentsPaid, round);
-  const installmentsReceived = processPendingReceivables();
-  if (installmentsReceived) pushLedger("transferencia", "Parcela de venda", installmentsReceived, round);
-  const money = advanceCalendarWeek();
-  return { phase: week.p, ...money, installmentsPaid, installmentsReceived };
+  return pago;
+}
+
+export function runCalendarOffWeek() {
+  const week = calendarWeek();
+  if (!week || week.r) return null;
+  let r;
+  do { r = rodarProximaEtapa(); } while (r && !r.fim);
+  return r ? r.fim : null;
 }
 
 export function transferWindowStatus(round) {
@@ -650,11 +725,34 @@ export function nivelDoCtDe(clubId) {
   return g && g.nivelDoCt ? g.nivelDoCt(clubId) : 1;
 }
 
+// SEMANA-001 (R05): a semana dos planos individuais; quem saiu do elenco perde
+// o plano; posição aprendida encerra o plano e avisa.
+export function aplicarPlanosIndividuais(CAREER = carreiraAtual()) {
+  const ids = new Set(CAREER.squad.map((p) => String(p.id)));
+  for (const id of Object.keys(CAREER.planosIndividuais)) if (!ids.has(id)) delete CAREER.planosIndividuais[id];
+  const r = treinoInd.semanaIndividual({ squad: CAREER.squad, planos: CAREER.planosIndividuais }, Math.random);
+  for (const x of r) {
+    if (!x.aprendeu) continue;
+    const p = CAREER.squad.find((q) => String(q.id) === x.id);
+    delete CAREER.planosIndividuais[x.id];
+    pushNotification("treino", `${abbreviateName(p.name)} aprendeu a jogar como ${treinoInd.GRUPOS_POSICAO[x.aprendeu].toLowerCase()}.`);
+  }
+  if (!Object.keys(CAREER.planosIndividuais).length) delete CAREER.planosIndividuais;
+  return r;
+}
+
 export function applyWeeklyTraining() {
   const CAREER = carreiraAtual();
   // GE-CALENDAR-001 — 1x por TURNO (semana no calendário; rodada no
   // modelo antigo), ver calendarTurnKey.
   if (String(CAREER.trainingAppliedForRound) === calendarTurnKey()) return null;
+  // SEMANA-001 (R05): treino delegado — a comissão escolhe o esquema da semana.
+  if (CAREER.treinoDelegado) {
+    const wk = calendarOn() ? calendarWeek() || {} : {};
+    const escolha = treinoInd.planoDaComissao({ squad: CAREER.squad, preseason: wk.p === "pre" });
+    CAREER.trainingPlan = treino.defaultTrainingPlan(escolha.id);
+    CAREER.treinoDaComissao = { ...escolha, nome: (treino.TRAINING_SCHEMES.find((x) => x.id === escolha.id) || {}).name || escolha.id };
+  }
   const { patches, gains } = treino.trainingWeek({
     plan: CAREER.trainingPlan,
     squad: CAREER.squad,
@@ -666,6 +764,8 @@ export function applyWeeklyTraining() {
     ct: nivelDoCtDe(CAREER.clubId),
   }, Math.random);
   CAREER.squad.forEach((p) => Object.assign(p, patches.get(p.id)));
+  // SEMANA-001 (R05): planos individuais (atributo, recuperação, posição).
+  if (CAREER.planosIndividuais && Object.keys(CAREER.planosIndividuais).length) aplicarPlanosIndividuais(CAREER);
   // PARIDADE-CPU · E1a, PR2 (decisão do Murilo 19/11, "Semana da CPU só na
   // condição"): a CPU passa pela mesma semana de treino padrão, só no efeito
   // na condição (descanso e desgaste do treino, treino.condicaoDaSemana); a
@@ -856,6 +956,8 @@ export function finalizeIncomingPurchase(o) {
   if (o.papel) p.promessa = { papel: o.papel, temporada: CAREER.seasonYear };
   // v6: o percentual de revenda acordado fica com o atleta até a próxima venda.
   if (o.revendaPct) p.revenda = { clubId: String(o.clubId), pct: o.revendaPct };
+  // SEMANA-001 (R04): bônus por jogos na temporada (dinheiro condicionado).
+  if (o.bonusJogos) p.bonusJogos = { clubId: String(o.clubId), clubName: o.clubName, valor: o.bonusJogos.valor, jogos: o.bonusJogos.jogos, temporada: carreiraAtual().seasonYear };
   CAREER.squad.push(p);
   pushTransferLog(`Você contratou ${p.name} do ${o.clubName} por ${fmtBRL(o.offerValue)}${o.installments > 1 ? ` (${o.installments}x)` : ""}.`, CAREER.currentRound);
   pushLedger("transferencia", `Contratação — ${p.name} (${o.clubName})${mensal ? ` — entrada (saldo em ${o.meses} meses)` : o.installments > 1 ? ` — 1ª de ${o.installments} parcelas` : ""}`, -firstPayment, CAREER.currentRound);
@@ -870,6 +972,8 @@ export const RIVAL_OFFER_CHANCE_PER_ROUND = 0.35;
 export function maybeSpawnRivalOffer(o) {
   const CAREER = carreiraAtual();
   if (o.rivalOffer || o.status !== "pending") return;
+  // SEMANA-001 (R04): a proposta sigilosa não chega aos concorrentes.
+  if (o.sigilosa) return;
   // JANELA-001 (J9): a proposta enviada fora da janela não ganha concorrente
   // enquanto ela estiver fechada (a CPU só negocia na janela).
   if (o.foraDaJanela && !transferWindowStatus(CAREER.currentRound).open) return;

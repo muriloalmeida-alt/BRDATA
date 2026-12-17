@@ -30,7 +30,7 @@ export interface StandingRow { id: string | number; j: number; v: number; e: num
 export interface CalendarWeek { d: string; p: "ferias" | "pre" | "temporada" | "pausa"; r: number | null; c?: number; a?: number; j?: 0 | 1 } // a, j: ano e janela (save do mundo)
 export interface Friendly { wi: number; invites?: (string | number)[]; optional?: boolean; opp?: string | number | null; played?: boolean; result?: { gh: number; ga: number } | null }
 
-export interface NewsItem { type?: string; mine?: boolean; texto: string; round?: number; seasonYear?: number }
+export interface NewsItem { type?: string; mine?: boolean; texto: string; round?: number; seasonYear?: number; dt?: string; pe?: number } // dt, pe: data e período do relógio (SEMANA-001)
 
 export type PlayerGroup = "G" | "D" | "M" | "F";
 export interface Player {
@@ -39,6 +39,8 @@ export interface Player {
   group: PlayerGroup;
   overall: number;
   status?: "ok" | "contundido" | "suspenso" | string;
+  posicoesExtras?: ("D" | "M" | "F")[]; // SEMANA-001 (R05): posições aprendidas
+  promessaMinutos?: { jogos: number; desde: number; ate: number; apps0: number; temporada?: number }; // SEMANA-001 (R09)
   outUntilRound?: number | null;
   condition?: number | null;
   origin?: "principal" | "loan" | "base" | string;
@@ -130,6 +132,16 @@ export interface Career {
   loanOffersIn?: LoanOfferIn[];
   // Fase 8 (mercado)
   pendingOffersOut?: OfferOut[];
+  // SEMANA-001: relógio diário da semana atual e prazos das decisões abertas (motor/dia.js).
+  relogioDia?: { ano: number; wi: number; feitos: number; dia: number; per: number; pausas?: string[] } | null;
+  // SEMANA-001 (R05, R06): treino delegado, planos individuais, desenhos e instruções.
+  treinoDelegado?: boolean;
+  promessasHistorico?: { id: string; nome: string; resultado: "cumprida" | "quebrada"; rodada: number; temporada: number }[];
+  treinoDaComissao?: { id: string; nome: string; motivo: string };
+  planosIndividuais?: Record<string, { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; semanas?: number }>;
+  taticaFases?: { comBola?: string; semBola?: string };
+  instrucoesIndividuais?: Record<string, string>;
+  prazos?: Record<string, string>;
   pendingOffer?: { playerId: string; playerName: string; clubId: string; clubName: string; fee: number; round?: number } | null;
   transferLog?: { round: number; text: string }[];
   nextSigningDiscountPct?: number | null;

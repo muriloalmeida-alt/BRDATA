@@ -33,7 +33,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, base } = require
   // 1) Carreira nova na pré-temporada.
   const cta1 = await ctaDoInicio();
   const s1 = await page.evaluate(() => ({ phase: calendarWeek().p, win: transferWindowStatus(CAREER.currentRound), tv: CAREER.calendar.tvMonthly }));
-  check("1) Carreira nova começa na pré-temporada, janela aberta, Início com 'Avançar semana':", s1.phase === "pre" && s1.win.open && cta1 === "Avançar semana" && s1.tv > 0, { ...s1, cta1 });
+  check("1) Carreira nova começa na pré-temporada, janela aberta, Início com 'Avançar' (SEMANA-001):", s1.phase === "pre" && s1.win.open && cta1 === "Avançar" && s1.tv > 0, { ...s1, cta1 });
 
   // Contadores de folha mensal e de chamadas da IA de mercado. O estado
   // (lançamentos já vistos e as chamadas da pré-temporada) é guardado aqui

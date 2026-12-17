@@ -4,7 +4,8 @@
 // instruções" abre a tática da v2 e "Escalar automaticamente" (com
 // confirmação) usa a mesma escalação automática do jogo.
 import { useRef, useState, type KeyboardEvent } from "react";
-import { FORMATION_IDS, shortName, type LineupModel } from "../domain/lineup.ts";
+import { FORMATIONS, FORMATION_IDS, shortName, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
+import * as taticafases from "../../../public/js/motor/taticafases.js";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import type { HomeModel } from "../domain/home.ts";
 import { CtaLink, Jersey, TabBar, Wordmark, camisaAria, shirtValue } from "../ui/components.tsx";
@@ -58,10 +59,51 @@ function FormationSheet({ current, busy, error, onPick, onClose }: { current: st
 // ESCALACAO-AUTO (06/12): uma só função automática, "Escalar
 // automaticamente": a comissão escala os melhores de cada posição pelo
 // overall na formação atual (titulares e banco). Sem modo "completar".
-export function Lineup({ m, cta, onFormation, onAutoLineup }: {
+// SEMANA-001 (R06): os mesmos 11 em três desenhos — formação, com bola e sem bola.
+export type LineupPhase = "formacao" | "com" | "sem";
+export type Phases = { comBola?: string; semBola?: string };
+const PHASE_TABS: [LineupPhase, string][] = [["formacao", "Formação"], ["com", "Com bola"], ["sem", "Sem bola"]];
+const pct = (x: number) => { const v = Math.round((x - 1) * 100); return v === 0 ? "0%" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`; };
+export function phaseRows(m: LineupModel, design: string | undefined): PitchSlot[][] {
+  if (!design) return m.rows;
+  const byIndex = new Map(m.rows.flat().map((s) => [s.index, s]));
+  return taticafases.distribuir(FORMATIONS[m.formation], design).map((r) => r.map((i) => byIndex.get(i)!).filter(Boolean));
+}
+function PhaseSheet({ phase, current, busy, error, onPick, onClose }: { phase: "com" | "sem"; current: string | undefined; busy: boolean; error: string | null; onPick: (d: string | null) => void; onClose: () => void }) {
+  const list = phase === "com" ? taticafases.DESENHOS_COM_BOLA : taticafases.DESENHOS_SEM_BOLA;
+  return (
+    <Sheet labelledBy="ph-t" onDismiss={busy ? undefined : onClose}>
+      <h2 id="ph-t" className="sheet-title">{phase === "com" ? "Desenho com bola" : "Desenho sem bola"}</h2>
+      <p className="lu-auto-text">Os mesmos 11 titulares. Cada jogador que troca de linha entre os dois desenhos custa um pouco de organização.</p>
+      <div className="sheet-list" role="radiogroup" aria-labelledby="ph-t">
+        <button type="button" role="radio" aria-checked={!current} disabled={busy} className={`sheet-opt${!current ? " is-on" : ""}`} onClick={() => onPick(null)}><span>Igual à formação</span>{!current && <IconCheck className="sheet-check" />}</button>
+        {list.map((d) => (
+          <button key={d} type="button" role="radio" aria-checked={current === d} disabled={busy} className={`sheet-opt${current === d ? " is-on" : ""}`} onClick={() => onPick(d)}><span>{d}</span>{current === d && <IconCheck className="sheet-check" />}</button>
+        ))}
+      </div>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+    </Sheet>
+  );
+}
+
+export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", phases = {}, onPhases }: {
   m: LineupModel; cta: HomeModel["cta"]; onFormation: (f: string) => Promise<string | null>;
   onAutoLineup?: (includeBase: boolean) => Promise<string | null>;
+  phase?: LineupPhase; phases?: Phases; onPhases?: (p: Phases) => Promise<string | null>;
 }) {
+  const [phSheet, setPhSheet] = useState(false);
+  const [phBusy, setPhBusy] = useState(false);
+  const [phErr, setPhErr] = useState<string | null>(null);
+  const design = phase === "com" ? phases.comBola : phase === "sem" ? phases.semBola : undefined;
+  const pickPhase = async (d: string | null) => {
+    if (!onPhases || phase === "formacao") return;
+    setPhBusy(true); setPhErr(null);
+    const next: Phases = { ...phases, [phase === "com" ? "comBola" : "semBola"]: d || undefined };
+    const err = await onPhases(next);
+    setPhBusy(false);
+    if (err) setPhErr(err); else setPhSheet(false);
+  };
+  const effect = taticafases.modificador({ vagas: FORMATIONS[m.formation], fases: phases, titulares: [] });
   const [sheet, setSheet] = useState(false);
   const [auto, setAuto] = useState(false);
   const [autoBase, setAutoBase] = useState(false);
@@ -87,13 +129,29 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
       </header>
 
       <h1 className="screen-title">Escale seu time.</h1>
-      <p className="screen-sub">Toque em um jogador para trocar.</p>
-      <div className="lu-formation">
-        <span className="kicker-caps" id="lu-form-label">Formação</span>
-        <button type="button" className="lu-form-btn" aria-haspopup="dialog" aria-labelledby="lu-form-label lu-form-val" onClick={() => setSheet(true)}>
-          <span id="lu-form-val">{m.formation}</span><IconDown />
-        </button>
-      </div>
+      <p className="screen-sub">{phase === "formacao" ? "Toque em um jogador para trocar." : phase === "com" ? "Como o time se arma com a bola." : "Como o time se fecha sem a bola."}</p>
+      {onPhases && (
+        <nav className="lu-phases" aria-label="Desenhos do time">
+          {PHASE_TABS.map(([id, label]) => (
+            <Link key={id} className={`lu-phase${phase === id ? " is-on" : ""}`} aria-current={phase === id ? "page" : undefined} to={id === "formacao" ? `${BASE}/escalacao` : `${BASE}/escalacao?fase=${id}`} replace>{label}</Link>
+          ))}
+        </nav>
+      )}
+      {phase === "formacao" ? (
+        <div className="lu-formation">
+          <span className="kicker-caps" id="lu-form-label">Formação</span>
+          <button type="button" className="lu-form-btn" aria-haspopup="dialog" aria-labelledby="lu-form-label lu-form-val" onClick={() => setSheet(true)}>
+            <span id="lu-form-val">{m.formation}</span><IconDown />
+          </button>
+        </div>
+      ) : (
+        <div className="lu-formation">
+          <span className="kicker-caps" id="lu-form-label">{phase === "com" ? "Com bola" : "Sem bola"}</span>
+          <button type="button" className="lu-form-btn" aria-haspopup="dialog" aria-labelledby="lu-form-label lu-form-val" onClick={() => { setPhErr(null); setPhSheet(true); }}>
+            <span id="lu-form-val">{design || `${m.formation} (formação)`}</span><IconDown />
+          </button>
+        </div>
+      )}
 
       {m.issues.length > 0 && (
         // FASE1-ESC (ESC-03/04): escalação com pendência (save antigo com
@@ -105,10 +163,23 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
         </section>
       )}
 
-      <section className="lu-pitch" aria-label={`Titulares, formação ${m.formation}`}>
-        <PitchPlayers rows={m.rows} slotHref={(i) => `${BASE}/escalacao/trocar?vaga=${i}`} />
+      <section className="lu-pitch" aria-label={phase === "formacao" ? `Titulares, formação ${m.formation}` : `Titulares, desenho ${phase === "com" ? "com" : "sem"} bola ${design || m.formation}`}>
+        {phase === "formacao"
+          ? <PitchPlayers rows={m.rows} slotHref={(i) => `${BASE}/escalacao/trocar?vaga=${i}`} />
+          : <PitchPlayers rows={phaseRows(m, design)} />}
       </section>
+      {phase !== "formacao" && (
+        <div className="lu-foot lu-phase-foot">
+          <p className="lu-effect" role="status">Ataque {pct(effect.atk)} · Defesa {pct(effect.def)}{effect.trocas ? ` · ${effect.trocas} ${effect.trocas === 1 ? "jogador troca" : "jogadores trocam"} de linha` : ""}</p>
+          <Link className="row lu-legacy" to={`${BASE}/tatica/individual`}>
+            <span className="row-body"><span className="row-title">Instruções individuais</span><span className="row-sub">Apoiar, ultrapassar, cortar, segurar ou recompor</span></span>
+            <IconChevron className="row-chevron" />
+          </Link>
+          <Link className="cta cta--inline" to={phase === "com" ? `${BASE}/escalacao?fase=sem` : `${BASE}/escalacao`} replace>{phase === "com" ? "Ver sem bola" : "Voltar à formação"}<IconArrow className="cta-arrow" /></Link>
+        </div>
+      )}
 
+      {phase === "formacao" && (<>
       <section className="lu-bench" aria-labelledby="lu-bench-title">
         <div className="lu-bench-head">
           <h2 className="kicker-caps" id="lu-bench-title">Banco de reservas</h2>
@@ -150,6 +221,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
           </button>
         )}
       </div>
+      </>)}
 
       <TabBar current="elenco" />
       {auto && onAutoLineup && (
@@ -170,6 +242,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup }: {
           <button type="button" className="text-btn" data-autofocus disabled={autoBusy} onClick={() => setAuto(false)}>Cancelar</button>
         </Sheet>
       )}
+      {phSheet && phase !== "formacao" && <PhaseSheet phase={phase} current={design} busy={phBusy} error={phErr} onPick={pickPhase} onClose={() => { if (!phBusy) setPhSheet(false); }} />}
       {sheet && <FormationSheet current={m.formation} busy={busy} error={error} onPick={pick} onClose={() => { if (!busy) { setSheet(false); setError(null); } }} />}
     </div>
   );

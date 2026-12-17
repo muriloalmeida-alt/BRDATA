@@ -16,6 +16,8 @@ import { Sheet } from "../ui/dialog.tsx";
 import { IconBack, IconCheck, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack, goBackTo } from "../ui/router.tsx";
 import { registerWizardApply } from "./Onboarding.tsx";
+import * as taticafases from "../../../public/js/motor/taticafases.js";
+import type { Player } from "../domain/types.ts";
 import "./home.css";
 import "./calendar.css";
 import "./match.css";
@@ -81,6 +83,8 @@ export function TacticsHub({ formation, marking, schemes }: { formation: string;
     ["Instruções por setor", "Defesa, meio e ataque", `${T}/setor`],
     ["Esquemas salvos", schemes ? `${schemes} ${schemes === 1 ? "esquema" : "esquemas"}` : "Nenhum esquema salvo", `${T}/esquemas`],
     ["Marcação individual", marking || "Sem marcação no próximo jogo", `${T}/marcacao`],
+    ["Desenhos com e sem bola", "Os mesmos 11 em três desenhos", `${BASE}/escalacao?fase=com`],
+    ["Instruções individuais", "Apoiar, ultrapassar, cortar, segurar ou recompor", `${T}/individual`],
   ];
   return (
     <div className="wk pr">
@@ -337,4 +341,64 @@ export function TacticsMarking({ onSaved }: { onSaved: () => void }) {
       </div>
     );
   }}</Loading>;
+}
+
+// ---------- SEMANA-001 (R06): instruções individuais ----------
+// Só os titulares; cada instrução serve a certas posições e troca ataque
+// por defesa (motor/taticafases.js).
+const GROUP_NAME: Record<string, string> = { G: "Goleiro", D: "Defensor", M: "Meio-campo", F: "Atacante" };
+export function TacticsIndividual({ starters, instructions, onSaved }: { starters: Player[]; instructions: Record<string, string>; onSaved: () => Promise<void> | void }) {
+  const [open, setOpen] = useState<Player | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const pick = async (p: Player, kind: string | null) => {
+    setBusy(true); setErr(null);
+    const r = await PrepGateway.saveInstruction(p.id, kind);
+    setBusy(false);
+    if (!r.ok) { setErr(errText(r)); return; }
+    setOpen(null); setMsg(kind ? `${shortName(p.name)}: ${taticafases.INSTRUCOES[kind].nome.toLowerCase()}.` : `${shortName(p.name)} sem instrução.`);
+    await onSaved();
+  };
+  const outfield = starters.filter((p) => p.group !== "G");
+  return (
+    <div className="wk pr">
+      <Head ctx="Tática" back={T} />
+      <h1 className="screen-title">Instruções individuais.</h1>
+      <span className="tb-bar" aria-hidden="true" />
+      <p className="screen-sub">Para os titulares. Cada instrução ganha de um lado e cede do outro.</p>
+      <section className="wk-sec" aria-label="Titulares">
+        {outfield.map((p) => {
+          const k = instructions[String(p.id)];
+          return (
+            <button key={p.id} type="button" className="row pr-row" onClick={() => { setErr(null); setOpen(p); }} aria-haspopup="dialog">
+              <span className="row-body"><span className="row-title">{shortName(p.name)}</span><span className="row-sub">{GROUP_NAME[p.group]}</span></span>
+              <span className="row-sub pr-val">{k && taticafases.INSTRUCOES[k] ? taticafases.INSTRUCOES[k].nome : "Livre"}</span><IconChevron className="row-chevron" />
+            </button>
+          );
+        })}
+      </section>
+      <div className="cal-foot">
+        <p className="sr-only" role="status" aria-live="polite">{msg || ""}</p>
+        {msg && <p className="pr-ok" aria-hidden="true">{msg}</p>}
+        <Link className="cta" to={`${BASE}/escalacao?fase=com`}>Ver desenhos do time</Link>
+      </div>
+      {open && (
+        <Sheet labelledBy="in-t" onDismiss={busy ? undefined : () => setOpen(null)}>
+          <h2 id="in-t" className="sheet-title">{shortName(open.name)}</h2>
+          <div className="sheet-list" role="radiogroup" aria-labelledby="in-t">
+            {[[null, "Livre", "Joga pela função da vaga"] as const, ...Object.entries(taticafases.INSTRUCOES).filter(([, i]) => i.grupos.includes(open.group as "D" | "M" | "F")).map(([id, i]) => [id, i.nome, `Ataque ${i.atk >= 0 ? "+" : "−"}${Math.abs(i.atk * 100).toFixed(1).replace(".", ",")}% · Defesa ${i.def >= 0 ? "+" : "−"}${Math.abs(i.def * 100).toFixed(1).replace(".", ",")}%`] as const)].map(([id, nome, sub]) => {
+              const on = (instructions[String(open.id)] || null) === id;
+              return (
+                <button key={id || "livre"} type="button" role="radio" aria-checked={on} disabled={busy} className={`sheet-opt pr-opt${on ? " is-on" : ""}`} onClick={() => pick(open, id)}>
+                  <span>{nome}<small>{sub}</small></span>{on && <IconCheck className="sheet-check" />}
+                </button>
+              );
+            })}
+          </div>
+          {err && <p className="inline-error" role="alert">{err}</p>}
+        </Sheet>
+      )}
+    </div>
+  );
 }

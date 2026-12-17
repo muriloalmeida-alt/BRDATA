@@ -62,11 +62,12 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
     value: document.querySelector(".row-value")?.textContent,
     tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent),
   }));
-  check("3a) Topo, título e competição reais:", pre.title === "Vamos para o jogo." && pre.comp === "Brasileirão Série A" && pre.club === "FLAMENGO", JSON.stringify(pre));
+  // SEMANA-001 (R01): o título é a data do relógio diário; abaixo, o período e os dias até o jogo.
+  check("3a) Topo, data do relógio (segunda de manhã), dias até o jogo e clube reais:", /^Segunda, \d{1,2} de [a-zç]+$/.test(pre.title) && /^Brasileirão Série A · Manhã · \d+ dias para o jogo$/.test(pre.comp) && pre.club === "FLAMENGO", JSON.stringify(pre));
   check("3b) Confronto real com escudo oficial, data + rodada e fase da pré-temporada:",
     pre.teams.includes("Flamengo") && pre.crest && pre.crest.startsWith("/img/teams/") && /RODADA 1$/.test(pre.line) && /^Pré-temporada · semana \d+ de \d+$/.test(pre.phase), JSON.stringify(pre));
-  check("3c) CTA real da semana sem jogo (Avançar semana → Semana concluída da v2, fase 3) e sem posição/forma inventadas:",
-    pre.cta === "Avançar semana" && pre.ctaHref === "/semana?avancar=semana" && !pre.stats, JSON.stringify(pre));
+  check("3c) CTA real da semana sem jogo (SEMANA-001: 'Avançar', no lugar) e sem posição/forma inventadas:",
+    pre.cta === "Avançar" && pre.ctaHref === null && !pre.stats, JSON.stringify(pre));
   check("3d) Objetivo e finanças iguais aos da versão atual; navegação Início/Elenco/Jogos/Mais:",
     pre.rows.includes(legacy.goal) && pre.value === legacy.cash && JSON.stringify(pre.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]), JSON.stringify({ pre, legacy }));
 

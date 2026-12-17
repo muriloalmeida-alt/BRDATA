@@ -18,6 +18,7 @@
    Lê e grava a carreira de motor/estado.js. Não chama a tela: avisos
    viram o evento "aviso" (motor/eventos.js).
 =================================================================== */
+import * as taticafases from "./taticafases.js";
 import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, ganchosMundo, PARIDADE_CPU, forcaDeJogo, partidaAtual } from "./estado.js";
 import { pushNotification, generateRoundNews } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
@@ -905,8 +906,17 @@ export function computeHumanStrength(club) {
   return forcaDoLado({
     club, elenco: CAREER.squad,
     titulares: CAREER.lineup.starters.map((id) => id && CAREER.squad.find((p) => p.id === id)),
-    formation: CAREER.lineup.formation, tacticMod: combinedTacticMod(), expulsosEmCampo,
+    formation: CAREER.lineup.formation, tacticMod: comFases(CAREER, combinedTacticMod()), expulsosEmCampo,
   });
+}
+
+// SEMANA-001 (R06): os desenhos com bola / sem bola e as instruções
+// individuais (motor/taticafases.js). Sem nada disso no save, igual a antes.
+export function comFases(CAREER, tacticMod) {
+  if (!CAREER.taticaFases && !CAREER.instrucoesIndividuais) return tacticMod;
+  const titulares = (CAREER.lineup.starters || []).map((id) => id && CAREER.squad.find((p) => p.id === id)).filter(Boolean);
+  const f = taticafases.modificador({ vagas: FORMATIONS[CAREER.lineup.formation], fases: CAREER.taticaFases, instrucoes: CAREER.instrucoesIndividuais, titulares });
+  return { ...tacticMod, atk: tacticMod.atk * f.atk, def: tacticMod.def * f.def };
 }
 
 // PARIDADE-CPU · E1a, PR2: a força da CPU pela mesma regra (forcaDoLado), com

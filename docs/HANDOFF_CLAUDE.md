@@ -15,6 +15,187 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+SEMANA-001 — TL Manager | A semana do treinador (R01–R10, 24 telas)
+
+Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; gaps G1–G7 ficam como demandas futuras).
+Antes: REVISÃO DO PM NECESSÁRIA (16/12/2026) — etapas 1 a 5 implementadas
+(relatório abaixo, "Entrega"); EM IMPLEMENTAÇÃO (16/12/2026); AGUARDANDO
+DECISÕES DO PM (16/12/2026).
+Decisões (Murilo, 16/12/2026): D1 relógio diário (a); D2 atributos detalhados
+como origem; D3 "Tudo de uma vez": as etapas 1 a 5 em sequência, com um
+relatório único no final.
+Pedido (Murilo, 16/12/2026): pacote "TL_Manager_Claude" (handoff de produto
+e design de 16/12/2026), guardado em `docs/carreira-v2/semana-do-treinador/`
+(00 a 04 do pacote + `pranchas/`; telas recortadas e PDF/HTML ficam no
+pacote original). Jornada diária na carreira oficial: o treinador percebe o
+que mudou, decide no contexto da notícia e chega à partida com poucos toques.
+Escopo: R01–R10 (P0: R01–R04 e R10; P1: R05–R09), em 6 etapas (0 a 5,
+`02_INTEGRACAO.md`). Aprovação final: Murilo. Não altera o TL Player.
+
+Etapa 0 — inventário: `docs/carreira-v2/semana-do-treinador/05_INVENTARIO.md`
+(cada requisito com situação, arquivo e lacuna). Resumo:
+- Já existe e fica: identidade visual (R10), quatro abas, Mais, notícias do
+  save, conversas, promessa de papel na contratação, coletiva, diretoria,
+  proposta com parcelas/salário/papel/contraproposta, empréstimo com % de
+  salário e cláusula, treino semanal por dia, escalação automática, 14
+  formações, instruções por setor, campo com 22 atletas, pré e pós-jogo.
+- Parcial: Início (destaque fixo, sem faixa da semana), sino (só contagem),
+  perfil do atleta (três telas diferentes), comparação, vendas com várias
+  propostas, análise do adversário, página de clube e de competição.
+- Ausente: relógio por dia e período, "Avançar até…", prazos com hora e
+  adiar, histórico com filtros, registro único de eventos, 32 atributos
+  detalhados, bônus/revenda/troca/sigilosa, delegar treino, aprender
+  posição, Com bola/Sem bola, instruções individuais, regras da competição
+  na tela, busca global, promessa de minutos com prazo.
+
+Decisões pedidas antes da etapa 1 (os três itens mudam o motor e o save):
+D1 Relógio. (a) Relógio diário de verdade: a carreira passa a ter data e
+   período (manhã, tarde, noite); a semana de hoje é dividida em dias (o
+   treino já é planejado por dia; respostas do mercado, prazos, coletivas e
+   recuperação ganham dia e período). Migração única dos saves com versão e
+   cópia; teste de equivalência: avançar a semana de uma vez = dia a dia,
+   mesma semente. (b) Agenda por cima da semana: só a tela mostra dias e
+   períodos; o motor segue resolvendo tudo na virada da semana (mais rápido
+   de fazer, mas prazos "até quinta 18h" e pausas no meio da semana viram
+   aproximação). Recomendação: (a), feito em passos com o teste de
+   equivalência a cada passo.
+D2 Atributos detalhados (R03, 24 de linha + 8 de goleiro). Hoje o atleta
+   tem só geral, ataque, defesa e físico. Proposta: os detalhados passam a
+   ser a origem e ataque/defesa/físico/geral são calculados deles por
+   fórmula calibrada para dar os mesmos números de hoje (o equilíbrio do
+   jogo não muda; nada é contado duas vezes). Guardados só no elenco do
+   técnico; dos outros clubes, gerados na hora a partir do id e dos números
+   atuais (o save não cresce com milhares de atletas). Saves antigos: gerados
+   uma vez na migração.
+D3 Entrega: uma etapa por vez (1: R01+R02; 2: R03+R04; 3: R05+R06; 4:
+   R07+R08; 5: R09 e regressão), cada uma com testes, capturas 390 × 844 e
+   relatório para aprovação antes da seguinte.
+
+Entrega (16/12/2026) — etapas 1 a 5, em sequência (D3 "Tudo de uma vez").
+Regras novas no motor (`public/js/motor/`, cada uma com teste); telas só na
+v2. TL Player e carreira antiga não mudaram (o `carreira.js` não foi tocado).
+
+E1 · R01 + R02 (relógio diário, Início, Avançar até, notícias)
+- `motor/dia.js` (novo): data e período (manhã, tarde, noite) sobre a semana
+  do calendário; jogo no domingo à tarde, amistoso no sábado à tarde;
+  faixa seg–dom; decisões abertas com prazo de 7 dias ("deixar para depois"
+  empurra 7 dias; nada expira sozinho); notícias e avisos novos carimbados
+  com a data. `motor/semana.js`: a semana sem jogo em etapas por dia e
+  período (`rodarProximaEtapa`), com o MESMO resultado de rodar a semana
+  inteira (teste de equivalência, 3 sementes × 6 semanas). `motor/jogo.js`:
+  `avancarAte` (próximo evento, um dia, partida, data) com paradas
+  automáticas (decisão nova, prazo, amistoso, dia de jogo) e `adiarDecisao`.
+- Save antigo / relógio de outra semana: abre na segunda de manhã (sem
+  migração destrutiva; campos novos opcionais).
+- v2: Início refeito (data, competição · período · dias até o jogo, faixa
+  de 7 dias, destaque por fase, até 3 decisões com prazo, próximo jogo,
+  manchetes, "Avançar" e "Avançar até…"); `/avancar` (ritmo e paradas
+  automáticas); `/noticias` com "Aguardam você", grupos por dia e filtros
+  (Todas, Clube, Mercado, Competições, Mundo); decisão × atenção ×
+  informação por ícone e texto.
+E2 · R03 + R04 (perfil único, 32 atributos, mercado)
+- `motor/atributos.js` (novo, D2): 24 atributos de linha + 8 de goleiro são
+  a origem; ataque, defesa, físico e geral saem deles por fórmula calibrada
+  (mesmos números de hoje). Guardados só no elenco do técnico; de outros
+  clubes, gerados na hora pelo id (o save não cresce). Ganho de treino passa
+  por `aplicarGanho` e nunca passa do potencial.
+- v2: `/atleta?id=` é o perfil único (Geral, Atributos, Comparar) a partir
+  do Elenco, Mercado, Explorar e clubes; `/atleta/acoes` (próprio: ficha,
+  conversa, plano individual, comparar, negociar; externo: proposta,
+  empréstimo, condições, comparar, elenco do clube).
+- Mercado: cláusulas na proposta (bônus por jogos, pago na rodada em que o
+  atleta atinge os jogos; proposta sigilosa, fora do radar dos rivais);
+  vendas com "agora" (valor à vista/parcela) e as marcas "Maior valor
+  garantido" e "Mais dinheiro agora" quando há 2+ ofertas; resumo
+  "Mercado nesta temporada" (entradas, saídas, empréstimos, saldo, em
+  andamento, encerradas). Bônus inválido é recusado sem criar proposta.
+E3 · R05 + R06 (treino e tática)
+- `motor/treinoindividual.js` (novo): "Delegar à comissão" (recuperação se
+  a condição média < 72 ou 4+ atletas abaixo de 60; pré-temporada; senão
+  equilíbrio), "Atenção da comissão" (titulares abaixo de 70) e plano
+  individual por atleta: recuperação (+15 de condição na semana), treino
+  específico de atributo (chance por idade, nunca passa do potencial) e
+  aprender posição (10 semanas; depois "Também joga como").
+- `motor/taticafases.js` (novo): desenhos Com bola e Sem bola com os mesmos
+  11 da formação e instruções individuais (apoiar, ultrapassar, cortar,
+  segurar, recompor). Efeito pequeno e explicado na força (±8% no máximo:
+  +2% por atacante a mais com bola, +2% por defensor a mais sem bola, −1%
+  por atleta que troca de linha), aplicado em `fechamento.comFases`; sem os
+  campos novos, a força é a de hoje.
+- v2: Treino com "Atenção da comissão", "Delegar à comissão" e
+  `/treino/individual`; Escalação com abas Formação / Com bola / Sem bola e
+  a linha "Ataque x% · Defesa y% · N trocam de linha"; `/tatica/individual`.
+E4 · R07 + R08 (preparação, regras, Explorar)
+- Ponte `preparacao()`: formação e postura prováveis do adversário, ponto
+  forte e fraco (contra a média da liga), desfalques, destaque, últimos 5,
+  regras (banco, 5 substituições, inscrições pendentes) e a sugestão da
+  comissão (desenho com ou sem bola), com Aplicar e Desfazer.
+- v2: `/preparacao` (linha "Preparação" no Pré-jogo); `/explorar` (busca
+  global de atletas, clubes e competições, a partir de 2 letras; destaques,
+  seu clube e o próximo rival, topo da tabela, competições) e
+  `/clube-ver?id=` (página do clube: números, elenco, transferências,
+  jogos ou classificação, confrontos). "Explorar" é o 1º item do Mais.
+E5 · R09 (promessa de minutos) e regressão
+- `motor/promessas.js` (novo): "Prometer mais chances" na conversa grava a
+  promessa: entrar em campo em 3 dos próximos 5 jogos da liga. Cumprida:
+  moral +6; quebrada (prazo ou virada da temporada): moral −15. Cada
+  desfecho vira notificação e entra no histórico da carreira (até 20).
+- v2: a promessa aparece na conversa ("Promessa: 0 de 3 jogos · até a
+  rodada N"), no perfil (Geral) e as anteriores na conversa do atleta.
+- Início: o nome da competição voltou ao subtítulo (a suíte completa pegou
+  a ausência em `test_multi_divisao` e `test_v2_mundo`).
+
+Testes
+- Novos unitários: `test_motor_dia` 8/8, `test_motor_atributos` 6/6,
+  `test_motor_clausulas` 4/4, `test_motor_treino_tatica` 6/6,
+  `test_motor_promessas` 7/7. Todos os `test_motor_*` passam (equivalência
+  da ponte 3/3 e do jogo 3/3 incluídas).
+- Novos e2e (telas da v2): `test_v2_dia`, `test_v2_atleta` (7 checagens,
+  inclui a promessa), `test_v2_treino_tatica`, `test_v2_explorar`.
+  Ajustados por mudança proposital: `test_v2_inicio`, `test_v2_semana`,
+  `test_ge_calendar_001`, `test_v2_navegacao` (Explorar no Mais),
+  `test_v2_prejogo` (linha Preparação), `test_v2_tatica_treino` (2 linhas
+  novas no hub), `test_v2_dia`/`test_multi_divisao`/`test_v2_mundo`
+  (competição no subtítulo). `test_motor_ponte`: o retorno novo do `treino`
+  e o prazo da promessa ficam fora da comparação com a cópia congelada
+  (cobertos pelos testes próprios); `_motor_vm` carrega os módulos novos.
+- v2: `tsc` limpo, 210 testes de domínio, build ok.
+- Suíte completa (`npm run test:full`): 240/242; as 2 falhas eram a
+  competição fora do Início, corrigida, e os 5 testes afetados passam.
+
+Desempenho (motor, sem navegador, carreira da Premier no mundo): avançar
+7 dias 35–87 ms; 30 dias 70–110 ms; igual com só a Premier ou com todas
+as ligas no Mercado (o filtro de ligas só muda a lista do Mercado; a
+simulação do mundo é a mesma). No navegador soma a gravação do save
+(~630 KB, como antes). Save: +atributos só do elenco próprio.
+
+Capturas 390 × 844: `docs/carreira-v2/semana-do-treinador/evidencias/`
+(01–24 na ordem do `04_MAPA.md`; 21 é o Pré-jogo e 25–26 a conversa com
+a promessa). Sem rolagem horizontal em nenhuma.
+
+Gaps e divergências (para decisão)
+G1 Prazos por dia (7 dias), não por hora ("até quinta 18h" vira "até
+   quinta").
+G2 Sem registro único de eventos com id estável: decisões têm chave e
+   prazo; avisos e notícias ganharam data, mas seguem nas listas de hoje.
+G3 Aprender posição não muda a força em campo (o motor não pune atleta
+   fora de posição); serve para a lista de trocas e o perfil.
+G4 Ganho de atributo do plano individual não entra no teto da temporada
+   (só no potencial).
+G5 Resumo do mercado é por temporada (os registros não guardam a janela).
+G6 A promessa é avaliada ao avançar o relógio ou começar o jogo, não no
+   apito final.
+G7 Fora do escopo entregue: troca de jogadores, rescisão com custo,
+   obrigação de compra no empréstimo, limite de estrangeiros, página de
+   treinador, rivalidade entre técnicos e empresários; a tela 21 (vitória
+   no clássico) usa o pós-jogo existente.
+Riscos: o Início e o avanço mudaram de comportamento (por dia); quem jogava
+"Avançar semana" passa a ter "Avançar até… → partida". Saves antigos abrem
+na segunda de manhã, sem migração destrutiva.
+Recomendação: aprovar; G1–G7 como demandas futuras se fizerem falta.
+
+⸻
+
 DESEMPENHO-001 — Velocidade do jogo com muitas ligas escolhidas
 
 Status: APROVADO (Murilo, 07/12/2026, "Aprovado"; janela de 60 s, "Suba pra 60s").

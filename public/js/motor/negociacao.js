@@ -143,6 +143,10 @@ export function resolverProposta(o, round) {
     if (r.recusa) { recusar(o, mercado.motivoDoVendedor(r, o.clubName), "clube", round); return true; }
     // v6: com percentual de revenda, o vendedor aceita uma taxa fixa menor.
     if (o.revendaPct && economia.economiaV6(CAREER)) r.reserva = Math.round((r.reserva * economia.fatorDaRevenda(o.revendaPct)) / 1000) * 1000;
+    // SEMANA-001 (R04): o bônus por jogos vale metade para o vendedor (é
+    // condicionado); a proposta sigilosa, sem leilão, pede 3% a mais.
+    if (o.bonusJogos) r.reserva = Math.max(1000, Math.round((r.reserva - o.bonusJogos.valor * 0.5) / 1000) * 1000);
+    if (o.sigilosa) r.reserva = Math.round((r.reserva * 1.03) / 1000) * 1000;
     const usadas = o.counterRounds || 0;
     // VENDA-DISPONIVEL: à venda, a partir da reserva (90%) o clube aceita.
     let d = aVenda && o.offerValue >= r.reserva ? { action: "accept", value: o.offerValue } : mercado.sellerNegotiationDecision(o.offerValue, r.reserva, rng);

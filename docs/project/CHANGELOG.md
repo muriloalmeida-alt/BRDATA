@@ -79,6 +79,27 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-17 — v13.24.0  (SEMANA-001, branch `claude/new-session-ygru7q`)
+
+- **A semana do treinador** (SEMANA-001, pacote TL Manager, aprovado pelo
+  Murilo em 17/12/2026; decisões D1 relógio diário, D2 atributos detalhados
+  como origem, D3 tudo de uma vez). Motor: `dia.js` (data e período, prazos
+  de 7 dias, `jogo.avancarAte`/`adiarDecisao`, semana em etapas com o mesmo
+  resultado da semana inteira), `atributos.js` (32 atributos; ataque,
+  defesa, físico e geral derivados e calibrados; guardados só no elenco
+  próprio), cláusulas de bônus por jogos e proposta sigilosa
+  (`negociacao.js`, `ponte.fazerProposta`), `treinoindividual.js` (delegar
+  à comissão, atenção, plano individual, aprender posição),
+  `taticafases.js` (Com bola / Sem bola e instruções individuais, ±8% na
+  força via `fechamento.comFases`), `ponte.preparacao()` e `promessas.js`
+  (promessa de minutos com prazo e histórico). v2: Início por dia,
+  `/avancar`, `/noticias` com filtros, perfil único `/atleta`, Mercado com
+  cláusulas e resumo, treino individual, abas de fase na Escalação,
+  `/preparacao`, `/explorar`, `/clube-ver`. Testes novos: `test_motor_dia`,
+  `test_motor_atributos`, `test_motor_clausulas`, `test_motor_treino_tatica`,
+  `test_motor_promessas`, `test_v2_dia`, `test_v2_atleta`,
+  `test_v2_treino_tatica`, `test_v2_explorar`. Gaps G1–G7 no handoff.
+
 ### 2026-12-07 (6) — v13.23.1  (DESEMPENHO-001, branch `claude/new-session-ygru7q`)
 
 - **Jogo mais rápido com muitas ligas** (DESEMPENHO-001, aprovado pelo

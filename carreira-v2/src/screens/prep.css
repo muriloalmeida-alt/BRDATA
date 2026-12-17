@@ -55,3 +55,16 @@
 /* OFFLINE-001: "Importar arquivo" (label com o seletor de arquivo escondido). */
 .sv-file { cursor: pointer; position: relative; }
 .sv-file:focus-within { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+/* SEMANA-001 (R05): comissão técnica e plano individual. */
+.tr-spare { margin: 8px var(--bd-gutter) 4px; padding: 12px; border-left: 3px solid var(--bd-gold); background: rgba(255, 255, 255, .04); }
+.tr-spare-title { margin: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 20px; color: var(--bd-text); }
+.tr-spare-sub { margin: 4px 0 10px; font-size: 15px; color: var(--bd-muted); }
+.tr-spare-btn { min-height: var(--bd-touch); }
+.tr-delegate { width: 100%; text-align: left; }
+.tr-switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; border: 1px solid var(--bd-line); background: rgba(255, 255, 255, .06); }
+.tr-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bd-muted); transition: transform .15s; }
+.tr-switch.is-on { border-color: var(--bd-gold); }
+.tr-switch.is-on::after { transform: translateX(18px); background: var(--bd-gold); }
+.ti-opt { width: 100%; text-align: left; }
+.ti-opt.is-on .row-title { color: var(--bd-gold); }
+.ti-stats { margin: 12px var(--bd-gutter) 0; }
