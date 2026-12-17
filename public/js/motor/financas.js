@@ -194,3 +194,13 @@ export function addLedgerEntry(ledger, entry, max = LEDGER_MAX) {
   if (out.length > max) out.length = max;
   return out;
 }
+
+// LACUNAS-001 (G7b, 17/12/2026): rescisão. Dispensar um atleta custa metade
+// dos salários que faltam até o fim do contrato (mínimo de 1 mês), em
+// R$ mil. mesesNestaTemporada: os meses que faltam na temporada atual.
+export const RESCISAO = { fracao: 0.5, minimoMeses: 1 };
+export function multaDeRescisao(p, seasonYear, mesesNestaTemporada = 12) {
+  const anos = p && p.contractUntil != null ? Math.max(0, Number(p.contractUntil) - Number(seasonYear)) : 0;
+  const meses = Math.max(RESCISAO.minimoMeses, Math.max(1, Math.round(mesesNestaTemporada)) + anos * 12);
+  return { meses, valor: Math.round((((p && p.wage) || 0) * meses * RESCISAO.fracao) / 1000) * 1000 };
+}

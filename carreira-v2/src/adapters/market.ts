@@ -29,7 +29,7 @@ export interface Preview { valor: number; parcelas: number; porParcela: number; 
 export interface LoanPrep { clube: { id: string; nome: string }; taxaTemporada: number; taxaMeia: number; valorMercado: number }
 
 // entrada/meses (economia v5): a oferta parcelada por mês (entrada + saldo em até 24 meses).
-export interface OfferTerms { salario: number; papel: OfferRole; anos: number; entrada?: number; meses?: number; bonus?: { valor: number; jogos: number } | null; sigilosa?: boolean; revendaPct?: number }
+export interface OfferTerms { salario: number; papel: OfferRole; anos: number; entrada?: number; meses?: number; bonus?: { valor: number; jogos: number } | null; sigilosa?: boolean; revendaPct?: number; troca?: string }
 export interface OfferPreview extends Preview { salario: number; salarioAtual: number; papelAtual: OfferRole | null; sugerido: Record<OfferRole, number>; capacidade?: Capacity | null }
 // FASE1-MER (MER-07): cada confirmação leva um id de operação; repetir o
 // mesmo id (toque duplo, reenvio) não aplica de novo no motor.
@@ -37,7 +37,7 @@ export const newOpId = () => `op_${Date.now().toString(36)}_${Math.random().toSt
 
 export const MarketGateway = {
   info: () => read<MarketInfo>("mercado"),
-  propose: (clubId: string, playerId: string, value: number, installments: number, terms?: OfferTerms, opId?: string) => write<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null }>("fazerProposta", clubId, playerId, value, installments, terms, opId),
+  propose: (clubId: string, playerId: string, value: number, installments: number, terms?: OfferTerms, opId?: string) => write<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null; troca?: { playerId: string; nome: string; credito: number } }>("fazerProposta", clubId, playerId, value, installments, terms, opId),
   offerPreview: (clubId: string, playerId: string, value: number, installments: number, wage: number, terms?: { entrada: number; meses: number } | null) => read<OfferPreview>("previaProposta", clubId, playerId, value, installments, wage, terms || undefined),
   acceptWage: (offerId: string, opId?: string) => write<{ comprado: boolean; mensagem: string | null; coletiva: boolean; acordo?: boolean }>("aceitarSalarioPedido", offerId, opId),
   dismiss: (offerId: string) => write("dispensarProposta", offerId),

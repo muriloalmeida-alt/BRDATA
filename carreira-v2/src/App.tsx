@@ -456,7 +456,7 @@ export function App() {
   // SEMANA-001 (R02): notícias por dia, com filtros e o que aguarda você.
   if (loc.path === `${BASE}/noticias`) {
     const f = new URLSearchParams(loc.search).get("filtro");
-    const filter = (["clube", "mercado", "competicoes", "mundo"].includes(String(f)) ? f : "todas") as NewsFilter;
+    const filter = (["clube", "mercado", "competicoes", "mundo", "decisoes"].includes(String(f)) ? f : "todas") as NewsFilter;
     return <NewsDay m={buildNewsDay(data.career, filter)} filter={filter} club={{ name: home.club.name, season: home.club.season, crest: home.club.crest }}
       onPostpone={async (key) => { const r = await DayGateway.postpone(key); if (r.ok) await reloadCareer(); }} />;
   }

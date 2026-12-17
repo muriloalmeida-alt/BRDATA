@@ -32,7 +32,7 @@ export interface TrainingData {
   atencao?: { id: string; name: string; condicao: number }[];
   planos?: Record<string, IndividualPlan>;
 }
-export interface IndividualPlan { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; semanas?: number }
+export interface IndividualPlan { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; semanas?: number; teto?: number }
 export interface TrainingDayInput { foco: string; intensidade?: string; grupo?: string; duracao?: number; jogador?: string | null }
 
 export const FOCUS_LABEL: Record<string, string> = { tecnico: "Técnico", fisico: "Físico", tatico: "Tático", descanso: "Descanso", jogo: "Jogo" };

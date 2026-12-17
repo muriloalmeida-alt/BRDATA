@@ -19,8 +19,9 @@
    sempre. Nomes de jogador, sorteio por chave e o ano da temporada real
    vêm do ambiente (dados do mundo real, definirAmbiente).
 =================================================================== */
+import { marcarOrigem } from "./escalacao.js";
 import * as treinoInd from "./treinoindividual.js";
-import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, PARIDADE_CPU, rodadasDaTemporada, ganchosMundo } from "./estado.js";
+import { LACUNAS, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, PARIDADE_CPU, rodadasDaTemporada, ganchosMundo } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { pushNotification, ensureObjectivesFresh, bumpObjective } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
@@ -208,10 +209,17 @@ export function leagueSquadFor(clubId) {
 
 export const TRANSFER_LOG_MAX = 60;
 
+// LACUNAS-001 (G5): cada registro guarda a janela ("2026:1" = início da
+// temporada, "2026:2" = meio da temporada); a do meio começa na metade das
+// rodadas. Negócio fora da janela fica na última que abriu.
+export function janelaDoMercado(CAREER = carreiraAtual(), round = CAREER.currentRound) {
+  const metade = Math.floor((rodadasDaTemporada(CAREER) || 38) / 2);
+  return `${CAREER.seasonYear}:${(round || 0) > metade ? 2 : 1}`;
+}
 export function pushTransferLog(text, round) {
   const CAREER = carreiraAtual();
   CAREER.transferLog = CAREER.transferLog || [];
-  CAREER.transferLog.unshift({ round, text });
+  CAREER.transferLog.unshift(LACUNAS.janela ? { round, text, jan: janelaDoMercado(CAREER, round) } : { round, text });
   if (CAREER.transferLog.length > TRANSFER_LOG_MAX) CAREER.transferLog.length = TRANSFER_LOG_MAX;
 }
 
@@ -729,9 +737,19 @@ export function nivelDoCtDe(clubId) {
 // o plano; posição aprendida encerra o plano e avisa.
 export function aplicarPlanosIndividuais(CAREER = carreiraAtual()) {
   const ids = new Set(CAREER.squad.map((p) => String(p.id)));
-  for (const id of Object.keys(CAREER.planosIndividuais)) if (!ids.has(id)) delete CAREER.planosIndividuais[id];
-  const r = treinoInd.semanaIndividual({ squad: CAREER.squad, planos: CAREER.planosIndividuais }, Math.random);
+  for (const id of Object.keys(CAREER.planosIndividuais)) {
+    if (!ids.has(id)) delete CAREER.planosIndividuais[id];
+    else if (CAREER.planosIndividuais[id].teto != null && CAREER.planosIndividuais[id].teto !== CAREER.seasonYear) delete CAREER.planosIndividuais[id].teto; // temporada nova
+  }
+  const r = treinoInd.semanaIndividual({ squad: CAREER.squad, planos: CAREER.planosIndividuais, rodadas: CAREER.currentRound - 1 }, Math.random);
   for (const x of r) {
+    // LACUNAS-001 (G4): teto da temporada batido — avisa uma vez por temporada.
+    const pl = CAREER.planosIndividuais[x.id];
+    if (x.bloqueado && pl && pl.teto !== CAREER.seasonYear) {
+      pl.teto = CAREER.seasonYear;
+      const q = CAREER.squad.find((y) => String(y.id) === x.id);
+      pushNotification("treino", `${abbreviateName(q.name)} chegou ao limite de evolução da temporada: o treino específico não rende mais até a próxima.`);
+    }
     if (!x.aprendeu) continue;
     const p = CAREER.squad.find((q) => String(q.id) === x.id);
     delete CAREER.planosIndividuais[x.id];
@@ -917,11 +935,19 @@ export function finalizeIncomingPurchase(o) {
     avisar(`${o.clubName} aceitou, mas seu elenco está grande demais agora — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: "Seu elenco está grande demais agora — negociação cancelada." };
   }
-  const perInstallment = Math.round(o.offerValue / o.installments / 1000) * 1000;
+  // LACUNAS-001 (G7a): na troca, o atleta seu entra pelo crédito combinado
+  // (valor de mercado −20%) e só o resto sai do caixa.
+  const meuNaTroca = o.troca ? CAREER.squad.find((x) => String(x.id) === String(o.troca.playerId)) : null;
+  if (o.troca && !meuNaTroca) {
+    avisar(`${o.clubName} aceitou, mas ${abbreviateName(o.troca.nome)} (da troca) não está mais no seu elenco — negociação cancelada.`, { type: "warn" });
+    return { ok: false, texto: `${abbreviateName(o.troca.nome)} não está mais no seu elenco — negociação cancelada.` };
+  }
+  const total = o.troca ? Math.max(0, o.offerValue - Math.min(o.offerValue, o.troca.credito || 0)) : o.offerValue;
+  const perInstallment = Math.round(total / o.installments / 1000) * 1000;
   // v5: a oferta parcelada por mês (entrada + saldo em até 24 meses).
   const mensal = o.meses > 0 && economia.economiaV5(CAREER);
-  const firstPayment = mensal ? Math.min(o.offerValue, o.entrada || 0) : o.installments === 1 ? o.offerValue : perInstallment;
-  const cap = capacidadeDoTecnico(o.offerValue, o.installments, salario, mensal ? { entrada: o.entrada, meses: o.meses } : null);
+  const firstPayment = mensal ? Math.min(total, o.entrada || 0) : o.installments === 1 ? total : perInstallment;
+  const cap = capacidadeDoTecnico(total, o.installments, salario, mensal ? { entrada: o.entrada, meses: o.meses } : null);
   if (!acordo && cap && !cap.ok && cap.motivo !== "folha") {
     avisar(`${o.clubName} aceitou, mas ${cap.mensagem.charAt(0).toLowerCase()}${cap.mensagem.slice(1, -1)} — negociação cancelada.`, { type: "warn" });
     return { ok: false, texto: `${cap.mensagem.slice(0, -1)} — negociação cancelada.`, motivo: cap.motivo };
@@ -935,19 +961,20 @@ export function finalizeIncomingPurchase(o) {
   if (mensal) {
     // O vendedor recebe a entrada agora e cada parcela no mês em que você paga.
     moverCaixaCpu(o.clubId, firstPayment);
-    const porMes = Math.round((o.offerValue - firstPayment) / o.meses);
+    const porMes = Math.round((total - firstPayment) / o.meses);
     if (porMes > 0) (CAREER.parcelasMensais = CAREER.parcelasMensais || []).push({ valor: porMes, meses: o.meses, label: `Parcela de ${p.name}`, clubId: String(o.clubId), op: o.id });
     registrarGastoNaTemporada(CAREER, firstPayment + porMes * Math.min(o.meses, mesesNaTemporada(CAREER)));
   } else {
     // PARIDADE-CPU · E3 (D2): o clube vendedor recebe o valor da venda.
-    moverCaixaCpu(o.clubId, o.offerValue);
-    if (economia.economiaV5(CAREER)) registrarGastoNaTemporada(CAREER, o.offerValue);
+    moverCaixaCpu(o.clubId, total);
+    if (economia.economiaV5(CAREER)) registrarGastoNaTemporada(CAREER, total);
   }
   if (!mensal && o.installments > 1) {
     CAREER.pendingInstallments = CAREER.pendingInstallments || [];
     CAREER.pendingInstallments.push({ roundsLeft: o.installments - 1, perRoundAmount: perInstallment, label: `Parcela de ${p.name}` });
   }
   p.origin = "principal";
+  marcarOrigem(p, marketTeamsPool().find((t) => String(t.id) === String(o.clubId))); // LACUNAS-001 (G7d)
   // VENDA-DISPONIVEL: quando ele chegou (a revenda só a partir da próxima janela).
   if (mercado.A_VENDA.ativa) p.compradoEm = { temporada: CAREER.seasonYear, ...(calendarOn() ? { idx: CAREER.calendar.idx } : { rodada: CAREER.currentRound }) };
   // FASE1-MER: contrato e promessa da proposta (propostas de antes: como eram).
@@ -959,8 +986,15 @@ export function finalizeIncomingPurchase(o) {
   // SEMANA-001 (R04): bônus por jogos na temporada (dinheiro condicionado).
   if (o.bonusJogos) p.bonusJogos = { clubId: String(o.clubId), clubName: o.clubName, valor: o.bonusJogos.valor, jogos: o.bonusJogos.jogos, temporada: carreiraAtual().seasonYear };
   CAREER.squad.push(p);
-  pushTransferLog(`Você contratou ${p.name} do ${o.clubName} por ${fmtBRL(o.offerValue)}${o.installments > 1 ? ` (${o.installments}x)` : ""}.`, CAREER.currentRound);
-  pushLedger("transferencia", `Contratação — ${p.name} (${o.clubName})${mensal ? ` — entrada (saldo em ${o.meses} meses)` : o.installments > 1 ? ` — 1ª de ${o.installments} parcelas` : ""}`, -firstPayment, CAREER.currentRound);
+  if (meuNaTroca) {
+    CAREER.squad = CAREER.squad.filter((x) => x !== meuNaTroca);
+    CAREER.lineup.starters = CAREER.lineup.starters.map((x) => (x === meuNaTroca.id ? null : x));
+    CAREER.lineup.bench = CAREER.lineup.bench.filter((x) => x !== meuNaTroca.id);
+    entrarNoElencoCpu(o.clubId, meuNaTroca);
+  }
+  const naTroca = meuNaTroca ? ` + ${meuNaTroca.name} na troca` : "";
+  pushTransferLog(`Você contratou ${p.name} do ${o.clubName} por ${fmtBRL(o.offerValue)}${o.installments > 1 ? ` (${o.installments}x)` : ""}${naTroca}.`, CAREER.currentRound);
+  pushLedger("transferencia", `Contratação — ${p.name} (${o.clubName})${naTroca}${mensal ? ` — entrada (saldo em ${o.meses} meses)` : o.installments > 1 ? ` — 1ª de ${o.installments} parcelas` : ""}`, -firstPayment, CAREER.currentRound);
   avisar(`${abbreviateName(p.name)} contratado! O ${o.clubName} aceitou sua proposta.`, { type: "pos" });
   ensureObjectivesFresh(); bumpObjective("daily", "obj_market_1_move", 1);
   if (p.overall >= 82) emitir("coletiva", { id: "15", rodada: CAREER.currentRound });

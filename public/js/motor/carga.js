@@ -592,6 +592,14 @@ export async function handlePlayerAction(id, act) {
   } else if (act === "release") {
     const principalCount = CAREER.squad.filter((x) => x.origin === "principal").length;
     if (p.origin === "principal" && principalCount <= 14) { avisar("O elenco principal não pode ficar com menos de 14 jogadores.", { type: "warn" }); return; }
+    // LACUNAS-001 (G7b): a rescisão custa metade dos salários que faltam.
+    const multa = estado.LACUNAS.rescisao ? financas.multaDeRescisao(p, CAREER.seasonYear, semana.mesesNaTemporada(CAREER)) : { meses: 0, valor: 0 };
+    if (CAREER.finances.cash < multa.valor) { avisar(`Rescindir com ${abbreviateName(p.name)} custa ${fmtBRL(multa.valor)} e o caixa não cobre.`, { type: "warn" }); return; }
+    if (multa.valor > 0) {
+      CAREER.finances.cash -= multa.valor;
+      semana.pushLedger("transferencia", `Rescisão — ${p.name} (${multa.meses} ${multa.meses === 1 ? "mês" : "meses"} de contrato)`, -multa.valor, CAREER.currentRound);
+    }
+    if (estado.LACUNAS.rescisao) semana.pushTransferLog(`Você rescindiu o contrato de ${p.name}${multa.valor > 0 ? ` (multa de ${fmtBRL(multa.valor)})` : ""}.`, CAREER.currentRound);
     CAREER.squad = CAREER.squad.filter((x) => x.id !== id);
     CAREER.lineup.starters = CAREER.lineup.starters.map((x) => (x === id ? null : x));
     CAREER.lineup.bench = CAREER.lineup.bench.filter((x) => x !== id);
@@ -1555,6 +1563,10 @@ export const comandosCarga = {
       if (acao === "addBench" && CAREER.lineup.bench.length >= MAX_BENCH) return { ok: false, motivo: "banco-cheio", mensagem: `O banco já tem ${MAX_BENCH} jogadores.` };
       if (acao === "promote" && wageBillOf(CAREER.squad) + p.wage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Promover esse jogador estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
       if (acao === "release" && p.origin === "principal" && CAREER.squad.filter((x) => x.origin === "principal").length <= 14) return { ok: false, motivo: "minimo", mensagem: "O elenco principal não pode ficar com menos de 14 jogadores." };
+      if (acao === "release" && estado.LACUNAS.rescisao) {
+        const multa = financas.multaDeRescisao(p, CAREER.seasonYear, semana.mesesNaTemporada(CAREER));
+        if (CAREER.finances.cash < multa.valor) return { ok: false, motivo: "caixa", mensagem: `Rescindir custa ${fmtBRL(multa.valor)} e o caixa não cobre.` };
+      }
       await handlePlayerAction(id, acao);
       return ponteGravar();
     },

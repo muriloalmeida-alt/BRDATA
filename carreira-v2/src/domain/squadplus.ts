@@ -12,6 +12,8 @@
 import type { Career, Player, PlayerGroup } from "./types.ts";
 import { moneyShort, sortedStandings } from "./home.ts";
 import { sortRows } from "../../../public/js/motor/tabela.js";
+import { multaDeRescisao } from "../../../public/js/motor/financas.js";
+import { empresarioDoAtleta } from "../../../public/js/motor/bastidores.js";
 import { isAvailable, shortName, sortKey } from "./lineup.ts";
 import { marketTags, potOf, situationOf, type SquadRow } from "./squad.ts";
 import { potentialText } from "./potential.ts";
@@ -96,7 +98,13 @@ export function buildFicha(career: Career, id: string): FichaModel | null {
   if (!inStarters && !inBench && p.status === "ok" && p.origin !== "base") actions.push({ id: "addBench", label: "Colocar no banco" });
   if (p.origin === "base") actions.push({ id: "promote", label: "Promover ao elenco principal" });
   if (p.origin === "principal") actions.push({ id: "demote", label: "Enviar para a base", confirm: "Ele sai da escalação e passa a treinar com a base." });
-  if (p.origin !== "loan") actions.push({ id: "release", label: "Dispensar", danger: true, confirm: "O jogador deixa o clube agora. Não dá para desfazer." });
+  if (p.origin !== "loan") {
+    // LACUNAS-001 (G7b): a rescisão custa metade dos salários que faltam.
+    const multa = releaseCost(career, p);
+    actions.push({ id: "release", label: "Dispensar", danger: true, confirm: multa.valor > 0
+      ? `O jogador deixa o clube agora. A rescisão custa ${moneyShort(multa.valor)} (metade dos ${multa.meses} ${multa.meses === 1 ? "mês" : "meses"} de salário que faltam). Não dá para desfazer.`
+      : "O jogador deixa o clube agora. Não dá para desfazer." });
+  }
   return {
     player: p, short: shortName(p.name), position: POSITION[p.group],
     facts: [
@@ -106,6 +114,8 @@ export function buildFicha(career: Career, id: string): FichaModel | null {
       { label: "Potencial", value: potentialText(p) || "Não avaliado" },
       { label: "Moral", value: String(morale(p)) },
       { label: "Condição", value: `${Math.round(p.condition ?? 100)}%` },
+      { label: "Empresário", value: empresarioDoAtleta(p.id).nome }, // LACUNAS-001 (G7f)
+      ...(p.estrangeiro ? [{ label: "Origem", value: typeof p.estrangeiro === "string" ? `Estrangeiro (${p.estrangeiro})` : "Estrangeiro" }] : []),
     ],
     attrs: [
       { label: "Geral", value: String(p.overall) },
@@ -185,4 +195,12 @@ export function buildClubRoster(career: Career, clubId: string, clubName: string
     position: position ? `${position}º lugar` : "—",
     players: squad.slice().sort((a, b) => sortKey(a) - sortKey(b)).map((p) => ({ id: p.id, short: shortName(p.name), position: POSITION[p.group], overall: p.overall, age: p.age ?? null })),
   };
+}
+
+// LACUNAS-001 (G7b): a multa da rescisão (mesma regra do motor: meses que
+// faltam nesta temporada + os anos seguintes do contrato).
+export function releaseCost(career: Career, p: Player): { meses: number; valor: number } {
+  const cal = career.calendar;
+  const meses = cal && cal.weeks ? Math.max(1, new Set(cal.weeks.slice(cal.idx).map((w) => String(w.d).slice(0, 2))).size) : 12;
+  return multaDeRescisao(p, career.seasonYear, meses);
 }

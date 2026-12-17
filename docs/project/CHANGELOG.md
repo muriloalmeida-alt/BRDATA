@@ -79,6 +79,26 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-17 — v13.25.0  (LACUNAS-001, branch `claude/new-session-ygru7q`)
+
+- **As lacunas G1–G7 da SEMANA-001** (aprovado pelo Murilo em 17/12/2026).
+  G1 prazo com dia e hora (`dia.lerPrazo`/`montarPrazo`/`prazoChegou`;
+  prazo antigo vale 22h). G2 registro de decisões e avisos
+  (`ocorrencias.js`, `CAREER.ocorrencias`; filtro "Decisões" em Notícias).
+  G3 fora de posição pesa na força (90% na linha, 40% goleiro/linha trocados;
+  aviso na Escalação). G4 treino individual dentro do teto da temporada.
+  G5 transferências por janela (`jan`; resumo do Mercado por janela). G6
+  promessa de minutos avaliada no apito final (`finishRoundTail`). G7:
+  troca na proposta (atleta seu pelo valor −20%), rescisão com multa de
+  metade dos salários restantes (extrato; sem caixa não rescinde), teste da
+  obrigação de compra no empréstimo, limite de 9 estrangeiros relacionados
+  (marcados na chegada do exterior), técnico da CPU e rivalidade na página
+  do clube, empresário do atleta e manchete de jogo grande
+  (`bastidores.js`). Chaves `estado.LACUNAS` (desligadas só nos testes de
+  equivalência). Testes novos: `test_motor_lacunas.js`,
+  `test_motor_lacunas_carreira.js`, `lacunas.test.ts`; evidências em
+  `docs/carreira-v2/lacunas/evidencias/`.
+
 ### 2026-12-17 — v13.24.0  (SEMANA-001, branch `claude/new-session-ygru7q`)
 
 - **A semana do treinador** (SEMANA-001, pacote TL Manager, aprovado pelo

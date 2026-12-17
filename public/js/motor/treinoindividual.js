@@ -18,6 +18,7 @@
      em `posicoesExtras` do atleta (o plano sai sozinho).
 =================================================================== */
 import * as atributos from "./atributos.js";
+import { seasonGainRoom } from "./treino.js";
 
 export const PLANOS = ["atributo", "recuperacao", "posicao"];
 export const SEMANAS_PARA_POSICAO = 10;
@@ -60,7 +61,10 @@ export function validarPlano(p, plano) {
 
 // Aplica os planos ao elenco (muda os atletas). Devolve o que aconteceu,
 // por atleta: { id, tipo, ganho?, atributo?, semanas?, aprendeu? }.
-export function semanaIndividual({ squad, planos }, rng) {
+// LACUNAS-001 (G4): o ganho entra no mesmo teto da temporada do treino
+// coletivo (treino.seasonGainRoom / p.seasonGain, por eixo derivado);
+// batido o teto em algum eixo que subiria, não há ganho (bloqueado: true).
+export function semanaIndividual({ squad, planos, rodadas = null }, rng) {
   const out = [];
   if (!planos) return out;
   for (const p of squad || []) {
@@ -72,18 +76,18 @@ export function semanaIndividual({ squad, planos }, rng) {
     } else if (plano.tipo === "atributo") {
       const teto = p.potential != null ? p.potential : 99;
       const antes = { overall: p.overall, atk: p.atk, def: p.def, phys: p.phys, at: p.at ? p.at.slice() : null };
-      let ganho = 0;
+      let ganho = 0, bloqueado = false;
       if (rng() < chanceDaIdade(p.age || 25)) {
         const r = atributos.aplicarGanho(p, plano.atributo, 1);
         if (r && r.depois > r.antes) ganho = 1;
+        const desfazer = () => { Object.assign(p, { overall: antes.overall, atk: antes.atk, def: antes.def, phys: antes.phys }); if (antes.at) p.at = antes.at; ganho = 0; };
+        const eixos = ["atk", "def", "phys"].filter((k) => (p[k] || 0) > (antes[k] || 0));
         // O derivado não passa do potencial.
-        if (["overall", "atk", "def", "phys"].some((k) => p[k] > Math.max(teto, antes[k]))) {
-          Object.assign(p, { overall: antes.overall, atk: antes.atk, def: antes.def, phys: antes.phys });
-          if (antes.at) p.at = antes.at;
-          ganho = 0;
-        }
+        if (["overall", "atk", "def", "phys"].some((k) => p[k] > Math.max(teto, antes[k]))) desfazer();
+        else if (rodadas != null && eixos.some((k) => seasonGainRoom(p, k, rodadas) < (p[k] - antes[k]))) { desfazer(); bloqueado = true; }
+        else if (rodadas != null) for (const k of eixos) { p.seasonGain = p.seasonGain || {}; p.seasonGain[k] = (p.seasonGain[k] || 0) + (p[k] - antes[k]); }
       }
-      out.push({ id: String(p.id), tipo: "atributo", atributo: plano.atributo, ganho });
+      out.push({ id: String(p.id), tipo: "atributo", atributo: plano.atributo, ganho, ...(bloqueado ? { bloqueado: true } : {}) });
     } else if (plano.tipo === "posicao") {
       plano.semanas = (plano.semanas || 0) + 1;
       if (plano.semanas >= SEMANAS_PARA_POSICAO) {

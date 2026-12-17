@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 LACUNAS-001 — As lacunas G1 a G7 da SEMANA-001
 
-Status: REVISÃO DO PM NECESSÁRIA (17/12/2026).
+Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (17/12/2026).
 Pedido (Murilo, 17/12/2026): "Execute todos em ordem" (as lacunas G1–G7
 registradas na entrega da SEMANA-001). Aprovação final: Murilo.
 

@@ -10,8 +10,8 @@
 // propostas da venda: escolher (com confirmação), recusar todas ou uma;
 // confirmação da compra; proposta pendente no Mercado.
 import type { Career, OfferOut, OfferRole, Player, PlayerGroup } from "./types.ts";
-import { offerEffectiveValue as effective } from "../../../public/js/motor/mercado.js";
-import { moneyShort } from "./home.ts";
+import { offerEffectiveValue as effective, creditoDaTroca, motivoSemTroca } from "../../../public/js/motor/mercado.js";
+import { moneyShort, roundsOf } from "./home.ts";
 import { shortName, sortKey } from "./lineup.ts";
 import { POSITION } from "./squadplus.ts";
 import { potentialText } from "./potential.ts";
@@ -238,7 +238,7 @@ export function buildNegotiation(o: OfferOut) {
   }
   return {
     short: shortName(o.playerName), club: o.clubName, status: offerStatus(o),
-    mine: { value: moneyShort(o.offerValue), installments: installmentsLabel(o.installments) },
+    mine: { value: moneyShort(o.offerValue), installments: installmentsLabel(o.installments), trade: o.troca ? `${shortName(o.troca.nome)} (abate ${moneyShort(o.troca.credito)})` : null },
     market: moneyShort(o.marketValue),
     counter: o.status === "countered" && o.counterValue != null ? moneyShort(o.counterValue) : null,
     // JANELA-001: acordo fechado fora da janela (não se cancela, J7).
@@ -389,11 +389,20 @@ function daTemporada<T extends { round: number }>(list: T[] | undefined, round: 
   return out;
 }
 const SALDO_TIPOS = new Set(["transferencia", "venda", "parcela"]);
-export function marketSeasonSummary(career: Career) {
+// LACUNAS-001 (G5): a janela de um registro — o carimbo do motor
+// (semana.janelaDoMercado: "ano:1|2") ou, nos antigos, a rodada (a 2ª janela
+// começa na metade das rodadas).
+export function windowOf(career: Career, e: { round: number; jan?: string }): 1 | 2 {
+  if (e.jan && e.jan.startsWith(`${career.seasonYear}:`)) return e.jan.endsWith(":2") ? 2 : 1;
+  return (Number(e.round) || 0) > Math.floor(roundsOf(career) / 2) ? 2 : 1;
+}
+export const WINDOW_LABEL: Record<1 | 2, string> = { 1: "Janela de início da temporada", 2: "Janela do meio da temporada" };
+export function marketSeasonSummary(career: Career, janela?: 1 | 2) {
   const round = career.currentRound || 0;
-  const logs = daTemporada(career.transferLog, round);
+  const inWin = <T extends { round: number; jan?: string }>(l: T[]) => (janela ? l.filter((e) => windowOf(career, e) === janela) : l);
+  const logs = inWin(daTemporada(career.transferLog, round));
   const count = (t: HistoryTab) => logs.filter((l) => classifyLog(l.text) === t && !/recusou|retirou|venceu a disputa/.test(l.text)).length;
-  const saldo = daTemporada(career.financeLedger, round).filter((e) => SALDO_TIPOS.has(e.type)).reduce((t, e) => t + (e.amount || 0), 0);
+  const saldo = inWin(daTemporada(career.financeLedger, round)).filter((e) => SALDO_TIPOS.has(e.type)).reduce((t, e) => t + (e.amount || 0), 0);
   const abertas = (career.pendingOffersOut || []).filter((o) => o.status !== "acordada").length;
   const andamento = abertas + (career.pendingListings || []).length + (career.loanOffersIn || []).length + (career.pendingOffer ? 1 : 0);
   const encerradas = logs.filter((l) => classifyLog(l.text)).length;
@@ -402,4 +411,21 @@ export function marketSeasonSummary(career: Career) {
     saldo, saldoLabel: `${saldo > 0 ? "+" : saldo < 0 ? "−" : ""}${moneyShort(Math.abs(saldo))}`,
     andamento, encerradas,
   };
+}
+// A janela atual e, no meio da temporada, a anterior.
+export function marketWindows(career: Career) {
+  const atual = windowOf(career, { round: career.currentRound || 0 });
+  const anterior = atual === 2 ? marketSeasonSummary(career, 1) : null;
+  return { atual, label: WINDOW_LABEL[atual], resumo: marketSeasonSummary(career, atual), anterior: anterior && anterior.encerradas ? anterior : null };
+}
+
+// LACUNAS-001 (G7a): quem do seu elenco pode entrar na troca, com o crédito
+// (valor de mercado −20%, nunca acima da proposta). Ordem: maior crédito.
+export interface TradeOption { id: string; name: string; credit: number }
+export function tradeOptions(career: Career, offerValue: number): TradeOption[] {
+  return (career.squad || [])
+    .filter((p) => !motivoSemTroca(career, p))
+    .map((p) => ({ id: String(p.id), name: shortName(p.name), credit: creditoDaTroca(p, offerValue) }))
+    .filter((t) => t.credit > 0)
+    .sort((a, b) => b.credit - a.credit);
 }

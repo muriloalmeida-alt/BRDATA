@@ -20,6 +20,7 @@
      mesma lógica no modo ponte e, fora dele, pede o desenho.
 =================================================================== */
 import * as promessas from "./promessas.js";
+import * as ocorrencias from "./ocorrencias.js";
 import { CAMPO, carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { LIVE_MATCH_CHUNK_MINUTES, MAX_SUBS_PER_MATCH, applyLiveSub, applyLiveTactics, opponentMotivationMod } from "./aovivo.js";
@@ -757,7 +758,9 @@ export function avancarRelogio(destino, opcoes = {}) {
   let pausa = null;
   const coletiva = () => !!coletivaPendente();
   let rel = dia.relogio(CAREER);
-  dia.atualizarPrazos(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel.data);
+  dia.atualizarPrazos(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel.data, rel.per);
+  // LACUNAS-001 (G2): o registro único acompanha as decisões e os avisos.
+  ocorrencias.sincronizar(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel);
   // Limite do destino: a data/posição até onde o relógio pode ir.
   const alvoData = destino === "dia" ? dia.somarDias(rel.data, 1) : destino === "data" ? opcoes.data : null;
   if (alvoData && alvoData <= rel.data) return { parado: "data-invalida" };
@@ -812,12 +815,17 @@ export function avancarRelogio(destino, opcoes = {}) {
       break;
     }
     // Prazo de uma decisão aberta (uma pausa por prazo).
-    const vencida = dia.decisoesAbertas(CAREER, { coletiva: coletiva() }).find((d) => d.prazo && d.prazo <= dataE && !pausou(CAREER, `prazo:${d.chave}:${d.prazo}`));
+    // LACUNAS-001 (G1): o prazo tem hora (fim do período); o relógio para
+    // no período do prazo, nunca antes de agora.
+    const vencida = dia.decisoesAbertas(CAREER, { coletiva: coletiva() }).find((d) => d.prazo && dia.prazoChegou(d.prazo, dataE, e.per) && !pausou(CAREER, `prazo:${d.chave}:${d.prazo}`));
     if (vencida) {
-      const dPrazo = Math.max(rel.dia, Math.min(6, dia.diasEntre(rel.segunda, vencida.prazo)));
-      if (dia.posicao(dPrazo, 0) <= lim) {
-        moverRelogio(CAREER, dPrazo, Math.max(dPrazo === rel.dia ? rel.per : 0, 0));
+      const q = dia.lerPrazo(vencida.prazo);
+      let dPrazo = Math.min(6, dia.diasEntre(rel.segunda, q.data)), pPrazo = q.per;
+      if (dia.posicao(dPrazo, pPrazo) < posAgora) { dPrazo = rel.dia; pPrazo = rel.per; }
+      if (dia.posicao(dPrazo, pPrazo) <= lim) {
+        moverRelogio(CAREER, dPrazo, pPrazo);
         marcarPausa(CAREER, `prazo:${vencida.chave}:${vencida.prazo}`);
+        ocorrencias.marcarVencida(CAREER, vencida.chave);
         pausa = pausaDecisao(vencida, "prazo");
         break;
       }
@@ -835,7 +843,8 @@ export function avancarRelogio(destino, opcoes = {}) {
     dia.carimbar(CAREER);
     rel = dia.relogio(CAREER);
     const decDepois = dia.decisoesAbertas(CAREER, { coletiva: coletiva() });
-    dia.atualizarPrazos(CAREER, decDepois, rel.data);
+    dia.atualizarPrazos(CAREER, decDepois, rel.data, rel.per);
+    ocorrencias.sincronizar(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel);
     const novas = dia.decisoesNovas(decAntes, decDepois);
     if (passo.fim && CAREER.calendar.idx === idxAntes) { pausa = { tipo: "fim-calendario" }; break; }
     if (novas.length) { pausa = pausaDecisao(novas[0], "decisao"); break; }
@@ -1153,6 +1162,7 @@ export const comandosJogo = {
       if (!rel) return { ok: false, motivo: "sem-semana" };
       const prazo = dia.adiarPrazo(CAREER, String(chave || ""), rel.data);
       if (!prazo) return { ok: false, motivo: "sem-decisao" };
+      ocorrencias.adiar(CAREER, String(chave || ""), prazo);
       const salvo = await ambiente.persistir();
       return salvo ? { ok: true, prazo } : { ok: false, motivo: ponte.erroGravacao || "falha" };
     },

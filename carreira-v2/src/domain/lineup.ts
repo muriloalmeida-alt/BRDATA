@@ -8,7 +8,8 @@ import type { Career, Lineup, Player, PlayerGroup } from "./types.ts";
 // FASE1-ESC (12/11): a troca e a validação da escalação confirmada são do
 // motor (public/js/motor/escalacao.js), a mesma operação que a comissão
 // técnica usa na orientação.
-import { RESERVAS, trocarComRecomposicao, validarEscalacao, type Recomposicao } from "../../../public/js/motor/escalacao.js";
+import { LIMITE_ESTRANGEIROS, RESERVAS, trocarComRecomposicao, validarEscalacao, type Recomposicao } from "../../../public/js/motor/escalacao.js";
+import * as taticafases from "../../../public/js/motor/taticafases.js";
 
 // Espelho EXATO de FORMATIONS do legado (grupo real + rótulo da vaga).
 // Paridade verificada em lineup.test.ts lendo o próprio carreira.js.
@@ -69,6 +70,9 @@ export interface LineupModel {
   // pendências da escalação (lista vazia = escalação válida).
   emptyBench: number;
   issues: string[];
+  // LACUNAS-001 (G3): titulares fora da posição natural (rendem menos).
+  outOfPosition: { name: string; slot: string; pct: number }[];
+  foreigners: { count: number; max: number }; // LACUNAS-001 (G7d)
 }
 
 export function currentLineup(career: Career): Required<Pick<Lineup, "formation" | "starters" | "bench">> {
@@ -93,6 +97,9 @@ export function buildLineup(career: Career): LineupModel {
   return {
     clubName: career.clubName, formation, rows, bench: benchPlayers.map((player) => ({ player, out: unavailableReason(player, round) })),
     emptyBench: Math.max(0, RESERVAS - bench.length), issues: v.pendencias.map((x) => x.mensagem),
+    outOfPosition: slots.filter((sl) => sl.player && taticafases.fatorDePosicao(sl.player, sl.group) < 1)
+      .map((sl) => ({ name: shortName(sl.player!.name), slot: sl.label, pct: Math.round((1 - taticafases.fatorDePosicao(sl.player, sl.group)) * 100) })),
+    foreigners: { count: [...starters, ...bench].filter((id) => id && byId.get(id)?.estrangeiro).length, max: LIMITE_ESTRANGEIROS },
   };
 }
 

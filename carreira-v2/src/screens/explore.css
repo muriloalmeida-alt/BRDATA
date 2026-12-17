@@ -13,3 +13,7 @@
 .ex-tab { text-decoration: none; color: inherit; min-height: var(--bd-touch); }
 .ex-tab.is-mine span { color: var(--bd-gold); }
 .ex-id { gap: 12px; }
+
+/* LACUNAS-001 (G7e): técnico do clube da CPU. */
+.ex-coach { margin: 0 0 4px; font-size: 16px; color: var(--bd-text); }
+.ex-rival { color: var(--bd-gold); font-weight: 600; }

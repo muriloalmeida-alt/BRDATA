@@ -267,4 +267,7 @@ export const ganchosMundo = { elencoGerado: null, convocacaoCpu: null, moralCpu:
 // (só apresentação). Desligado apenas nos testes que comparam com cópias
 // congeladas do motor de antes.
 export const CAMPO = { ativo: true, msPorBloco: { 1: 4000, 2: 2000 } };
+// LACUNAS-001 (17/12/2026): as regras novas, cada uma com chave (só os testes
+// de equivalência com a cópia congelada desligam).
+export const LACUNAS = { foraDePosicao: true, rescisao: true, confronto: true, janela: true };
 export const PARIDADE_CPU = { convocacao: true, forca: true, tecnico: true, divisoes: true, financas: true, mercado: true, contratos: true, evolucao: true, troca: true };

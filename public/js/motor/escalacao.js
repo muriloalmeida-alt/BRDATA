@@ -65,7 +65,18 @@ export function validarEscalacao(lineup, elenco, rodada) {
   if (!titulares.some((id) => ehGoleiro(porId.get(id)) && disponivel(porId.get(id), rodada))) {
     pend.push({ tipo: "sem-goleiro-titular", ids: [], mensagem: "Os titulares precisam de um goleiro disponível." });
   }
+  // LACUNAS-001 (G7d): no máximo 9 estrangeiros entre os relacionados.
+  const est = todos.filter((id) => porId.has(id) && porId.get(id).estrangeiro);
+  if (est.length > LIMITE_ESTRANGEIROS) {
+    pend.push({ tipo: "estrangeiros", ids: est, mensagem: `No máximo ${LIMITE_ESTRANGEIROS} estrangeiros entre os relacionados (tem ${est.length}).` });
+  }
   return { valida: pend.length === 0, pendencias: pend };
+}
+export const LIMITE_ESTRANGEIROS = 9;
+// Estrangeiro: quem chegou de um clube de outro país (marcado na chegada).
+export function marcarOrigem(p, clube) {
+  if (p && clube && clube.exterior) p.estrangeiro = clube.pais || true;
+  return p;
 }
 
 // Início do jogo (decisão do Murilo, 12/11/2026): a partida só começa com

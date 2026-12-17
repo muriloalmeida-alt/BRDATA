@@ -601,3 +601,22 @@ export function avaliacaoEmprestimo(player, ped, ctx = {}, P = MER_PARAMETROS) {
     : semCobertura ? "O clube ficaria sem peças nessa posição." : "O clube não viu vantagem no empréstimo nessas condições.";
   return { decisao: "recusa", motivo, utilidade, termos, lado: "clube" };
 }
+
+// LACUNAS-001 (G7a, 17/12/2026): troca. Um atleta seu entra como parte do
+// pagamento de uma contratação, avaliado pelo valor de mercado com 20% de
+// desconto (o clube que recebe assume o risco). O crédito nunca passa do
+// valor da proposta; o resto sai do caixa como sempre.
+export const TROCA = { desconto: 0.2, minPrincipal: 14 };
+export function creditoDaTroca(p, valorProposta) {
+  const c = Math.round(((p && p.value) || 0) * (1 - TROCA.desconto) / 1000) * 1000;
+  return Math.max(0, Math.min(Math.round(Number(valorProposta) || 0), c));
+}
+// Motivo para o atleta não poder entrar na troca (null: pode).
+export function motivoSemTroca(CAREER, p) {
+  if (!p) return "Esse atleta não está no seu elenco.";
+  if (p.origin !== "principal") return "Só atletas do elenco principal (nem base nem emprestados) entram em troca.";
+  if (CAREER.squad.filter((x) => x.origin === "principal").length <= TROCA.minPrincipal) return `O elenco principal não pode ficar com menos de ${TROCA.minPrincipal} jogadores.`;
+  if ((CAREER.pendingListings || []).some((l) => String(l.playerId) === String(p.id))) return "Esse atleta está anunciado à venda.";
+  if ((CAREER.pendingOffersOut || []).some((o) => o.troca && String(o.troca.playerId) === String(p.id) && o.status !== "recusada")) return "Esse atleta já está em outra proposta de troca.";
+  return null;
+}

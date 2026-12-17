@@ -56,3 +56,7 @@ export function motivoDoVendedor(r: { papel: Papel; faltam: number; semReposicao
 export function avaliacaoAtleta(player: MarketPlayer, oferta: OfertaAtleta, ctx?: ContextoAtleta): AvaliacaoAtleta;
 export function salarioSugerido(player: MarketPlayer, papel: Papel, ctx?: ContextoAtleta): number;
 export function avaliacaoEmprestimo(player: MarketPlayer, ped: { duracao: "temporada" | "meia"; pct: number }, ctx?: { papelNaOrigem?: Papel; rosterOrigem?: MarketPlayer[]; papelNoDestino?: Papel }): { decisao: "aceita" | "contra" | "recusa"; pctPedido?: number; motivo: string | null; utilidade: number; lado: "clube" | "jogador" };
+// LACUNAS-001 (G7a): troca.
+export const TROCA: { desconto: number; minPrincipal: number };
+export function creditoDaTroca(p: any, valorProposta: number): number;
+export function motivoSemTroca(CAREER: any, p: any): string | null;

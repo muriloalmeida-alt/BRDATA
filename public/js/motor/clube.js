@@ -19,6 +19,7 @@
    mesma ordem. A v2 não ouve "tela": ela grava e redesenha por conta
    própria (decisão de 09/11).
 =================================================================== */
+import { marcarOrigem } from "./escalacao.js";
 import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, competicaoAtual } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { pushNotification, ensureObjectivesFresh, bumpObjective } from "./registro.js";
@@ -285,6 +286,7 @@ export function finalizeLoanInAgora(clubId, playerId, { returnRound, buyOption, 
   if (wagePct === 0) p.loanWagePct = 0; // EMPRESTIMO-003 (E5): conta os emprestados a 0%
   p.wage = loanWage;
   p.origin = "loan";
+  marcarOrigem(p, marketTeamsPool().find((t) => String(t.id) === String(clubId))); // LACUNAS-001 (G7d)
   p.loanReturnRound = returnRound;
   p.loanBuyOption = buyOption;
   CAREER.squad.push(p);
@@ -762,6 +764,7 @@ export function contratarAgenteLivre(id) {
     if (cap && !cap.ok) return { ok: false, motivo: cap.motivo, texto: cap.mensagem };
   }
   lista.splice(i, 1);
+  if (p.ultimoClube != null) marcarOrigem(p, marketTeamsPool().find((t) => String(t.id) === String(p.ultimoClube))); // LACUNAS-001 (G7d)
   delete p.livreDesde; delete p.ultimoClube;
   Object.assign(p, { wage: salario, contractUntil: CAREER.seasonYear + 1, origin: "principal", status: p.status === "contundido" ? p.status : "ok", appsSeason: 0, goalsSeason: 0, assistsSeason: 0 });
   CAREER.squad.push(p);

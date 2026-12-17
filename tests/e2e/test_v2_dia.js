@@ -104,9 +104,10 @@ const base = "http://localhost:8787";
   await v2.click('.dy-chip[href$="filtro=mercado"]');
   await v2.waitForFunction(() => location.search === "?filtro=mercado", null, { timeout: 10000 });
   const on = await v2.evaluate(() => document.querySelector(".dy-chip.is-on").textContent.replace(/ \d+$/, ""));
-  const mais7 = (iso) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); };
-  check("4) Notícias: título, filtros Todas/Clube/Mercado/Competições/Mundo, 'Aguardam você' com a proposta; 'Deixar para depois' grava +7 dias:",
-    n4.h1 === "Notícias" && n4.chips.join("|") === "Todas|Clube|Mercado|Competições|Mundo" && n4.wait.some((t) => /^Proposta por /.test(t)) && depois === mais7(antes) && on === "Mercado",
+  // LACUNAS-001 (G1): o prazo tem hora ("AAAA-MM-DDTHH"); adiar mantém a hora.
+  const mais7 = (iso) => { const [dt, hh] = iso.split("T"); const d = new Date(`${dt}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10) + (hh ? `T${hh}` : ""); };
+  check("4) Notícias: título, filtros Todas/Clube/Mercado/Competições/Mundo/Decisões, 'Aguardam você' com a proposta; 'Deixar para depois' grava +7 dias:",
+    n4.h1 === "Notícias" && n4.chips.join("|") === "Todas|Clube|Mercado|Competições|Mundo|Decisões" && n4.wait.some((t) => /^Proposta por /.test(t)) && depois === mais7(antes) && on === "Mercado",
     JSON.stringify({ n4, antes, depois, on }));
 
   // 5) Avançar até… amanhã de manhã.

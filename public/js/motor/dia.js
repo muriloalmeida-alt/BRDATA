@@ -15,8 +15,11 @@
    Save: CAREER.relogioDia = { ano, wi, feitos, dia, per, pausas? } vale
    só para a semana atual (wi === calendar.idx); sem ele, ou de outra
    semana, o relógio é a segunda de manhã. CAREER.prazos = { chave:
-   "AAAA-MM-DD" } guarda o prazo de cada decisão aberta (nasce 7 dias
-   depois de a decisão aparecer; "deixar para depois" empurra 7 dias).
+   "AAAA-MM-DDTHH" } guarda o prazo de cada decisão aberta (nasce 7 dias
+   depois de a decisão aparecer, na hora do fim do período em que ela
+   apareceu: manhã 12h, tarde 18h, noite 22h; "deixar para depois"
+   empurra 7 dias e mantém a hora). LACUNAS-001 (G1, 17/12/2026): prazo
+   antigo só com a data vale até as 22h.
    Nada expira sozinho: no prazo o avanço para e o técnico decide.
 =================================================================== */
 
@@ -29,6 +32,23 @@ const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "s
 export const DIA_DO_JOGO = { dia: 6, per: 1 };
 export const DIA_DO_AMISTOSO = { dia: 5, per: 1 };
 export const PRAZO_DIAS = 7;
+// Hora em que cada período termina (o prazo vence no fim do período).
+export const HORA_FIM_DO_PERIODO = [12, 18, 22];
+
+// Prazo: "AAAA-MM-DDTHH" (ou "AAAA-MM-DD", de antes da hora = 22h).
+export function lerPrazo(p) {
+  if (!p) return null;
+  const data = String(p).slice(0, 10);
+  const h = Number(String(p).slice(11, 13));
+  const per = HORA_FIM_DO_PERIODO.indexOf(h);
+  return { data, per: per >= 0 ? per : 2, hora: per >= 0 ? h : 22 };
+}
+export const montarPrazo = (data, per) => `${data}T${pad(HORA_FIM_DO_PERIODO[Math.max(0, Math.min(2, per | 0))])}`;
+// O prazo já chegou na data e período dados?
+export function prazoChegou(p, data, per) {
+  const q = lerPrazo(p);
+  return !!q && (q.data < data || (q.data === data && q.per <= per));
+}
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -132,22 +152,23 @@ function moeda(v) {
 
 // Prazos: a decisão que aparece ganha prazo de 7 dias a partir de hoje; as
 // que sumiram (respondidas) saem do mapa. Devolve as chaves novas.
-export function atualizarPrazos(CAREER, decisoes, hoje) {
+export function atualizarPrazos(CAREER, decisoes, hoje, per = 2) {
   const atuais = CAREER.prazos || {};
   const novo = {};
   const novas = [];
   for (const d of decisoes) {
     if (d.tipo === "coletiva" || d.tipo === "amistoso") continue; // têm hora própria
     if (atuais[d.chave]) novo[d.chave] = atuais[d.chave];
-    else { novo[d.chave] = somarDias(hoje, PRAZO_DIAS); novas.push(d.chave); }
+    else { novo[d.chave] = montarPrazo(somarDias(hoje, PRAZO_DIAS), per); novas.push(d.chave); }
   }
   if (Object.keys(novo).length) CAREER.prazos = novo; else delete CAREER.prazos;
   return novas;
 }
 export function adiarPrazo(CAREER, chave, hoje) {
   if (!CAREER.prazos || !CAREER.prazos[chave]) return null;
-  const base = CAREER.prazos[chave] > hoje ? CAREER.prazos[chave] : hoje;
-  CAREER.prazos[chave] = somarDias(base, PRAZO_DIAS);
+  const q = lerPrazo(CAREER.prazos[chave]);
+  const base = q.data > hoje ? q.data : hoje;
+  CAREER.prazos[chave] = montarPrazo(somarDias(base, PRAZO_DIAS), q.per);
   return CAREER.prazos[chave];
 }
 

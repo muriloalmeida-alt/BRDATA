@@ -5,6 +5,7 @@ import type { Career, Player, Team } from "./types.ts";
 import { competitionName, moneyShort, sortedStandings } from "./home.ts";
 import { shortName } from "./lineup.ts";
 import { sortRows } from "../../../public/js/motor/tabela.js";
+import { treinadorDaCpu } from "../../../public/js/motor/bastidores.js";
 
 const SIGLA: Record<string, string> = { G: "GOL", D: "DEF", M: "MEI", F: "ATA" };
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -102,8 +103,16 @@ export function buildClubPage(career: Career, teamById: (id: string | number) =>
   const entradas = logs.filter((l) => mine ? /^Você (contratou|acionou a cláusula e comprou|pegou)/.test(l.text) : new RegExp(`(para o|ao) ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(l.text)).length;
   const saidas = logs.filter((l) => mine ? /^Você (vendeu|emprestou)/.test(l.text) : new RegExp(`(do|da) ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(l.text)).length;
   const value = squad.reduce((t, p) => t + (p.value || 0), 0);
+  // LACUNAS-001 (G7e/f): o técnico do clube da CPU e a rivalidade com você.
+  const t = mine ? null : treinadorDaCpu(career, id);
+  const riv = mine ? null : ((career as { rivalidades?: Record<string, { desde: number; lado: string }> }).rivalidades || {})[id] || null;
+  const coach = t ? {
+    name: t.nome, style: t.estilo.texto,
+    record: t.retrospecto.jogos ? `Contra você: ${t.retrospecto.v}V ${t.retrospecto.e}E ${t.retrospecto.d}D (${t.retrospecto.golsPro} x ${t.retrospecto.golsContra} nos gols)` : "Ainda não enfrentou você",
+    rivalry: riv ? `Rival desde ${riv.desde}` : null,
+  } : null;
   return {
-    id, name, mine, crest: team,
+    id, name, mine, crest: team, coach,
     sub: mine ? "Seu clube" : pos ? `${where}` : "Clube",
     stats: [
       { label: "Atletas", value: squad.length ? String(squad.length) : "—" },

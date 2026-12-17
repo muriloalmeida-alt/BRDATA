@@ -64,6 +64,8 @@ export type LineupPhase = "formacao" | "com" | "sem";
 export type Phases = { comBola?: string; semBola?: string };
 const PHASE_TABS: [LineupPhase, string][] = [["formacao", "Formação"], ["com", "Com bola"], ["sem", "Sem bola"]];
 const pct = (x: number) => { const v = Math.round((x - 1) * 100); return v === 0 ? "0%" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`; };
+// "PONTA D" → "ponta D" (a sigla do lado fica maiúscula).
+const slotName = (s: string) => s.toLowerCase().replace(/ ([a-z])$/, (_, c: string) => ` ${c.toUpperCase()}`);
 export function phaseRows(m: LineupModel, design: string | undefined): PitchSlot[][] {
   if (!design) return m.rows;
   const byIndex = new Map(m.rows.flat().map((s) => [s.index, s]));
@@ -163,6 +165,12 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
         </section>
       )}
 
+      {phase === "formacao" && m.foreigners.count > 0 && (
+        <p className={`lu-effect lu-note${m.foreigners.count > m.foreigners.max ? " is-neg" : ""}`} role="status">Estrangeiros relacionados: {m.foreigners.count} de {m.foreigners.max} permitidos.</p>
+      )}
+      {phase === "formacao" && m.outOfPosition.length > 0 && (
+        <p className="lu-effect lu-note lu-oop" role="status">Fora de posição: {m.outOfPosition.map((o) => `${o.name} como ${slotName(o.slot)} (−${o.pct}%)`).join(", ")}. Rende menos em campo.</p>
+      )}
       <section className="lu-pitch" aria-label={phase === "formacao" ? `Titulares, formação ${m.formation}` : `Titulares, desenho ${phase === "com" ? "com" : "sem"} bola ${design || m.formation}`}>
         {phase === "formacao"
           ? <PitchPlayers rows={m.rows} slotHref={(i) => `${BASE}/escalacao/trocar?vaga=${i}`} />

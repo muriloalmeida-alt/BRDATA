@@ -19,7 +19,11 @@ export function faixaDaSemana(career: any): DiaDaFaixa[];
 export function continentalPendente(career: any): any;
 export interface Decisao { chave: string; tipo: string; titulo: string; sub: string; rota: string; prazo?: string }
 export function decisoesAbertas(career: any, extra?: { coletiva?: boolean }): Decisao[];
-export function atualizarPrazos(career: any, decisoes: Decisao[], hoje: string): string[];
+export function atualizarPrazos(career: any, decisoes: Decisao[], hoje: string, per?: number): string[];
+export const HORA_FIM_DO_PERIODO: number[];
+export function lerPrazo(p: string | null | undefined): { data: string; per: number; hora: number } | null;
+export function montarPrazo(data: string, per: number): string;
+export function prazoChegou(p: string, data: string, per: number): boolean;
 export function adiarPrazo(career: any, chave: string, hoje: string): string | null;
 export function carimbar(career: any): number;
 export function decisoesNovas(antes: Decisao[], depois: Decisao[]): Decisao[];
