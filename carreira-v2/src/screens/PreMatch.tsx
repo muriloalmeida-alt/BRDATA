@@ -90,6 +90,13 @@ export function PreMatch({ m, myId, onAutoLineup }: { m: PreMatchModel; myId: st
             </Link>
           ))}
           {opp && (
+            // SEMANA-001 (R07): análise do adversário, regras e sugestão da comissão.
+            <Link className="row" to={`${BASE}/preparacao`}>
+              <span className="row-body"><span className="row-title">Preparação</span><span className="row-sub">Adversário, regras do jogo e sugestão da comissão</span></span>
+              <IconChevron className="row-chevron" />
+            </Link>
+          )}
+          {opp && (
             <Link className="row" to={`${BASE}/retrospecto?id=${encodeURIComponent(String(opp.id))}`}>
               <span className="row-body"><span className="row-title">Histórico do duelo</span><span className="row-sub">Seus jogos contra o {opp.name} nesta carreira</span></span>
               <IconChevron className="row-chevron" />

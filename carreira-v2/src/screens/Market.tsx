@@ -13,7 +13,7 @@
 // - /carreira/mercado/oferta: proposta pendente por um jogador seu (CAP05-T05, 18).
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
-import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, offerCost, type PayTerms } from "../domain/market.ts";
+import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketSeasonSummary, offerCost, type PayTerms } from "../domain/market.ts";
 import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
@@ -241,6 +241,22 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
             {career.mundoLeve ? <NavRow to={`${M}/mundo`} title="Clubes de outros países" sub="Filtros de país e liga" /> : null}
             <NavRow to={`${M}/agentes-livres`} title="Agentes livres" sub="Sem taxa de transferência, só o salário" value={(i.agentesLivres || []).length ? String((i.agentesLivres || []).length) : null} />
           </nav>
+          {(() => {
+            const r = marketSeasonSummary(career);
+            if (!r.encerradas && !r.andamento) return null;
+            return (
+              <section className="wk-sec" aria-labelledby="mk-sum"><h2 className="kicker-caps" id="mk-sum">Mercado nesta temporada</h2>
+                <dl className="mk-sum">
+                  <div><dt>Entradas</dt><dd>{r.entradas}</dd></div>
+                  <div><dt>Saídas</dt><dd>{r.saidas}</dd></div>
+                  <div><dt>Empréstimos</dt><dd>{r.emprestimos}</dd></div>
+                  <div><dt>Saldo</dt><dd className={r.saldo < 0 ? "is-neg" : r.saldo > 0 ? "is-pos" : ""}>{r.saldoLabel}</dd></div>
+                  <div><dt>Em andamento</dt><dd>{r.andamento}</dd></div>
+                  <div><dt>Encerradas</dt><dd>{r.encerradas}</dd></div>
+                </dl>
+              </section>
+            );
+          })()}
           <div className="sq-tools mk-tools">
             <label className="sr-only" htmlFor="mk-q">Buscar jogador</label>
             <input id="mk-q" className="pr-input sq-search" type="search" placeholder="Buscar jogador ou clube" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} />
@@ -314,6 +330,7 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
           <nav className="wk-sec" aria-label="Mais">
             {t.loan.ok ? <NavRow to={`${M}/emprestimo?clube=${encodeURIComponent(clubId)}&id=${encodeURIComponent(p.id)}`} title="Pedir empréstimo" />
               : <button type="button" className="row pr-row sp-off" aria-disabled="true" onClick={() => setErr(t.loan.why)}><span className="row-body"><span className="row-title">Pedir empréstimo</span><span className="row-sub">{t.loan.why}</span></span></button>}
+            <NavRow to={`${BASE}/atleta?id=${encodeURIComponent(p.id)}`} title="Perfil e 32 atributos" />
             <NavRow to={`${BASE}/elenco/comparar?ext=${encodeURIComponent(`${clubId}:${p.id}`)}`} title="Comparar com meu elenco" />
             <NavRow to={`${BASE}/clube-elenco?id=${encodeURIComponent(clubId)}`} title={`Elenco do ${club ? club.name : "clube"}`} />
           </nav>
@@ -365,6 +382,12 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
   const [years, setYears] = useState(3);
   const [pv, setPv] = useState<OfferPreview | null>(null);
   const [opId] = useState(newOpId);
+  // SEMANA-001 (R04): cláusulas opcionais (recolhidas por padrão).
+  const [bonus, setBonus] = useState("");
+  const [bonusGames, setBonusGames] = useState(20);
+  const [secret, setSecret] = useState(false);
+  const [sellOn, setSellOn] = useState(0);
+  const v6 = !!(career.economia && career.economia.versao >= 6);
   // MERCADO-001 (economia v5): as condições de pagamento (à vista ou entrada +
   // meses), editadas em "Editar condições".
   const v5 = !!(career.economia && career.economia.versao >= 5);
@@ -386,7 +409,8 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
     if (busy) return;
     setBusy(true); setErr(null);
     const mensal = v5 ? engineTerms(terms, Number(value) || 0) : null;
-    const r = await MarketGateway.propose(clubId, id, Number(value) || 0, v5 ? 1 : n, { salario: Number(wage) || 0, papel: role, anos: years, ...(mensal || {}) }, opId);
+    const r = await MarketGateway.propose(clubId, id, Number(value) || 0, v5 ? 1 : n, { salario: Number(wage) || 0, papel: role, anos: years, ...(mensal || {}),
+      ...(Number(bonus) > 0 ? { bonus: { valor: Number(bonus), jogos: bonusGames } } : {}), ...(secret ? { sigilosa: true } : {}), ...(v6 && sellOn ? { revendaPct: sellOn } : {}) }, opId);
     setBusy(false);
     if (r.ok) { setSent(r); onChanged(); } else setErr(msgOf(r));
   };
@@ -436,6 +460,16 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
           ) : <Installments value={n} options={(info as MarketInfo).parcelas} onChange={setN} />}
           <p className="wk-note">Propor menos que o valor de mercado é possível, mas o clube pode recusar, pedir mais ou demorar para responder.</p>
         </section>
+        <details className="wk-sec pr-pad mk-clauses">
+          <summary className="row pr-row"><span className="row-body"><span className="row-title">Cláusulas</span><span className="row-sub">{[Number(bonus) > 0 ? `bônus ${moneyShort(Number(bonus))} com ${bonusGames} jogos` : null, secret ? "sigilosa" : "pública", sellOn ? `revenda ${sellOn}%` : null].filter(Boolean).join(" · ")}</span></span><IconChevron className="row-chevron" /></summary>
+          <MoneyInput id="pp-b" label="Bônus por jogos na temporada (R$, opcional)" value={bonus} onChange={setBonus} />
+          <Seg id="pp-bj" label="Jogos para pagar o bônus" value={bonusGames} opts={[10, 20, 30].map((j) => [j, `${j}`] as [number, string])} onChange={setBonusGames} />
+          <p className="wk-note">Dinheiro condicionado: só é pago se ele fizer os jogos nesta temporada. O vendedor conta metade do bônus no valor (até metade da proposta).</p>
+          {v6 && <Seg id="pp-ro" label="Percentual de revenda ao vendedor" value={sellOn} opts={[0, 10, 15, 20].map((x) => [x, x ? `${x}%` : "Sem"] as [number, string])} onChange={setSellOn} />}
+          {v6 && <p className="wk-note">Base: o valor da sua próxima venda dele. Com revenda, o vendedor aceita uma taxa fixa menor.</p>}
+          <Seg id="pp-sg" label="Divulgação" value={secret ? 1 : 0} opts={[[0, "Pública"], [1, "Sigilosa"]] as [number, string][]} onChange={(x) => setSecret(x === 1)} />
+          <p className="wk-note">Sigilosa: nenhum concorrente fica sabendo, mas sem disputa o clube pede cerca de 3% a mais.</p>
+        </details>
         <section className="wk-sec pr-pad" aria-labelledby="pp-at"><h2 className="kicker-caps" id="pp-at">Para o jogador</h2>
           <MoneyInput id="pp-s" label="Salário mensal oferecido (R$)" value={wage || ""} onChange={setWage} />
           <Seg id="pp-r" label="Papel prometido" value={role} opts={ROLES.map((r) => [r, ROLE[r]] as [OfferRole, string])} onChange={setRole} />
@@ -814,7 +848,7 @@ export function SaleOffers({ career, id, onChanged }: { career: Career; id: stri
           {l.offers.map((o) => (
             <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} className={`row pr-check mk-offer${pick === o.id ? " is-on" : ""}`} onClick={() => setPick(o.id)}>
               <span className="pr-box" aria-hidden="true">{pick === o.id && <IconCheck />}</span>
-              <span className="row-body"><span className="row-title">{o.club}</span><span className="row-sub">Valor {o.value} · {o.installments}</span></span>
+              <span className="row-body"><span className="row-title">{o.club}</span><span className="row-sub">Valor {o.value} · {o.installments} · agora {o.now}</span>{o.tags.length > 0 && <span className="mk-offer-tags">{o.tags.map((t) => <span key={t} className="mk-offer-tag">{t}</span>)}</span>}</span>
             </button>
           ))}
         </div>

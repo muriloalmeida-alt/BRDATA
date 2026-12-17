@@ -9,6 +9,7 @@
 // - Avisos (sino, P8): folha aberta pelo topo do Início.
 import { useEffect, useRef, useState } from "react";
 import { WeekGateway, weekStore } from "../adapters/week.ts";
+import type { DayDecision } from "../domain/day.ts";
 import { buildWeekDone, type FriendlyModel, type NewsModel, type NoticesModel, type SkipInfo, type WeekSummary } from "../domain/week.ts";
 import { Crest, Wordmark } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
@@ -277,20 +278,34 @@ export function News({ m }: { m: NewsModel }) {
 const NOTICE_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   calendario: IconCalendar, lesao: IconAlert, proposta: IconMail, posicao: IconTrophy, olheiro: IconUsers, loja: IconGift, partida: IconPitch,
 };
-export function NoticesSheet({ m, onClose }: { m: NoticesModel; onClose: () => void }) {
+// SEMANA-001 (R02): o sino separa o que pede decisão (derivado do estado,
+// com prazo), o que pede atenção e o que é só informação.
+export function NoticesSheet({ m, decisions = [], onClose }: { m: NoticesModel; decisions?: DayDecision[]; onClose: () => void }) {
   return (
     <Sheet labelledBy="nt-t" onDismiss={onClose}>
       <h2 id="nt-t" className="sheet-title">Avisos</h2>
+      {decisions.length > 0 && (<>
+        <h3 className="kicker-caps nt-group">Aguardam você</h3>
+        <ul className="sheet-list nt-list">
+          {decisions.map((d) => (
+            <li key={d.key} className="nt-item nt-item--dec">
+              <IconAlert className="nt-ico is-new" />
+              <Link className="nt-body" to={`${BASE}${d.to}`} onClick={onClose}><span className="nt-text">{d.title}</span><span className="nt-when">{d.sub}{d.dueLabel ? ` · ${d.dueLabel}` : ""}</span></Link>
+            </li>
+          ))}
+        </ul>
+        {m.items.length > 0 && <h3 className="kicker-caps nt-group">Avisos</h3>}
+      </>)}
       {m.items.length ? (
         <ul className="sheet-list nt-list">
           {m.items.map((n) => (
             <li key={n.key} className="nt-item">
               {(() => { const I = NOTICE_ICON[n.kind] || IconAlert; return <I className={`nt-ico${n.unread ? " is-new" : ""}`} />; })()}
-              <span className="nt-body"><span className="nt-text">{n.unread && <span className="sr-only">Novo: </span>}{n.text}</span><span className="nt-when">{n.when}</span></span>
+              <span className="nt-body"><span className="nt-text">{n.unread && <span className="sr-only">Novo: </span>}{n.text}</span><span className="nt-when">{n.level === "atencao" ? "Atenção · " : ""}{n.when}</span></span>
             </li>
           ))}
         </ul>
-      ) : <p className="wk-note">Nenhum aviso ainda. Lesões, propostas, posição na tabela e olheiros aparecem aqui quando acontecem.</p>}
+      ) : decisions.length ? null : <p className="wk-note">Nenhum aviso ainda. Lesões, propostas, posição na tabela e olheiros aparecem aqui quando acontecem.</p>}
       <button type="button" className="text-btn" data-autofocus onClick={onClose}>Fechar</button>
     </Sheet>
   );

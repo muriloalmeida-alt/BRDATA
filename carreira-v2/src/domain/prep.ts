@@ -26,7 +26,13 @@ export interface TrainingData {
   duracao: { min: number; max: number; passo: number; padrao: Record<string, number> };
   resumo: { fadigaMedia: number; moral: number; folgas: number };
   elenco: { id: string; nome: string; posicao: string | null; condicao: number; fadigaProjetada: number }[];
+  // SEMANA-001 (R05).
+  delegado?: boolean;
+  comissao?: { id: string; nome: string; motivo: string };
+  atencao?: { id: string; name: string; condicao: number }[];
+  planos?: Record<string, IndividualPlan>;
 }
+export interface IndividualPlan { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; semanas?: number }
 export interface TrainingDayInput { foco: string; intensidade?: string; grupo?: string; duracao?: number; jogador?: string | null }
 
 export const FOCUS_LABEL: Record<string, string> = { tecnico: "Técnico", fisico: "Físico", tatico: "Tático", descanso: "Descanso", jogo: "Jogo" };

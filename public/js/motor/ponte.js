@@ -19,13 +19,16 @@
    Gravar é com a página (ambiente.gravar, a ponteGravar de sempre) até a
    G1c. Não chama a tela: avisos viram o evento "aviso".
 =================================================================== */
+import * as promessas from "./promessas.js";
+import * as treinoInd from "./treinoindividual.js";
+import * as taticafases from "./taticafases.js";
 import { carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, coletivaPendente } from "./estado.js";
-import { stadiumUpgradeBonusFor } from "./aovivo.js";
+import { stadiumUpgradeBonusFor, MAX_SUBS_PER_MATCH } from "./aovivo.js";
 import { garantirCamisas, trocarCamisa } from "./camisas.js";
 import { BOARD_REQUEST_COOLDOWN, OFFER_WAIT_ROUNDS, SCOUT_GROUP_LABEL, SCOUT_MARKET, STADIUM_UPGRADES, acceptCounterOffer, acceptListingOffer, acceptLoanOfferIn, acceptOffer, applyTalkEffect, boardRequest, canTalkTo, cancelListing, computeLeaderboardScore, createListing, declineOffer, finalizeLoanIn, finalizeLoanOut, findInterestedBuyer, fireTechnicalStaff, hireScout, hireTechnicalStaff, increaseOffer, isContractExpiring, isLoanOutRefused, listingFor, markLineupDirty, recruitProspectToBase, rejectListingOffer, rejectLoanOfferIn, releaseScout, renewalVerdict, scoutAllowedRegions, scoutingAvailableRegions, setLoanListed, signSponsorProposal, startScoutMission, startStadiumUpgrade, submitOfferOut, withdrawOffer, contratarAgenteLivre, salarioDoAgenteLivre, mesesAteORetorno } from "./clube.js";
-import { FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, TACTIC_AXES, computeHumanStrength } from "./fechamento.js";
+import { FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, TACTIC_AXES, computeHumanStrength, posturaDaCpu } from "./fechamento.js";
 import { firePressConference } from "./posjogo.js";
-import { noticiaDoBanco, calendarOn, MAX_PRINCIPAL, revendaLiberadaDe, REGION_LABEL, SCOUT_MISSION_DURATIONS, SCOUT_MISSION_TYPES, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarTurnKey, leagueSquadFor, marketTeamsPool, pendingOfferOutFor, capacidadeDoTecnico, estadoFinanceiroDoTecnico, pushLedger, subPositionOf, transferWindowStatus } from "./semana.js";
+import { noticiaDoBanco, calendarOn, calendarWeek, MAX_PRINCIPAL, revendaLiberadaDe, REGION_LABEL, SCOUT_MISSION_DURATIONS, SCOUT_MISSION_TYPES, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarTurnKey, leagueSquadFor, marketTeamsPool, pendingOfferOutFor, capacidadeDoTecnico, estadoFinanceiroDoTecnico, pushLedger, subPositionOf, transferWindowStatus } from "./semana.js";
 import { abbreviateName, fmtBRL } from "./texto.js";
 import { autoLineup, defaultSectorTactics, evaluateAlwaysCheckableAchievements, generateSponsorProposals, goleirosDeEmergencia, initialStadium } from "./virada.js";
 import * as financas from "./financas.js";
@@ -457,6 +460,53 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       return { ok: true, salario: loanWage, ...(v6 ? { taxa: parceiros.taxaDoEmprestimo(CAREER, clubId, p, pct), modalidade: economia.modalidadeDoEmprestimo(p, pct) } : {}) };
 }
 
+// SEMANA-001 (R07): a preparação do próximo jogo da liga — adversário
+// (formação provável pela postura do técnico dele, ponto forte, desfalques,
+// últimos 5), regras do jogo e a sugestão da comissão (um desenho de fase).
+// Só leitura (a postura da CPU é a mesma que o jogo vai usar).
+export function prepararJogo() {
+  const CAREER = carreiraAtual();
+  const jogo = comissaoProximoJogo();
+  if (!jogo) return null;
+  const opp = teamById(jogo.adversarioId), me = teamById(CAREER.clubId);
+  if (!opp || !me) return null;
+  const postura = posturaDaCpu(jogo.adversarioId, CAREER.clubId, !jogo.casa);
+  const f = (t) => estado.forcaDeJogo(t);
+  const fo = f(opp), fm = f(me);
+  const liga = ligaAtual().map(f).filter((x) => x.atk && x.def);
+  const mAtk = liga.reduce((t, x) => t + x.atk, 0) / Math.max(1, liga.length), mDef = liga.reduce((t, x) => t + x.def, 0) / Math.max(1, liga.length);
+  const atkRel = fo.atk / mAtk, defRel = mDef / fo.def; // > 1 = melhor que a média
+  const sq = leagueSquadFor(String(jogo.adversarioId)).slice().sort((a, b) => b.overall - a.overall);
+  const top = sq.slice(0, 11);
+  const fora = top.filter((p) => p.status && p.status !== "ok");
+  const destaque = sq.find((p) => !p.status || p.status === "ok");
+  const res = [];
+  for (let r = CAREER.currentRound - 1; r >= 1 && res.length < 5; r--) {
+    const m = ((CAREER.resultsByRound || {})[r] || []).find((x) => String(x.home) === String(jogo.adversarioId) || String(x.away) === String(jogo.adversarioId));
+    if (!m) continue;
+    const casa = String(m.home) === String(jogo.adversarioId);
+    const gp = casa ? m.gh : m.ga, gc = casa ? m.ga : m.gh;
+    res.push(gp > gc ? "V" : gp < gc ? "D" : "E");
+  }
+  const razao = (fm.atk / Math.max(0.01, fm.def)) / Math.max(0.01, fo.atk / Math.max(0.01, fo.def));
+  const bloq = escalacao.bloqueioInicio(CAREER.lineup, CAREER.squad, CAREER.currentRound);
+  const sugestao = taticafases.sugestaoDaComissao({ postura, razao, adversario: `O ${opp.name}` });
+  const fases = CAREER.taticaFases || {};
+  return {
+    adversario: {
+      id: String(jogo.adversarioId), nome: opp.name, casa: jogo.casa, rodada: jogo.rodada,
+      formacao: postura ? postura.formation : null, postura: postura ? postura.nome : null,
+      pontoForte: atkRel >= defRel ? "Ataque" : "Defesa", pontoFraco: atkRel >= defRel ? "Defesa" : "Ataque",
+      desfalques: fora.length, desfalquesNomes: fora.slice(0, 3).map((p) => abbreviateName(p.name)),
+      destaque: destaque ? { nome: abbreviateName(destaque.name), overall: destaque.overall } : null,
+      ultimos: res,
+    },
+    regras: { banco: escalacao.RESERVAS, substituicoes: MAX_SUBS_PER_MATCH, pendencias: bloq && bloq.pendencias ? bloq.pendencias.length : 0 },
+    sugestao: { ...sugestao, aplicada: Object.entries(sugestao.fases).every(([k, v]) => fases[k] === v) },
+    fases,
+  };
+}
+
 // Comandos de gestão da ponte (mesmo texto de window.BRDATA_PONTE).
 export const comandosGestao = {
     async renovar(id, salario, anos) {
@@ -505,6 +555,8 @@ export const comandosGestao = {
       if (!canTalkTo(p)) return { ok: false, motivo: "sem-conversa" };
       if (!["apoiar", "prometer", "cobrar"].includes(opcao)) return { ok: false, motivo: "opcao-invalida" };
       const fx = applyTalkEffect(p, opcao);
+      // SEMANA-001 (R09): a promessa de mais chances ganha prazo (3 de 5 jogos).
+      if (opcao === "prometer") promessas.prometerMinutos(p, { rodada: CAREER.currentRound, temporada: CAREER.seasonYear });
       const r = await ambiente.gravar();
       return r.ok ? { ok: true, efeito: fx.applied, texto: fx.resultText, moral: p.morale } : r;
     },
@@ -591,6 +643,10 @@ export const comandosGestao = {
         const mensal = termos && Number(termos.meses) > 0 ? { entrada: Math.max(0, Math.round(Number(termos.entrada) || 0)), meses: Math.min(24, Math.round(Number(termos.meses))) } : null;
         const cap = capacidadeDoTecnico(Math.max(1000, Math.round(Number(valor) || 0)), Number(parcelas), t.salario, mensal);
         if (cap && !cap.ok) return { ok: false, motivo: cap.motivo === "folha" ? "teto" : cap.motivo, mensagem: cap.mensagem, limites: cap.limites };
+        // SEMANA-001 (R04): bônus por jogos (até metade do valor; 5 a 30 jogos), validado antes de enviar.
+        const bonus = termos && termos.bonus && Number(termos.bonus.valor) > 0
+          ? { valor: Math.round(Number(termos.bonus.valor) / 1000) * 1000, jogos: Math.round(Number(termos.bonus.jogos)) } : null;
+        if (bonus && (bonus.valor > Math.round(Number(valor) || 0) / 2 || !(bonus.jogos >= 5 && bonus.jogos <= 30))) return { ok: false, motivo: "bonus-invalido", mensagem: "Bônus de até metade do valor, por 5 a 30 jogos." };
         const r = submitOfferOut(String(clubId), playerId, valor, parcelas);
         if (!r.ok) return { ok: false, motivo: r.motivo, mensagem: r.texto };
         // Uma nova proposta substitui a recusada pelo mesmo jogador.
@@ -600,6 +656,8 @@ export const comandosGestao = {
         if (fora) r.offer.foraDaJanela = true;
         // v6: percentual de revenda (10%–20%) em troca de uma taxa fixa menor.
         if (economia.economiaV6(CAREER) && termos && Number(termos.revendaPct) >= economia.REVENDA.faixa[0] && Number(termos.revendaPct) <= economia.REVENDA.faixa[1]) r.offer.revendaPct = Math.round(Number(termos.revendaPct));
+        if (bonus) r.offer.bonusJogos = bonus;
+        if (termos && termos.sigilosa) r.offer.sigilosa = true;
         return { ok: true, id: r.offer.id, valor: r.value, ...(fora ? { foraDaJanela: true, chegaEm: acordos.quandoChega(CAREER) } : {}) };
       });
     },
@@ -1325,6 +1383,12 @@ export const comandosGestao = {
       CAREER.manMarking = { opponentId: opp, myPlayerId: meuId, rivalPlayerId: rivalId };
       return ambiente.gravar();
     },
+    // SEMANA-001 (R07): preparação do próximo jogo.
+    preparacao() {
+      if (!carreiraAtual()) return { ok: false, motivo: "sem-carreira" };
+      const r = prepararJogo();
+      return r ? { ok: true, ...r } : { ok: false, motivo: "sem-jogo" };
+    },
     treino() {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
@@ -1349,7 +1413,63 @@ export const comandosGestao = {
           folgas,
         },
         elenco: relevant.map((p) => ({ id: p.id, nome: p.name, posicao: SUBPOS_LABEL[subPositionOf(p)] || null, condicao: Math.round(cond(p)), fadigaProjetada: Math.round(100 - (projected.get(p.id) ?? cond(p))) })),
+        // SEMANA-001 (R05): treino delegado, sugestão da comissão e planos individuais.
+        delegado: !!CAREER.treinoDelegado,
+        comissao: (() => { const wk = calendarOn() ? calendarWeek() || {} : {}; const e = treinoInd.planoDaComissao({ squad: CAREER.squad, preseason: wk.p === "pre" }); return { ...e, nome: (treino.TRAINING_SCHEMES.find((x) => x.id === e.id) || {}).name || e.id }; })(),
+        atencao: treinoInd.atencaoDaComissao({ squad: CAREER.squad, titulares: CAREER.lineup && CAREER.lineup.starters }),
+        planos: { ...(CAREER.planosIndividuais || {}) },
       };
+    },
+    // SEMANA-001 (R05): a comissão monta a semana (vale da próxima semana aplicada).
+    async delegarTreino(sim) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (sim) CAREER.treinoDelegado = true; else { delete CAREER.treinoDelegado; delete CAREER.treinoDaComissao; }
+      return ambiente.gravar();
+    },
+    // plano: { tipo: "atributo", atributo } | { tipo: "recuperacao" } | { tipo: "posicao", grupo } | null (tira).
+    async salvarPlanoIndividual(id, plano) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const p = CAREER.squad.find((x) => String(x.id) === String(id));
+      if (!p) return { ok: false, motivo: "jogador-invalido" };
+      const planos = { ...(CAREER.planosIndividuais || {}) };
+      if (!plano) delete planos[String(p.id)];
+      else {
+        const novo = plano.tipo === "atributo" ? { tipo: "atributo", atributo: String(plano.atributo) } : plano.tipo === "posicao" ? { tipo: "posicao", grupo: String(plano.grupo), semanas: 0 } : { tipo: plano.tipo };
+        if (!treinoInd.validarPlano(p, novo)) return { ok: false, motivo: "plano-invalido", mensagem: "Esse plano não serve para esse atleta." };
+        const atual = planos[String(p.id)];
+        // Continuar aprendendo a mesma posição não zera as semanas.
+        if (atual && atual.tipo === "posicao" && novo.tipo === "posicao" && atual.grupo === novo.grupo) novo.semanas = atual.semanas || 0;
+        planos[String(p.id)] = novo;
+      }
+      if (Object.keys(planos).length) CAREER.planosIndividuais = planos; else delete CAREER.planosIndividuais;
+      return ambiente.gravar();
+    },
+    // SEMANA-001 (R06): desenhos com bola / sem bola (null = igual à formação).
+    async salvarFases(fases) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const f = fases || {};
+      const comBola = f.comBola == null ? null : String(f.comBola), semBola = f.semBola == null ? null : String(f.semBola);
+      if ((comBola && !taticafases.DESENHOS_COM_BOLA.includes(comBola)) || (semBola && !taticafases.DESENHOS_SEM_BOLA.includes(semBola))) return { ok: false, motivo: "desenho-invalido" };
+      if (comBola || semBola) CAREER.taticaFases = { ...(comBola ? { comBola } : {}), ...(semBola ? { semBola } : {}) }; else delete CAREER.taticaFases;
+      return ambiente.gravar();
+    },
+    async salvarInstrucaoIndividual(id, tipo) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      const p = CAREER.squad.find((x) => String(x.id) === String(id));
+      if (!p) return { ok: false, motivo: "jogador-invalido" };
+      const ins = { ...(CAREER.instrucoesIndividuais || {}) };
+      if (!tipo) delete ins[String(p.id)];
+      else {
+        const i = taticafases.INSTRUCOES[tipo];
+        if (!i || !i.grupos.includes(p.group)) return { ok: false, motivo: "instrucao-invalida", mensagem: "Essa instrução não serve para a posição dele." };
+        ins[String(p.id)] = tipo;
+      }
+      if (Object.keys(ins).length) CAREER.instrucoesIndividuais = ins; else delete CAREER.instrucoesIndividuais;
+      return ambiente.gravar();
     },
     async salvarDiaTreino(dia, entrada) {
       const CAREER = carreiraAtual();

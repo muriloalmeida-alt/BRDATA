@@ -15,13 +15,15 @@ import { shortName } from "../domain/lineup.ts";
 import type { Player } from "../domain/types.ts";
 import { Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
-import { IconAlert, IconCheck, IconChevron } from "../ui/icons.tsx";
+import { IconAlert, IconCheck, IconChevron, IconList, IconMail, IconPitch, IconTraining } from "../ui/icons.tsx";
+import { LEARN_WEEKS, POSITION_NAME, attributeName, moraleWord, planLabel, trainableAttributes } from "../domain/athlete.ts";
 import { BASE, Link, goBackTo } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
 import "./home.css";
 import "./calendar.css";
 import "./week.css";
 import "./prep.css";
+import "./athlete.css";
 
 const TR = `${BASE}/treino`;
 
@@ -119,6 +121,58 @@ function DaySheet({ day, data, onClose, onSaved }: { day: TrainingDay; data: Tra
 }
 
 // ---------- Treinamento semanal ----------
+// ---------- SEMANA-001 (R05): comissão técnica ----------
+// Sugestão de poupar titulares cansados (aplica recuperação individual),
+// treino delegado e atalho para os planos individuais.
+const firstName = (n: string) => shortName(n).split(" ")[0];
+function Commission({ d, onDone }: { d: TrainingData; onDone: (msg: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const atencao = (d.atencao || []).filter((a) => !(d.planos || {})[a.id]);
+  const nPlans = Object.keys(d.planos || {}).length;
+  const names = atencao.slice(0, 2).map((a) => firstName(a.name));
+  const rest = atencao.length - names.length;
+  const spare = async () => {
+    if (busy) return;
+    setBusy(true); setErr(null);
+    for (const a of atencao) {
+      const r = await PrepGateway.savePlan(a.id, { tipo: "recuperacao" });
+      if (!r.ok) { setBusy(false); setErr(errText(r)); return; }
+    }
+    setBusy(false);
+    onDone(`Recuperação aplicada a ${atencao.length} ${atencao.length === 1 ? "jogador" : "jogadores"}.`);
+  };
+  const delegate = async () => {
+    if (busy) return;
+    setBusy(true); setErr(null);
+    const r = await PrepGateway.delegate(!d.delegado);
+    setBusy(false);
+    if (r.ok) onDone(d.delegado ? "Você volta a montar o treino." : "A comissão monta o treino a partir desta semana."); else setErr(errText(r));
+  };
+  return (
+    <section className="wk-sec" aria-labelledby="tr-c">
+      <h2 className="kicker-caps" id="tr-c">Comissão técnica</h2>
+      {atencao.length > 0 && (
+        <div className="tr-spare">
+          <p className="tr-spare-title">Poupar {names.join(" e ")}{rest > 0 ? ` e mais ${rest}` : ""}</p>
+          <p className="tr-spare-sub">A comissão recomenda recuperação para {atencao.length === 1 ? "o titular" : `os ${atencao.length} titulares`} abaixo de 70% de condição.</p>
+          <button type="button" className="state-btn tr-spare-btn" aria-disabled={busy || undefined} onClick={spare}>{busy ? "Aplicando…" : "Aplicar recuperação"}</button>
+        </div>
+      )}
+      <Link className="row pr-row" to={`${TR}/individual`}>
+        <span className="row-body"><span className="row-title">Ajustar individualmente</span><span className="row-sub">{nPlans ? `${nPlans} ${nPlans === 1 ? "jogador" : "jogadores"} com plano` : "Atributo, recuperação ou posição"}</span></span>
+        <IconChevron className="row-chevron" />
+      </Link>
+      <button type="button" role="switch" aria-checked={!!d.delegado} className="row pr-row tr-delegate" onClick={delegate}>
+        <span className="row-body"><span className="row-title">Delegar à comissão</span>
+          <span className="row-sub">{d.delegado && d.comissao ? `Esta semana: ${d.comissao.nome} · ${d.comissao.motivo}` : "Ajustar a carga conforme o calendário"}</span></span>
+        <span className={`tr-switch${d.delegado ? " is-on" : ""}`} aria-hidden="true" />
+      </button>
+      {err && <p className="inline-error" role="alert">{err}</p>}
+    </section>
+  );
+}
+
 export function TrainingWeek({ onChanged }: { onChanged: () => void }) {
   const [data, reload] = useRead(PrepGateway.training);
   const [day, setDay] = useState<TrainingDay | null>(null);
@@ -136,6 +190,7 @@ export function TrainingWeek({ onChanged }: { onChanged: () => void }) {
         <h1 className="screen-title">Prepare a semana.</h1>
         <span className="tb-bar" aria-hidden="true" />
         <p className="screen-sub">Defina foco, intensidade e grupo.</p>
+        <Commission d={d} onDone={done} />
         <section className="wk-sec" aria-labelledby="tr-k">
           <h2 className="kicker-caps" id="tr-k">Esquema da semana</h2>
           <button type="button" className="row pr-row" onClick={() => setModels(true)}><span className="row-body"><span className="row-title">Modelo da semana</span></span><span className="row-sub pr-val">{model ? model.nome : "Personalizado"}</span><IconChevron className="row-chevron" /></button>
@@ -274,3 +329,137 @@ export function Evolution({ player }: { player: Player }) {
   );
 }
 
+
+// ---------- SEMANA-001 (R05): plano individual ----------
+// /treino/individual: quem tem plano e o elenco; ?id=: o plano do atleta.
+type PlanPick = "nenhum" | "recuperacao" | "atributo" | "posicao";
+export function IndividualList({ squad }: { squad: Player[] }) {
+  const [data] = useRead(PrepGateway.training);
+  return <Loading data={data}>{() => {
+    const d = data as TrainingData;
+    const ids = new Set(d.elenco.map((e) => String(e.id)));
+    const list = squad.filter((p) => ids.has(String(p.id)));
+    const planos = d.planos || {};
+    const withPlan = list.filter((p) => planos[String(p.id)]);
+    const attention = new Set((d.atencao || []).map((a) => a.id));
+    const row = (p: Player) => (
+      <Link key={p.id} className="row pr-row" to={`${TR}/individual?id=${encodeURIComponent(p.id)}`}>
+        <span className="row-body"><span className="row-title">{shortName(p.name)}</span>
+          <span className="row-sub">{planLabel(planos[String(p.id)])}{attention.has(String(p.id)) && !planos[String(p.id)] ? " · comissão sugere poupar" : ""}</span></span>
+        <span className="row-sub pr-val">{Math.round(p.condition ?? 100)}%</span><IconChevron className="row-chevron" />
+      </Link>
+    );
+    return (
+      <div className="wk pr">
+        <Head ctx="Treino" back={TR} />
+        <h1 className="screen-title">Plano individual.</h1>
+        <span className="tb-bar" aria-hidden="true" />
+        <p className="screen-sub">Um plano por atleta, aplicado na semana de treino.</p>
+        {withPlan.length > 0 && <section className="wk-sec" aria-labelledby="ti-w"><h2 className="kicker-caps" id="ti-w">Com plano</h2>{withPlan.map(row)}</section>}
+        <section className="wk-sec" aria-labelledby="ti-a"><h2 className="kicker-caps" id="ti-a">Elenco</h2>{list.filter((p) => !planos[String(p.id)]).map(row)}</section>
+        <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(TR)}>Voltar ao treino</button></div>
+      </div>
+    );
+  }}</Loading>;
+}
+
+export function IndividualPlan({ player, onChanged }: { player: Player; onChanged: () => void }) {
+  const [data, reload] = useRead(PrepGateway.training);
+  const [pick, setPick] = useState<PlanPick | null>(null);
+  const [attr, setAttr] = useState<string | null>(null);
+  const [pos, setPos] = useState<"D" | "M" | "F" | null>(null);
+  const [sheet, setSheet] = useState<"atributo" | "posicao" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  return <Loading data={data}>{() => {
+    const d = data as TrainingData;
+    const cur = (d.planos || {})[String(player.id)];
+    const kind: PlanPick = pick ?? (cur ? cur.tipo : "nenhum");
+    const at = attr ?? (cur && cur.tipo === "atributo" ? cur.atributo! : null);
+    const gp = pos ?? (cur && cur.tipo === "posicao" ? cur.grupo! : null);
+    const recommended = (d.atencao || []).some((a) => a.id === String(player.id));
+    const attrs = trainableAttributes(player);
+    const groups = (["D", "M", "F"] as const).filter((g) => g !== player.group && !(player.posicoesExtras || []).includes(g));
+    const canLearn = player.group !== "G" && groups.length > 0;
+    const save = async () => {
+      if (busy) return;
+      if (kind === "atributo" && !at) { setSheet("atributo"); return; }
+      if (kind === "posicao" && !gp) { setSheet("posicao"); return; }
+      setBusy(true); setErr(null);
+      const r = await PrepGateway.savePlan(player.id, kind === "nenhum" ? null : kind === "atributo" ? { tipo: "atributo", atributo: at! } : kind === "posicao" ? { tipo: "posicao", grupo: gp! } : { tipo: "recuperacao" });
+      setBusy(false);
+      if (!r.ok) { setErr(errText(r)); return; }
+      setPick(null); setAttr(null); setPos(null);
+      setMsg(kind === "nenhum" ? "Plano retirado." : "Plano salvo. Vale a partir do treino desta semana.");
+      reload(); onChanged();
+    };
+    const opt = (k: PlanPick, title: string, sub: string, Icon: typeof IconCheck) => (
+      <button key={k} type="button" role="radio" aria-checked={kind === k} className={`row pr-row ti-opt${kind === k ? " is-on" : ""}`}
+        onClick={() => { setPick(k); setMsg(null); if (k === "atributo" && !at) setSheet("atributo"); if (k === "posicao" && !gp) setSheet("posicao"); }}>
+        <Icon className="row-icon" />
+        <span className="row-body"><span className="row-title">{title}</span><span className="row-sub">{sub}</span></span>
+        {kind === k ? <IconCheck className="row-chevron" /> : <IconChevron className="row-chevron" />}
+      </button>
+    );
+    return (
+      <div className="wk pr">
+        <Head ctx="Treino" back={`${TR}/individual`} />
+        <h1 className="screen-title">Plano individual.</h1>
+        <span className="tb-bar" aria-hidden="true" />
+        <p className="screen-sub">{shortName(player.name)} · {POSITION_NAME[player.group]}{(player as { camisa?: number | null }).camisa ? ` · Camisa ${(player as { camisa?: number | null }).camisa}` : ""}</p>
+        <dl className="at-stats ti-stats">
+          <div><dt>Condição</dt><dd>{Math.round(player.condition ?? 100)}%</dd></div>
+          <div><dt>Moral</dt><dd>{moraleWord(player.morale ?? 70)}</dd></div>
+          <div><dt>Geral</dt><dd>{player.overall}</dd></div>
+        </dl>
+        <section className="wk-sec" aria-labelledby="ti-p">
+          <h2 className="kicker-caps" id="ti-p">Plano da semana</h2>
+          <div role="radiogroup" aria-labelledby="ti-p">
+            {opt("recuperacao", "Recuperação", recommended ? "Recomendado pela comissão" : "+15% de condição por semana", IconCheck)}
+            {opt("atributo", "Treino específico", at ? `${attributeName(at)} · uma tentativa por semana` : "Escolha um atributo", IconTraining)}
+            {canLearn || (cur && cur.tipo === "posicao") ? opt("posicao", "Aprender posição", gp ? `${POSITION_NAME[gp]} · adaptação gradual${cur && cur.tipo === "posicao" && cur.grupo === gp ? ` (${cur.semanas || 0}/${LEARN_WEEKS})` : ` (${LEARN_WEEKS} semanas)`}` : "Adaptação gradual", IconPitch) : null}
+            {opt("nenhum", "Sem plano", "Treina com o grupo", IconList)}
+          </div>
+        </section>
+        <section className="wk-sec" aria-labelledby="ti-g">
+          <h2 className="kicker-caps" id="ti-g">Gestão do atleta</h2>
+          <Link className="row pr-row" to={`${BASE}/elenco/conversa?id=${encodeURIComponent(player.id)}`}><IconMail className="row-icon" /><span className="row-body"><span className="row-title">Conversar com {firstName(player.name)}</span><span className="row-sub">Minutos e papel no elenco</span></span><IconChevron className="row-chevron" /></Link>
+          <Link className="row pr-row" to={`${BASE}/elenco/ficha?id=${encodeURIComponent(player.id)}`}><IconList className="row-icon" /><span className="row-body"><span className="row-title">Contrato e mercado</span><span className="row-sub">Renovar, oferecer ou rescindir</span></span><IconChevron className="row-chevron" /></Link>
+        </section>
+        <div className="cal-foot">
+          <p className="sr-only" role="status" aria-live="polite">{msg || ""}</p>
+          {msg && <p className="pr-ok" aria-hidden="true">{msg}</p>}
+          {err && <p className="inline-error" role="alert">{err}</p>}
+          <button type="button" className="cta" aria-disabled={busy || undefined} onClick={save}>{busy ? "Salvando…" : "Salvar plano"}</button>
+        </div>
+        {sheet === "atributo" && (
+          <Sheet labelledBy="ti-at" onDismiss={() => setSheet(null)}>
+            <h2 id="ti-at" className="sheet-title">Treino específico</h2>
+            <p className="wk-sheet-text">Atributos que pesam na posição dele. O ganho respeita o potencial.</p>
+            <div className="sheet-list" role="radiogroup" aria-labelledby="ti-at">
+              {attrs.map((a) => (
+                <button key={a.id} type="button" role="radio" aria-checked={at === a.id} className={`sheet-opt pr-opt${at === a.id ? " is-on" : ""}`} onClick={() => { setAttr(a.id); setPick("atributo"); setSheet(null); }}>
+                  <span>{a.nome}<small>Hoje {a.valor}</small></span>{at === a.id && <IconCheck className="sheet-check" />}
+                </button>
+              ))}
+            </div>
+          </Sheet>
+        )}
+        {sheet === "posicao" && (
+          <Sheet labelledBy="ti-ps" onDismiss={() => setSheet(null)}>
+            <h2 id="ti-ps" className="sheet-title">Aprender posição</h2>
+            <p className="wk-sheet-text">{LEARN_WEEKS} semanas de adaptação. Depois a posição aparece no perfil dele e na escolha da escalação.</p>
+            <div className="sheet-list" role="radiogroup" aria-labelledby="ti-ps">
+              {groups.map((g) => (
+                <button key={g} type="button" role="radio" aria-checked={gp === g} className={`sheet-opt pr-opt${gp === g ? " is-on" : ""}`} onClick={() => { setPos(g); setPick("posicao"); setSheet(null); }}>
+                  <span>{POSITION_NAME[g]}</span>{gp === g && <IconCheck className="sheet-check" />}
+                </button>
+              ))}
+            </div>
+          </Sheet>
+        )}
+      </div>
+    );
+  }}</Loading>;
+}

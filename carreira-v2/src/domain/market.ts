@@ -265,6 +265,21 @@ export function buildNegotiation(o: OfferOut) {
   };
 }
 
+// SEMANA-001 (R04): cada proposta mostra quanto entra agora (1ª parcela) e
+// a lista marca a de maior valor garantido e a de mais dinheiro agora.
+type RawSaleOffer = { id: string; clubName: string; value: number; installments: number };
+export function saleOffers(list: RawSaleOffer[]) {
+  const now = (o: RawSaleOffer) => Math.round((o.value || 0) / Math.max(1, o.installments || 1));
+  const best = list.length > 1 ? list.reduce((a, b) => (b.value > a.value ? b : a)) : null;
+  const fast = list.length > 1 ? list.reduce((a, b) => (now(b) > now(a) ? b : a)) : null;
+  return list.map((o) => {
+    const tags: string[] = [];
+    if (best && o.id === best.id) tags.push("Maior valor garantido");
+    if (fast && o.id === fast.id) tags.push("Mais dinheiro agora");
+    return { id: o.id, club: o.clubName, value: moneyShort(o.value), installments: installmentsLabel(o.installments), now: moneyShort(now(o)), tags };
+  });
+}
+
 // ---------- Minhas vendas (CAP05-N05) e propostas recebidas (CAP05-N03) ----------
 export function buildSales(career: Career) {
   return (career.pendingListings || []).filter((l) => l.id).map((l) => {
@@ -272,7 +287,7 @@ export function buildSales(career: Career) {
     return {
       id: l.id!, playerId: String(l.playerId), short: shortName(l.playerName || p?.name || ""), position: p ? POSITION[p.group] : "",
       asking: moneyShort(l.askingValue || 0), market: moneyShort(l.marketValue ?? p?.value ?? 0),
-      offers: (l.offers || []).map((o) => ({ id: o.id, club: o.clubName, value: moneyShort(o.value), installments: installmentsLabel(o.installments) })),
+      offers: saleOffers(l.offers || []),
     };
   });
 }
@@ -356,5 +371,35 @@ export function offerCost(c: Capacity | undefined | null, years: number) {
       { label: "Espaço para parcelas (mês)", antes: c.antes.parcelas, depois: c.depois.parcelas },
       { label: "Espaço na folha (mês)", antes: c.antes.folha, depois: c.depois.folha },
     ] : [],
+  };
+}
+
+// ---------- Resumo do mercado na temporada (SEMANA-001, R04) ----------
+// O registro de transferências e o caixa guardam só a rodada, sem o ano;
+// como os dois vêm do mais recente para o mais antigo, a temporada atual é
+// o trecho do começo em que a rodada não volta a subir.
+function daTemporada<T extends { round: number }>(list: T[] | undefined, round: number): T[] {
+  const out: T[] = [];
+  let last = Math.max(0, round);
+  for (const e of list || []) {
+    const r = Number(e.round) || 0;
+    if (r > last) break;
+    out.push(e); last = r;
+  }
+  return out;
+}
+const SALDO_TIPOS = new Set(["transferencia", "venda", "parcela"]);
+export function marketSeasonSummary(career: Career) {
+  const round = career.currentRound || 0;
+  const logs = daTemporada(career.transferLog, round);
+  const count = (t: HistoryTab) => logs.filter((l) => classifyLog(l.text) === t && !/recusou|retirou|venceu a disputa/.test(l.text)).length;
+  const saldo = daTemporada(career.financeLedger, round).filter((e) => SALDO_TIPOS.has(e.type)).reduce((t, e) => t + (e.amount || 0), 0);
+  const abertas = (career.pendingOffersOut || []).filter((o) => o.status !== "acordada").length;
+  const andamento = abertas + (career.pendingListings || []).length + (career.loanOffersIn || []).length + (career.pendingOffer ? 1 : 0);
+  const encerradas = logs.filter((l) => classifyLog(l.text)).length;
+  return {
+    entradas: count("compras"), saidas: count("vendas"), emprestimos: count("emprestimos"),
+    saldo, saldoLabel: `${saldo > 0 ? "+" : saldo < 0 ? "−" : ""}${moneyShort(Math.abs(saldo))}`,
+    andamento, encerradas,
   };
 }

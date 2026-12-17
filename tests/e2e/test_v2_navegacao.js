@@ -82,7 +82,7 @@ const { newCareer } = require("./_v2_carreira");
   await v2.waitForSelector(".ac-form", { timeout: 15000 });
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).authenticated);
   check("4) Mais: os 9 itens da prancha e o Histórico de atualizações, na ordem; 'Sair' encerra a sessão e mostra o login da v2:",
-    mais.join("|") === "Perfil do treinador|Conquistas|Premiações|Ranking|Loja|Configurações|Central de ajuda|Histórico de atualizações|Saves|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
+    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Loja|Configurações|Central de ajuda|Histórico de atualizações|Saves|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
     JSON.stringify({ mais, me, url: v2.url() }));
 
   // 6) 360 px.

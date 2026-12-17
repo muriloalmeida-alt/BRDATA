@@ -1,0 +1,64 @@
+/* SEMANA-001 (R01, R02, R10): o dia do treinador — faixa da semana,
+   destaque, parada do avanço, manchetes, "Avançar até…" e Notícias por
+   dia. Medidas das telas 01–03 do pacote (390 × 844). */
+.dy-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 18px var(--bd-gutter) 0; padding: 0; list-style: none; }
+.dy-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: var(--bd-radius-sm); border: 1px solid transparent; color: var(--bd-muted); }
+.dy-day span { font-size: 12px; font-weight: 500; }
+.dy-day b { font-family: var(--bd-font-display); font-weight: 600; font-size: 22px; line-height: 1; color: var(--bd-text); }
+.dy-day.is-past b { color: var(--bd-muted); }
+.dy-day.is-today { background: var(--bd-accent); color: var(--bd-on-accent); }
+.dy-day.is-today b { color: var(--bd-on-accent); }
+.dy-day.is-jogo, .dy-day.is-amistoso, .dy-day.is-copa { border-color: var(--bd-line); }
+.dy-day.is-jogo:not(.is-today) span, .dy-day.is-jogo:not(.is-today) b,
+.dy-day.is-copa:not(.is-today) span, .dy-day.is-copa:not(.is-today) b { color: var(--bd-accent); }
+
+/* Destaque: a decisão mais urgente sobre a foto do estádio. */
+.dy-hl { display: block; color: inherit; text-decoration: none; margin-top: 16px; min-height: 0; }
+.dy-hl-body { position: relative; padding: 20px var(--bd-gutter) 18px; }
+.dy-hl-kicker { margin: 0; font-family: var(--bd-font-display); font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--bd-gold); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.dy-hl-title { margin: 6px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 30px; line-height: 1.05; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
+.dy-hl-sub { margin: 6px 0 0; font-size: 15px; color: #e2e2e4; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.dy-hl:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: -2px; }
+
+.dy-pause { margin: 4px 0 10px; padding: 10px 12px; border-left: 3px solid var(--bd-gold); background: rgba(240, 195, 90, .08); font-size: 14px; line-height: 1.35; }
+.dy-pause--err { border-left-color: var(--bd-danger); background: rgba(239, 92, 98, .08); }
+.home-skip, .dy-summary { text-align: center; color: var(--bd-text); text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.dy-summary { color: var(--bd-gold); font-size: 16px; }
+
+.dy-heads { list-style: none; margin: 0; padding: 4px 0 8px 40px; }
+.dy-heads li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--bd-line); font-size: 15px; }
+.dy-heads li.is-mine span { color: var(--bd-text); font-weight: 500; }
+.dy-heads small { font-size: 12px; color: var(--bd-muted); }
+
+/* Avançar até… e Notícias */
+.dy { display: flex; flex-direction: column; }
+.dy .home-main { flex: 1; padding-top: 18px; }
+.dy-kicker { margin: 18px 0 2px; }
+.dy-kicker:first-child { margin-top: 0; }
+.dy-opt { color: inherit; font: inherit; }
+.dy-opt.is-on .row-icon { color: var(--bd-accent); }
+.dy-opt.is-on .row-title { color: var(--bd-accent); }
+.dy-opt[aria-checked="true"] { box-shadow: inset 3px 0 0 var(--bd-accent); padding-left: 10px; }
+.dy-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bd-line); font-size: 15px; }
+.dy-date input { min-height: var(--bd-touch); padding: 0 10px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); background: var(--bd-bg-deep); color: var(--bd-text); font: inherit; color-scheme: dark; }
+.dy-note { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--bd-muted); }
+.dy-foot { bottom: calc(var(--bd-nav-h) + var(--bd-safe-bottom)); padding-bottom: 10px; }
+.dy-foot .link-back { margin-top: 4px; }
+
+.dy-filters { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0 0; padding: 0 var(--bd-gutter) 4px; scrollbar-width: none; }
+.dy-filters::-webkit-scrollbar { display: none; }
+.dy-chip { flex: none; display: inline-flex; align-items: center; min-height: var(--bd-touch); padding: 0 14px; border: 1px solid var(--bd-line); border-radius: 999px; color: var(--bd-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
+.dy-chip.is-on { border-color: var(--bd-accent); color: var(--bd-on-accent); background: var(--bd-accent); }
+.dy-list { list-style: none; margin: 0; padding: 0; }
+.dy-list .row { cursor: default; }
+.dy-wait { flex-wrap: wrap; }
+.dy-wait .row-body { color: inherit; text-decoration: none; min-height: var(--bd-touch); justify-content: center; }
+.dy-later { flex: none; min-height: var(--bd-touch); padding: 0 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); background: none; color: var(--bd-text); font-size: 13px; cursor: pointer; }
+.dy-att { color: var(--bd-gold); }
+.nw-item.is-mine .nw-title { color: var(--bd-text); }
+
+.nt-group { margin: 6px 0 4px; }
+.nt-item--dec .nt-body { color: inherit; text-decoration: none; }
+
+/* R10: no Início, o CTA fica visível acima da barra de abas ao rolar. */
+.home-main > .cta { position: sticky; bottom: calc(var(--bd-nav-h) + var(--bd-safe-bottom) + 10px); z-index: 2; box-shadow: 0 0 0 10px var(--bd-bg); }

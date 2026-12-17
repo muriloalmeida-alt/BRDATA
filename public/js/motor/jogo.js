@@ -19,6 +19,7 @@
      renderLiveMatch e commitLineupTactics) têm aqui um espelho que faz a
      mesma lógica no modo ponte e, fora dele, pede o desenho.
 =================================================================== */
+import * as promessas from "./promessas.js";
 import { CAMPO, carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { LIVE_MATCH_CHUNK_MINUTES, MAX_SUBS_PER_MATCH, applyLiveSub, applyLiveTactics, opponentMotivationMod } from "./aovivo.js";
@@ -49,6 +50,8 @@ import * as texto from "./texto.js";
 import * as escalacao from "./escalacao.js";
 import * as conselho from "./conselho.js";
 import * as subst from "./substituicao.js";
+import * as dia from "./dia.js";
+import * as atributos from "./atributos.js";
 
 // Desenho, sons, telas e modais da página antiga: o evento "tela", na mesma ordem.
 function tela(nome, ...args) { emitir("tela", { nome, args }); }
@@ -722,6 +725,136 @@ export function ponteEtapaPosJogo() {
   return { etapa: "fim" };
 }
 
+// SEMANA-001 (R01): o avanço do relógio diário (comando avancarAte).
+function marcarPausa(CAREER, chave) {
+  const r = CAREER.relogioDia;
+  r.pausas = (r.pausas || []).concat(chave).slice(-20);
+}
+function pausou(CAREER, chave) { const r = CAREER.relogioDia; return !!(r && r.pausas && r.pausas.includes(chave)); }
+// Garante o relogioDia da semana atual (para mover o relógio sem etapa).
+function moverRelogio(CAREER, d, per) {
+  const cal = CAREER.calendar;
+  const r = CAREER.relogioDia && CAREER.relogioDia.wi === cal.idx && CAREER.relogioDia.ano === cal.year ? CAREER.relogioDia : { ano: cal.year, wi: cal.idx, feitos: 0, dia: 0, per: 0 };
+  if (dia.posicao(d, per) > dia.posicao(r.dia | 0, r.per | 0)) { r.dia = d; r.per = per; }
+  CAREER.relogioDia = r;
+}
+function pausaDecisao(d, tipo) { return { tipo, chave: d.chave, titulo: d.titulo, sub: d.sub, rota: d.rota }; }
+// SEMANA-001 (R09): desfecho das promessas de minutos, com notificação.
+function avaliarPromessas() {
+  const CAREER = carreiraAtual();
+  for (const h of promessas.avaliar(CAREER)) {
+    registro.pushNotification("conversa", h.resultado === "cumprida"
+      ? `${texto.abbreviateName(h.nome)}: promessa de minutos cumprida. A moral subiu.`
+      : `${texto.abbreviateName(h.nome)}: promessa de minutos quebrada. A moral caiu.`);
+  }
+}
+
+export function avancarRelogio(destino, opcoes = {}) {
+  const CAREER = carreiraAtual();
+  const antes = ponteFotoSemana();
+  const giros = [];
+  let etapas = 0;
+  let pausa = null;
+  const coletiva = () => !!coletivaPendente();
+  let rel = dia.relogio(CAREER);
+  dia.atualizarPrazos(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel.data);
+  // Limite do destino: a data/posição até onde o relógio pode ir.
+  const alvoData = destino === "dia" ? dia.somarDias(rel.data, 1) : destino === "data" ? opcoes.data : null;
+  if (alvoData && alvoData <= rel.data) return { parado: "data-invalida" };
+  const limiteNaSemana = () => {
+    if (!alvoData) return Infinity;
+    const r = dia.relogio(CAREER);
+    const d = dia.diasEntre(r.segunda, alvoData);
+    return d > 6 ? Infinity : dia.posicao(d, 0);
+  };
+  for (let guarda = 0; guarda < 400 && !pausa; guarda++) {
+    const w = calendarWeek();
+    rel = dia.relogio(CAREER);
+    if (!w || CAREER.currentRound > estado.rodadasDaTemporada(CAREER)) { pausa = { tipo: "fim-temporada" }; break; }
+    const lim = limiteNaSemana();
+    const posAgora = dia.posicao(rel.dia, rel.per);
+    if (lim !== Infinity && posAgora >= lim) break; // chegou à data pedida
+    // Jogo da copa continental desta semana (ou atrasado): uma pausa por jogo.
+    const cont = dia.continentalPendente(CAREER);
+    const chaveCont = cont ? `copa:${cont.data}:${cont.adversario && cont.adversario.nome}` : null;
+    const diaCont = cont ? Math.max(rel.dia, Math.min(6, dia.diasEntre(rel.segunda, cont.data))) : null;
+    if (w.r) {
+      // Semana de jogo: o relógio corre até o dia do jogo (sem etapas).
+      const posJogo = dia.posicao(dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per);
+      if (cont && !pausou(CAREER, chaveCont) && diaCont < dia.DIA_DO_JOGO.dia && dia.posicao(diaCont, 1) <= Math.min(lim, posJogo)) {
+        moverRelogio(CAREER, diaCont, 1); marcarPausa(CAREER, chaveCont);
+        pausa = { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
+        break;
+      }
+      if (lim < posJogo) { moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); break; }
+      if (posAgora >= posJogo && guarda === 0) return { parado: "partida", pausa: { tipo: "partida" } };
+      moverRelogio(CAREER, dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per);
+      pausa = { tipo: "partida", titulo: "Dia de jogo", rota: "/pre-jogo" };
+      break;
+    }
+    const i = semana.etapasFeitas();
+    const e = semana.ETAPAS_DA_SEMANA[i];
+    const posE = dia.posicao(e.dia, e.per);
+    const dataE = dia.somarDias(rel.segunda, e.dia);
+    // Copa continental antes da etapa.
+    if (cont && !pausou(CAREER, chaveCont) && dia.posicao(diaCont, 1) <= posE && dia.posicao(diaCont, 1) <= lim) {
+      moverRelogio(CAREER, diaCont, 1); marcarPausa(CAREER, chaveCont);
+      pausa = { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
+      break;
+    }
+    // Amistoso obrigatório (sábado): trava até ser jogado, como antes.
+    const fr = friendlySlotThisWeek();
+    const posAmistoso = dia.posicao(dia.DIA_DO_AMISTOSO.dia, dia.DIA_DO_AMISTOSO.per);
+    if (fr && (!fr.optional || fr.opp) && posE > posAmistoso && posAmistoso <= lim) {
+      moverRelogio(CAREER, dia.DIA_DO_AMISTOSO.dia, dia.DIA_DO_AMISTOSO.per);
+      if (guarda === 0 && posAgora >= posAmistoso) return { parado: "amistoso", pausa: { tipo: "amistoso", rota: "/amistoso" } };
+      pausa = { tipo: "amistoso", titulo: "Amistoso", rota: "/amistoso" };
+      break;
+    }
+    // Prazo de uma decisão aberta (uma pausa por prazo).
+    const vencida = dia.decisoesAbertas(CAREER, { coletiva: coletiva() }).find((d) => d.prazo && d.prazo <= dataE && !pausou(CAREER, `prazo:${d.chave}:${d.prazo}`));
+    if (vencida) {
+      const dPrazo = Math.max(rel.dia, Math.min(6, dia.diasEntre(rel.segunda, vencida.prazo)));
+      if (dia.posicao(dPrazo, 0) <= lim) {
+        moverRelogio(CAREER, dPrazo, Math.max(dPrazo === rel.dia ? rel.per : 0, 0));
+        marcarPausa(CAREER, `prazo:${vencida.chave}:${vencida.prazo}`);
+        pausa = pausaDecisao(vencida, "prazo");
+        break;
+      }
+    }
+    if (posE > lim) { moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); break; }
+    // O amistoso opcional que ninguém escolheu passa (como antes).
+    if (i === semana.ETAPAS_DA_SEMANA.length - 1 && fr && fr.optional && !fr.opp) fr.played = true;
+    const decAntes = dia.decisoesAbertas(CAREER, { coletiva: coletiva() });
+    const noticia0 = (CAREER.newsFeed || [])[0], aviso0 = (CAREER.notifications || [])[0];
+    const idxAntes = CAREER.calendar.idx;
+    const passo = semana.rodarProximaEtapa();
+    if (!passo) break;
+    etapas++;
+    if (passo.fim) giros.push(passo.fim);
+    dia.carimbar(CAREER);
+    rel = dia.relogio(CAREER);
+    const decDepois = dia.decisoesAbertas(CAREER, { coletiva: coletiva() });
+    dia.atualizarPrazos(CAREER, decDepois, rel.data);
+    const novas = dia.decisoesNovas(decAntes, decDepois);
+    if (passo.fim && CAREER.calendar.idx === idxAntes) { pausa = { tipo: "fim-calendario" }; break; }
+    if (novas.length) { pausa = pausaDecisao(novas[0], "decisao"); break; }
+    if (destino === "evento") {
+      const n0 = (CAREER.newsFeed || [])[0], a0 = (CAREER.notifications || [])[0];
+      if (n0 && n0 !== noticia0 && n0.mine) { pausa = { tipo: "evento", titulo: n0.texto }; break; }
+      if (a0 && a0 !== aviso0) { pausa = { tipo: "evento", titulo: a0.text }; break; }
+      if (passo.fim) { pausa = { tipo: "semana", titulo: "Nova semana" }; break; }
+    }
+  }
+  dia.carimbar(CAREER);
+  semana.pagarBonusDeJogos();
+  avaliarPromessas(); // SEMANA-001 (R09)
+  // SEMANA-001 (D2): os atributos do elenco acompanham o treino e a evolução.
+  atributos.sincronizarElenco(CAREER);
+  const resumo = giros.length ? ponteResumoSemana(antes, giros, { amistososPerdidos: 0, amistoso: null }) : null;
+  return { pausa, resumo, etapas };
+}
+
 export function ponteFotoSemana() {
   const CAREER = carreiraAtual();
   return {
@@ -786,6 +919,8 @@ export const comandosJogo = {
       const bloq = bloqueioEscalacao();
       if (bloq) return bloq;
       ponte.ultimo = null; ponte.fim = null; ponte.resumo = null; ponte.posJogo = false; ponte.erroGravacao = null;
+      semana.pagarBonusDeJogos(); // SEMANA-001 (R04): bônus atingido na rodada anterior
+      avaliarPromessas(); // SEMANA-001 (R09): promessa cumprida ou vencida
       goToMatch();
       return { ok: true, aoVivo: !!partidaAtual() };
     },
@@ -985,6 +1120,41 @@ export const comandosJogo = {
       } finally {
         ponte.avancando = false;
       }
+    },
+    // SEMANA-001 (R01, D1): o relógio diário. destino: "evento" (até a
+    // próxima novidade relevante), "dia" (amanhã de manhã), "partida" (até o
+    // dia do jogo) ou "data" (opcoes.data, AAAA-MM-DD). Para antes: de
+    // decisão nova, no prazo de uma decisão aberta, no amistoso obrigatório,
+    // no jogo da copa continental e no dia do jogo da liga. Nada expira
+    // sozinho; a semana roda nas mesmas etapas e na mesma ordem de sempre.
+    async avancarAte(destino = "evento", opcoes = {}) {
+      const CAREER = carreiraAtual();
+      if (!ponte.pronta || !CAREER) return { ok: false, motivo: "carregando" };
+      if (partidaAtual()) return { ok: false, motivo: "em-andamento" };
+      if (!calendarWeek() || CAREER.currentRound > estado.rodadasDaTemporada(CAREER)) return { ok: false, motivo: "sem-semana" };
+      if (!["evento", "dia", "partida", "data"].includes(destino)) return { ok: false, motivo: "destino-invalido" };
+      if (destino === "data" && !/^\d{4}-\d{2}-\d{2}$/.test(String(opcoes.data || ""))) return { ok: false, motivo: "data-invalida" };
+      if (ponte.avancando) return { ok: false, motivo: "em-andamento" };
+      ponte.avancando = true;
+      try {
+        const r = avancarRelogio(destino, opcoes);
+        if (r.parado) return { ok: false, motivo: r.parado, pausa: r.pausa || null, relogio: dia.relogio(CAREER) };
+        const salvo = await ambiente.persistir();
+        if (salvo) desenharTudo();
+        return salvo ? { ok: true, pausa: r.pausa, relogio: dia.relogio(CAREER), resumo: r.resumo, etapas: r.etapas } : { ok: false, motivo: ponte.erroGravacao || "falha" };
+      } finally {
+        ponte.avancando = false;
+      }
+    },
+    // "Deixar para depois": o prazo da decisão vai 7 dias adiante.
+    async adiarDecisao(chave) {
+      const CAREER = carreiraAtual();
+      const rel = CAREER && dia.relogio(CAREER);
+      if (!rel) return { ok: false, motivo: "sem-semana" };
+      const prazo = dia.adiarPrazo(CAREER, String(chave || ""), rel.data);
+      if (!prazo) return { ok: false, motivo: "sem-decisao" };
+      const salvo = await ambiente.persistir();
+      return salvo ? { ok: true, prazo } : { ok: false, motivo: ponte.erroGravacao || "falha" };
     },
     // MUNDO-001 (M9c): o jogo do técnico nas copas continentais na semana.
     jogoContinental() {

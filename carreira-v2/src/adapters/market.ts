@@ -7,7 +7,7 @@ import type { Capacity, MarketInfo, Showcase } from "../domain/market.ts";
 import type { NewOptions } from "../domain/newcareer.ts";
 import type { OfferRole } from "../domain/types.ts";
 
-const SAFE = new Set(["limite-zero", "limite-acordos", "limite", "jogador-invalido", "janela-fechada", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
+const SAFE = new Set(["limite-zero", "limite-acordos", "limite", "jogador-invalido", "janela-fechada", "bonus-invalido", "ja-proposta", "parcelas-invalidas", "indisponivel", "teto", "elenco-grande", "proposta-invalida", "valor-baixo", "contra",
   "jogador-invalido", "ja-anunciado", "nao-principal", "minimo", "anuncio-invalido", "recusa", "sem-interessado", "sem-emprestimo", "opcao-invalida", "sem-proposta", "decisao-invalida", "elenco-cheio", "sem-mundo", "fora-do-mundo",
   // MERCADO-001 (economia v5): recusas da capacidade de compra, com a mensagem.
   "caixa", "parcelas", "fluxo", "orcamento"]);
@@ -29,7 +29,7 @@ export interface Preview { valor: number; parcelas: number; porParcela: number; 
 export interface LoanPrep { clube: { id: string; nome: string }; taxaTemporada: number; taxaMeia: number; valorMercado: number }
 
 // entrada/meses (economia v5): a oferta parcelada por mês (entrada + saldo em até 24 meses).
-export interface OfferTerms { salario: number; papel: OfferRole; anos: number; entrada?: number; meses?: number }
+export interface OfferTerms { salario: number; papel: OfferRole; anos: number; entrada?: number; meses?: number; bonus?: { valor: number; jogos: number } | null; sigilosa?: boolean; revendaPct?: number }
 export interface OfferPreview extends Preview { salario: number; salarioAtual: number; papelAtual: OfferRole | null; sugerido: Record<OfferRole, number>; capacidade?: Capacity | null }
 // FASE1-MER (MER-07): cada confirmação leva um id de operação; repetir o
 // mesmo id (toque duplo, reenvio) não aplica de novo no motor.

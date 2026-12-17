@@ -1,0 +1,15 @@
+/* SEMANA-001 (R07, R08): Preparação, Explorar e página do clube. */
+.pp-hl { margin: 14px 0 6px; padding: 12px 14px; border-left: 3px solid var(--bd-gold); background: rgba(255, 255, 255, .04); }
+.pp-hl-title { margin: 6px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--bd-text); }
+.pp-hl-sub { margin: 6px 0 0; font-size: 15px; color: var(--bd-muted); }
+.pp-form { display: inline-flex; gap: 4px; }
+.pp-r { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--bd-radius-sm); font-size: 12px; font-weight: 700; border: 1px solid var(--bd-line); }
+.pp-r--V { border-color: var(--bd-gold); color: var(--bd-gold); }
+.pp-r--D { color: var(--bd-muted); }
+.ex-search { margin: 12px 0 4px; }
+.ex-search .pr-input { width: 100%; min-height: var(--bd-touch); }
+.ex-row { min-height: 64px; }
+.ex-crest { flex: none; display: inline-flex; margin-right: 12px; }
+.ex-tab { text-decoration: none; color: inherit; min-height: var(--bd-touch); }
+.ex-tab.is-mine span { color: var(--bd-gold); }
+.ex-id { gap: 12px; }

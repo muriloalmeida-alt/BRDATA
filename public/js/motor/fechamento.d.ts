@@ -23,6 +23,7 @@ export function checkMidSeasonLoanReturns(...args: any[]): any;
 export function combinedSectorTacticMod(...args: any[]): any;
 export function combinedTacticMod(...args: any[]): any;
 export function computeHumanStrength(...args: any[]): any;
+export function comFases(...args: any[]): any;
 export function finalizeCupPhaseExpanded(...args: any[]): any;
 export function finishRoundTail(...args: any[]): any;
 export function freshCareerTotals(...args: any[]): any;

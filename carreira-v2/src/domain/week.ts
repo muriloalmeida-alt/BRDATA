@@ -8,6 +8,7 @@
 // Decisões de 04/11: treino resumido por sessões; condição = média + até 5
 // maiores mudanças; prazos só quando aconteceram; convites para escolher;
 // notícias sem seta e com a situação do elenco; sino no topo do Início.
+import { nivelDoAviso, rotuloCurto } from "../../../public/js/motor/dia.js";
 import type { Career, Team } from "./types.ts";
 import { competitionName, moneyShort, roundsOf } from "./home.ts";
 import { buildLineup, shortName } from "./lineup.ts";
@@ -153,7 +154,7 @@ export function skipInfo(career: Career): SkipInfo | null {
 }
 
 // ---------- Notícias ----------
-const NEWS_TAG: Record<string, string> = { lider: "Liderança", zebra: "Zebra", goleada: "Goleada", jejum_quebrado: "Fim de jejum", lanterna_reage: "Reação", empate_defendido: "Defesa do resultado", generico: "Rodada", seu_jogo: "Seu jogo", resumo: "Resumo da rodada", saf: "SAF" };
+export const NEWS_TAG: Record<string, string> = { lider: "Liderança", zebra: "Zebra", goleada: "Goleada", jejum_quebrado: "Fim de jejum", lanterna_reage: "Reação", empate_defendido: "Defesa do resultado", generico: "Rodada", seu_jogo: "Seu jogo", resumo: "Resumo da rodada", saf: "SAF" };
 export interface NewsModel {
   sub: string;
   squad: { id: string; text: string }[];
@@ -175,7 +176,7 @@ export function buildNews(career: Career): NewsModel {
 // ---------- Avisos (sino) ----------
 export type NoticeKind = "calendario" | "lesao" | "proposta" | "posicao" | "olheiro" | "loja" | "partida" | string;
 export interface Notice { id?: string; type: NoticeKind; text: string; ts: number; read?: boolean }
-export interface NoticesModel { unread: number; items: { key: string; kind: string; text: string; when: string; unread: boolean }[] }
+export interface NoticesModel { unread: number; items: { key: string; kind: string; text: string; when: string; unread: boolean; level: "decisao" | "atencao" | "info" }[] }
 export function timeAgo(ts: number, now: number): string {
   const min = Math.max(0, Math.round((now - ts) / 60000));
   if (min < 1) return "agora";
@@ -185,10 +186,12 @@ export function timeAgo(ts: number, now: number): string {
   const d = Math.round(h / 24);
   return d === 1 ? "ontem" : `há ${d} dias`;
 }
+// SEMANA-001: aviso com data do jogo (relógio diário) mostra a data do jogo.
+function dateWhen(dt: string, _ts: number, _now: number): string { return rotuloCurto(dt); }
 export function buildNotices(career: Career, now: number): NoticesModel {
   const list = career.notifications || [];
   return {
     unread: list.filter((n) => !n.read).length,
-    items: list.map((n, i) => ({ key: n.id || `a${i}`, kind: String(n.type || "geral"), text: n.text, when: timeAgo(n.ts, now), unread: !n.read })),
+    items: list.map((n, i) => ({ key: n.id || `a${i}`, kind: String(n.type || "geral"), text: n.text, when: (n as Notice & { dt?: string }).dt ? dateWhen((n as Notice & { dt: string }).dt, n.ts, now) : timeAgo(n.ts, now), unread: !n.read, level: nivelDoAviso(n) })),
   };
 }

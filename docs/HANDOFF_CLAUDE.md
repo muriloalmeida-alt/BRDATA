@@ -17,9 +17,10 @@ novas entram aqui, acima das do TL Player.
 
 SEMANA-001 — TL Manager | A semana do treinador (R01–R10, 24 telas)
 
-Status: REVISÃO DO PM NECESSÁRIA (16/12/2026) — etapas 1 a 5 implementadas;
-código fora do repositório até a aprovação (relatório abaixo, "Entrega").
-Antes: EM IMPLEMENTAÇÃO (16/12/2026); AGUARDANDO DECISÕES DO PM (16/12/2026).
+Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; gaps G1–G7 ficam como demandas futuras).
+Antes: REVISÃO DO PM NECESSÁRIA (16/12/2026) — etapas 1 a 5 implementadas
+(relatório abaixo, "Entrega"); EM IMPLEMENTAÇÃO (16/12/2026); AGUARDANDO
+DECISÕES DO PM (16/12/2026).
 Decisões (Murilo, 16/12/2026): D1 relógio diário (a); D2 atributos detalhados
 como origem; D3 "Tudo de uma vez": as etapas 1 a 5 em sequência, com um
 relatório único no final.

@@ -41,3 +41,16 @@
 /* PARCEIROS-001 (P4): marca "Parceiro" no clube e no jogador. */
 .mk-partner { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--bd-gold); border-radius: var(--bd-radius-sm); color: var(--bd-gold); font-size: 12px; font-weight: 600; line-height: 16px; vertical-align: middle; }
 .mk-partner-note .mk-partner { margin: 0 6px 0 0; }
+
+/* SEMANA-001 (R04): cláusulas recolhidas na proposta. */
+.mk-clauses > summary { list-style: none; }
+.mk-clauses > summary::-webkit-details-marker { display: none; }
+.mk-clauses[open] > summary .row-chevron { transform: rotate(90deg); }
+.mk-offer-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mk-offer-tag { font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 2px 6px; border-radius: var(--bd-radius-sm); border: 1px solid var(--bd-gold); color: var(--bd-gold); }
+/* SEMANA-001 (R04): resumo do mercado na temporada. */
+.mk-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px var(--bd-gutter) 0; }
+.mk-sum div { padding: 8px 10px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); }
+.mk-sum dt { font-size: 12px; color: var(--bd-muted); }
+.mk-sum dd { margin: 2px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 18px; color: var(--bd-text); }
+.mk-sum dd.is-pos { color: var(--bd-gold); }

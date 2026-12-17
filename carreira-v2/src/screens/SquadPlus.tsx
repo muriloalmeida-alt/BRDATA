@@ -15,6 +15,7 @@ import { pressEffect } from "../domain/postmatch.ts";
 import { buildClubRoster, buildCompare, buildContracts, buildFicha, comparePool, suggestedWage, POSITION, type CmpPlayer } from "../domain/squadplus.ts";
 import { moneyShort } from "../domain/home.ts";
 import { shortName } from "../domain/lineup.ts";
+import { promiseText } from "../domain/athlete.ts";
 import type { Career, Player } from "../domain/types.ts";
 import { Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
@@ -167,6 +168,8 @@ export function Ficha({ career, id, tela, onChanged }: { career: Career; id: str
       </section>
       <section className="wk-sec" aria-labelledby="fc-a"><h2 className="kicker-caps" id="fc-a">Atributos</h2>
         <Link className="row pr-row" to={FICHA(id, "atributos")}><span className="row-body"><span className="row-title">Atributos do jogador</span></span><span className="row-sub pr-val">Ver</span><IconChevron className="row-chevron" /></Link>
+        {/* SEMANA-001 (R03): o perfil único com os 32 atributos detalhados. */}
+        <Link className="row pr-row" to={`${BASE}/atleta?id=${encodeURIComponent(id)}&aba=atributos`}><span className="row-body"><span className="row-title">32 atributos detalhados</span></span><span className="row-sub pr-val">Ver</span><IconChevron className="row-chevron" /></Link>
       </section>
       <section className="wk-sec" aria-labelledby="fc-c"><h2 className="kicker-caps" id="fc-c">Contrato</h2><Rows rows={m.contract} /></section>
       <nav className="wk-sec" aria-label="Mais">
@@ -213,6 +216,7 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (!p) navigate(`${BASE}/elenco`, { replace: true }); }, [p]);
   if (!p) return null;
+  const hist = (career.promessasHistorico || []).filter((h) => h.id === String(id)).slice(0, 3);
   const say = async (o: "apoiar" | "prometer" | "cobrar") => {
     if (busy) return;
     setBusy(o); setErr(null);
@@ -229,7 +233,9 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
       <section className="wk-sec"><PlayerRow name={shortName(p.name)} position={POSITION[p.group]} to={FICHA(id)} /></section>
       <section className="wk-sec" aria-labelledby="cv-r"><h2 className="kicker-caps" id="cv-r">Reação do jogador</h2>
         <p className="se-goal-text dm-reason">{res.texto}</p>
-        <Rows rows={[{ label: "Efeito na moral", value: res.efeito > 0 ? `+${res.efeito}` : res.efeito < 0 ? `−${Math.abs(res.efeito)}` : "0", tone: res.efeito > 0 ? "pos" : res.efeito < 0 ? "neg" : undefined }]} />
+        <Rows rows={[{ label: "Efeito na moral", value: res.efeito > 0 ? `+${res.efeito}` : res.efeito < 0 ? `−${Math.abs(res.efeito)}` : "0", tone: res.efeito > 0 ? "pos" : res.efeito < 0 ? "neg" : undefined },
+          ...(promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : [])]} />
+        {promiseText(p) && <p className="wk-note">Ele espera entrar em campo. Cumprida, a moral sobe; quebrada, cai bastante.</p>}
       </section>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(FICHA(id))}>Voltar ao jogador</button></div>
     </div>
@@ -242,7 +248,7 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
       <p className="screen-sub">Escolha como falar com o jogador.</p>
       <section className="wk-sec">
         <PlayerRow name={shortName(p.name)} position={POSITION[p.group]} to={FICHA(id)} />
-        <Rows rows={[{ label: "Moral atual", value: String(p.morale ?? 70) }]} />
+        <Rows rows={[{ label: "Moral atual", value: String(p.morale ?? 70) }, ...(promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : [])]} />
         <p className="wk-note">Situação: {p.moraleReason || "Precisa de uma conversa."}</p>
         <div className="pj-answers" role="radiogroup" aria-label="Como falar">
           {TALK.map(([label, o]) => (
@@ -253,6 +259,11 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
         </div>
         {err && <p className="inline-error" role="alert">{err}</p>}
       </section>
+      {hist.length > 0 && (
+        <section className="wk-sec" aria-labelledby="cv-h"><h2 className="kicker-caps" id="cv-h">Promessas anteriores</h2>
+          <Rows rows={hist.map((h) => ({ label: `Rodada ${h.rodada} · ${h.temporada}`, value: h.resultado === "cumprida" ? "Cumprida" : "Quebrada", tone: h.resultado === "cumprida" ? "pos" : "neg" }))} />
+        </section>
+      )}
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(FICHA(id))}>Voltar ao jogador</button></div>
     </div>
   );
