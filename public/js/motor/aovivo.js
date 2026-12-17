@@ -19,7 +19,8 @@
    Avisos viram o evento "aviso". A perna da Copa e o amistoso ao vivo
    terminam pela página até a etapa D2.
 =================================================================== */
-import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, CAMPO, ganchosMundo, rodadasDaTemporada } from "./estado.js";
+import * as bastidores from "./bastidores.js";
+import { LACUNAS, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, CAMPO, ganchosMundo, rodadasDaTemporada } from "./estado.js";
 import { ensureObjectivesFresh, bumpObjective, trailingWinStreak, rankByPoints } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
 import { ambiente, avisar, leagueSquadFor } from "./semana.js";
@@ -856,6 +857,18 @@ export function encerrarPartida() {
   const winlessBefore = (CAREER.teamWinlessStreak || {})[String(CAREER.clubId)] || 0;
   const allResults = [...lm.otherResults, result];
   const summary = finishRoundTail(lm.round, allResults, humanMatch, lm.standingsBefore);
+  // LACUNAS-001 (G7f/g): jogo grande e rivalidade, logo depois da notícia do seu jogo.
+  if (LACUNAS.confronto) {
+    const advId = lm.isHome ? lm.humanFx.away : lm.humanFx.home;
+    const extras = bastidores.noticiasDoConfronto(CAREER, { id: advId, nome: teamById(advId).name }, { grande: isBigClub(advId), pro: myGoals, contra: oppGoals })
+      .map((n) => ({ ...n, round: lm.round, seasonYear: CAREER.seasonYear }));
+    if (extras.length) {
+      if (isBigClub(advId) && CAREER.matchLog[0]) CAREER.matchLog[0].grande = true;
+      const feed = CAREER.newsFeed || [];
+      const at = feed[0] && feed[0].type === "seu_jogo" ? 1 : 0;
+      CAREER.newsFeed = [...feed.slice(0, at), ...extras, ...feed.slice(at)].slice(0, 60); // registro.NEWS_FEED_MAX
+    }
+  }
   delete result.decisaoCpu; // só para a notícia; não vai para o save (resultsByRound)
   // FASE 4 (item 2) — coletiva de imprensa pós-jogo (documento original
   // da Fase 4): decide se alguma situação da PRESS_LIBRARY bateu com

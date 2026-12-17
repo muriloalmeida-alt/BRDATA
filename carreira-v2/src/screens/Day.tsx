@@ -103,7 +103,7 @@ export function AdvanceTo({ m, club, onAdvanced, onExpired }: {
 }
 
 // ---------- Notícias (tela 03) ----------
-const ITEM_ICON: Record<string, (p: { className?: string }) => JSX.Element> = { clube: IconUsers, mercado: IconMail, competicoes: IconTrophy, mundo: IconCalendar };
+const ITEM_ICON: Record<string, (p: { className?: string }) => JSX.Element> = { clube: IconUsers, mercado: IconMail, competicoes: IconTrophy, mundo: IconCalendar, decisoes: IconCheck };
 export function NewsDay({ m, club, filter, onPostpone }: {
   m: NewsDayModel; club: { name: string; season: number; crest: Team }; filter: NewsFilter;
   onPostpone: (key: string) => Promise<void>;
@@ -145,13 +145,13 @@ export function NewsDay({ m, club, filter, onPostpone }: {
                 return (
                   <li key={it.key} className={`row nw-item${it.mine ? " is-mine" : ""}`}>
                     <I className={`row-icon${it.level === "atencao" ? " dy-att" : ""}`} />
-                    <span className="row-body"><span className="row-title nw-title">{it.title}</span><span className="row-sub nw-meta">{[it.level === "atencao" ? "Atenção" : null, it.meta || null, NEWS_FILTERS.find((f) => f.id === it.cat)?.label].filter(Boolean).join(" · ")}</span></span>
+                    <span className="row-body"><span className="row-title nw-title">{it.title}</span><span className="row-sub nw-meta">{it.cat === "decisoes" ? it.meta : [it.level === "atencao" ? "Atenção" : null, it.meta || null, NEWS_FILTERS.find((f) => f.id === it.cat)?.label].filter(Boolean).join(" · ")}</span></span>
                   </li>
                 );
               })}
             </ul>
           </section>
-        )) : <p className="wk-note">Nenhuma notícia {filter === "todas" ? "ainda" : "neste filtro"}.</p>}
+        )) : <p className="wk-note">{filter === "decisoes" ? (m.waiting.length ? "As decisões em aberto estão acima. Quando você decidir, adiar ou deixar vencer, elas ficam registradas aqui." : "Nenhuma decisão registrada ainda.") : `Nenhuma notícia ${filter === "todas" ? "ainda" : "neste filtro"}.`}</p>}
       </main>
       <div className="cal-foot dy-foot">
         <button type="button" className="cta" onClick={() => navigate(`${BASE}/`)}>Voltar ao Início<IconArrow className="cta-arrow" /></button>

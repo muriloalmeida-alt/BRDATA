@@ -11,9 +11,10 @@
 // - /carreira/mercado/emprestimo?id= (saída) e ?clube=&id= (entrada) (CAP05-N06, 36);
 // - /carreira/mercado/historico: Histórico (CAP05-T07, 37 col. 2 e 3);
 // - /carreira/mercado/oferta: proposta pendente por um jogador seu (CAP05-T05, 18).
+import { empresarioDoAtleta } from "../../../public/js/motor/bastidores.js";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
-import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketSeasonSummary, offerCost, type PayTerms } from "../domain/market.ts";
+import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketWindows, offerCost, tradeOptions, type PayTerms } from "../domain/market.ts";
 import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
@@ -242,10 +243,11 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
             <NavRow to={`${M}/agentes-livres`} title="Agentes livres" sub="Sem taxa de transferência, só o salário" value={(i.agentesLivres || []).length ? String((i.agentesLivres || []).length) : null} />
           </nav>
           {(() => {
-            const r = marketSeasonSummary(career);
-            if (!r.encerradas && !r.andamento) return null;
+            const w = marketWindows(career);
+            const r = w.resumo;
+            if (!r.encerradas && !r.andamento && !w.anterior) return null;
             return (
-              <section className="wk-sec" aria-labelledby="mk-sum"><h2 className="kicker-caps" id="mk-sum">Mercado nesta temporada</h2>
+              <section className="wk-sec" aria-labelledby="mk-sum"><h2 className="kicker-caps" id="mk-sum">{w.label}</h2>
                 <dl className="mk-sum">
                   <div><dt>Entradas</dt><dd>{r.entradas}</dd></div>
                   <div><dt>Saídas</dt><dd>{r.saidas}</dd></div>
@@ -254,6 +256,7 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
                   <div><dt>Em andamento</dt><dd>{r.andamento}</dd></div>
                   <div><dt>Encerradas</dt><dd>{r.encerradas}</dd></div>
                 </dl>
+                {w.anterior && <p className="wk-note">Janela de início: {w.anterior.entradas} {w.anterior.entradas === 1 ? "entrada" : "entradas"}, {w.anterior.saidas} {w.anterior.saidas === 1 ? "saída" : "saídas"}, saldo {w.anterior.saldoLabel}.</p>}
               </section>
             );
           })()}
@@ -375,7 +378,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
   const [n, setN] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [sent, setSent] = useState<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null } | null>(null);
+  const [sent, setSent] = useState<{ id: string; valor: number; foraDaJanela?: boolean; chegaEm?: string | null; troca?: { playerId: string; nome: string; credito: number } } | null>(null);
   // FASE1-MER (MER-03/04): o que o atleta recebe — salário, papel e duração.
   const [wage, setWage] = useState<string | null>(null);
   const [role, setRole] = useState<OfferRole>("rotacao");
@@ -387,6 +390,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
   const [bonusGames, setBonusGames] = useState(20);
   const [secret, setSecret] = useState(false);
   const [sellOn, setSellOn] = useState(0);
+  const [trade, setTrade] = useState(""); // LACUNAS-001 (G7a): atleta seu na troca
   const v6 = !!(career.economia && career.economia.versao >= 6);
   // MERCADO-001 (economia v5): as condições de pagamento (à vista ou entrada +
   // meses), editadas em "Editar condições".
@@ -410,13 +414,15 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
     setBusy(true); setErr(null);
     const mensal = v5 ? engineTerms(terms, Number(value) || 0) : null;
     const r = await MarketGateway.propose(clubId, id, Number(value) || 0, v5 ? 1 : n, { salario: Number(wage) || 0, papel: role, anos: years, ...(mensal || {}),
-      ...(Number(bonus) > 0 ? { bonus: { valor: Number(bonus), jogos: bonusGames } } : {}), ...(secret ? { sigilosa: true } : {}), ...(v6 && sellOn ? { revendaPct: sellOn } : {}) }, opId);
+      ...(Number(bonus) > 0 ? { bonus: { valor: Number(bonus), jogos: bonusGames } } : {}), ...(secret ? { sigilosa: true } : {}), ...(v6 && sellOn ? { revendaPct: sellOn } : {}), ...(trade ? { troca: trade } : {}) }, opId);
     setBusy(false);
     if (r.ok) { setSent(r); onChanged(); } else setErr(msgOf(r));
   };
   const hint = pv ? wageHint(Number(wage) || 0, pv.sugerido[role], p.wage) : null;
   const cost = v5 && pv ? offerCost(pv.capacidade, years) : null;
   const blocked = !!(cost && cost.bloqueio);
+  const trades = tradeOptions(career, Number(value) || 0);
+  const tradeSel = trades.find((t) => t.id === trade) || null;
   const payLabel = terms.parcelado ? `Entrada de ${terms.entradaPct}% + ${terms.meses} meses` : "À vista";
   if (sent) return (
     <div className="wk pr">
@@ -425,7 +431,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">{sent.foraDaJanela ? `Fora da janela: se fechar, ele chega ${sent.chegaEm || "na abertura da janela"}.` : "O clube responde em algumas rodadas."}</p>
       <section className="wk-sec"><PlayerRow name={shortName(p.name)} position={POSITION[p.group]} />
-        <Rows rows={[{ label: "Sua proposta", value: moneyShort(sent.valor) }, { label: "Parcelamento", value: v5 ? payLabel : installmentsLabel(n) },
+        <Rows rows={[{ label: "Sua proposta", value: moneyShort(sent.valor) }, ...(sent.troca ? [{ label: "Na troca", value: `${shortName(sent.troca.nome)} (abate ${moneyShort(sent.troca.credito)})` }] : []), { label: "Parcelamento", value: v5 ? payLabel : installmentsLabel(n) },
           { label: "Salário oferecido", value: `${moneyShort(Number(wage) || 0)}/mês` }, { label: "Papel prometido", value: ROLE[role] }, { label: "Contrato", value: yearsLabel(years) }]} />
         <p className="wk-note">{info && info !== "erro" ? `A resposta chega em ${info.esperaRodadas} rodadas. ` : ""}O clube decide o valor; o jogador decide o salário, o papel e a duração. Acompanhe em Minhas propostas.</p>
       </section>
@@ -444,7 +450,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
       <Loading data={info}>{() => (<>
         <section className="wk-sec">
           <PlayerRow name={shortName(p.name)} position={POSITION[p.group]} />
-          <Rows rows={[{ label: "Valor de mercado", value: p.value != null ? moneyShort(p.value) : "—" }, { label: "Salário mensal", value: p.wage != null ? moneyShort(p.wage) : "—" }]} />
+          <Rows rows={[{ label: "Valor de mercado", value: p.value != null ? moneyShort(p.value) : "—" }, { label: "Salário mensal", value: p.wage != null ? moneyShort(p.wage) : "—" }, { label: "Empresário", value: empresarioDoAtleta(p.id).nome }]} />
         </section>
         <section className="wk-sec pr-pad">
           <MoneyInput id="pp-v" label="Sua proposta (R$)" value={value || ""} onChange={setValue} />
@@ -461,12 +467,22 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
           <p className="wk-note">Propor menos que o valor de mercado é possível, mas o clube pode recusar, pedir mais ou demorar para responder.</p>
         </section>
         <details className="wk-sec pr-pad mk-clauses">
-          <summary className="row pr-row"><span className="row-body"><span className="row-title">Cláusulas</span><span className="row-sub">{[Number(bonus) > 0 ? `bônus ${moneyShort(Number(bonus))} com ${bonusGames} jogos` : null, secret ? "sigilosa" : "pública", sellOn ? `revenda ${sellOn}%` : null].filter(Boolean).join(" · ")}</span></span><IconChevron className="row-chevron" /></summary>
+          <summary className="row pr-row"><span className="row-body"><span className="row-title">Cláusulas</span><span className="row-sub">{[Number(bonus) > 0 ? `bônus ${moneyShort(Number(bonus))} com ${bonusGames} jogos` : null, secret ? "sigilosa" : "pública", sellOn ? `revenda ${sellOn}%` : null, tradeSel ? `troca: ${tradeSel.name}` : null].filter(Boolean).join(" · ")}</span></span><IconChevron className="row-chevron" /></summary>
           <MoneyInput id="pp-b" label="Bônus por jogos na temporada (R$, opcional)" value={bonus} onChange={setBonus} />
           <Seg id="pp-bj" label="Jogos para pagar o bônus" value={bonusGames} opts={[10, 20, 30].map((j) => [j, `${j}`] as [number, string])} onChange={setBonusGames} />
           <p className="wk-note">Dinheiro condicionado: só é pago se ele fizer os jogos nesta temporada. O vendedor conta metade do bônus no valor (até metade da proposta).</p>
           {v6 && <Seg id="pp-ro" label="Percentual de revenda ao vendedor" value={sellOn} opts={[0, 10, 15, 20].map((x) => [x, x ? `${x}%` : "Sem"] as [number, string])} onChange={setSellOn} />}
           {v6 && <p className="wk-note">Base: o valor da sua próxima venda dele. Com revenda, o vendedor aceita uma taxa fixa menor.</p>}
+          {trades.length > 0 && (
+            <div className="pr-field">
+              <label className="pr-label" htmlFor="pp-tr">Atleta seu na troca (opcional)</label>
+              <select id="pp-tr" className="pr-input" value={trade} onChange={(e) => setTrade(e.target.value)}>
+                <option value="">Sem troca</option>
+                {trades.map((t) => <option key={t.id} value={t.id}>{t.name} · abate {moneyShort(t.credit)}</option>)}
+              </select>
+            </div>
+          )}
+          {tradeSel && <p className="wk-note">{tradeSel.name} vai para o clube vendedor pelo valor de mercado −20%. {(Number(value) || 0) > tradeSel.credit ? `Do caixa sai só ${moneyShort((Number(value) || 0) - tradeSel.credit)}.` : "Ele cobre a proposta inteira; nada sai do caixa."}</p>}
           <Seg id="pp-sg" label="Divulgação" value={secret ? 1 : 0} opts={[[0, "Pública"], [1, "Sigilosa"]] as [number, string][]} onChange={(x) => setSecret(x === 1)} />
           <p className="wk-note">Sigilosa: nenhum concorrente fica sabendo, mas sem disputa o clube pede cerca de 3% a mais.</p>
         </details>
@@ -676,7 +692,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
       </section>
       <section className="wk-sec" aria-labelledby="ng-m"><h2 className="kicker-caps" id="ng-m">Sua proposta</h2>
         <p className="mk-big">{n.mine.value}</p>
-        <Rows rows={[{ label: "Parcelamento", value: n.mine.installments }, { label: "Valor de mercado", value: n.market }, { label: "Situação", value: n.status.text }]} />
+        <Rows rows={[{ label: "Parcelamento", value: n.mine.installments }, ...(n.mine.trade ? [{ label: "Na troca", value: n.mine.trade }] : []), { label: "Valor de mercado", value: n.market }, { label: "Situação", value: n.status.text }]} />
         {n.wait && <p className="wk-note">{n.wait}</p>}
         {n.agreed && <p className="wk-note mk-acordo">{n.agreed}</p>}
       </section>

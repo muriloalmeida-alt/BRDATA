@@ -15,6 +15,147 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+LACUNAS-001 — As lacunas G1 a G7 da SEMANA-001
+
+Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (17/12/2026).
+Pedido (Murilo, 17/12/2026): "Execute todos em ordem" (as lacunas G1–G7
+registradas na entrega da SEMANA-001). Aprovação final: Murilo.
+
+Especificação (chapéu PM, decisões tomadas por mim, a revisar):
+G1 Prazo com hora. O prazo de uma decisão passa a ter dia e hora de fim de
+   período (manhã 12h, tarde 18h, noite 22h): nasce 7 dias depois, no fim do
+   período em que a decisão apareceu; "deixar para depois" empurra 7 dias e
+   mantém a hora. O avanço para no período do prazo (não na manhã do dia).
+   Telas: "vence quinta, 18h". Saves com prazo só de data: vale 22h.
+G2 Registro único de eventos. Um registro na carreira (`CAREER.eventos`,
+   até 200, mais novo primeiro) com id estável, tipo, nível (decisão,
+   atenção, informação), data e período, texto, rota, lido e desfecho
+   (decidido, adiado, vencido). Alimentado pelas decisões abertas (nascem,
+   são adiadas, somem = decididas) e pelos avisos. O sino e "Aguardam
+   você" leem desse registro; as listas atuais continuam (compatibilidade).
+G3 Fora de posição pesa. Titular escalado fora da posição natural perde
+   força no cálculo do time (10% do que ele soma); posição aprendida
+   (`posicoesExtras`) conta como natural. Goleiro na linha ou atleta de
+   linha no gol: 40%. A Escalação avisa quem está fora de posição.
+G4 Teto da temporada também no treino individual. O ganho de atributo do
+   plano individual entra no mesmo teto de evolução por temporada do treino
+   coletivo; batido o teto, o plano não dá ganho e a tela avisa.
+G5 Mercado por janela. Cada registro novo de transferência guarda a
+   janela (abertura/meio da temporada, ano); o resumo mostra a janela atual
+   e a anterior. Registros antigos sem janela ficam em "Temporada".
+G6 Promessa no apito final. A promessa é avaliada no fim de cada jogo da
+   liga (onde já contam os jogos do atleta), e não só no avanço do relógio.
+G7 Itens novos:
+   a) Troca: proposta de compra com um atleta seu como parte do pagamento
+      (o clube vendedor avalia o atleta pelo valor de mercado com desconto
+      de 20%; o restante em dinheiro).
+   b) Rescisão com custo: dispensar um atleta com contrato custa 50% dos
+      salários até o fim do contrato (mínimo 1 mês), lançado no extrato;
+      a confirmação mostra o valor; sem caixa, não rescinde.
+   c) Obrigação de compra no empréstimo: já existia (motor, tela e
+      execução no fim); só confirmar com teste.
+   d) Limite de estrangeiros: até 9 estrangeiros entre os relacionados
+      (titulares + banco), regra do jogo para todas as ligas. Estrangeiro =
+      atleta contratado de um clube de outro país (o país de origem fica
+      guardado na contratação); o elenco inicial é do país. A Escalação
+      avisa e o jogo não começa acima do limite.
+   e) Página do treinador: cada clube da CPU tem um técnico (nome gerado e
+      fixo pelo id do clube; estilo de jogo pela postura da CPU); a página
+      mostra clube, estilo, retrospecto contra você e o histórico de duelos.
+   f) Rivalidade entre técnicos e empresários: o retrospecto contra cada
+      técnico vira rivalidade a partir de 3 duelos com vantagem de um lado
+      (notícia quando nasce e no reencontro); cada atleta tem um empresário
+      (nome gerado e fixo), com comissão já cobrada nas contratações, agora
+      mostrada no perfil e na proposta.
+   g) Vitória no clássico: o pós-jogo contra clube grande (a regra já usada
+      pela coletiva) ganha um destaque de clássico vencido ou perdido.
+
+Relatório da implementação (17/12/2026, chapéu implementador):
+G1 Prazo com hora: feito. `dia.lerPrazo`/`montarPrazo`/`prazoChegou`
+   ("AAAA-MM-DDTHH"; prazo antigo só com data vale 22h). O avanço para no
+   dia e no período do prazo. Telas: "vence hoje, 12h", "vence amanhã, 18h",
+   "vence quinta, 8 jan, 18h".
+G2 Registro de decisões: feito, com divergência. Módulo novo
+   `motor/ocorrencias.js` (`CAREER.ocorrencias`, até 120; as abertas nunca
+   saem): decisões (aberta, decidida, adiada, vencida) e avisos. Em
+   Notícias, filtro novo "Decisões" com o desfecho de cada uma.
+   Divergência: o sino e "Aguardam você" continuam lendo as listas de hoje
+   (mesmo conteúdo). O registro é a memória do que já foi decidido. O
+   campo é `ocorrencias`, não `eventos`, porque `eventos` já é usado.
+G3 Fora de posição: feito. 90% na linha e 40% com goleiro na linha (ou
+   atleta de linha no gol), só no cálculo da força. Posição aprendida
+   conta como natural. A Escalação avisa ("M. Costa como ponta D (−10%)").
+G4 Teto no treino individual: feito. O ganho do plano entra no
+   `seasonGain` e respeita `seasonGainRoom`. Batido o teto, o plano não
+   rende, vem um aviso por temporada e o Treino mostra uma nota.
+G5 Mercado por janela: feito. O registro ganha `jan` ("2026:1"/"2026:2").
+   O resumo do Mercado tem o título da janela atual e a nota da anterior.
+   Registros antigos sem janela ficam fora do resumo por janela.
+G6 Promessa no apito final: feito. A avaliação roda no fechamento da
+   rodada da liga (`finishRoundTail`), com a mesma notificação. As
+   chamadas antigas (relógio, início do jogo) ficaram e não repetem nada.
+G7 a) Troca: feito. "Cláusulas" tem "Atleta seu na troca (opcional)",
+      com o abatimento (valor −20%, até o valor da proposta). Ficam fora:
+      base, emprestados, anunciados, já em outra troca e elenco no mínimo
+      de 14. No fechamento, o atleta vai para o vendedor e só a diferença
+      sai do caixa (parcelas e mensais sobre a diferença). Se ele não
+      estiver mais no elenco, a negociação cai.
+   b) Rescisão: feito. Metade dos salários que faltam: os meses restantes
+      desta temporada mais 12 por ano seguinte de contrato, com mínimo de
+      1 mês. O valor entra no extrato ("Rescisão — nome") e no registro
+      de transferências, e a confirmação mostra o valor. Sem caixa, a
+      rescisão é recusada.
+   c) Obrigação de compra no empréstimo: já existia, e agora tem teste
+      (no retorno o atleta fica e a cláusula é paga).
+   d) Estrangeiros: feito. Quem chega de clube de outro país (compra,
+      empréstimo ou agente livre vindo do exterior) é marcado
+      (`estrangeiro` = país). Mais de 9 entre os relacionados vira
+      pendência da escalação e o jogo não começa. A Escalação mostra
+      "Estrangeiros relacionados: X de 9" e a ficha mostra "Origem".
+      Saves antigos e carreiras de um país só: ninguém é estrangeiro.
+   e) Técnico da CPU: feito, como seção "Técnico" na página do clube (não
+      é uma página à parte). Tem nome gerado e fixo pelo id do clube, o
+      estilo pelo perfil de técnico que a CPU já usa e o retrospecto
+      contra você. O histórico jogo a jogo segue em "Histórico de
+      confrontos".
+   f) Rivalidade e empresário: a rivalidade nasce com 3 jogos e 2 vitórias
+      de vantagem de um lado. Vira notícia uma vez por clube e aparece como
+      "Rival desde AAAA" na página do clube. Não há notícia nova a cada
+      reencontro (fica para depois, se quiser). Cada atleta tem um
+      empresário com nome gerado e fixo, mostrado na ficha e na proposta.
+      Divergência: a comissão de empresário só existe na contratação de
+      agente livre (economia v6). Nas compras comuns não há comissão, e eu
+      não criei uma nova cobrança. Fica para decidir.
+   g) Jogo grande: feito como manchete "Jogo grande: ..." (vitória, derrota
+      ou empate), logo depois da notícia do seu jogo no pós-jogo e em
+      Notícias. Usa a regra de sempre (`aovivo.isBigClub`).
+Chaves de regra: `estado.LACUNAS` (foraDePosicao, rescisao, confronto,
+janela), todas ligadas. Só os testes de equivalência com as cópias
+congeladas as desligam.
+Testes: unitários novos `test_motor_lacunas.js` (4/4) e
+`test_motor_lacunas_carreira.js` (6/6), G1 e G6 em `test_motor_dia.js`
+(10/10), `test_motor_ocorrencias.js` (5/5), v2 `lacunas.test.ts` e G1/G2/G5
+em `day.test.ts` (v2: 217/217). Ajustes por mudança intencional:
+`test_motor_semana` (campo `jan`), `test_motor_expulsao` (atletas na posição
+natural), `test_motor_fechamento`/`aovivo`/`carga` (chaves desligadas),
+`test_v2_dia` (prazo com hora, filtro Decisões), `squadplus.test.ts`
+(empresário na ficha). Suíte completa: 244/245 na primeira passada. A
+falha era o `test_v2_dia` (expectativa antiga), corrigido, e depois passou.
+Depois dos ajustes de tela, os 64 testes e2e da v2 passaram.
+Evidências (390×844): `docs/carreira-v2/lacunas/evidencias/` (técnico na
+página do clube, ficha com empresário e origem, confirmação da rescisão,
+proposta com troca, escalação com estrangeiros e fora de posição,
+Notícias > Decisões). Em 360 px não há rolagem horizontal nas 6 telas.
+Riscos: a troca muda o caixa da CPU só pela diferença (o atleta entra no
+elenco dela). O limite de estrangeiros só vale para quem chega do
+exterior daqui em diante. A rescisão agora custa dinheiro, e quem dispensava
+à vontade vai sentir.
+Recomendação: aprovar. Decidir em seguida a comissão de empresário nas
+compras comuns e a notícia de reencontro de rivais.
+
+⸻
+
 SEMANA-001 — TL Manager | A semana do treinador (R01–R10, 24 telas)
 
 Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; gaps G1–G7 ficam como demandas futuras).

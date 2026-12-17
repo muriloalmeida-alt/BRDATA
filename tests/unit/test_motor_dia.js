@@ -128,16 +128,53 @@ const aleatorio = Math.random;
     assert.strictEqual(r1.pausa.chave, chave);
     assert.strictEqual(r1.relogio.data, dia.somarDias(hoje, 7));
     assert.ok(C.pendingOffer, "a proposta não expira");
+    // LACUNAS-001 (G1): o prazo tem hora (fim do período em que a decisão
+    // apareceu: segunda de manhã = 12h) e o relógio para nesse período.
+    assert.strictEqual(C.prazos[chave], `${dia.somarDias(hoje, 7)}T12`);
+    assert.deepStrictEqual([r1.relogio.dia, r1.relogio.per], [0, 0]);
     const a = await P.adiarDecisao(chave);
-    assert.ok(a.ok); assert.strictEqual(a.prazo, dia.somarDias(hoje, 14));
+    assert.ok(a.ok); assert.strictEqual(a.prazo, `${dia.somarDias(hoje, 14)}T12`);
     const r2 = await P.avancarAte("data", { data: dia.somarDias(hoje, 13) });
     assert.ok(r2.ok);
     assert.ok(!r2.pausa || r2.pausa.tipo !== "prazo", JSON.stringify(r2.pausa));
     assert.ok(C.pendingOffer);
+    // LACUNAS-001 (G2): o registro único acompanha a decisão.
+    const oc = () => (C.ocorrencias || []).filter((o) => o.chave === chave);
+    assert.strictEqual(oc().length, 1, JSON.stringify(C.ocorrencias));
+    assert.deepStrictEqual([oc()[0].estado, oc()[0].venceu, oc()[0].adiamentos, oc()[0].nivel], ["aberta", true, 1, "decisao"]);
     // Respondida, o prazo sai.
     C.pendingOffer = null;
     await P.avancarAte("dia");
     assert.ok(!C.prazos || !C.prazos[chave]);
+    assert.strictEqual(oc()[0].estado, "decidida");
+  });
+
+  await check("G1: prazo com hora (lerPrazo, montarPrazo, prazoChegou; prazo antigo vale 22h)", async () => {
+    assert.deepStrictEqual(dia.lerPrazo("2026-07-27T18"), { data: "2026-07-27", per: 1, hora: 18 });
+    assert.deepStrictEqual(dia.lerPrazo("2026-07-27"), { data: "2026-07-27", per: 2, hora: 22 });
+    assert.strictEqual(dia.montarPrazo("2026-07-27", 2), "2026-07-27T22");
+    assert.ok(dia.prazoChegou("2026-07-27T18", "2026-07-27", 1));
+    assert.ok(!dia.prazoChegou("2026-07-27T18", "2026-07-27", 0));
+    assert.ok(dia.prazoChegou("2026-07-26T22", "2026-07-27", 0));
+    const C = { prazos: { a: "2026-07-27" } };
+    assert.strictEqual(dia.adiarPrazo(C, "a", "2026-07-20"), "2026-08-03T22");
+  });
+
+  await check("G6: a promessa de minutos fecha no apito final do jogo da liga (cumprida e quebrada)", async () => {
+    const C = await nova(); v2.criarPonte(); ponteMod.ponte.pronta = true;
+    const fech = await imp("fechamento.js");
+    const r = C.currentRound;
+    const [a, b] = C.squad;
+    a.appsSeason = 5; a.promessaMinutos = { jogos: 3, desde: r - 2, ate: r + 3, apps0: 2, temporada: C.seasonYear };
+    b.appsSeason = 1; b.promessaMinutos = { jogos: 3, desde: r - 5, ate: r, apps0: 0, temporada: C.seasonYear };
+    const ma = a.morale == null ? 70 : a.morale, mb = b.morale == null ? 70 : b.morale;
+    fech.finishRoundTail(r, [], null, JSON.parse(JSON.stringify(C.standings || {})));
+    assert.strictEqual(C.currentRound, r + 1);
+    assert.ok(!a.promessaMinutos && !b.promessaMinutos, "as duas fecharam sem o relógio andar");
+    assert.ok(a.morale > ma && b.morale < mb, `moral ${ma}->${a.morale} e ${mb}->${b.morale}`);
+    const h = C.promessasHistorico.map((x) => x.resultado).sort();
+    assert.deepStrictEqual(h, ["cumprida", "quebrada"]);
+    assert.ok((C.notifications || []).some((n) => /promessa de minutos cumprida/.test(n.text)));
   });
 
   await check("Amistoso obrigatório: para no sábado e trava até ser jogado", async () => {
@@ -183,7 +220,7 @@ const aleatorio = Math.random;
       assert.strictEqual(r.pausa.tipo, "decisao", JSON.stringify(r.pausa));
       assert.strictEqual(r.pausa.rota, "/mercado/oferta");
       assert.deepStrictEqual([r.relogio.dia, r.relogio.per], [2, 0]);
-      assert.strictEqual(C.prazos[r.pausa.chave], dia.somarDias(r.relogio.data, 7));
+      assert.strictEqual(C.prazos[r.pausa.chave], dia.montarPrazo(dia.somarDias(r.relogio.data, 7), r.relogio.per));
     } finally { semana.ganchos.efetivarAcordos = orig; }
   });
 

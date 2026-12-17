@@ -98,3 +98,21 @@ export function sugestaoDaComissao({ postura, razao = 1, adversario = "O advers�
   if (razao >= 1.05) return { titulo: "Tome a iniciativa", texto: `Você é mais forte no papel. Três atacantes com a bola pressionam a saída de ${adversario}.`, fases: { comBola: "4-3-3" } };
   return { titulo: "Compacte o time", texto: `Jogo parelho. Sem a bola, um volante entre as linhas protege a defesa.`, fases: { semBola: "4-1-4-1" } };
 }
+
+// LACUNAS-001 (G3, 17/12/2026): atleta fora da posição natural rende menos.
+// Na linha (D/M/F) em outra faixa: 90% do que ele soma; goleiro na linha
+// ou atleta de linha no gol: 40%. Posição aprendida (posicoesExtras) conta
+// como natural. Puro.
+export const FORA_DE_POSICAO = { linha: 0.9, gol: 0.4 };
+export function fatorDePosicao(p, grupoDaVaga) {
+  if (!p || !grupoDaVaga || p.group === grupoDaVaga) return 1;
+  if ((p.posicoesExtras || []).includes(grupoDaVaga)) return 1;
+  return p.group === "G" || grupoDaVaga === "G" ? FORA_DE_POSICAO.gol : FORA_DE_POSICAO.linha;
+}
+// Os titulares com ataque e defesa ajustados pela vaga (cópias; o save não muda).
+export function titularesNaVaga(titulares, vagas) {
+  return titulares.map((p, i) => {
+    const f = fatorDePosicao(p, vagas && vagas[i] && vagas[i][0]);
+    return p && f !== 1 ? { ...p, atk: (p.atk || 0) * f, def: (p.def || 0) * f } : p;
+  });
+}

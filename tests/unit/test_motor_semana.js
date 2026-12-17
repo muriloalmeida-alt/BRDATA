@@ -228,7 +228,9 @@ const ROTEIRO = (seed) => `(() => {
   return out;
 })()`;
 // Fora da comparação: carimbos de hora e os ids com hora/sorteio.
-const limpa = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === "ts" && typeof v === "number" ? 1
+// LACUNAS-001 (G5): o registro de transferências ganhou a janela ("jan"),
+// diferença intencional do lado de antes.
+const limpa = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === "jan" ? undefined : k === "ts" && typeof v === "number" ? 1
   : typeof v === "string" ? v.replace(/^ntf_\d+_\w+$/, "ntf_X").replace(/^listingoffer_\d+_\d+$/, "listingoffer_X") : v)));
 
 (async () => {

@@ -26,3 +26,6 @@ export function roundEntries(o: { squad: PayingPlayer[]; staffHired: boolean; sc
 export function settleInstallments<I extends Installment>(list: I[] | null | undefined): { total: number; remaining: I[] };
 export const LEDGER_MAX: number;
 export function addLedgerEntry(ledger: LedgerEntry[] | null | undefined, entry: LedgerEntry, max?: number): LedgerEntry[];
+// LACUNAS-001 (G7b): rescisão.
+export const RESCISAO: { fracao: number; minimoMeses: number };
+export function multaDeRescisao(p: any, seasonYear: number, mesesNestaTemporada?: number): { meses: number; valor: number };

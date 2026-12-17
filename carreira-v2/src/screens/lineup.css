@@ -87,3 +87,7 @@
 .lu-phase.is-on { color: var(--bd-gold); border-bottom-color: var(--bd-gold); }
 .lu-phase-foot { padding-bottom: 96px; }
 .lu-effect { margin: 4px 0 8px; font-size: 15px; color: var(--bd-muted); }
+
+/* LACUNAS-001 (G3, G7d): avisos da formação (fora de posição, estrangeiros). */
+.lu-note { margin: 4px var(--bd-gutter) 8px; }
+.lu-note.is-neg { color: var(--bd-danger); }

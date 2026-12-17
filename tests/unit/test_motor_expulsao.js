@@ -73,7 +73,8 @@ const jogador = (id, extra = {}) => ({ id, name: `Jogador ${id}`, origin: "princ
     E.definirCarreira(null);
   });
   await check("Força do seu time: o expulso conta na vaga (sem o desconto de time incompleto em dobro); o peso vem só da regra", () => {
-    const sq = Array.from({ length: 11 }, (_, i) => jogador(`p${i}`));
+    // LACUNAS-001 (G3): cada um na posição natural da vaga (fora dela rende menos).
+    const sq = Array.from({ length: 11 }, (_, i) => jogador(`p${i}`, { group: F.FORMATIONS["4-4-2"][i][0] }));
     const clube = { id: "x", atk: 1.3, def: 0.8 };
     E.definirCarreira({ squad: sq, lineup: { formation: "4-4-2", starters: sq.map((p) => p.id), bench: [], tactics: {} } });
     const cheio = F.computeHumanStrength(clube);

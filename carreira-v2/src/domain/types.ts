@@ -49,6 +49,7 @@ export interface Player {
   apps?: number; goalsSeason?: number; goalsCareer?: number; assistsCareer?: number;
   wantsTransfer?: boolean;
   contractUntil?: number;
+  estrangeiro?: string | boolean; // LACUNAS-001 (G7d): chegou de clube de outro país
   wage?: number;
   potential?: number;
   // Fase 7 (ficha completa, conversa, contratos)
@@ -143,7 +144,7 @@ export interface Career {
   instrucoesIndividuais?: Record<string, string>;
   prazos?: Record<string, string>;
   pendingOffer?: { playerId: string; playerName: string; clubId: string; clubName: string; fee: number; round?: number } | null;
-  transferLog?: { round: number; text: string }[];
+  transferLog?: { round: number; text: string; jan?: string }[];
   nextSigningDiscountPct?: number | null;
   marketScope?: "multi" | "single" | string;
   // Fase 9 (clube)
@@ -192,6 +193,8 @@ export interface OfferOut {
   // abertura (chegaEm: "em julho"); tipo "emprestimo" = pedido de empréstimo.
   foraDaJanela?: boolean; chegaEm?: string; tipo?: "emprestimo";
   emprestimo?: { duracao?: string; percentual?: number; buyOption?: { mandatory: boolean; value: number } | null };
+  // LACUNAS-001 (G7a): atleta seu como parte do pagamento.
+  troca?: { playerId: string; nome: string; credito: number };
 }
 export type OfferRole = "titular" | "rotacao" | "reserva";
 export interface Listing {

@@ -182,6 +182,14 @@ export function ClubPage({ career, teamById, id }: { career: Career; teamById: T
         <dl className="at-stats">
           {m.stats.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
         </dl>
+        {m.coach && (
+          <section className="wk-sec" aria-labelledby="ex-coach">
+            <h2 className="kicker-caps dy-kicker" id="ex-coach">Técnico</h2>
+            <p className="ex-coach"><b>{m.coach.name}</b>{m.coach.rivalry && <span className="ex-rival"> · {m.coach.rivalry}</span>}</p>
+            <p className="wk-note">{m.coach.style}.</p>
+            <p className="wk-note">{m.coach.record}.</p>
+          </section>
+        )}
         <nav className="home-list" aria-label="Clube">
           {m.rows.map((r) => {
             const I = ROW_ICON[r.id as keyof typeof ROW_ICON] || IconList;

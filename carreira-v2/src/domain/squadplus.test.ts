@@ -55,7 +55,7 @@ test("Filtros: posição, situação (titular, banco, lesionado, suspenso, à ve
 test("Ficha: fatos, contrato, ações conforme a situação (titular, base, emprestado), motivos de renovar/conversar", () => {
   const c = career();
   const f = buildFicha(c, "f1")!;
-  assert.deepEqual(f.facts.map((x) => x.label), ["Idade", "Overall", "Potencial", "Moral", "Condição"]);
+  assert.deepEqual(f.facts.map((x) => x.label), ["Idade", "Overall", "Potencial", "Moral", "Condição", "Empresário"]); // LACUNAS-001 (G7f): o empresário do atleta
   assert.deepEqual(f.actions.map((a) => a.id), ["removeStarter", "demote", "release"]);
   assert.equal(f.renew.ok, false);
   assert.match(f.renew.why!, /último ano de contrato \(2028\)/);

@@ -641,7 +641,15 @@ export const comandosGestao = {
         // ECON-001b: a capacidade de compra (economia v2), com o motivo.
         // v5: a oferta parcelada por mês (termos.entrada, termos.meses).
         const mensal = termos && Number(termos.meses) > 0 ? { entrada: Math.max(0, Math.round(Number(termos.entrada) || 0)), meses: Math.min(24, Math.round(Number(termos.meses))) } : null;
-        const cap = capacidadeDoTecnico(Math.max(1000, Math.round(Number(valor) || 0)), Number(parcelas), t.salario, mensal);
+        // LACUNAS-001 (G7a): um atleta seu como parte do pagamento.
+        let troca = null;
+        if (termos && termos.troca != null) {
+          const meu = CAREER.squad.find((x) => String(x.id) === String(termos.troca));
+          const motivo = mercado.motivoSemTroca(CAREER, meu);
+          if (motivo) return { ok: false, motivo: "troca-invalida", mensagem: motivo };
+          troca = { playerId: meu.id, nome: meu.name, credito: mercado.creditoDaTroca(meu, valor) };
+        }
+        const cap = capacidadeDoTecnico(Math.max(1000, Math.round(Number(valor) || 0)) - (troca ? troca.credito : 0), Number(parcelas), t.salario, mensal);
         if (cap && !cap.ok) return { ok: false, motivo: cap.motivo === "folha" ? "teto" : cap.motivo, mensagem: cap.mensagem, limites: cap.limites };
         // SEMANA-001 (R04): bônus por jogos (até metade do valor; 5 a 30 jogos), validado antes de enviar.
         const bonus = termos && termos.bonus && Number(termos.bonus.valor) > 0
@@ -658,7 +666,8 @@ export const comandosGestao = {
         if (economia.economiaV6(CAREER) && termos && Number(termos.revendaPct) >= economia.REVENDA.faixa[0] && Number(termos.revendaPct) <= economia.REVENDA.faixa[1]) r.offer.revendaPct = Math.round(Number(termos.revendaPct));
         if (bonus) r.offer.bonusJogos = bonus;
         if (termos && termos.sigilosa) r.offer.sigilosa = true;
-        return { ok: true, id: r.offer.id, valor: r.value, ...(fora ? { foraDaJanela: true, chegaEm: acordos.quandoChega(CAREER) } : {}) };
+        if (troca) r.offer.troca = troca;
+        return { ok: true, id: r.offer.id, valor: r.value, ...(troca ? { troca } : {}), ...(fora ? { foraDaJanela: true, chegaEm: acordos.quandoChega(CAREER) } : {}) };
       });
     },
     // Antes de enviar (MER-03): custo inicial, salário, caixa e folha antes

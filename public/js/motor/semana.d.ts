@@ -100,3 +100,4 @@ export function transferWindowStatus(...args: any[]): any;
 export function urgencyMultiplier(...args: any[]): any;
 export function wasRecentlyDeclined(...args: any[]): any;
 export function aplicarPlanosIndividuais(...args: any[]): any;
+export function janelaDoMercado(career?: any, round?: number): string;

@@ -19,7 +19,7 @@
    viram o evento "aviso" (motor/eventos.js).
 =================================================================== */
 import * as taticafases from "./taticafases.js";
-import { carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, ganchosMundo, PARIDADE_CPU, forcaDeJogo, partidaAtual } from "./estado.js";
+import { LACUNAS, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, ganchosMundo, PARIDADE_CPU, forcaDeJogo, partidaAtual } from "./estado.js";
 import { pushNotification, generateRoundNews } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
 import { ganchos, advanceCalendarWeek, ambiente, applyFinanceEntries, avisar, calendarOn, finalizeIncomingPurchase, leagueSquadFor, maybeGenerateOffer, moverCaixaCpu, processPendingInstallments, estadoFinanceiroDoTecnico, processPendingReceivables, pushLedger, pushTransferLog, refreshAvailability, resolveLoanListingsRound, resolvePendingListingsRound, resolvePendingOffersOutRound, simulateAiTransfers, tickScoutMissions, tickStadiumUpgrade, transferWindowStatus, entrarNoElencoCpu, aplicarSuspensaoPendente, caixaDaCpu } from "./semana.js";
@@ -31,6 +31,7 @@ import * as treino from "./treino.js";
 import * as mercado from "./mercado.js";
 import * as tabela from "./tabela.js";
 import * as registro from "./registro.js";
+import * as promessas from "./promessas.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : null);
@@ -905,7 +906,11 @@ export function computeHumanStrength(club) {
     ? [...lm.expulsos, ...(lm.foraSemTroca || [])].filter((id) => CAREER.lineup.starters.includes(id)).length : 0; // SUBST-001: e quem saiu sem troca
   return forcaDoLado({
     club, elenco: CAREER.squad,
-    titulares: CAREER.lineup.starters.map((id) => id && CAREER.squad.find((p) => p.id === id)),
+    // LACUNAS-001 (G3): quem joga fora da posição natural rende menos.
+    titulares: (() => {
+      const t = CAREER.lineup.starters.map((id) => id && CAREER.squad.find((p) => p.id === id));
+      return LACUNAS.foraDePosicao ? taticafases.titularesNaVaga(t, FORMATIONS[CAREER.lineup.formation]) : t;
+    })(),
     formation: CAREER.lineup.formation, tacticMod: comFases(CAREER, combinedTacticMod()), expulsosEmCampo,
   });
 }
@@ -1233,6 +1238,14 @@ export function finishRoundTail(round, allResults, humanMatch, standingsBefore) 
   refreshAvailability(nextRound);
   const lineupChanges = autoFixLineup(nextRound);
   CAREER.currentRound = nextRound;
+  // LACUNAS-001 (G6): a promessa de minutos é avaliada no apito final do
+  // jogo da liga (cumprida assim que o 3º jogo acontece; quebrada quando a
+  // última rodada do prazo passa), e não só quando o relógio volta a andar.
+  for (const h of promessas.avaliar(CAREER)) {
+    pushNotification("conversa", h.resultado === "cumprida"
+      ? `${abbreviateName(h.nome)}: promessa de minutos cumprida. A moral subiu.`
+      : `${abbreviateName(h.nome)}: promessa de minutos quebrada. A moral caiu.`);
+  }
   // FASE 3 (item 3) — empréstimo de 6 meses (loanReturnRound definido)
   // pode terminar NO MEIO da temporada — checa isso toda rodada, antes
   // do resto do fluxo (folha salarial, mercado) rodar com o elenco já

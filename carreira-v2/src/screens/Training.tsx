@@ -421,6 +421,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
             {canLearn || (cur && cur.tipo === "posicao") ? opt("posicao", "Aprender posição", gp ? `${POSITION_NAME[gp]} · adaptação gradual${cur && cur.tipo === "posicao" && cur.grupo === gp ? ` (${cur.semanas || 0}/${LEARN_WEEKS})` : ` (${LEARN_WEEKS} semanas)`}` : "Adaptação gradual", IconPitch) : null}
             {opt("nenhum", "Sem plano", "Treina com o grupo", IconList)}
           </div>
+          {cur && cur.tipo === "atributo" && cur.teto != null && <p className="wk-note">Limite de evolução da temporada atingido: o treino específico só volta a render na próxima temporada.</p>}
         </section>
         <section className="wk-sec" aria-labelledby="ti-g">
           <h2 className="kicker-caps" id="ti-g">Gestão do atleta</h2>
@@ -436,7 +437,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
         {sheet === "atributo" && (
           <Sheet labelledBy="ti-at" onDismiss={() => setSheet(null)}>
             <h2 id="ti-at" className="sheet-title">Treino específico</h2>
-            <p className="wk-sheet-text">Atributos que pesam na posição dele. O ganho respeita o potencial.</p>
+            <p className="wk-sheet-text">Atributos que pesam na posição dele. O ganho respeita o potencial e o limite de evolução da temporada.</p>
             <div className="sheet-list" role="radiogroup" aria-labelledby="ti-at">
               {attrs.map((a) => (
                 <button key={a.id} type="button" role="radio" aria-checked={at === a.id} className={`sheet-opt pr-opt${at === a.id ? " is-on" : ""}`} onClick={() => { setAttr(a.id); setPick("atributo"); setSheet(null); }}>

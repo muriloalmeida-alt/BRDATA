@@ -4,6 +4,7 @@
 // prazos vêm do motor (public/js/motor/dia.js), sem lista paralela.
 import type { Career } from "./types.ts";
 import * as dia from "../../../public/js/motor/dia.js";
+import * as ocorrencias from "../../../public/js/motor/ocorrencias.js";
 import { NEWS_TAG } from "./week.ts";
 
 export type Strip = dia.DiaDaFaixa[];
@@ -36,12 +37,15 @@ export function nextMatchDate(career: Career): string | null {
   return seg ? dia.somarDias(seg, dia.DIA_DO_JOGO.dia) : null;
 }
 
-function dueText(due: string, today: string): string {
-  const n = dia.diasEntre(today, due);
+// LACUNAS-001 (G1): o prazo tem hora (fim do período): "vence quinta, 13 jan, 18h".
+export function dueText(due: string, today: string): string {
+  const q = dia.lerPrazo(due);
+  if (!q) return "";
+  const n = dia.diasEntre(today, q.data);
   if (n < 0) return "prazo vencido";
-  if (n === 0) return "vence hoje";
-  if (n === 1) return "vence amanhã";
-  return `vence ${dia.DIAS[dia.diaDaSemana(due)].toLowerCase()}, ${shortDate(due)}`;
+  if (n === 0) return `vence hoje, ${q.hora}h`;
+  if (n === 1) return `vence amanhã, ${q.hora}h`;
+  return `vence ${dia.DIAS[dia.diaDaSemana(q.data)].toLowerCase()}, ${shortDate(q.data)}, ${q.hora}h`;
 }
 
 export function decisionsOf(career: Career, today: string | null, coletiva = false): DayDecision[] {
@@ -99,10 +103,16 @@ export function pauseText(p: Pause | null | undefined): string | null {
 }
 
 // ---------- Notícias por dia (R02, tela 03) ----------
-export type NewsFilter = "todas" | "clube" | "mercado" | "competicoes" | "mundo";
+export type NewsFilter = "todas" | "clube" | "mercado" | "competicoes" | "mundo" | "decisoes";
 export const NEWS_FILTERS: { id: NewsFilter; label: string }[] = [
-  { id: "todas", label: "Todas" }, { id: "clube", label: "Clube" }, { id: "mercado", label: "Mercado" }, { id: "competicoes", label: "Competições" }, { id: "mundo", label: "Mundo" },
+  { id: "todas", label: "Todas" }, { id: "clube", label: "Clube" }, { id: "mercado", label: "Mercado" }, { id: "competicoes", label: "Competições" }, { id: "mundo", label: "Mundo" }, { id: "decisoes", label: "Decisões" },
 ];
+// LACUNAS-001 (G2): o desfecho de cada decisão do registro único.
+export function decisionOutcome(o: { estado: string; adiamentos?: number; venceu?: boolean; fim?: string; prazo?: string | null }, today: string | null): string {
+  const adiada = o.adiamentos ? `adiada ${o.adiamentos}×` : null;
+  if (o.estado === "decidida") return ["Decidida", o.fim ? dia.rotuloData(o.fim) : null, adiada].filter(Boolean).join(" · ");
+  return ["Aberta", o.venceu ? "prazo chegou" : null, adiada, o.prazo && today ? dueText(o.prazo, today) : null].filter(Boolean).join(" · ");
+}
 export interface NewsDayItem { key: string; title: string; meta: string; mine: boolean; cat: NewsFilter; level: "decisao" | "atencao" | "info" }
 export interface NewsDayModel {
   short: string;
@@ -121,9 +131,12 @@ export function buildNewsDay(career: Career, filter: NewsFilter, coletiva = fals
   ((career as { notifications?: { text: string; type?: string; dt?: string; pe?: number; id?: string }[] }).notifications || []).forEach((a, i) => {
     all.push({ key: a.id || `a${i}`, title: a.text, meta: "Aviso", mine: true, cat: dia.categoriaDaNoticia({ type: a.type, mine: true }), level: dia.nivelDoAviso(a), dt: a.dt || null, round: null, order: 1000 + i });
   });
-  const counts = { todas: all.length, clube: 0, mercado: 0, competicoes: 0, mundo: 0 } as Record<NewsFilter, number>;
+  const decs = ocorrencias.decisoes(career);
+  const counts = { todas: all.length, clube: 0, mercado: 0, competicoes: 0, mundo: 0, decisoes: decs.length } as Record<NewsFilter, number>;
   all.forEach((x) => { counts[x.cat]++; });
-  const shown = filter === "todas" ? all : all.filter((x) => x.cat === filter);
+  const shown = filter === "decisoes"
+    ? decs.map((o, i) => ({ key: o.id, title: o.texto, meta: decisionOutcome(o, today), mine: true, cat: "decisoes" as NewsFilter, level: (o.estado === "aberta" ? "decisao" : "info") as NewsDayItem["level"], dt: o.dt, round: null, order: i }))
+    : filter === "todas" ? all : all.filter((x) => x.cat === filter);
   const groups = new Map<string, { key: string; label: string; items: NewsDayItem[]; sort: string }>();
   for (const x of shown) {
     let key: string, label: string, sort: string;
