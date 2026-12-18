@@ -15,6 +15,104 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+DIARIO-PESSOAS-001 — Rotinas de pessoas no diário do técnico
+
+Status: EM IMPLEMENTAÇÃO (18/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (18/12/2026).
+Pedido (Murilo, 18/12/2026, sobre capturas de produção do diário com só
+"Observar os goleiros / Revisar contratos" e a semana de treino): "O
+treinador tem apenas essas duas atividades? Ruim demais". Escolha na
+pergunta de escopo: grupo "Pessoas (Recomendado)". Preparação, Mercado e
+Diretoria ficaram de fora.
+Aprovação final: Murilo.
+
+Especificação (chapéu PM, decisões minhas, a revisar):
+Objetivo: o dia sem fato real oferece decisões sobre pessoas do elenco,
+com efeito real nos sistemas que já existem, em vez de só duas tarefas
+de planejamento.
+Escopo (motor/diario.js + contexto em motor/jogo.js; a tela do Início já
+mostra qualquer decisão do diário, sem mudança de layout):
+P1 Conversa — atleta do elenco com conversa liberada (regra atual
+   canTalkTo: 3+ jogos no banco ou moral ≤ 30, uma conversa por rodada).
+   Opções: "Conversar e apoiar" (applyTalkEffect "apoiar", +12 de moral),
+   "Prometer minutos" (applyTalkEffect "prometer" + promessa de 3 jogos em
+   5 rodadas; só sem promessa ativa e com rodada da liga pela frente) e
+   "Deixar para depois". Padrão da delegação: apoiar.
+P2 Foco individual — jovem (até 21 anos) do elenco principal, sem plano
+   individual, com 5+ pontos de distância do potencial, sem lesão.
+   Opções: foco nos dois atributos mais fracos entre os quatro principais
+   da posição (CAREER.planosIndividuais, plano "atributo", mesma regra do
+   treino individual) e "Seguir com o grupo". Padrão: seguir.
+P3 Subir da base — melhor atleta da base (sem lesão) cujo overall
+   alcança o mais fraco do mesmo setor no principal e cujo salário cabe
+   no teto.
+   Opções: "Promover" (mesma regra de Elenco → Promover) e "Manter na
+   base". Padrão: manter.
+P4 Renovação — atleta do principal com contrato vencendo nesta
+   temporada e moral ≥ 30 (mais forte primeiro). Opções: renovar por 2 ou
+   3 anos pelo salário sugerido (suggestedRenewalWage), só as durações
+   que o atleta aceita (renewalVerdict) e que cabem no teto; "Deixar para
+   depois". Padrão: deixar (a comissão não gasta por você).
+Regras gerais: cada rotina só aparece quando a condição vale; as rotinas
+viáveis alternam com as de hoje (semana de treino, composição do
+elenco) pelo uso mais antigo; nenhuma opção inexecutável; a resposta é
+única e idempotente como hoje; delegação usa o padrão de cada uma.
+Fora de escopo: grupos Preparação, Mercado e Diretoria; mudanças nas
+regras de conversa, promessa, renovação, promoção ou treino individual;
+mudança visual do Início.
+Persistência: nenhum campo novo no save além do que as ações já gravam
+(diario.temas ganha as chaves novas; saves antigos seguem iguais).
+Critérios de aceite: unitários cobrindo condição de aparecer, efeito
+real de cada opção, padrão da delegação, alternância e opção que deixou
+de valer; e2e abrindo uma decisão de pessoa no Início e confirmando.
+
+Relatório (chapéu implementador, 18/12/2026):
+O que mudou:
+- motor/diario.js: quatro temas novos em TEMAS_DE_ROTINA (conversa,
+  individual, base, renovacao), cada um com montagem própria que devolve
+  null sem o atleta no contexto; escolherRotina usa uma tabela única de
+  rotinas e alterna pelo uso mais antigo, como antes. Ações novas:
+  "conversa", "promover" e "renovar" chegam por ctx.exec (o diário segue
+  puro); "plano" grava CAREER.planosIndividuais com validarPlano.
+  responder/delegarSePuder aceitam exec; opção que deixou de valer cai na
+  opção segura (deixar / seguir / manter).
+- motor/jogo.js: contextoDoDia traz conversa, jovem, base e renovacao
+  (pessoasDoDia, com as regras de sempre: canTalkTo, isContractExpiring,
+  suggestedRenewalWage, renewalVerdict, teto da folha); execDoDiario
+  monta as ações (applyTalkEffect + prometerMinutos, promoverAtleta,
+  aplicarRenovacao) e entra em responderDia e na delegação.
+- Sem regra duplicada: a promoção saiu de handlePlayerAction (carga.js)
+  para promoverAtleta (virada.js), usada pelo Elenco e pelo diário; a
+  gravação da renovação aceita saiu de ponte.renovar para
+  aplicarRenovacao (clube.js), usada pelos dois.
+- Tela: nenhuma mudança (o Início já mostra qualquer decisão do diário;
+  3 opções longas vão em linhas).
+Persistência: nenhum campo novo; diario.temas ganha as chaves novas.
+Saves antigos seguem iguais.
+Testes:
+- tests/unit/test_motor_diario.js: 12/12. Novas: 11 (motor puro:
+  condição, alternância pelos 6 temas sem repetir, padrões, sem promessa
+  possível, exec ausente, delegação com ação inválida) e 12 (carreira
+  real: conversa com promessa, plano individual, promoção conta "Joia da
+  Base", renovação grava contrato e salário). A 4 passou a aceitar os
+  padrões novos.
+- tests/unit/test_*.js: todos passam (inclui equivalência de clube,
+  carga e ponte depois da extração das duas funções).
+- tests/e2e/test_v2_diario_pessoas.js (novo): conversa no Início
+  (pergunta "Costa está há 4 jogos no banco (moral 45)", 3 opções),
+  confirmar apoiar (moral 45 → 57 no save, resposta do técnico),
+  renovação por 2/3 anos grava o contrato, 360 px sem rolagem.
+Decisões para o PM revisar:
+1. Delegação da conversa: a comissão escolhe "Conversar e apoiar"
+   (+12 de moral, gasta a conversa da rodada). Alternativa: "Deixar para
+   depois".
+2. Frequência: com as seis rotinas viáveis, cada uma volta a cada ~6
+   dias sem fato real; as de pessoas só entram quando a condição vale.
+3. "Prometer minutos" só aparece com 3+ rodadas da liga pela frente.
+Riscos: os textos usam o sobrenome (mesma regra do diário de hoje).
+
+⸻
+
 HOME-NOTICIAS-002 — Refinamento do Início (Notícias)
 
 Status: APROVADO (Murilo, 18/12/2026, "Aprovar e seguir"; código commitado e PR aberto).
