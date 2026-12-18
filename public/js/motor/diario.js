@@ -33,6 +33,10 @@ import { RECUPERACAO_SEMANA } from "./treinoindividual.js";
 export const MAX_DIAS = 45;
 export const TEMAS_DE_ROTINA = ["semana", "elenco"];
 const GRUPO_NOME = { G: "goleiros", D: "defensores", M: "meio-campistas", F: "atacantes" };
+const GRUPO_UM = { G: "goleiro", D: "defensor", M: "meio-campista", F: "atacante" };
+// Concordância: "1 goleiro", "3 goleiros"; "o goleiro" / "os goleiros".
+const setorQtd = (g, n) => `${n} ${n === 1 ? GRUPO_UM[g] : GRUPO_NOME[g]}`;
+const setorArt = (g, n, prep = "") => (n === 1 ? `${prep ? `${prep}o` : "o"} ${GRUPO_UM[g]}` : `${prep ? `${prep}os` : "os"} ${GRUPO_NOME[g]}`);
 const NUM = ["", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis"];
 const qtd = (n, um, varios) => `${n <= 6 ? NUM[n] : n} ${n === 1 ? um : varios}`;
 const primeiroNome = (s) => String(s || "").split(" ").slice(-1)[0];
@@ -123,9 +127,9 @@ function decisaoSemana(ctx) {
 function decisaoElenco(ctx) {
   const setores = (ctx.setores || []).filter((s) => s.qtd > 0);
   const fraco = setores.slice().sort((a, b) => a.media - b.media)[0];
-  const resumo = setores.map((s) => `${s.qtd} ${GRUPO_NOME[s.grupo]}`).join(", ");
+  const resumo = setores.map((s) => setorQtd(s.grupo, s.qtd)).join(", ");
   const opcoes = [];
-  if (fraco) opcoes.push({ id: "setor", rotulo: `Observar os ${GRUPO_NOME[fraco.grupo]}`, efeito: `Amanhã a comissão entrega um relatório dos ${GRUPO_NOME[fraco.grupo]} (média ${fraco.media}).`, acao: { tipo: "tarefa", tarefa: { tipo: "setor", grupo: fraco.grupo } } });
+  if (fraco) opcoes.push({ id: "setor", rotulo: `Observar ${setorArt(fraco.grupo, fraco.qtd)}`, efeito: `Amanhã a comissão entrega um relatório ${setorArt(fraco.grupo, fraco.qtd, "d")} (média ${fraco.media}).`, acao: { tipo: "tarefa", tarefa: { tipo: "setor", grupo: fraco.grupo, qtd: fraco.qtd } } });
   opcoes.push({ id: "contratos", rotulo: "Revisar contratos", efeito: "Amanhã a comissão entrega a lista dos contratos que vencem nesta temporada.", acao: { tipo: "tarefa", tarefa: { tipo: "contratos" } } });
   return {
     tema: "elenco",
@@ -140,7 +144,7 @@ function relatorio(ctx, tarefa) {
   if (tarefa.tipo === "setor") {
     const s = (ctx.setores || []).find((x) => x.grupo === tarefa.grupo);
     if (!s) return null;
-    return `Relatório da comissão: ${s.qtd} ${GRUPO_NOME[s.grupo]}, média ${s.media}${s.melhor ? `; destaque ${s.melhor}` : ""}`;
+    return `Relatório da comissão: ${setorQtd(s.grupo, s.qtd)}, média ${s.media}${s.melhor ? `; destaque ${s.melhor}` : ""}`;
   }
   const c = ctx.contratos || [];
   return c.length ? `Relatório da comissão: ${qtd(c.length, "contrato vence", "contratos vencem")} nesta temporada (${c.slice(0, 3).map((x) => primeiroNome(x.nome)).join(", ")}${c.length > 3 ? "…" : ""})` : "Relatório da comissão: nenhum contrato vence nesta temporada";
@@ -241,7 +245,7 @@ function aplicar(CAREER, acao, ctx) {
     }
     case "tarefa": {
       estadoDo(CAREER).tarefa = { ...acao.tarefa, desde: ctx.data };
-      return { ok: true, efeito: acao.tarefa.tipo === "setor" ? `A comissão observa os ${GRUPO_NOME[acao.tarefa.grupo]}; relatório amanhã.` : "A comissão revisa os contratos; relatório amanhã." };
+      return { ok: true, efeito: acao.tarefa.tipo === "setor" ? `A comissão observa ${setorArt(acao.tarefa.grupo, acao.tarefa.qtd == null ? 2 : acao.tarefa.qtd)}; relatório amanhã.` : "A comissão revisa os contratos; relatório amanhã." };
     }
     default: return { ok: true, efeito: null };
   }

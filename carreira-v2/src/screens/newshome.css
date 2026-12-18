@@ -1,27 +1,116 @@
-/* INICIO-NOTICIAS-001 (telas 01–04): Notícias como Início — a manchete do
-   clube com a decisão do dia, a forma de avançar ao lado do botão e as
-   Preferências. Tokens do DS; medidas das telas 390 × 844. */
-.nh-hl { display: block; }
-.nh-hl .dy-hl-body { padding-bottom: 16px; }
-.nh-hl-title { font-size: 26px; }
-.nh-q-k { margin: 10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-gold); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
-.nh-teams { margin-top: 8px; }
-.nh-hl--jogo .home-date { text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
-.nh-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.nh-act { display: inline-flex; align-items: center; justify-content: center; min-height: var(--bd-touch); padding: 0 14px; border: 1px solid rgba(255, 255, 255, .55); border-radius: var(--bd-radius-sm); background: rgba(0, 0, 0, .45); color: var(--bd-text); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+/* INICIO-NOTICIAS-001 + HOME-NOTICIAS-002: o Início (Notícias) como central
+   do dia, compacta. Tokens do DS; margem local de 16 px (12 px até 360 px),
+   sem mexer nos gutters globais; blocos a 8–12 px; toque de 44 px. Pranchas:
+   docs/carreira-v2/home-noticias/ (390 × 844). */
+/* Altura real da barra inferior: 6 + 54 (.tab) + 6 (base.css). */
+.nh { --nh-tab-h: 66px; --bd-gutter: 16px; --nh-surface: #0f1826; --nh-surface-hi: #111c2b; --nh-ok-bg: #16220f;
+  padding-bottom: calc(var(--nh-tab-h) + var(--bd-safe-bottom) + var(--bd-cta-h) + 28px); }
+.nh .home-head { padding-top: calc(var(--bd-safe-top) + 16px); }
+.nh .home-title { margin-top: 14px; font-size: 34px; }
+.nh .home-sub { margin-top: 2px; font-size: 15px; }
+.nh .dy-strip { margin-top: 10px; gap: 4px; }
+.nh .dy-day { min-height: 46px; }
+.nh-main { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.nh-main > * { margin-top: 0; margin-bottom: 0; }
+.nh-sec { display: flex; flex-direction: column; gap: 8px; }
+.nh-sec .dy-kicker { margin: 0; }
+.nh-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--bd-touch); }
+.nh-sec-t { margin: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 24px; line-height: 1.1; }
+
+/* R01: o confronto (foto só aqui, com gradiente para o texto). */
+.nh-match { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius); }
+.nh-match-photo { position: absolute; inset: 0; z-index: -1; background: url("/carreira/assets-scene/cen-02-estadio-header.webp") center 40% / cover no-repeat; }
+.nh-match-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 14, 24, .72) 0%, rgba(8, 14, 24, .55) 50%, rgba(8, 14, 24, .85) 100%); }
+.nh-match-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--bd-font-display); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.nh-match-k { color: var(--bd-gold); }
+.nh-match-r { color: var(--bd-text); }
+.nh-match-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+.nh-mt { flex-direction: row; justify-content: flex-start; gap: 8px; text-align: left; }
+.nh-mt:last-child { justify-content: flex-start; }
+.nh-mt b { font-size: 20px; line-height: 1.05; }
+.nh-mt img, .nh-mt .crest { flex: none; }
+.nh-vs { font-size: 18px; color: #c9ccd2; padding: 0 2px; }
+.nh-match-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(255, 255, 255, .18); }
+.nh-match-line { font-size: 13px; color: #e2e2e4; min-width: 0; }
+.nh-match-link { display: inline-flex; align-items: center; gap: 2px; min-height: var(--bd-touch); padding-left: 8px; color: var(--bd-text); font-weight: 600; font-size: 15px; text-decoration: none; flex: none; }
+.nh-match-link-i { width: 16px; height: 16px; }
+
+/* Manchete do clube (fora do dia de jogo), sem foto. */
+.nh-club { display: flex; flex-direction: column; gap: 2px; }
+.nh-club-k { margin: 0; font-family: var(--bd-font-display); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--bd-gold); }
+.nh-club-t { margin: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 24px; line-height: 1.12; }
+.nh-ended { margin: 0; color: var(--bd-muted); font-size: 15px; }
+
+/* R02: a decisão do dia. */
+.nh-hl { scroll-margin-top: 12px; }
+.nh-hl .nh-sec-head { min-height: 0; }
+.nh-status { flex: none; font-weight: 600; font-size: 15px; }
+.nh-status--pend { color: var(--bd-gold); }
+.nh-status--ok { color: var(--bd-accent); }
+.nh-status--dl { color: var(--bd-muted); }
+.nh-q { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.nh-ctx { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--bd-muted); }
+.nh-dec { display: flex; flex-direction: column; gap: 8px; }
+.nh-acts { display: grid; gap: 8px; margin: 0; }
+.nh-acts--2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.nh-acts--col { grid-template-columns: minmax(0, 1fr); }
+.nh-act { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--bd-touch); padding: 8px 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius-sm); background: var(--nh-surface); color: var(--bd-text); font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.nh-opt { justify-content: flex-start; min-height: 48px; }
+.nh-radio { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--bd-muted); }
 .nh-act.is-on { border-color: var(--bd-accent); box-shadow: inset 0 0 0 1px var(--bd-accent); }
-.nh-act--main { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
-.nh-act:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
-.nh-confirm { margin-top: 10px; padding: 10px 12px; border-radius: var(--bd-radius-sm); background: rgba(0, 0, 0, .55); }
-.nh-effect { margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--bd-text); }
-.nh-done { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--bd-accent); background: rgba(0, 0, 0, .55); }
-.nh-done-k { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; font-weight: 600; }
-.nh-done-i { width: 18px; height: 18px; color: var(--bd-accent); flex: none; }
-.nh-done-e { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--bd-muted); }
-.nh-mode { margin: 4px 0 0; text-align: center; font-size: 13px; color: var(--bd-muted); }
+.nh-act.is-on .nh-radio { border-color: var(--bd-accent); background: radial-gradient(circle, var(--bd-accent) 0 45%, transparent 50%); }
+.nh-act--main { justify-content: center; border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); text-align: center; }
+.nh-act:disabled { opacity: .5; cursor: default; }
+.nh-act:focus-visible, .nh-done-row:focus-visible, .nh-item-head:focus-visible, .nh-filter select:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.nh-confirm { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--bd-radius-sm); background: var(--nh-surface); border-left: 3px solid var(--bd-accent); }
+.nh-effect { margin: 0; font-size: 15px; line-height: 1.4; color: var(--bd-text); }
+.nh-done { display: flex; flex-direction: column; border: 1px solid #3d5a1e; border-radius: var(--bd-radius); background: var(--nh-ok-bg); }
+.nh-done-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+div.nh-done-row { cursor: default; }
+.nh-done-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--bd-radius-sm); background: var(--bd-bg); color: var(--bd-accent); }
+.nh-done-ic svg { width: 20px; height: 20px; }
+.nh-done-k { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.nh-done-l { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.nh-done-by { font-size: 13px; color: var(--bd-muted); }
+.nh-done-e { margin: 0; padding: 0 12px 12px 56px; font-size: 14px; line-height: 1.4; color: var(--bd-muted); }
+.nh-chev { flex: none; width: 20px; height: 20px; color: var(--bd-muted); transition: transform .15s; }
+.nh-chev.is-up { transform: rotate(180deg); }
+
+/* R05: pendências compactas e o botão fixo acima da barra inferior. */
+.nh-pend .row { padding-top: 8px; padding-bottom: 8px; min-height: var(--bd-touch); }
+.nh-ctabar { position: fixed; left: 0; right: 0; bottom: calc(var(--nh-tab-h) + var(--bd-safe-bottom)); z-index: 19; padding: 8px var(--bd-gutter); background: linear-gradient(180deg, rgba(7, 15, 24, 0) 0%, var(--bd-bg-deep) 30%); }
+.nh-ctabar .cta { margin: 0; }
+.nh-alt { align-self: center; }
+
+/* R03: manchetes, filtro único e itens que abrem no lugar. */
+.nh-news { gap: 4px; }
+.nh-filter { position: relative; display: inline-flex; align-items: center; min-height: var(--bd-touch); }
+.nh-filter select { appearance: none; -webkit-appearance: none; min-height: var(--bd-touch); padding: 0 26px 0 10px; border: 0; border-radius: var(--bd-radius-sm); background: transparent; color: var(--bd-text); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
+.nh-filter select option { background: var(--bd-bg); color: var(--bd-text); }
+.nh-filter-i { position: absolute; right: 2px; width: 18px; height: 18px; pointer-events: none; color: var(--bd-muted); }
+.nh-day { margin: 8px 0 6px; font-family: var(--bd-font-display); font-weight: 600; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-muted); }
+.nh-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.nh-list .nh-item { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--bd-line); }
+.nh-list .nh-item.is-open { padding: 12px; border: 1px solid var(--bd-line); border-radius: var(--bd-radius); background: var(--nh-surface-hi); }
+.nh-ico { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: 4px; border-radius: var(--bd-radius-sm); background: #1a2433; color: var(--bd-text); }
+.nh-item.is-mine .nh-ico { background: #1d2a14; color: var(--bd-accent); }
+.nh-item.is-att .nh-ico { color: var(--bd-danger); }
+.nh-ico svg { width: 20px; height: 20px; }
+.nh-item-main { flex: 1; min-width: 0; }
+.nh-item-head { position: relative; display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: var(--bd-touch); padding: 0 28px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.nh-item-head { cursor: pointer; }
+.nh-item-head .nh-chev { position: absolute; right: 0; top: 4px; }
+.nh-k { font-family: var(--bd-font-display); font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-gold); }
+.nh-item .nh-t { font-family: var(--bd-font-text); font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--bd-text); overflow-wrap: anywhere; }
+.nh-item .nw-meta { font-size: 13px; color: var(--bd-muted); }
+.nh-item-more { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.nh-item-more p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--bd-muted); }
+.nh-item-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: var(--bd-touch); color: var(--bd-gold); font-weight: 600; font-size: 15px; text-decoration: none; }
+.nh-item-link-i { width: 16px; height: 16px; }
+
+.nh-mode { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--bd-muted); }
 .nh-mode b { color: var(--bd-text); font-weight: 600; }
 .nh-mode a { color: var(--bd-gold); display: inline-flex; align-items: center; justify-content: center; min-height: var(--bd-touch); min-width: var(--bd-touch); }
-.nh-filters { margin: 4px calc(-1 * var(--bd-gutter)) 0; }
 .nh-next .row-title { display: block; }
 .nh-inline { display: inline; }
 .nh-inline b { font-weight: 600; }
@@ -32,3 +121,12 @@
 .nh-switch.is-on { background: var(--bd-accent); }
 .nh-switch.is-on::after { transform: translateX(16px); background: var(--bd-on-accent); }
 .nh-prefs .home-main { padding-top: 8px; }
+
+@media (max-width: 360px) {
+  .nh { --bd-gutter: 12px; }
+  .nh .home-title { font-size: 32px; }
+  .nh-mt b { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nh-chev, .nh-switch::after { transition: none; }
+}

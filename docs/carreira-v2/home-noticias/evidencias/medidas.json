@@ -1,0 +1,54 @@
+{
+ "larguras": {
+  "01_pendente": [],
+  "02_escolhida": [],
+  "03_resolvida": [],
+  "04_dia_de_jogo": [],
+  "05_depois_do_jogo": [],
+  "06_filtro_decisoes": []
+ },
+ "d1": {
+  "titulo": "Decisão do dia",
+  "status": "Pendente",
+  "q": "Esquema atual: Equilíbrio Semanal. Condição média do elenco: 100%.",
+  "foto": false,
+  "opts": [
+   "Recuperação",
+   "Ativação Pré-Jogo",
+   "Manter o plano"
+  ],
+  "cols": 1,
+  "layout": "nh-acts nh-acts--col"
+ },
+ "j": null,
+ "destaque": {
+  "abertas": [
+   {
+    "key": "n:r1:pr33n7",
+    "mine": true,
+    "t": "Flamengo vence Cuiabá por 3 x 0 em casa. Do outro lado, Cuiabá partiu para o ataque no intervalo e fez 1 substituição",
+    "corpo": true,
+    "exp": "true"
+   },
+   {
+    "key": "n:r1:1wwgajr",
+    "mine": true,
+    "t": "Flamengo aplica goleada sobre Cuiabá (3 x 0)",
+    "corpo": true,
+    "exp": "true"
+   }
+  ],
+  "fechaveis": 7,
+  "semSeta": [
+   false,
+   false
+  ]
+ },
+ "fixo": {
+  "barBottom": 778,
+  "tabTop": 778,
+  "fixo": true,
+  "ultBottom": 702,
+  "barTop": 714
+ }
+}

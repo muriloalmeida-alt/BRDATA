@@ -37,11 +37,14 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       await v2.waitForSelector(sel, { timeout: 15000 });
       const m = await v2.evaluate((s) => ({ left: Math.round(document.querySelector(s).getBoundingClientRect().left), overflow: document.documentElement.scrollWidth - innerWidth }), sel);
       margins[`${name}@${w}`] = m;
-      m.ok = m.left === expected && m.overflow <= 0;
+      // HOME-NOTICIAS-002 (aprovado em 18/12/2026): o Início usa margem local
+      // de 16 px (12 px até 360 px), mais compacta que a das outras telas.
+      const esperado = name === "Início" ? (w <= 360 ? 12 : 16) : expected;
+      m.ok = m.left === esperado && m.overflow <= 0;
     }
   }
   const bad = Object.entries(margins).filter(([, m]) => !m.ok);
-  check("1) Margem lateral 24 px (390 e 430) e 20 px (360) em todas as telas, sem rolagem horizontal:", bad.length === 0, JSON.stringify(bad.length ? bad : "ok"));
+  check("1) Margem lateral 24 px (390 e 430) e 20 px (360) em todas as telas (Início: 16/12 px), sem rolagem horizontal:", bad.length === 0, JSON.stringify(bad.length ? bad : "ok"));
 
   await v2.setViewportSize({ width: 390, height: 844 });
   const backs = {};

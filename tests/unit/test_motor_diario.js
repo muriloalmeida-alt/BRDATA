@@ -300,6 +300,25 @@ function semear(seed) {
     assert.deepStrictEqual(C.diario.dias.map((e) => e.data), [hoje]);
   });
 
+  await check("Concordância: setor com 1 atleta fica no singular (pergunta, opção, efeito e relatório)", async () => {
+    const C = { diario: null };
+    const setores = [{ grupo: "G", qtd: 1, media: 58 }, { grupo: "D", qtd: 6, media: 66 }, { grupo: "M", qtd: 6, media: 67 }, { grupo: "F", qtd: 8, media: 70 }];
+    const g = diario.garantir(C, { data: "2026-03-02", per: 0, setores, contratos: [] });
+    const dec = g.entrada.decisao;
+    assert.strictEqual(dec.pergunta, "Elenco: 1 goleiro, 6 defensores, 6 meio-campistas, 8 atacantes. Qual é a próxima tarefa da comissão?");
+    const op = dec.opcoes.find((o) => o.id === "setor");
+    assert.strictEqual(op.rotulo, "Observar o goleiro");
+    assert.strictEqual(op.efeito, "Amanhã a comissão entrega um relatório do goleiro (média 58).");
+    const r = diario.responder(C, "2026-03-02", "setor", "tecnico");
+    assert.ok(r.ok, JSON.stringify(r));
+    const g2 = diario.garantir(C, { data: "2026-03-03", per: 0, setores, contratos: [] });
+    assert.ok(/^Relatório da comissão: 1 goleiro, média 58/.test(g2.entrada.noticia.titulo), g2.entrada.noticia.titulo);
+    // Plural continua igual.
+    const C2 = { diario: null };
+    const g3 = diario.garantir(C2, { data: "2026-03-02", per: 0, setores: [{ grupo: "G", qtd: 3, media: 58 }], contratos: [] });
+    assert.strictEqual(g3.entrada.decisao.opcoes.find((o) => o.id === "setor").rotulo, "Observar os goleiros");
+  });
+
   console.log(`\n${n - failed}/${n} ok`);
   process.exit(failed ? 1 : 0);
 })();

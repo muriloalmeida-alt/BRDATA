@@ -99,7 +99,7 @@ const base = "http://localhost:8787";
   // 4) Notícias: filtros e "Deixar para depois".
   await v2.goto(base + "/noticias", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".nw h1", { timeout: 20000 });
-  const n4 = await v2.evaluate(() => ({ path: location.pathname, h1: document.querySelector("h1").textContent, chips: [...document.querySelectorAll(".dy-chip")].map((c) => c.textContent.replace(/ \d+$/, "")), later: !!document.querySelector(".dy-later") }));
+  const n4 = await v2.evaluate(() => ({ path: location.pathname, h1: document.querySelector("h1").textContent, chips: [...document.querySelectorAll(".nh-filter option")].map((c) => c.textContent.replace(/ \(\d+\)$/, "")), later: !!document.querySelector(".dy-later") }));
   await at360("noticias");
   const antes = s3.prazos[chave];
   let depois = null;
@@ -107,9 +107,9 @@ const base = "http://localhost:8787";
     await v2.click(".dy-later");
     depois = await (async () => { for (let k = 0; k < 40; k++) { const s = await serverCareer(v2); if (s.prazos && s.prazos[chave] !== antes) return s.prazos[chave]; await v2.waitForTimeout(300); } return null; })();
   }
-  await v2.click('.dy-chip[href$="filtro=mercado"]');
+  await v2.selectOption(".nh-filter select", "mercado");
   await v2.waitForFunction(() => location.search === "?filtro=mercado", null, { timeout: 10000 });
-  const on = await v2.evaluate(() => document.querySelector(".dy-chip.is-on").textContent.replace(/ \d+$/, ""));
+  const on = await v2.evaluate(() => { const s = document.querySelector(".nh-filter select"); return s.options[s.selectedIndex].textContent.replace(/ \(\d+\)$/, ""); });
   // LACUNAS-001 (G1): o prazo tem hora ("AAAA-MM-DDTHH"); adiar mantém a hora.
   const mais7 = (iso) => { const [dt, hh] = iso.split("T"); const d = new Date(`${dt}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10) + (hh ? `T${hh}` : ""); };
   check("4) /noticias é o Início: título, filtros Todas/Clube/Mercado/Competições/Mundo/Decisões; 'Deixar para depois' grava +7 dias:",

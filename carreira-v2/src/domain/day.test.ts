@@ -59,7 +59,7 @@ test("notícias por dia: hoje / dia / rodada; filtros por assunto", () => {
   const c = base();
   c.relogioDia = { ano: 2026, wi: 0, feitos: 3, dia: 2, per: 1 };
   const n = buildNewsDay(c, "todas");
-  assert.deepEqual(n.groups.map((g) => g.label), ["Hoje", "Rodada 1"]);
+  assert.deepEqual(n.groups.map((g) => g.label), ["Hoje · 07 jan", "Rodada 1"]);
   assert.equal(n.counts.mercado, 1);
   assert.deepEqual(buildNewsDay(c, "mercado").groups.map((g) => g.items.map((i) => i.title)), [["Reforço chega"]]);
   assert.equal(buildNewsDay(c, "mundo").groups.length, 1);

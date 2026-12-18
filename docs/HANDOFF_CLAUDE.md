@@ -15,6 +15,125 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+HOME-NOTICIAS-002 — Refinamento do Início (Notícias)
+
+Status: APROVADO (Murilo, 18/12/2026, "Aprovar e seguir"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (18/12/2026); EM IMPLEMENTAÇÃO (18/12/2026).
+Ajuste no fechamento: notícia de SAF mantém o rótulo "SAF" (não
+"Diretoria"); test_v2_sistema aceita a margem 16/12 px do Início.
+Pedido (Murilo, 18/12/2026): pacote "TL Manager — Home / Notícias —
+handoff para Claude" (requisitos R01–R07, critérios de aceite, protótipo
+e duas pranchas 390 × 844). Cópia em docs/carreira-v2/home-noticias/.
+Escopo: só apresentação do Início e interação local do feed. Sem mexer em
+motor, save, avanço, delegação, preferências ou outras telas.
+Aprovação final: Murilo.
+
+Especificação (chapéu PM, decisões minhas, a revisar):
+R01 Ordem: cabeçalho, título, data e faixa da semana; no dia de jogo, o
+    cartão do confronto (foto só nele, escudos ao lado dos nomes, rodada,
+    data, mando e "Escalação ›"); nos outros dias, a manchete do clube e o
+    próximo jogo compacto, sem foto. Depois a decisão do dia, as
+    pendências (só quando houver), as manchetes e o botão principal fixo
+    acima da barra inferior. Margem local de 16 px (12 px até 360 px).
+R02 Decisão do dia fora da foto: "Decisão do dia" + Pendente / Resolvida
+    / Com a comissão, a pergunta e o contexto. Até duas opções curtas lado
+    a lado; textos longos ou 3+ opções em linhas de largura total.
+    Escolher mostra o efeito; "Confirmar decisão" aplica (uma vez).
+    Resolvida vira uma linha com check, a opção e quem decidiu; tocar
+    mostra o efeito.
+R03 Manchetes agrupadas por data ("Hoje · 05 abr", "Ontem · 04 abr"…),
+    turno quando existir, mais recentes primeiro. Cada item: ícone,
+    rótulo curto (categoria e turno), manchete inteira e seta. Filtro
+    único compacto (lista nativa) com as seis opções e as contagens reais.
+R04 Ao abrir um dia novo (filtro Todas), até duas notícias do seu clube
+    abrem sozinhas, por prioridade: atenção (lesão, suspensão, prazo),
+    mercado do clube, competições do clube. No máximo duas abertas; a
+    terceira fecha a mais antiga. O estado fica na sessão do navegador
+    (por save e por dia), nunca no save.
+R05 O botão principal e as pendências continuam como estão; só mudam de
+    lugar e de densidade.
+Lacuna de dados (registrada, não resolvida aqui): o motor guarda só a
+    manchete de cada notícia, sem texto de resumo. Como R03 e R07 proíbem
+    inventar texto e mexer no motor, a notícia aberta mostra só o que
+    existe: o desfecho da decisão daquele dia (diário) e um atalho real
+    (Ver elenco, Ver mercado, Ver tabela). Notícia sem nada a mostrar não
+    tem seta. Resumos como os das pranchas pedem uma demanda de motor
+    (gravar um corpo curto ao criar a notícia).
+
+Relatório da implementação (18/12/2026, chapéu implementador):
+Ponto de partida: main em d8d6000 (merge do PR #212), não o 9bfcc9b citado
+no pacote (PR #210).
+Feito
+- Ordem do Início como em R01: cabeçalho, título, data e faixa da semana;
+  no dia de jogo, o cartão do confronto (foto só nele, escudos ao lado dos
+  nomes, rodada no topo, data e mando embaixo, "Escalação ›"); nos outros
+  dias, a manchete do clube sem foto e o próximo jogo compacto. Depois a
+  decisão do dia, as pendências (só quando há), as manchetes e o botão
+  principal fixo acima da barra inferior.
+- Decisão do dia (R02): título, status (Pendente, Resolvida ou Com a
+  comissão), pergunta e contexto. Até duas opções curtas (≤ 15 letras)
+  lado a lado, e em linha quando a tela é estreita. Textos longos ou 3+
+  opções vão em linhas. Escolher mostra o efeito e não grava;
+  "Confirmar decisão" grava uma vez. Resolvida vira uma linha com check, a
+  opção e quem decidiu, e tocar abre o efeito registrado.
+- Manchetes (R03): chave estável (não mais o índice da lista), turno quando
+  existe, rótulo editorial (Médico, Comissão, Diretoria ou a categoria),
+  ícone por rótulo, manchete inteira, seta só quando há o que abrir.
+  Grupos "Hoje · 13 mar", "Ontem · 12 mar" e datas. Turno mais recente
+  primeiro. As notícias da rodada, que só guardavam o número, ganham a
+  data do jogo pelo calendário (só da temporada atual).
+- Destaques (R04): até duas notícias do seu clube, de hoje ou de ontem (o
+  jogo da véspera), abrem sozinhas. Prioridade: atenção → mercado →
+  competições → desfecho de decisão. A terceira fecha a mais antiga; o que
+  o técnico fechou não reabre; o estado fica na sessão do navegador (por
+  save e dia), nunca no save.
+- Filtro único (lista nativa) com as seis opções e as contagens; mudar não
+  rola a página para o topo.
+- Concordância no motor (capturas do Murilo, 18/12/2026, versão
+  publicada): "1 goleiros" e "Observar os goleiros" com um goleiro só.
+  Agora "1 goleiro", "Observar o goleiro", "relatório do goleiro"
+  (public/js/motor/diario.js); teste em tests/unit/test_motor_diario.js,
+  vermelho sem a correção.
+- Botão principal fixo acima da barra inferior (respeita a área segura),
+  sem sobrepor a barra nem a última manchete. Comportamento de avanço,
+  bloqueio, delegação e preferências intocado.
+Arquivos
+- carreira-v2/src/screens/NewsHome.tsx, newshome.css (reescritos no
+  trecho do Início; Preferências sem mudança de comportamento).
+- carreira-v2/src/domain/day.ts (modelo das manchetes, destaques, limite
+  de duas), carreira-v2/src/ui/icons.tsx (ícone "+" do Médico).
+- Testes: carreira-v2/src/domain/homenoticias.test.ts (novo, 7 casos),
+  day.test.ts (rótulo do grupo), tests/e2e/test_v2_home_noticias.js (novo,
+  aceite pela tela), test_v2_dia.js e test_v2_inicio_noticias.js (filtro
+  em lista e a linha da decisão resolvida).
+- Build em public/carreira/. Evidências em
+  docs/carreira-v2/home-noticias/evidencias/.
+Testes
+- v2: tsc, 227/227 unitários, build.
+- e2e do Início e vizinhos (15 arquivos): todos passam. O novo
+  test_v2_home_noticias passou duas vezes seguidas.
+- 320, 360, 375, 390, 414 e 430 px em seis estados: sem rolagem
+  horizontal e sem alvo menor que 44 px.
+Divergências e lacunas
+- Resumo das notícias: o motor só guarda a manchete. A notícia aberta
+  mostra o desfecho real da decisão daquele dia e um atalho (Ver elenco,
+  Ver mercado, Ver tabela), não frases como as das pranchas. Fica para uma
+  demanda de motor.
+- Avisos antigos sem data (criados antes do relógio diário) ficam em
+  "Antes".
+- Primeira dobra: em 390 × 844 aparecem o confronto, a decisão e o título
+  "Manchetes"; os itens começam logo abaixo quando a pergunta tem 3 linhas
+  ou há pendências. Não cortei texto para caber.
+- Margem lateral de 16 px vale só no Início (mais estreita que os 24 px
+  das outras telas), como pede o pacote.
+- Sem validação em iPhone/Safari real neste ambiente: só Chromium com
+  largura de celular. Validar em homologação antes do merge, como pede o
+  pacote.
+Recomendação: revisar as capturas e validar no iPhone; aprovar se a
+leitura e o espaço estiverem bons.
+
+⸻
+
 INICIO-NOTICIAS-001 — Notícias como Início e avanço persistente
 
 Status: APROVADO (Murilo, 18/12/2026, "Aprovado"; código commitado e PR aberto).
@@ -329,6 +448,12 @@ exterior daqui em diante. A rescisão agora custa dinheiro, e quem dispensava
 à vontade vai sentir.
 Recomendação: aprovar. Decidir em seguida a comissão de empresário nas
 compras comuns e a notícia de reencontro de rivais.
+Decisões do Murilo (18/12/2026): "Comissão só em transferências com
+empresário; rivalidade só quando nasce". As duas confirmam o que já está no
+código, sem mudança: a comissão do agente é cobrada só na contratação de
+agente livre (nas compras de clube para clube não há comissão), e a notícia
+de rivalidade sai uma vez, quando ela nasce (sem notícia a cada reencontro).
+Questões fechadas.
 
 ⸻
 
