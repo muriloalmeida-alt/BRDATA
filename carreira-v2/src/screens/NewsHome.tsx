@@ -151,10 +151,17 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const unread = notices ? notices.unread : 0;
 
   // O diário de hoje existe ao abrir (uma vez por data; o motor não repete).
+  // data-dia="pronto" na tela marca o fim desse pedido (os testes esperam
+  // por ele antes de mexer no save).
+  const [diaPronto, setDiaPronto] = useState(false);
   useEffect(() => {
-    if (ended || !day) return;
+    if (ended || !day) { setDiaPronto(true); return; }
     let vivo = true;
-    DayGateway.ensure().then((r) => { if (vivo && r.ok && (r.criada || r.mudou)) onChanged(); });
+    setDiaPronto(false);
+    DayGateway.ensure().then(async (r) => {
+      if (vivo && r.ok && (r.criada || r.mudou)) await onChanged();
+      if (vivo) setDiaPronto(true);
+    });
     return () => { vivo = false; };
   }, [day?.today, ended]); // eslint-disable-line react-hooks/exhaustive-deps
   // Voltar de uma negociação devolve ao assunto.
@@ -220,7 +227,7 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const label = pending ? "Decida o dia para avançar" : advanceLabel(mode, career);
 
   return (
-    <div className="home dy nw nh">
+    <div className="home dy nw nh" data-dia={diaPronto ? "pronto" : "abrindo"}>
       <header className="home-head">
         <Wordmark />
         {notices && (

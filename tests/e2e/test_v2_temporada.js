@@ -18,7 +18,7 @@
 //  6) 360 px sem rolagem horizontal e alvos ≥ 44 px; nada por /carreira-old.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, serverCareer, skipAutoOpen, etapasDaNovaCarreira } = require("./_v2_carreira");
+const { newCareer, serverCareer, skipAutoOpen, etapasDaNovaCarreira, inicioPronto } = require("./_v2_carreira");
 
 const base = "http://localhost:8787";
 
@@ -49,11 +49,11 @@ const base = "http://localhost:8787";
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 20000 });
   // Edita o save pelo servidor (a v2 relê ao navegar com recarga).
-  const patch = (fn, arg) => v2.evaluate(async ({ src, arg }) => {
+  const patch = async (fn, arg) => { await inicioPronto(v2); return v2.evaluate(async ({ src, arg }) => {
     const c = (await (await fetch("/api/career", { cache: "no-store" })).json()).career;
     new Function("c", "arg", src)(c, arg);
     await fetch("/api/career", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
-  }, { src: `(${fn})(c, arg)`, arg });
+  }, { src: `(${fn})(c, arg)`, arg }); };
   const endSeason = (rank) => patch((c, rank) => {
     Object.keys(c.standings).forEach((id, i) => {
       const s = c.standings[id];
