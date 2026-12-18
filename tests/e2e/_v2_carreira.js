@@ -384,13 +384,7 @@ async function pelaNavegacao(v2, href) {
 async function passoNoInicio(page) {
   if (await page.locator("#nh-modo-t").count()) { await page.locator(".nh-sheet .dy-opt", { hasText: "Próxima partida" }).click(); return; }
   const cta = page.locator(".home-main .cta").first();
-  if (/^Decida/.test((await cta.textContent().catch(() => "")) || "")) {
-    const opt = page.locator(".nh-dec .nh-act").first();
-    if (await opt.count()) { await opt.click(); await page.locator(".nh-confirm .nh-act--main").click(); }
-    else await page.locator(".nh-hl button", { hasText: "Deixar para depois" }).click().catch(() => {});
-    await page.waitForFunction(() => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
-    return;
-  }
+  if (/^Decida/.test((await cta.textContent().catch(() => "")) || "")) { await resolverDecisoes(page).catch(() => {}); return; }
   await cta.click({ timeout: 3000 }).catch(() => {});
 }
 
@@ -572,6 +566,41 @@ async function retomarParadasAutomaticas(alvo) {
   });
 }
 
-module.exports = {
+// Resolve as decisões pendentes do dia no Início (INICIO-NOTICIAS-001), uma
+// por vez: espera a tela mostrar uma ação (opção do diário ou "Deixar para
+// depois"), responde a 1ª opção ou adia, e espera a tela assentar. Devolve
+// "nada", "respondeu" ou "adiou" (a última ação).
+async function resolverDecisoes(page, max = 6) {
+  const decida = () => page.evaluate(() => /^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""));
+  let feito = "nada";
+  for (let i = 0; i < max && (await decida()); i++) {
+    // O destaque com a decisão fica fora de .home-main: procura na tela toda.
+    await page.waitForFunction(() => {
+      if (!/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "")) return true;
+      return !!document.querySelector(".nh-dec .nh-act") || [...document.querySelectorAll(".home button")].some((x) => /Deixar para depois/.test(x.textContent));
+    }, null, { timeout: 20000 });
+    if (!(await decida())) break;
+    const antes = await page.evaluate(() => document.querySelector(".home")?.textContent || "");
+    const opt = page.locator(".nh-dec .nh-act").first();
+    const tem = (await opt.count()) > 0;
+    if (tem) {
+      // Toque na opção mostra o efeito e o Confirmar (que fica no lugar da
+      // opção); confirma só se ainda não estiver decidido.
+      await opt.click();
+      await page.waitForFunction(() => !!document.querySelector(".nh-confirm .nh-act--main") || !!document.querySelector(".nh-done"), null, { timeout: 20000 });
+      if (await page.locator(".nh-confirm .nh-act--main").count()) await page.locator(".nh-confirm .nh-act--main").click();
+    } else await page.locator(".home button", { hasText: "Deixar para depois" }).first().click();
+    // Espera a gravação terminar (Confirmar ou Deixar ocupados) e a tela mudar.
+    await page.waitForFunction((t) => {
+      if (document.querySelector(".nh-confirm [aria-busy]") || [...document.querySelectorAll(".home button")].some((x) => x.disabled && /Deixar para depois/.test(x.textContent))) return false;
+      return !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "") || (document.querySelector(".home")?.textContent || "") !== t;
+    }, antes, { timeout: 20000 });
+    await page.waitForTimeout(300);
+    feito = tem ? "respondeu" : "adiou";
+  }
+  return feito;
+}
+
+module.exports = { resolverDecisoes,
   pelaNavegacao, passoNoInicio, etapasDaNovaCarreira, retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
   signup, newCareer, serverCareer, playV2MatchToEnd, motorNaPagina, continueToHome, sameSave, ensureDailyClaimed, skipAutoOpen };

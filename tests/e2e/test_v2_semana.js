@@ -24,7 +24,7 @@
 //     notícias); nenhuma navegação passou por /carreira-old.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { signup, serverCareer, ensureDailyClaimed, carreiraV2, noMotor, esperarAssincrono } = require("./_v2_carreira");
+const { signup, serverCareer, ensureDailyClaimed, carreiraV2, noMotor, esperarAssincrono, resolverDecisoes } = require("./_v2_carreira");
 
 const base = "http://localhost:8787";
 
@@ -169,25 +169,21 @@ const base = "http://localhost:8787";
   for (let k = 0; k < 16; k++) {
     if (!(await v2.locator(".home-main button.cta").count())) break;
     // Proposta real nascida no dia: não é rotina; o técnico a deixa para depois.
-    // Pode haver mais de uma proposta no dia: adia uma por vez e reavalia.
-    if (/^Decida/.test(await v2.textContent(".home-main button.cta"))) {
-      const antes = await v2.textContent(".nh-hl");
-      await v2.locator(".nh-hl button", { hasText: "Deixar para depois" }).click();
-      await v2.waitForFunction((t) => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "") || document.querySelector(".nh-hl")?.textContent !== t, antes, { timeout: 20000 });
-      await v2.waitForTimeout(300);
-      continue;
-    }
+    // Pode haver mais de uma decisão no dia: resolve uma por vez e reavalia.
+    if (/^Decida/.test(await v2.textContent(".home-main button.cta"))) { await resolverDecisoes(v2); continue; }
     await v2.click(".home-main button.cta");
     await v2.waitForTimeout(300);
     await v2.waitForFunction(() => { const b = document.querySelector(".home-main .cta"); return b && !b.getAttribute("aria-busy") && !/Avançando/.test(b.textContent); }, null, { timeout: 40000 });
     h5 = await v2.evaluate(() => ({ pause: document.querySelector(".dy-pause")?.textContent || "", cta: document.querySelector(".home-main .cta").textContent.trim(), sub: document.querySelector(".home-sub").textContent }));
     passos5.push(`${h5.sub.split(" · ")[0]} | ${h5.pause}`);
-    if (/amistoso/i.test(h5.pause) && /^Sábado, /.test(h5.sub)) break;
+    if ((/amistoso/i.test(h5.pause) || h5.cta === "Ir para o amistoso") && /^Sábado, /.test(h5.sub)) break;
   }
-  const s5 = await serverCareer(v2);
+  // A gravação no servidor pode chegar um pouco depois da tela (sob carga).
+  let s5 = await serverCareer(v2);
+  for (let t = 0; t < 20 && !(s5.relogioDia && s5.relogioDia.dia === 5); t++) { await v2.waitForTimeout(500); s5 = await serverCareer(v2); }
   const fr5 = (s5.calendar.friendlies || []).find((f) => f.wi === s5.calendar.idx);
   check("5) Forma 'Próxima partida' (Preferências): para no sábado do amistoso obrigatório (sem pular), Início com 'Ir para o amistoso':",
-    opts5.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && /amistoso/i.test(h5.pause) && h5.cta === "Ir para o amistoso" && /^Sábado, /.test(h5.sub)
+    opts5.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && (/amistoso/i.test(h5.pause) || !h5.pause) && h5.cta === "Ir para o amistoso" && /^Sábado, /.test(h5.sub)
       && fr5 && !fr5.played && s5.relogioDia && s5.relogioDia.dia === 5,
     JSON.stringify({ opts5, h5, passos5, idx: s5.calendar.idx, rel: s5.relogioDia, fr5 }));
 

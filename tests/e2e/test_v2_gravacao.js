@@ -114,8 +114,11 @@ const { newCareer, signup, serverCareer, motorNaPagina, continueToHome, sameSave
   await v2.reload({ waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 20000 });
   await v2.waitForTimeout(500);
-  const s3b = await serverCareer(v2);
-  const d3b = await saveNoAparelho(v2);
+  let s3b = await serverCareer(v2);
+  let d3b = await saveNoAparelho(v2);
+  for (let t = 0; t < 20 && !(sameSave(s3b, d3b.save) && d3b.hash === d3b.sincronizado); t++) {
+    await v2.waitForTimeout(500); s3b = await serverCareer(v2); d3b = await saveNoAparelho(v2);
+  }
   check("3b) 'Continuar' segue o pós-jogo até o Início na rodada seguinte; com o servidor de volta, a cópia chega (servidor = aparelho):",
     steps3.length >= 1 && home3.line.endsWith(`RODADA ${before.currentRound + 1}`) && home3.frames === 0 && sameSave(s3b, d3b.save) && d3b.hash === d3b.sincronizado,
     JSON.stringify({ steps3, home3, servidor: s3b.currentRound, aparelho: d3b.save.currentRound }));
@@ -130,8 +133,13 @@ const { newCareer, signup, serverCareer, motorNaPagina, continueToHome, sameSave
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".pz-foot .cta, .home", { timeout: 20000 });
   await v2.waitForTimeout(500);
-  const s4b = await serverCareer(v2);
-  const d4b = await saveNoAparelho(v2);
+  // O Início cria o dia novo (INICIO-NOTICIAS-001) e grava de novo: espera
+  // a cópia do servidor alcançar o aparelho.
+  let s4b = await serverCareer(v2);
+  let d4b = await saveNoAparelho(v2);
+  for (let t = 0; t < 20 && !(sameSave(s4b, d4b.save) && d4b.hash === d4b.sincronizado); t++) {
+    await v2.waitForTimeout(500); s4b = await serverCareer(v2); d4b = await saveNoAparelho(v2);
+  }
   check("4) Resposta perdida: o resultado já está no aparelho e 'Continuar' segue; reabrir manda a mesma cópia (a rodada anda 1 vez só):",
     d4a.save.currentRound === before4.currentRound + 1 && s4a.currentRound === before4.currentRound + 1 && sameSave(s4a, d4a.save)
       && s4b.currentRound === before4.currentRound + 1 && sameSave(s4b, d4b.save) && d4b.hash === d4b.sincronizado
