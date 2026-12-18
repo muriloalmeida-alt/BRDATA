@@ -87,6 +87,11 @@ Feito
   save e dia), nunca no save.
 - Filtro único (lista nativa) com as seis opções e as contagens; mudar não
   rola a página para o topo.
+- Concordância no motor (capturas do Murilo, 18/12/2026, versão
+  publicada): "1 goleiros" e "Observar os goleiros" com um goleiro só.
+  Agora "1 goleiro", "Observar o goleiro", "relatório do goleiro"
+  (public/js/motor/diario.js); teste em tests/unit/test_motor_diario.js,
+  vermelho sem a correção.
 - Botão principal fixo acima da barra inferior (respeita a área segura),
   sem sobrepor a barra nem a última manchete. Comportamento de avanço,
   bloqueio, delegação e preferências intocado.
