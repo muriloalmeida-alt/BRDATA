@@ -329,6 +329,12 @@ exterior daqui em diante. A rescisão agora custa dinheiro, e quem dispensava
 à vontade vai sentir.
 Recomendação: aprovar. Decidir em seguida a comissão de empresário nas
 compras comuns e a notícia de reencontro de rivais.
+Decisões do Murilo (18/12/2026): "Comissão só em transferências com
+empresário; rivalidade só quando nasce". As duas confirmam o que já está no
+código, sem mudança: a comissão do agente é cobrada só na contratação de
+agente livre (nas compras de clube para clube não há comissão), e a notícia
+de rivalidade sai uma vez, quando ela nasce (sem notícia a cada reencontro).
+Questões fechadas.
 
 ⸻
 
