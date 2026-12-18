@@ -170,12 +170,13 @@ const base = "http://localhost:8787";
     if (!(await v2.locator(".home-main button.cta").count())) break;
     // Proposta real nascida no dia: não é rotina; o técnico a deixa para depois.
     // Pode haver mais de uma decisão no dia: resolve uma por vez e reavalia.
-    if (/^Decida/.test(await v2.textContent(".home-main button.cta"))) { await resolverDecisoes(v2); continue; }
+    if (/^Decida/.test(await v2.textContent(".home-main button.cta"))) { const t1 = Date.now(); const f = await resolverDecisoes(v2); console.log(`   passo 5.${k}: decisões (${f}, ${Date.now() - t1} ms)`); continue; }
     await v2.click(".home-main button.cta");
     await v2.waitForTimeout(300);
     await v2.waitForFunction(() => { const b = document.querySelector(".home-main .cta"); return b && !b.getAttribute("aria-busy") && !/Avançando/.test(b.textContent); }, null, { timeout: 40000 });
     h5 = await v2.evaluate(() => ({ pause: document.querySelector(".dy-pause")?.textContent || "", cta: document.querySelector(".home-main .cta").textContent.trim(), sub: document.querySelector(".home-sub").textContent }));
     passos5.push(`${h5.sub.split(" · ")[0]} | ${h5.pause}`);
+    console.log(`   passo 5.${k}: ${passos5[passos5.length - 1]} | ${h5.cta}`);
     if ((/amistoso/i.test(h5.pause) || h5.cta === "Ir para o amistoso") && /^Sábado, /.test(h5.sub)) break;
   }
   // A gravação no servidor pode chegar um pouco depois da tela (sob carga).

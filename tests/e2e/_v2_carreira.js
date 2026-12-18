@@ -602,7 +602,11 @@ async function resolverDecisoes(page, max = 6) {
       await opt.click();
       await page.waitForFunction(() => !!document.querySelector(".nh-confirm .nh-act--main") || !!document.querySelector(".nh-done"), null, { timeout: 20000 });
       if (await page.locator(".nh-confirm .nh-act--main").count()) await page.locator(".nh-confirm .nh-act--main").click();
-    } else await page.locator(".home button", { hasText: "Deixar para depois" }).first().click();
+    } else {
+      // O "Deixar para depois" do destaque (a decisão do dia) vem primeiro.
+      const noDestaque = page.locator(".nh-hl button", { hasText: "Deixar para depois" });
+      await ((await noDestaque.count()) ? noDestaque.first() : page.locator(".home button", { hasText: "Deixar para depois" }).first()).click();
+    }
     // Espera a gravação terminar (Confirmar ou Deixar ocupados). Duas
     // propostas iguais deixam o texto igual: depois disso, só reavalia.
     await page.waitForTimeout(400);

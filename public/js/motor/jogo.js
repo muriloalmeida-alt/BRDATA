@@ -1323,6 +1323,9 @@ export const comandosJogo = {
       const prazo = dia.adiarPrazo(CAREER, String(chave || ""), rel.data);
       if (!prazo) return { ok: false, motivo: "sem-decisao" };
       ocorrencias.adiar(CAREER, String(chave || ""), prazo);
+      // INICIO-NOTICIAS-001: adiar a decisão real do dia fecha o dia (sem
+      // isso, o Início seguia pedindo a decisão até a próxima abertura).
+      diario.atualizar(CAREER, rel.data, rel.per);
       const salvo = await ambiente.persistir();
       return salvo ? { ok: true, prazo } : { ok: false, motivo: ponte.erroGravacao || "falha" };
     },

@@ -89,8 +89,13 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".home", { timeout: 30000 });
   await page.waitForTimeout(800);
-  const sv4 = await saveNoServidor(page);
-  const ap4 = await saveNoAparelho(page);
+  // O Início grava o dia novo ao abrir (INICIO-NOTICIAS-001): espera a
+  // cópia do servidor alcançar o aparelho.
+  let sv4 = await saveNoServidor(page);
+  let ap4 = await saveNoAparelho(page);
+  for (let t = 0; t < 20 && !(sameSave(sv4, ap4.save) && ap4.hash === ap4.sincronizado); t++) {
+    await page.waitForTimeout(500); sv4 = await saveNoServidor(page); ap4 = await saveNoAparelho(page);
+  }
   check("4) Com a rede de volta, a cópia chega ao servidor (servidor = aparelho, rodada + 1):",
     sv4.currentRound === antes.currentRound + 1 && sameSave(sv4, ap4.save) && ap4.hash === ap4.sincronizado, JSON.stringify({ servidor: sv4.currentRound, aparelho: ap4.save.currentRound }));
 

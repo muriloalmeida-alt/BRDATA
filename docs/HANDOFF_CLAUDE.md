@@ -164,6 +164,16 @@ Checklist de aceite
 - [x] Saves antigos: diário começa na data atual.
 - [x] 360 px sem rolagem horizontal, alvos ≥ 44 px.
 
+Depois da aprovação (CI do PR, 18/12/2026)
+- Defeito corrigido: "Deixar para depois" na decisão real do dia adiava a
+  proposta, mas o Início continuava pedindo a decisão até reabrir (o
+  adiarDecisao não atualizava o diário). Teste unitário cobre.
+- O Início não recarrega mais o motor quando o pedido "garantir o dia"
+  falha, e marca data-dia="pronto" ao terminar; os testes que editam o save
+  por fora esperam essa marca (eram a fonte das falhas sob carga no CI).
+- Testes ajustados à nova Início: tabela, gravação, offline, finanças,
+  semana, módulo (116 s → 10 s), calendário, temporada, pré-jogo.
+
 Riscos e lacunas
 - Proposta que chega no meio do avanço vira pausa "Nova decisão" e
   pendência; só vira a decisão do diário se nascer no próprio dia.
