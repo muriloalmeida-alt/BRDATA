@@ -5,15 +5,15 @@
 // com a forma de avançar escolhida uma vez (preferência da conta).
 import { useEffect, useRef, useState } from "react";
 import type { HomeModel } from "../domain/home.ts";
-import type { DailyModel, DayModel, NewsDayModel, NewsFilter, AdvanceMode } from "../domain/day.ts";
-import { ADVANCE_MODES, MODE_DEST, NEWS_FILTERS, advanceLabel, modeTitle, pauseText, savedTarget, shortDate } from "../domain/day.ts";
+import type { DailyModel, DayModel, NewsDayItem, NewsDayModel, NewsFilter, AdvanceMode } from "../domain/day.ts";
+import { ADVANCE_MODES, MODE_DEST, NEWS_FILTERS, advanceLabel, modeTitle, pauseText, pickHighlights, savedTarget, shortDate, toggleOpen } from "../domain/day.ts";
 import type { NoticesModel } from "../domain/week.ts";
 import type { Career } from "../domain/types.ts";
 import { AdvancePrefs, DayGateway, dayStore } from "../adapters/day.ts";
 import { weekStore } from "../adapters/week.ts";
 import { NoticesSheet } from "./Week.tsx";
 import { CtaLink, Crest, TabBar, Wordmark } from "../ui/components.tsx";
-import { IconAlert, IconArrow, IconBack, IconBell, IconCalendar, IconCheck, IconChevron, IconGift, IconMail, IconPitch, IconSwap, IconTrophy, IconUsers } from "../ui/icons.tsx";
+import { IconAlert, IconArrow, IconBack, IconBall, IconBell, IconCalendar, IconCheck, IconChevron, IconDown, IconGift, IconList, IconMail, IconPitch, IconPlus, IconShield, IconSwap, IconTrophy, IconUsers } from "../ui/icons.tsx";
 import { BASE, Link, goBack, navigate } from "../ui/router.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import "./home.css";
@@ -37,7 +37,6 @@ export function WeekStrip({ strip }: { strip: DayModel["strip"] }) {
 }
 
 const FORM_WORD = { V: "Vitória", E: "Empate", D: "Derrota" } as const;
-const ITEM_ICON: Record<string, (p: { className?: string }) => JSX.Element> = { clube: IconUsers, mercado: IconMail, competicoes: IconTrophy, mundo: IconCalendar, decisoes: IconCheck };
 const MODE_ICON: Record<AdvanceMode, (p: { className?: string }) => JSX.Element> = { dia: IconCalendar, decisao: IconAlert, partida: IconSwap, data: IconCalendar };
 const ASSUNTO = "brdata:noticias:assunto";
 const lembrar = (k: string) => { try { sessionStorage.setItem(ASSUNTO, k); } catch { /* sem armazenamento */ } };
@@ -89,23 +88,38 @@ function DateSheet({ min, onPick, onClose }: { min: string; onPick: (date: strin
   );
 }
 
-// A decisão do dia, dentro da manchete: escolher mostra o efeito; confirmar aplica.
+// HOME-NOTICIAS-002 (R02): a decisão do dia, fora da foto. Escolher mostra
+// o efeito; "Confirmar decisão" aplica uma vez (o erro mantém a escolha).
+// Resolvida: uma linha com check, a opção e quem decidiu; tocar mostra o efeito.
+const curtas = (labels: string[]) => labels.length <= 2 && labels.every((l) => l.length <= 15);
 function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  if (d.answer) {
+  const [more, setMore] = useState(false);
+  if (d.answer || d.other) {
+    const label = d.answer ? d.answer.label : (d.other as string);
+    const by = d.answer ? (d.answer.by === "comissao" ? "Decidido pela comissão" : "Decidido por você") : "Você decidiu em outro módulo";
+    const effect = d.answer ? d.answer.effect : null;
+    const inner = (
+      <>
+        <span className="nh-done-ic" aria-hidden="true"><IconCheck /></span>
+        <span className="nh-done-k"><b className="nh-done-l">{label}</b><span className="nh-done-by">{by}</span></span>
+        {effect && <IconDown className={`nh-chev${more ? " is-up" : ""}`} />}
+      </>
+    );
     return (
       <div className="nh-done" role="status">
-        <p className="nh-done-k"><IconCheck className="nh-done-i" />{d.answer.by === "comissao" ? "Decidido pela comissão" : "Decidido por você"} · {d.answer.label}</p>
-        {d.answer.effect && <p className="nh-done-e">{d.answer.effect}</p>}
+        {effect ? <button type="button" className="nh-done-row" aria-expanded={more} aria-controls="nh-done-e" onClick={() => setMore(!more)}>{inner}</button> : <div className="nh-done-row">{inner}</div>}
+        {effect && more && <p className="nh-done-e" id="nh-done-e">{effect}</p>}
       </div>
     );
   }
-  if (d.other) return <div className="nh-done" role="status"><p className="nh-done-k"><IconCheck className="nh-done-i" />Você já decidiu hoje: {d.other}</p></div>;
   if (!d.options.length) {
+    const n = (d.route ? 1 : 0) + (onLater ? 1 : 0);
+    if (!n) return null;
     return (
-      <div className="nh-acts">
+      <div className={`nh-acts ${n === 2 ? "nh-acts--2" : "nh-acts--col"}`}>
         {d.route && <Link className="nh-act nh-act--main" to={`${BASE}${d.route}`} onClick={() => d.key && lembrar(`dec:${d.key}`)}>Responder</Link>}
         {onLater && <button type="button" className="nh-act" disabled={busy} onClick={async () => { setBusy(true); await onLater(); setBusy(false); }}>Deixar para depois</button>}
       </div>
@@ -114,9 +128,10 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
   const sel = d.options.find((o) => o.id === pick) || null;
   return (
     <div className="nh-dec">
-      <div className="nh-acts" role="radiogroup" aria-label="Decisão do dia">
+      <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="radiogroup" aria-label="Decisão do dia">
         {d.options.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} className={`nh-act${pick === o.id ? " is-on" : ""}`} onClick={() => { setPick(o.id); setErr(null); }}>{o.label}</button>
+          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} className={`nh-act nh-opt${pick === o.id ? " is-on" : ""}`}
+            onClick={() => { if (!busy) { setPick(o.id); setErr(null); } }}><span className="nh-radio" aria-hidden="true" />{o.label}</button>
         ))}
       </div>
       {sel && (
@@ -125,13 +140,57 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
           <button type="button" className="nh-act nh-act--main" aria-busy={busy || undefined} onClick={async () => {
             if (busy) return;
             setBusy(true); setErr(await onAnswer(sel.id)); setBusy(false);
-          }}>{busy ? "Confirmando…" : `Confirmar: ${sel.label}`}</button>
+          }}>{busy ? "Confirmando…" : "Confirmar decisão"}</button>
         </div>
       )}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
   );
 }
+
+// HOME-NOTICIAS-002 (R03): uma manchete; abre no lugar (sem nova página) e só
+// quando há algo real a mostrar (desfecho da decisão daquele dia ou atalho).
+const LABEL_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
+  "Médico": IconPlus, Mercado: IconSwap, "Competições": IconTrophy, Mundo: IconBall, Clube: IconList, "Comissão": IconUsers, Diretoria: IconShield, SAF: IconShield, "Decisões": IconCheck,
+};
+function NewsRow({ it, open, onToggle }: { it: NewsDayItem; open: boolean; onToggle: (key: string) => void }) {
+  const I = it.level === "atencao" && it.label !== "Médico" ? IconAlert : LABEL_ICON[it.label] || IconMail;
+  const can = !!(it.body || it.link);
+  const id = `nh-it-${it.key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+  const head = (
+    <>
+      <span className="nh-k">{[it.label, it.turn].filter(Boolean).join(" · ")}</span>
+      <span className="row-title nw-title nh-t">{it.title}</span>
+      {it.cat === "decisoes" && it.meta && <span className="row-sub nw-meta">{it.meta}</span>}
+    </>
+  );
+  return (
+    <li className={`nw-item nh-item${open ? " is-open" : ""}${it.mine ? " is-mine" : ""}${it.level === "atencao" ? " is-att" : ""}`} data-key={it.key}>
+      <span className="nh-ico" aria-hidden="true"><I /></span>
+      <div className="nh-item-main">
+        {can ? (
+          <button type="button" className="nh-item-head" aria-expanded={open} aria-controls={id} onClick={() => onToggle(it.key)}>
+            {head}<IconDown className={`nh-chev${open ? " is-up" : ""}`} />
+          </button>
+        ) : <div className="nh-item-head">{head}</div>}
+        {can && open && (
+          <div className="nh-item-more" id={id}>
+            {it.body && <p>{it.body}</p>}
+            {it.link && <Link className="nh-item-link" to={`${BASE}${it.link.to}`}>{it.link.label}<IconChevron className="nh-item-link-i" /></Link>}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+// R04: estado de abertura só na sessão do navegador (por save e por dia).
+type OpenState = { seen: string[]; hl: string[]; open: string[] };
+const OPEN_KEY = (career: Career, today: string | null) => `brdata:noticias:abertas:${career.clubId}:${career.seasonYear}:${today || "-"}`;
+function readOpen(k: string): OpenState | null {
+  try { const v = JSON.parse(sessionStorage.getItem(k) || "null"); return v && Array.isArray(v.open) && Array.isArray(v.seen) && Array.isArray(v.hl) ? v : null; } catch { return null; }
+}
+function writeOpen(k: string, v: OpenState) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } }
 
 export function NewsHome({ m, career, day, daily, news, filter, reward, notices, onChanged, onExpired, onNoticesOpened, onPostpone }: {
   m: HomeModel; career: Career; day: DayModel | null; daily: DailyModel | null; news: NewsDayModel; filter: NewsFilter; reward?: { pending: boolean };
@@ -172,6 +231,25 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
     const el = document.querySelector(`[data-assunto="${CSS.escape(k)}"]`);
     if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("is-back"); }
   }, []);
+
+  // R04: até duas manchetes abertas. Um destaque do dia abre sozinho uma vez
+  // (filtro Todas): o que já foi considerado e o técnico fechou não reabre.
+  const openKey = OPEN_KEY(career, news.today);
+  const [opened, setOpened] = useState<OpenState>(() => readOpen(openKey) || { seen: [], hl: [], open: [] });
+  const openKeyRef = useRef(openKey);
+  useEffect(() => {
+    if (openKeyRef.current !== openKey) { openKeyRef.current = openKey; setOpened(readOpen(openKey) || { seen: [], hl: [], open: [] }); }
+  }, [openKey]);
+  useEffect(() => {
+    if (filter !== "todas" || !diaPronto || ended) return;
+    const novos = pickHighlights(news, daily ? [daily.headline] : []).filter((k) => !opened.seen.includes(k));
+    if (!novos.length) return;
+    const vagas = Math.max(0, 2 - opened.open.length);
+    const abre = novos.slice(0, vagas);
+    const v = { seen: [...opened.seen, ...novos], hl: [...opened.hl, ...abre], open: [...opened.open, ...abre] };
+    setOpened(v); writeOpen(openKey, v);
+  }, [opened, filter, diaPronto, ended, news, daily, openKey]);
+  const toggle = (key: string) => setOpened((o) => { const v = { ...o, open: toggleOpen(o.open, key) }; writeOpen(openKey, v); return v; });
 
   const pending = !!daily && !daily.closed && !daily.delegated && !daily.match;
   const target = savedTarget(career);
@@ -215,7 +293,8 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
 
   const pause = last && !ended ? pauseText(last.pause) : null;
   const waiting = news.waiting.filter((w) => !daily || w.key !== daily.key);
-  const opp = m.next ? (String(m.next.home.id) === String(m.club.crest.id) ? m.next.away : m.next.home) : null;
+  const mineHome = !!m.next && String(m.next.home.id) === String(m.club.crest.id);
+  const opp = m.next ? (mineHome ? m.next.away : m.next.home) : null;
   const sub = ended || !day ? m.competition : `${day.title} · ${day.sub}`;
   // Semana de jogo antes do dia do jogo: sem delegação, o botão avança os
   // dias (o jogo é no domingo); com ela, "Preparar partida" leva até lá.
@@ -225,6 +304,14 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const cta = m.cta.action === "avancar-semana" || (m.cta.action === "preparar" && !!day && !day.matchDay && !(career.diario && career.diario.delegar))
     || (m.cta.action === "amistoso" && !!day && !friendlyToday);
   const label = pending ? "Decida o dia para avançar" : advanceLabel(mode, career);
+  const matchToday = !!daily && daily.match && !!m.next && !ended;
+  // A linha do confronto: rodada no topo; data e mando embaixo (sem inventar).
+  const lineParts = m.next ? m.next.line.split(" · ") : [];
+  const roundTxt = lineParts.find((x) => /^RODADA /.test(x)) || null;
+  const foot = [...lineParts.filter((x) => !/^RODADA /.test(x)), m.next ? (mineHome ? "Em casa" : "Fora de casa") : null].filter(Boolean).join(" · ");
+  const decShown = !!daily && !ended && !(daily.match && !daily.options.length && !daily.route && !daily.answer && !daily.other);
+  const status = !daily ? null : daily.closed ? { k: "ok", t: "Resolvida" } : daily.delegated ? { k: "dl", t: "Com a comissão" } : { k: "pend", t: "Pendente" };
+  const hlFirst = (items: NewsDayItem[]) => (filter === "todas" && opened.hl.length ? [...items.filter((i) => opened.hl.includes(i.key)), ...items.filter((i) => !opened.hl.includes(i.key))] : items);
 
   return (
     <div className="home dy nw nh" data-dia={diaPronto ? "pronto" : "abrindo"}>
@@ -246,52 +333,74 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
       <p className="home-sub">{sub}</p>
       {day && !ended && <WeekStrip strip={day.strip} />}
 
-      {/* Manchete do clube + decisão do dia (no dia de jogo, o jogo). */}
-      {daily && !ended ? (
-        <section ref={hlRef} className={`home-match dy-hl nh-hl${daily.match ? " nh-hl--jogo" : ""}`} aria-labelledby="nh-hl-t" data-assunto="destaque">
-          <div className="home-match-photo" aria-hidden="true" />
-          <div className="dy-hl-body">
-            <p className="dy-hl-kicker">{daily.match ? "Dia de jogo" : daily.origin === "evento" ? "Seu clube · hoje" : "Comissão técnica · hoje"}</p>
-            {daily.match && m.next ? (
-              <>
-                <div className="home-teams nh-teams" id="nh-hl-t">
-                  <span className="home-team"><Crest team={m.next.home} size={48} /><b>{m.next.home.name}</b></span>
-                  <span className="home-vs" aria-label="contra">×</span>
-                  <span className="home-team"><Crest team={m.next.away} size={48} /><b>{m.next.away.name}</b></span>
-                </div>
-                <p className="home-date">{m.next.line}</p>
-                <div className="nh-acts"><Link className="nh-act" to={`${BASE}/escalacao`}>Escalação</Link></div>
-              </>
-            ) : <p className="dy-hl-title nh-hl-title" id="nh-hl-t">{daily.headline}</p>}
-            {!daily.integrated && daily.title && !daily.match && <p className="nh-q-k">Decisão do dia · {daily.title}</p>}
-            {(!daily.match || daily.options.length > 0) && <p className="dy-hl-sub">{daily.question}</p>}
-            <DailyDecision key={daily.date} d={daily} onAnswer={answer} onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
-          </div>
-        </section>
-      ) : (
-        <section className="home-match" aria-label="Próximo jogo">
-          <div className="home-match-photo" aria-hidden="true" />
-          <div className="home-match-body home-match-empty"><p className="home-date">{ended ? `Temporada ${m.club.season} concluída` : m.next ? m.next.line : "Sem jogo do seu clube nesta rodada"}</p></div>
-        </section>
-      )}
+      <main className="home-main nh-main">
+        {/* R01: no dia de jogo, o confronto (a foto fica só aqui). */}
+        {matchToday && m.next ? (
+          <section className="nh-match" aria-labelledby="nh-match-t">
+            <div className="nh-match-photo" aria-hidden="true" />
+            <div className="nh-match-top"><span className="nh-match-k">Dia de jogo</span>{roundTxt && <span className="nh-match-r">{roundTxt.replace("RODADA", "Rodada")}</span>}</div>
+            <div className="nh-match-teams" id="nh-match-t">
+              <span className="home-team nh-mt"><Crest team={m.next.home} size={36} /><b>{m.next.home.name}</b></span>
+              <span className="nh-vs" aria-label="contra">×</span>
+              <span className="home-team nh-mt"><Crest team={m.next.away} size={36} /><b>{m.next.away.name}</b></span>
+            </div>
+            <div className="nh-match-foot"><span className="nh-match-line">{foot}</span><Link className="nh-match-link" to={`${BASE}/escalacao`}>Escalação<IconChevron className="nh-match-link-i" /></Link></div>
+          </section>
+        ) : null}
 
-      <main className="home-main">
+        {/* Nos outros dias: a manchete do clube, sem foto. */}
+        {daily && !ended && !daily.match && (
+          <section className="nh-club" aria-labelledby="nh-club-t" data-assunto="manchete">
+            <p className="dy-hl-kicker nh-club-k">{daily.origin === "evento" ? "Seu clube · hoje" : "Comissão técnica · hoje"}</p>
+            <p className="nh-hl-title nh-club-t" id="nh-club-t">{daily.headline}</p>
+          </section>
+        )}
+        {ended && <p className="nh-ended">Temporada {m.club.season} concluída</p>}
+
+        {/* R02: a decisão do dia. */}
+        {decShown && daily && status && (
+          <section ref={hlRef} className={`nh-sec nh-hl${daily.match ? " nh-hl--jogo" : ""}`} aria-labelledby="nh-dec-t" data-assunto="destaque">
+            <div className="nh-sec-head"><h2 className="nh-sec-t" id="nh-dec-t">Decisão do dia</h2><span className={`nh-status nh-status--${status.k}`}>{status.t}</span></div>
+            {!daily.closed && <p className="nh-q">{daily.question}</p>}
+            {!daily.closed && !daily.integrated && daily.title && !daily.match && <p className="nh-ctx">{daily.title}</p>}
+            <DailyDecision key={daily.date} d={daily} onAnswer={answer} onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
+          </section>
+        )}
         {pause && <p className="dy-pause" role="status">{pause}</p>}
         {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
-        {cta ? (
-          <button type="button" className="cta" onClick={() => advance()} aria-disabled={busy || pending || undefined} aria-busy={busy || undefined}>
-            {busy ? "Avançando…" : label}<IconArrow className="cta-arrow" />
-          </button>
-        ) : <CtaLink cta={m.cta} className="cta" />}
-        {cta && m.cta.action === "amistoso" && <CtaLink cta={{ ...m.cta, label: "Jogar o amistoso agora" }} className="text-btn nh-alt" />}
-        {cta && mode && <p className="nh-mode">Forma de avançar: <b>{modeTitle(mode)}</b>{mode === "data" && target && !target.reached ? ` · até ${shortDate(target.date)}` : ""}{career.diario?.delegar ? " · rotinas com a comissão" : ""} · <Link to={`${BASE}/mais/preferencias`}>Alterar</Link></p>}
-        {last?.summary && !ended && weekStore.get() && <Link className="text-btn dy-summary" to={`${BASE}/semana`}>Ver resumo da semana</Link>}
 
-        {/* Demais pendências. */}
+        {/* Próximo jogo, compacto (fora do dia de jogo). */}
+        {m.next && opp && !matchToday && (
+          <section aria-labelledby="nh-jogo-t" className="nh-sec">
+            <h2 className="kicker-caps dy-kicker" id="nh-jogo-t">Próximo jogo · {m.competition}</h2>
+            <div className="home-list">
+              <Link className="row nh-next" to={`${BASE}/pre-jogo`}>
+                <Crest team={opp} size={36} />
+                <span className="row-body"><span className="row-title"><span className="home-team nh-inline"><b>{m.next.home.name}</b></span> × <span className="home-team nh-inline"><b>{m.next.away.name}</b></span></span><span className="row-sub home-date">{m.next.line}</span>{m.next.phase && <span className="row-sub home-phase">{m.next.phase}</span>}</span>
+                <IconChevron className="row-chevron" />
+              </Link>
+              {(m.position !== null || m.form.length > 0) && (
+                <div className="row home-stats">
+                  {m.position !== null && <Link className="home-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela. Ver tabela`}><b>{m.position}<sup>º</sup></b><span>na tabela</span></Link>}
+                  {m.form.length > 0 && (
+                    <span className="home-form">
+                      <span className="home-form-label">Últimos jogos</span>
+                      <span className="home-form-chips" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
+                        {m.form.map((r, i) => <span key={i} role="listitem" className={`chip chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* R05: demais pendências, compactas (só quando houver). */}
         {(waiting.length > 0 || m.alerts.length > 0 || m.continental || news.attention.length > 0 || reward?.pending || (m.optionalFriendly && !ended)) && (
-          <section id="nh-pend" aria-labelledby="nh-pend-t">
+          <section id="nh-pend" aria-labelledby="nh-pend-t" className="nh-sec">
             <h2 className="kicker-caps dy-kicker" id="nh-pend-t">Aguardam você</h2>
-            <ul className="home-list dy-list">
+            <ul className="home-list dy-list nh-pend">
               {waiting.map((d) => (
                 <li key={d.key} className="row dy-wait" data-assunto={`dec:${d.key}`}>
                   <IconAlert className="row-icon" />
@@ -327,58 +436,40 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
             </ul>
           </section>
         )}
+        {cta && m.cta.action === "amistoso" && <CtaLink cta={{ ...m.cta, label: "Jogar o amistoso agora" }} className="text-btn nh-alt" />}
+        {last?.summary && !ended && weekStore.get() && <Link className="text-btn dy-summary" to={`${BASE}/semana`}>Ver resumo da semana</Link>}
 
-        {/* Próximo jogo, compacto (no dia de jogo ele já é a manchete). */}
-        {m.next && opp && !(daily && daily.match) && (
-          <section aria-labelledby="nh-jogo-t">
-            <h2 className="kicker-caps dy-kicker" id="nh-jogo-t">Próximo jogo · {m.competition}</h2>
-            <div className="home-list">
-              <Link className="row nh-next" to={`${BASE}/pre-jogo`}>
-                <Crest team={opp} size={40} />
-                <span className="row-body"><span className="row-title"><span className="home-team nh-inline"><b>{m.next.home.name}</b></span> × <span className="home-team nh-inline"><b>{m.next.away.name}</b></span></span><span className="row-sub home-date">{m.next.line}</span>{m.next.phase && <span className="row-sub home-phase">{m.next.phase}</span>}</span>
-                <IconChevron className="row-chevron" />
-              </Link>
-              {(m.position !== null || m.form.length > 0) && (
-                <div className="row home-stats">
-                  {m.position !== null && <Link className="home-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela. Ver tabela`}><b>{m.position}<sup>º</sup></b><span>na tabela</span></Link>}
-                  {m.form.length > 0 && (
-                    <span className="home-form">
-                      <span className="home-form-label">Últimos jogos</span>
-                      <span className="home-form-chips" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
-                        {m.form.map((r, i) => <span key={i} role="listitem" className={`chip chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+        {/* R03: as manchetes, com um filtro único. */}
+        <section className="nh-sec nh-news" aria-labelledby="nh-hist">
+          <div className="nh-sec-head">
+            <h2 className="nh-sec-t" id="nh-hist">Manchetes</h2>
+            <label className="nh-filter">
+              <span className="sr-only">Filtrar notícias</span>
+              <select value={filter} onChange={(e) => { const f = e.target.value as NewsFilter; const y = window.scrollY; navigate(`${BASE}/${f === "todas" ? "" : `?filtro=${f}`}`, { replace: true }); requestAnimationFrame(() => window.scrollTo(0, y)); }}>
+                {NEWS_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}{news.counts[f.id] ? ` (${news.counts[f.id]})` : ""}</option>)}
+              </select>
+              <IconDown className="nh-filter-i" />
+            </label>
+          </div>
+          {news.groups.length ? news.groups.map((g) => (
+            <section key={g.key} aria-labelledby={`nh-g-${g.key}`}>
+              <h3 className="nh-day" id={`nh-g-${g.key}`}>{g.label}</h3>
+              <ul className="nh-list">
+                {hlFirst(g.items).map((it) => <NewsRow key={it.key} it={it} open={opened.open.includes(it.key)} onToggle={toggle} />)}
+              </ul>
+            </section>
+          )) : <p className="wk-note">{filter === "decisoes" ? "Nenhuma decisão registrada ainda." : `Nenhuma notícia ${filter === "todas" ? "ainda" : "neste filtro"}.`}</p>}
+          {cta && mode && <p className="nh-mode">Forma de avançar: <b>{modeTitle(mode)}</b>{mode === "data" && target && !target.reached ? ` · até ${shortDate(target.date)}` : ""}{career.diario?.delegar ? " · rotinas com a comissão" : ""} · <Link to={`${BASE}/mais/preferencias`}>Alterar</Link></p>}
+        </section>
 
-        {/* O histórico: filtros, hoje, ontem… */}
-        <h2 className="kicker-caps dy-kicker" id="nh-hist">Manchetes</h2>
-        <nav className="dy-filters nh-filters" aria-label="Filtrar notícias">
-          {NEWS_FILTERS.map((f) => (
-            <Link key={f.id} className={`dy-chip${filter === f.id ? " is-on" : ""}`} aria-current={filter === f.id ? "page" : undefined} replace
-              to={`${BASE}/${f.id === "todas" ? "" : `?filtro=${f.id}`}`}>{f.label}{news.counts[f.id] ? ` ${news.counts[f.id]}` : ""}</Link>
-          ))}
-        </nav>
-        {news.groups.length ? news.groups.map((g) => (
-          <section key={g.key} aria-labelledby={`nh-g-${g.key}`}>
-            <h3 className="kicker-caps dy-kicker" id={`nh-g-${g.key}`}>{g.label}</h3>
-            <ul className="home-list dy-list">
-              {g.items.map((it) => {
-                const I = it.level === "atencao" ? IconAlert : ITEM_ICON[it.cat] || IconMail;
-                return (
-                  <li key={it.key} className={`row nw-item${it.mine ? " is-mine" : ""}`}>
-                    <I className={`row-icon${it.level === "atencao" ? " dy-att" : ""}`} />
-                    <span className="row-body"><span className="row-title nw-title">{it.title}</span><span className="row-sub nw-meta">{it.cat === "decisoes" ? it.meta : [it.level === "atencao" ? "Atenção" : null, it.meta || null, NEWS_FILTERS.find((f) => f.id === it.cat)?.label].filter(Boolean).join(" · ")}</span></span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )) : <p className="wk-note">{filter === "decisoes" ? "Nenhuma decisão registrada ainda." : `Nenhuma notícia ${filter === "todas" ? "ainda" : "neste filtro"}.`}</p>}
+        {/* R05: a ação principal, fixa acima da barra inferior. */}
+        <div className="nh-ctabar">
+          {cta ? (
+            <button type="button" className="cta" onClick={() => advance()} aria-disabled={busy || pending || undefined} aria-busy={busy || undefined}>
+              {busy ? "Avançando…" : label}<IconArrow className="cta-arrow" />
+            </button>
+          ) : <CtaLink cta={m.cta} className="cta" />}
+        </div>
       </main>
 
       {bell && <NoticesSheet m={bell} decisions={day && !ended ? day.decisions : []} onClose={() => setBell(null)} />}

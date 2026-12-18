@@ -79,6 +79,21 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-18 — v13.27.0  (HOME-NOTICIAS-002, branch `claude/new-session-ygru7q`)
+
+- **Refinamento do Início (Notícias)** (aprovado pelo Murilo em
+  18/12/2026). Cartão do dia de jogo com foto, times e atalho para a
+  Escalação; "Decisão do dia" com opções em botões de escolha, efeito
+  antes de confirmar e nada salvo antes de "Confirmar decisão"; decisão
+  resolvida vira linha que expande. Manchetes agrupadas por dia ("Hoje ·
+  12 jan", "Ontem · …"), notícia só de rodada datada no domingo da rodada,
+  rótulos (Médico, Comissão, Diretoria, SAF…) e atalhos (elenco, mercado,
+  tabela); até 2 destaques abertos (FIFO), estado guardado na sessão;
+  filtro em select com contagem; botão de avançar fixo acima da barra de
+  abas; margem local 16/12 px. Motor: concordância no diário ("1
+  goleiro", "Observar o goleiro"). Testes: `homenoticias.test.ts`,
+  `test_v2_home_noticias.js`, verificação 10 de `test_motor_diario.js`.
+
 ### 2026-12-18 — v13.26.0  (INICIO-NOTICIAS-001, branch `claude/new-session-ygru7q`)
 
 - **Notícias como Início e avanço persistente** (aprovado pelo Murilo em

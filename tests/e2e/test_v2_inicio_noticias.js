@@ -69,7 +69,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
       days: document.querySelectorAll(".dy-day").length, headline: document.querySelector(".nh-hl-title")?.textContent || "",
       kicker: document.querySelector(".dy-hl-kicker")?.textContent || "", opts: [...document.querySelectorAll(".nh-dec .nh-act")].map((b) => b.textContent),
       fold: hl.top < innerHeight && !!dec && dec.getBoundingClientRect().bottom <= innerHeight, cta: document.querySelector(".home-main .cta").textContent.trim(),
-      tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent), chips: [...document.querySelectorAll(".dy-chip")].length };
+      tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent), chips: [...document.querySelectorAll(".nh-filter option")].length };
   });
   await at360("inicio");
   check("1) Início = 'Notícias' (data · período), faixa da semana, manchete do clube e decisão do dia acima da dobra; filtros e abas:",
@@ -114,7 +114,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   const conta3 = await prefDaConta();
   const h3 = { sub: await sub(), mode: await v2.textContent(".nh-mode").catch(() => "") };
   check("3) Decisão: efeito antes de confirmar, 'Decidido por você' (uma resposta só no toque duplo); 1º Avançar pede a forma, 'Agora não' mantém o dia; 'Um dia' grava na conta e avança:",
-    efeito.length > 0 && feito === `Decidido por você · ${rotulo}` && hoje3.decisao.resposta && hoje3.decisao.resposta.por === "tecnico"
+    efeito.length > 0 && feito === `${rotulo}Decidido por você` && hoje3.decisao.resposta && hoje3.decisao.resposta.por === "tecnico"
       && modos.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && fechou.sheet === 0 && fechou.sub === d0 && fechou.conta === null
       && conta3 === "dia" && h3.sub !== d0 && /Forma de avançar: Um dia/.test(h3.mode),
     JSON.stringify({ rotulo, efeito, feito, resposta: hoje3.decisao.resposta, modos, fechou, conta3, h3 }));

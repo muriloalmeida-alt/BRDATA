@@ -17,8 +17,10 @@ novas entram aqui, acima das do TL Player.
 
 HOME-NOTICIAS-002 — Refinamento do Início (Notícias)
 
-Status: REVISÃO DO PM NECESSÁRIA (18/12/2026).
-Antes: EM IMPLEMENTAÇÃO (18/12/2026).
+Status: APROVADO (Murilo, 18/12/2026, "Aprovar e seguir"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (18/12/2026); EM IMPLEMENTAÇÃO (18/12/2026).
+Ajuste no fechamento: notícia de SAF mantém o rótulo "SAF" (não
+"Diretoria"); test_v2_sistema aceita a margem 16/12 px do Início.
 Pedido (Murilo, 18/12/2026): pacote "TL Manager — Home / Notícias —
 handoff para Claude" (requisitos R01–R07, critérios de aceite, protótipo
 e duas pranchas 390 × 844). Cópia em docs/carreira-v2/home-noticias/.
