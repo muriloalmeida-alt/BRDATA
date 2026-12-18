@@ -139,6 +139,17 @@ async function motorPronto(page, { comCarreira = true, timeout = 40000 } = {}) {
   for (const t0 = Date.now(); !(await pronto()); await page.waitForTimeout(200)) {
     if (Date.now() - t0 > timeout) throw new Error("motorPronto: a v2 não abriu o motor em " + timeout + " ms");
   }
+  // INICIO-NOTICIAS-001: o Início pede ao motor o dia de hoje ao abrir; quem
+  // mexe no save pelo motor espera esse pedido terminar (senão os dois
+  // gravam ao mesmo tempo).
+  await inicioPronto(page);
+}
+
+// INICIO-NOTICIAS-001: o Início grava o dia de hoje ao abrir. Quem edita o
+// save por fora (servidor ou motor) espera essa gravação terminar, senão ela
+// sobrescreve a edição com a cópia que estava na memória.
+async function inicioPronto(page, timeout = 20000) {
+  await page.waitForFunction(() => { const h = document.querySelector(".home[data-dia]"); return !h || h.getAttribute("data-dia") === "pronto"; }, null, { timeout }).catch(() => {});
 }
 
 // Roda `fn(M, arg)` na página da v2. M traz os módulos do motor (estado,
@@ -155,6 +166,8 @@ async function noMotor(page, fn, arg, { comCarreira = true } = {}) {
     await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   }
   await motorPronto(page, { comCarreira });
+  // Outra aba da v2 no mesmo contexto pode estar gravando o dia ao abrir o Início.
+  for (const p of page.context().pages()) if (p !== page && p.url().startsWith(base)) await inicioPronto(p);
   return page.evaluate(async ({ src, arg }) => {
     const nomes = ["estado", "semana", "carga", "jogo", "posjogo", "aovivo", "virada", "clube", "mercado", "temporada", "financas", "treino", "registro", "fechamento", "escalacao", "v2"];
     const mods = Object.fromEntries(await Promise.all(nomes.map(async (n) => [n, await import(`/js/motor/${n}.js`)])));
@@ -384,13 +397,7 @@ async function pelaNavegacao(v2, href) {
 async function passoNoInicio(page) {
   if (await page.locator("#nh-modo-t").count()) { await page.locator(".nh-sheet .dy-opt", { hasText: "Próxima partida" }).click(); return; }
   const cta = page.locator(".home-main .cta").first();
-  if (/^Decida/.test((await cta.textContent().catch(() => "")) || "")) {
-    const opt = page.locator(".nh-dec .nh-act").first();
-    if (await opt.count()) { await opt.click(); await page.locator(".nh-confirm .nh-act--main").click(); }
-    else await page.locator(".nh-hl button", { hasText: "Deixar para depois" }).click().catch(() => {});
-    await page.waitForFunction(() => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
-    return;
-  }
+  if (/^Decida/.test((await cta.textContent().catch(() => "")) || "")) { await resolverDecisoes(page).catch(() => {}); return; }
   await cta.click({ timeout: 3000 }).catch(() => {});
 }
 
@@ -572,6 +579,44 @@ async function retomarParadasAutomaticas(alvo) {
   });
 }
 
-module.exports = {
+// Resolve as decisões pendentes do dia no Início (INICIO-NOTICIAS-001), uma
+// por vez: espera a tela mostrar uma ação (opção do diário ou "Deixar para
+// depois"), responde a 1ª opção ou adia, e espera a tela assentar. Devolve
+// "nada", "respondeu" ou "adiou" (a última ação).
+async function resolverDecisoes(page, max = 6) {
+  const decida = () => page.evaluate(() => /^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""));
+  let feito = "nada";
+  for (let i = 0; i < max && (await decida()); i++) {
+    // O destaque com a decisão fica fora de .home-main: procura na tela toda.
+    await page.waitForFunction(() => {
+      if (!/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "")) return true;
+      return !!document.querySelector(".nh-dec .nh-act") || [...document.querySelectorAll(".home button")].some((x) => /Deixar para depois/.test(x.textContent));
+    }, null, { timeout: 20000 });
+    if (!(await decida())) break;
+    const antes = await page.evaluate(() => document.querySelector(".home")?.textContent || "");
+    const opt = page.locator(".nh-dec .nh-act").first();
+    const tem = (await opt.count()) > 0;
+    if (tem) {
+      // Toque na opção mostra o efeito e o Confirmar (que fica no lugar da
+      // opção); confirma só se ainda não estiver decidido.
+      await opt.click();
+      await page.waitForFunction(() => !!document.querySelector(".nh-confirm .nh-act--main") || !!document.querySelector(".nh-done"), null, { timeout: 20000 });
+      if (await page.locator(".nh-confirm .nh-act--main").count()) await page.locator(".nh-confirm .nh-act--main").click();
+    } else {
+      // O "Deixar para depois" do destaque (a decisão do dia) vem primeiro.
+      const noDestaque = page.locator(".nh-hl button", { hasText: "Deixar para depois" });
+      await ((await noDestaque.count()) ? noDestaque.first() : page.locator(".home button", { hasText: "Deixar para depois" }).first()).click();
+    }
+    // Espera a gravação terminar (Confirmar ou Deixar ocupados). Duas
+    // propostas iguais deixam o texto igual: depois disso, só reavalia.
+    await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.querySelector(".nh-confirm [aria-busy]") && ![...document.querySelectorAll(".home button")].some((x) => x.disabled && /Deixar para depois/.test(x.textContent)), null, { timeout: 20000 });
+    await page.waitForFunction((t) => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "") || (document.querySelector(".home")?.textContent || "") !== t, antes, { timeout: 3000 }).catch(() => {});
+    feito = tem ? "respondeu" : "adiou";
+  }
+  return feito;
+}
+
+module.exports = { resolverDecisoes, inicioPronto,
   pelaNavegacao, passoNoInicio, etapasDaNovaCarreira, retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
   signup, newCareer, serverCareer, playV2MatchToEnd, motorNaPagina, continueToHome, sameSave, ensureDailyClaimed, skipAutoOpen };

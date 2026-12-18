@@ -37,6 +37,10 @@ const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
   v2.on("request", (r) => { if (r.url().includes("/api/career") && r.method() !== "GET") writes.push(r.method()); });
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
+  // O Início (Notícias) cria a entrada do diário do dia novo e grava o save
+  // uma vez (INICIO-NOTICIAS-001); a verificação 6 é só sobre a Tabela.
+  await v2.waitForLoadState("networkidle");
+  writes.length = 0;
   await v2.click('a.home-pos[href="/tabela"]');
   await v2.waitForSelector(".tb-table", { timeout: 10000 });
   const read = () => v2.evaluate(() => [...document.querySelectorAll(".tb-row")].map((r) => ({

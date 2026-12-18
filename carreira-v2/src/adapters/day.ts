@@ -22,11 +22,24 @@ async function guarded<T extends { ok: boolean; motivo?: string }>(name: string,
   }
 }
 
+// Garantir o dia ao abrir o Início não recarrega o motor quando falha: o
+// pedido só cria a entrada do dia (idempotente) e é refeito na próxima
+// abertura; recarregar aqui descartaria o estado em memória de outro
+// comando em andamento.
+async function semRecarga<T extends { ok: boolean; motivo?: string }>(name: string): Promise<T> {
+  try {
+    const s = await engine.get();
+    return await s.run<T | Promise<T>>(name);
+  } catch {
+    return { ok: false, motivo: "falha" } as T;
+  }
+}
+
 export const DayGateway = {
   advance: (to: Destination, date?: string) => guarded<AdvanceResult>("avancarAte", to, date ? { data: date } : {}),
   postpone: (key: string) => guarded<{ ok: boolean; motivo?: string; prazo?: string }>("adiarDecisao", key),
   // INICIO-NOTICIAS-001 (R3): o diário do clube.
-  ensure: () => guarded<{ ok: boolean; motivo?: string; criada?: boolean; mudou?: boolean }>("garantirDia"),
+  ensure: () => semRecarga<{ ok: boolean; motivo?: string; criada?: boolean; mudou?: boolean }>("garantirDia"),
   answer: (option: string) => guarded<{ ok: boolean; motivo?: string }>("responderDia", option),
   setDelegation: (on: boolean) => guarded<{ ok: boolean; motivo?: string }>("definirDelegacao", on),
 };

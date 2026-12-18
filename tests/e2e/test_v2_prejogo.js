@@ -5,7 +5,7 @@
 // partida" abre a Partida da v2 (A4; antes, #iniciar na versão atual).
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, iniciarPeloPreJogo } = require("./_v2_carreira");
+const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, iniciarPeloPreJogo, inicioPronto } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -26,6 +26,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
   v2.on("request", (r) => { if (r.url().includes("/api/career") && r.method() !== "GET") writes.push(r.method()); });
   await v2.goto(base + "/pre-jogo", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
+  await inicioPronto(v2);
   check("1) Pré-temporada: /pre-jogo volta ao Início:", new URL(v2.url()).pathname === "/", v2.url());
 
   await pularPreTemporada(page);
@@ -38,6 +39,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, noMotor, inic
   // 2) Início → Preparar partida → Pré-jogo com dados reais.
   await v2.reload({ waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
+  await inicioPronto(v2);
   await v2.click(".home-main .cta");
   await v2.waitForSelector(".pm-pitch", { timeout: 10000 });
   const pm = await v2.evaluate(() => ({

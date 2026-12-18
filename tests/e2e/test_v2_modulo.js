@@ -37,6 +37,7 @@ const { novaCarreiraV2, saveNoServidor, base, passoNoInicio } = require("./_v2_c
   // Semanas até o jogo, a partida inteira e o pós-jogo, só pela UI.
   const clicar = (sel) => page.click(sel, { timeout: 2000 }).then(() => true, () => false);
   const passos = [];
+  const T0 = Date.now();
   let jogou = false, gravada = false;
   for (let k = 0; k < 300; k++) {
     const tela = await page.evaluate(() => {
@@ -53,7 +54,7 @@ const { novaCarreiraV2, saveNoServidor, base, passoNoInicio } = require("./_v2_c
     }).catch(() => "carregando");
     // Cada tela nova vai ao log na hora: se o teste esgotar o tempo, o log
     // mostra onde ele parou (o resumo do item 2 só sai no fim).
-    if (passos[passos.length - 1] !== tela) { passos.push(tela); console.log(`   passo ${k}: ${tela}`); }
+    if (passos[passos.length - 1] !== tela) { passos.push(tela); console.log(`   passo ${k}: ${tela} (${Math.round((Date.now() - T0) / 1000)} s)`); }
     // Para quando a rodada avançou no servidor (amistoso não conta).
     // A cópia ao servidor é assíncrona: no Início (ou no pré-jogo seguinte)
     // depois da partida, espera até 15 s a rodada chegar lá antes de seguir
@@ -69,7 +70,11 @@ const { novaCarreiraV2, saveNoServidor, base, passoNoInicio } = require("./_v2_c
     }
     // Gravada: segue pelo pós-jogo sem jogar de novo, até o Início ou o pré-jogo.
     if (gravada && (tela === "inicio" || tela === "prejogo")) break;
-    if (tela === "partida") { await clicar(".mt-skip"); jogou = true; }
+    if (tela === "partida") {
+      // Amistoso não mexe na rodada: só a partida da liga conta como "jogou".
+      const amistoso = await page.evaluate(() => /Amistoso/i.test(document.querySelector(".mt-kicker")?.textContent || "")).catch(() => false);
+      await clicar(".mt-skip"); if (!amistoso) jogou = true;
+    }
     else if (tela === "bloqueada") await page.getByRole("button", { name: "Escalar automaticamente" }).click({ timeout: 2000 }).catch(() => {});
     else if (tela === "resultado") await clicar('.pz-foot .cta[data-save="saved"]');
     else if (tela === "coletiva") await clicar(".pj-answer");

@@ -194,6 +194,8 @@ function semear(seed) {
     assert.ok(/Proposta por/.test(e.noticia.titulo), e.noticia.titulo);
     // Deixar para depois é resposta do técnico.
     await P2.adiarDecisao(e.decisao.chave);
+    // O dia fecha na hora (o Início libera o avanço sem reabrir).
+    assert.ok(diario.fechado(C2, e.data), "adiar fecha o dia");
     const r3 = await P2.avancarAte("dia");
     assert.ok(r3.ok && dia.relogio(C2).data > e.data, JSON.stringify(r3));
     assert.strictEqual(diario.entradaDe(C2, e.data).decisao.resposta.opcao, "adiada");

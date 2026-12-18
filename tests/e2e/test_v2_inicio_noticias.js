@@ -21,7 +21,7 @@
 // 11) 360 px sem rolagem horizontal e alvos ≥ 44 px (Início, Preferências).
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base } = require("./_v2_carreira");
+const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, resolverDecisoes } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -57,17 +57,8 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base } = 
   const prefDaConta = async () => { const r = await me(); const u = r.user || r; return (u.preferences || {}).formaDeAvancar || null; };
   // Responde a decisão do dia pela UI (1ª opção); decisão real sem opções
   // (proposta) fica para depois. Devolve o que fez.
-  const responder = async () => {
-    if (!/^Decida/.test(await ctaText())) return "nada";
-    const opt = v2.locator(".nh-dec .nh-act").first();
-    const tem = (await opt.count()) > 0;
-    if (tem) {
-      await opt.click();
-      await v2.locator(".nh-confirm .nh-act--main").click();
-    } else await v2.locator(".nh-hl button", { hasText: "Deixar para depois" }).click();
-    await v2.waitForFunction(() => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""), null, { timeout: 20000 });
-    return tem ? "respondeu" : "adiou";
-  };
+  // Pode haver mais de uma decisão real no dia: trata uma por vez.
+  const responder = () => resolverDecisoes(v2);
 
   // 1) Início = Notícias, com a decisão do dia acima da dobra.
   await home();

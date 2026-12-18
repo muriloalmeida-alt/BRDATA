@@ -6,7 +6,7 @@
 // nada gravado; 360 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao } = require("./_v2_carreira");
+const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao, inicioPronto } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -61,6 +61,10 @@ const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao } = require("./_v2_carr
     JSON.stringify(r2a) === JSON.stringify(legacy.ledger.slice(0, 5)) && r1.more && JSON.stringify(r2) === JSON.stringify(legacy.ledger) && rounds >= 1, JSON.stringify({ r2a, all: r2.length, legacy: legacy.ledger.length, rounds }));
 
   // 3) Saldo negativo em vermelho; folha acima do teto.
+  // O Início (visitado no caminho) grava o dia ao abrir: espera essa
+  // gravação acabar antes de editar o save por fora.
+  await inicioPronto(v2);
+  await v2.waitForLoadState("networkidle");
   await page.evaluate(async () => {
     const c = (await (await fetch("/api/career", { cache: "no-store" })).json()).career;
     c.finances.cash = -450000; c.finances.wageCap = 1000;
