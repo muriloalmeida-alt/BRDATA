@@ -280,6 +280,17 @@ function semear(seed) {
     for (let k = 0; k < 50 && estado.partidaAtual(); k++) await new Promise((ok) => setImmediate(ok));
   });
 
+  await check("Partida na manhã do dia do jogo (\"Um dia\" chega de manhã): começa sem delegação e o relógio vai ao período do jogo", async () => {
+    const { C: C3, P: P3 } = await nova(41);
+    C3.calendar.idx = C3.calendar.weeks.findIndex((w) => w.r);
+    C3.relogioDia = { ano: C3.calendar.year, wi: C3.calendar.idx, feitos: 0, dia: dia.DIA_DO_JOGO.dia, per: 0 };
+    const r3 = P3.iniciar({ diario: true });
+    assert.ok(r3.ok, JSON.stringify(r3));
+    assert.deepStrictEqual([dia.relogio(C3).dia, dia.relogio(C3).per], [dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per]);
+    jogo.skipLiveMatch();
+    for (let k = 0; k < 50 && estado.partidaAtual(); k++) await new Promise((ok) => setImmediate(ok));
+  });
+
   await check("Save antigo: sem diário, começa na data atual, sem história retroativa", async () => {
     const { C, P } = await nova(31);
     delete C.diario;

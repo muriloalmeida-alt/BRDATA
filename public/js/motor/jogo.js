@@ -1077,7 +1077,10 @@ export const comandosJogo = {
       // dias da semana passam um a um pelo diário: com a delegação ligada, a
       // comissão leva o relógio até o jogo; sem ela, o técnico avança antes.
       const relJ = opcoes && opcoes.diario ? dia.relogio(CAREER) : null;
-      if (relJ && dia.posicao(relJ.dia, relJ.per) < dia.posicao(dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per)) {
+      // No dia do jogo (qualquer período: "Um dia" chega pela manhã), a
+      // partida começa e o relógio vai ao período do jogo.
+      if (relJ && relJ.dia === dia.DIA_DO_JOGO.dia && relJ.per < dia.DIA_DO_JOGO.per) moverRelogio(CAREER, dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per);
+      else if (relJ && dia.posicao(relJ.dia, relJ.per) < dia.posicao(dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per)) {
         if (!diario.delegando(CAREER)) return { ok: false, motivo: "antes-do-jogo" };
         const ida = avancarRelogio("partida");
         const chegou = ida.parado === "partida" || (ida.pausa && ida.pausa.tipo === "partida");

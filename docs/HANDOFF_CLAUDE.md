@@ -174,6 +174,14 @@ Depois da aprovação (CI do PR, 18/12/2026)
 - Testes ajustados à nova Início: tabela, gravação, offline, finanças,
   semana, módulo (116 s → 10 s), calendário, temporada, pré-jogo.
 
+Depois do merge (relato do Murilo, 18/12/2026: "Não consigo ir para o jogo")
+- Defeito: "Um dia" chega ao domingo de manhã, mas o motor só liberava a
+  partida no período do jogo (tarde). Sem a delegação, "Iniciar partida"
+  recusava com "A partida é no dia do jogo".
+- Correção: no dia do jogo, em qualquer período, a partida começa e o
+  relógio vai ao período do jogo. Antes do domingo continua recusando.
+  Teste unitário novo (vermelho sem a correção, verde com ela).
+
 Riscos e lacunas
 - Proposta que chega no meio do avanço vira pausa "Nova decisão" e
   pendência; só vira a decisão do diário se nascer no próprio dia.
