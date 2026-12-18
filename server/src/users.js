@@ -374,6 +374,9 @@ function publicUser(u) {
     // (endpoint/chaves), que não tem uso nenhum no front-end.
     pushEnabled: !!u.pushSubscription,
     onboardingSeen: !!u.onboardingSeen,
+    // INICIO-NOTICIAS-001 (R1): preferências do técnico na conta (forma de
+    // avançar), sincronizadas entre aparelhos.
+    preferences: u.preferences || {},
   };
 }
 

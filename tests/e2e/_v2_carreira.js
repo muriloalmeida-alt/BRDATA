@@ -258,10 +258,13 @@ async function globaisDoMotor(page) {
 // (receberRecompensa). Sem `preTemporada: true`, pula a pré-temporada até a
 // semana da rodada 1 (como skipPreseason fazia na tela antiga) e grava.
 // Termina no Início. Devolve o save do servidor.
-async function carreiraV2(page, email, { competicao = "brasileirao", clube = null, preTemporada = false, criarConta = contaNova } = {}) {
+// INICIO-NOTICIAS-001: `delegar` (padrão: ligado) deixa as rotinas do diário
+// com a comissão, para os testes que não são do diário seguirem jogando
+// semana a semana como antes (a partida leva o relógio até o dia do jogo).
+async function carreiraV2(page, email, { competicao = "brasileirao", clube = null, preTemporada = false, criarConta = contaNova, delegar = true } = {}) {
   await criarConta(page, email);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-  const r = await noMotor(page, async (M, { competicao, clube, preTemporada }) => {
+  const r = await noMotor(page, async (M, { competicao, clube, preTemporada, delegar }) => {
     const P = M.ponte;
     const c = await P.escolherCompeticao(competicao);
     if (!c.ok) return c;
@@ -277,10 +280,13 @@ async function carreiraV2(page, email, { competicao = "brasileirao", clube = nul
     if (!preTemporada && M.semana.calendarOn()) {
       let guard = 0;
       while (!M.semana.calendarWeek().r && M.CAREER.currentRound <= 38 && guard++ < 60) M.semana.runCalendarOffWeek();
-      if (!(await M.persistir())) return { ok: false, motivo: "gravar" };
     }
+    if (delegar) M.CAREER.diario = { desde: null, temas: {}, dias: [], delegar: true };
+    if (!(await M.persistir())) return { ok: false, motivo: "gravar" };
+    // O diário de hoje já nasce aqui (o Início não grava ao abrir).
+    if (M.ponte.garantirDia) await M.ponte.garantirDia();
     return { ok: true };
-  }, { competicao, clube, preTemporada }, { comCarreira: false });
+  }, { competicao, clube, preTemporada, delegar }, { comCarreira: false });
   if (!r || !r.ok) throw new Error("carreiraV2: " + JSON.stringify(r));
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".home", { timeout: 30000 });
@@ -358,6 +364,34 @@ async function signup(page, email) {
 async function newCareer(page, email, club = "fla") {
   await carreiraV2(page, email, { clube: club, criarConta: signup });
   await ensureDailyClaimed(page);
+}
+
+// INICIO-NOTICIAS-001: o Início são as Notícias (sem as linhas de atalho da
+// Home antiga). Chega a uma tela pela navegação de sempre: o clube no
+// cabeçalho (Diretoria, Finanças), a aba Jogos (Calendário, Tabela) ou a aba
+// Elenco (Escalação, Treino).
+const CAMINHO = { "/clube": [], "/diretoria": [".home-club"], "/financas": [".home-club"], "/calendario": ['.tab[href="/jogos"]'], "/tabela": ['.tab[href="/jogos"]'], "/escalacao": ['.tab[href="/elenco"]'], "/treino": ['.tab[href="/elenco"]'] };
+async function pelaNavegacao(v2, href) {
+  if (href === "/clube") { await v2.click(".home-head .home-club"); return; }
+  for (const sel of CAMINHO[href]) { await v2.click(sel); await v2.waitForTimeout(150); }
+  await v2.locator(`a[href="${href}"]`).first().click();
+}
+
+// INICIO-NOTICIAS-001: um passo pelo Início (Notícias) rumo ao jogo, para
+// testes que seguem "o botão principal": escolhe a forma ("Próxima partida")
+// se ela ainda não foi escolhida, responde a decisão do dia (1ª opção) se o
+// dia espera o técnico e só então toca o botão.
+async function passoNoInicio(page) {
+  if (await page.locator("#nh-modo-t").count()) { await page.locator(".nh-sheet .dy-opt", { hasText: "Próxima partida" }).click(); return; }
+  const cta = page.locator(".home-main .cta").first();
+  if (/^Decida/.test((await cta.textContent().catch(() => "")) || "")) {
+    const opt = page.locator(".nh-dec .nh-act").first();
+    if (await opt.count()) { await opt.click(); await page.locator(".nh-confirm .nh-act--main").click(); }
+    else await page.locator(".nh-hl button", { hasText: "Deixar para depois" }).click().catch(() => {});
+    await page.waitForFunction(() => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
+    return;
+  }
+  await cta.click({ timeout: 3000 }).catch(() => {});
 }
 
 const serverCareer = saveNoServidor;
@@ -538,5 +572,6 @@ async function retomarParadasAutomaticas(alvo) {
   });
 }
 
-module.exports = { etapasDaNovaCarreira, retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
+module.exports = {
+  pelaNavegacao, passoNoInicio, etapasDaNovaCarreira, retomarParadasAutomaticas, esperarAssincrono, falharArmazenamento, saveNoAparelho, globaisDoMotor, iniciarPeloPreJogo, base, contaNova, saveNoServidor, novaCarreiraV2, ateOInicio, motorPronto, noMotor, carreiraV2, pularPreTemporada, jogarRodadaV2,
   signup, newCareer, serverCareer, playV2MatchToEnd, motorNaPagina, continueToHome, sameSave, ensureDailyClaimed, skipAutoOpen };

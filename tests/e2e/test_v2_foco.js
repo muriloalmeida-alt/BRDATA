@@ -12,7 +12,7 @@
 //     "Tentar novamente" abre uma sessão limpa.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { retomarParadasAutomaticas, newCareer, serverCareer, iniciarPeloPreJogo } = require("./_v2_carreira");
+const { retomarParadasAutomaticas, newCareer, serverCareer, iniciarPeloPreJogo, pelaNavegacao } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -42,7 +42,7 @@ const { retomarParadasAutomaticas, newCareer, serverCareer, iniciarPeloPreJogo }
   nav.voltaElenco = await atTitle();
   await v2.goBack(); await v2.waitForSelector(".home"); await v2.waitForTimeout(100);
   nav.voltaInicio = await atTitle();
-  await v2.locator(`.home a.row[href$="/escalacao"]`).first().click(); await v2.waitForSelector(".lu-form-btn");
+  await pelaNavegacao(v2, "/escalacao"); await v2.waitForSelector(".lu-form-btn");
   nav.escalacao = await atTitle();
   await v2.locator("a.lu-slot").first().click(); await v2.waitForURL(/escalacao\/trocar/);
   await v2.waitForTimeout(100); nav.troca = await atTitle();

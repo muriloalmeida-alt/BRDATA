@@ -56,7 +56,7 @@ const { newCareer } = require("./_v2_carreira");
   // 3) Clube.
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home");
-  await v2.click('.home a.row[href$="/clube"]');
+  await v2.click(".home-head .home-club");
   await v2.waitForURL(/\/clube$/);
   const clube = await v2.evaluate(() => ({ h1: document.querySelector("h1").textContent, secs: [...document.querySelectorAll(".hb-k")].map((k) => k.textContent),
     rows: [...document.querySelectorAll(".hb-row .row-title")].map((t) => t.textContent) }));
@@ -82,7 +82,7 @@ const { newCareer } = require("./_v2_carreira");
   await v2.waitForSelector(".ac-form", { timeout: 15000 });
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).authenticated);
   check("4) Mais: os 9 itens da prancha e o Histórico de atualizações, na ordem; 'Sair' encerra a sessão e mostra o login da v2:",
-    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Loja|Configurações|Central de ajuda|Histórico de atualizações|Saves|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
+    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Loja|Preferências|Configurações|Central de ajuda|Histórico de atualizações|Saves|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
     JSON.stringify({ mais, me, url: v2.url() }));
 
   // 6) 360 px.

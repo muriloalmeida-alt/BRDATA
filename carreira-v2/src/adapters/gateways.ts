@@ -27,6 +27,8 @@ export interface SessionUser {
   dailyLogin?: { currentStreakDay: number; lastClaimDate: string | null };
   // Tutorial de boas-vindas já visto pela conta (/api/auth/me).
   onboardingSeen?: boolean;
+  // INICIO-NOTICIAS-001 (R1): preferências da conta (forma de avançar).
+  preferences?: { formaDeAvancar?: string };
   // OFFLINE-001: sem rede (último perfil guardado) ou perfil local (sem conta).
   offline?: boolean; local?: boolean;
 }

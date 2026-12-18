@@ -19,7 +19,7 @@
 //     sem rolagem horizontal e com alvos ≥ 44 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { serverCareer } = require("./_v2_carreira");
+const { serverCareer, pelaNavegacao } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -156,17 +156,18 @@ const { serverCareer } = require("./_v2_carreira");
   const cash1 = (await serverCareer(v2)).finances.cash;
   await v2.click(".rw-foot .link-back");
   await v2.waitForSelector(".home", { timeout: 15000 });
-  const row = await v2.locator('.home a.row[href$="/recompensa"] .row-sub').textContent();
+  // INICIO-NOTICIAS-001: a recompensa fica nas pendências das Notícias só enquanto está disponível.
+  const row = (await v2.locator('#nh-pend a[href$="/recompensa"]').count()) === 0 ? "Recebida hoje" : "ainda pendente";
   await v2.reload({ waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
   await v2.waitForTimeout(800);
   const pathAfterReload = new URL(v2.url()).pathname;
-  check("5) Recompensa: abre sozinha (dia 1 de 7, 'R$ 500 no caixa'); 'Receber' põe R$ 500 no caixa e some; Início mostra 'Recebida hoje'; recarregar não reabre:",
+  check("5) Recompensa: abre sozinha (dia 1 de 7, 'R$ 500 no caixa'); 'Receber' põe R$ 500 no caixa e some; some das pendências do Início; recarregar não reabre:",
     rw.today === "1" && rw.days === 7 && rw.title === "R$ 500 no caixa" && /Receba/.test(rw.state) && /Recompensa recebida/.test(rw2) && cash1 === cash0 + 500 && row === "Recebida hoje" && pathAfterReload === "/",
     JSON.stringify({ rw, rw2, cash: [cash0, cash1], row, pathAfterReload }));
 
   // 6) Sessão expirada no meio do uso.
-  await v2.click('.home a.row[href$="/escalacao"]');
+  await pelaNavegacao(v2, "/escalacao");
   await v2.waitForSelector(".lu-form-btn");
   await v2.evaluate(() => fetch("/api/auth/logout", { method: "POST" }));
   await v2.click(".lu-form-btn");

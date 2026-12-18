@@ -6,7 +6,7 @@
 // nada gravado; 360 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
+const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -42,7 +42,7 @@ const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
   // 1) Início → Finanças: saldo e folha × teto iguais aos da versão atual.
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
-  await v2.click('a.row[href="/financas"]');
+  await pelaNavegacao(v2, "/financas");
   await v2.waitForSelector(".fn-cash", { timeout: 10000 });
   const r1 = await read();
   check("1) Início → Finanças: saldo (lima) e 'folha de teto' iguais aos da versão atual, sem gráficos:",

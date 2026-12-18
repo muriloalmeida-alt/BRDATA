@@ -145,7 +145,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
           // sessão (remontar reiniciaria o motor e perderia o pós-jogo da Copa).
           const rb = r as { ok: boolean; motivo?: string; pendencias?: { mensagem: string }[] };
           if (!rb.ok && rb.motivo === "escalacao") setView({ kind: "blocked", start: kind, issues: (rb.pendencias || []).map((p) => p.mensagem), error: null });
-          else if (!r.ok) setView({ kind: "none", message: r.motivo === "sem-jogo" ? "Não há jogo do seu clube nesta semana." : r.motivo === "sem-amistoso" ? "Não há amistoso nesta semana." : "Não foi possível iniciar a partida." });
+          else if (!r.ok) setView({ kind: "none", message: r.motivo === "antes-do-jogo" ? "A partida é no dia do jogo. Avance os dias da semana pelas Notícias (cada dia pede a sua decisão) ou ligue a delegação de rotinas em Mais → Preferências." : r.motivo === "sem-jogo" ? "Não há jogo do seu clube nesta semana." : r.motivo === "sem-amistoso" ? "Não há amistoso nesta semana." : "Não foi possível iniciar a partida." });
           else apply();
         };
         beginRef.current(kind);

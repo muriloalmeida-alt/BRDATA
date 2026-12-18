@@ -1,7 +1,7 @@
 // Metas da diretoria e demissão por sequência ruim (lote L4a, sem a tela
 // antiga). Pelo motor na página da v2 (proximaTemporada, o mesmo comando do
 // "Continuar" do Encerramento da v2) e pelo Início da v2:
-//  1) A meta existe desde a criação da carreira e aparece no Início da v2.
+//  1) A meta existe desde a criação da carreira e aparece no Clube, aberto pelo Início da v2.
 //  2) Cenário B (antes o 4): 2 temporadas ruins seguidas + temporada BOA:
 //     não demite, avança a temporada e zera a sequência.
 //  3) Cenário A (antes o 2): 2 seguidas + temporada RUIM (última posição):
@@ -25,8 +25,13 @@ const { newCareer, noMotor, base, skipAutoOpen } = require("./_v2_carreira");
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await skipAutoOpen(page);
   await page.waitForSelector(".home", { timeout: 20000 });
-  const linhas = await page.evaluate(() => [...document.querySelectorAll(".home .row-title")].map((t) => t.textContent));
-  check("1) A meta existe desde a criação da carreira e aparece no Início da v2:", !!meta && !!meta.label && linhas.includes(meta.label), JSON.stringify({ meta, linhas }));
+  // O Início agora é Notícias: a meta fica no Clube (aberto pelo escudo do
+  // cabeçalho do Início), na linha da Diretoria.
+  await page.click(".home-head .home-club");
+  await page.waitForURL(/\/clube$/, { timeout: 15000 });
+  await page.waitForSelector(".hb-row", { timeout: 15000 });
+  const linhas = await page.evaluate(() => [...document.querySelectorAll(".hb-row .row-sub")].map((t) => t.textContent));
+  check("1) A meta existe desde a criação da carreira e aparece no Clube (aberto pelo Início da v2):", !!meta && !!meta.label && linhas.some((l) => l.includes("Meta: " + meta.label)), JSON.stringify({ meta, linhas }));
 
   // Fim de temporada com o clube em 1º ("first") ou em último ("last"), e a
   // sequência de temporadas ruins em `seguidas`; depois, o "Continuar".

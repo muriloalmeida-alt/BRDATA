@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 INICIO-NOTICIAS-001 — Notícias como Início e avanço persistente
 
-Status: REVISÃO DO PM NECESSÁRIA (17/12/2026). Código pronto e testado, sem
-commit até o "Aprovado".
+Status: APROVADO (Murilo, 18/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (17/12/2026); EM IMPLEMENTAÇÃO (17/12/2026).
 Pedido (Murilo, 17/12/2026): documento "TL Manager · Notícias como Início e
 avanço persistente", revisão 2, P0 — "aplique estes três requisitos à
 carreira oficial, incluindo saves antigos". Substitui o comportamento das

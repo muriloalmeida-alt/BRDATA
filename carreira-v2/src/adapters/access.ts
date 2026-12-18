@@ -23,7 +23,13 @@ export const AccessGateway = {
   options: () => run<NewOptions>("opcoesDoNovoSave"),
   marketCount: (config: { ligas: string[]; copas: Record<string, boolean> }, clubId: string, liga: string) => run<Result<{ atletas: number }>>("contagemDoMercado", config, clubId, liga),
   clubPreview: (clubId: string) => run<Result<{ elenco: number; orcamento: number | null; moeda?: string; objetivo: string | null }>>("previaDoClube", clubId),
-  createCareer: (clubId: string, config?: { ligas: string[]; copas: Record<string, boolean> }) => run<Result>("criarCarreira", clubId, config),
+  // INICIO-NOTICIAS-001: a carreira nasce com o diário do 1º dia (abrir as
+  // Notícias depois não precisa gravar de novo).
+  createCareer: async (clubId: string, config?: { ligas: string[]; copas: Record<string, boolean> }) => {
+    const r = await run<Result>("criarCarreira", clubId, config);
+    if (r.ok) { try { await run<Result>("garantirDia"); } catch { /* o Início cria ao abrir */ } }
+    return r;
+  },
   dailyReward: () => run<DailyRewardState>("recompensa"),
   claimDailyReward: () => run<Result<{ dia: number; tipo: RewardType; detalhe: string }>>("receberRecompensa"),
 };

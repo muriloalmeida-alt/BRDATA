@@ -122,6 +122,7 @@ export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
         { title: "Premiações", to: `${BASE}/premiacoes` },
         { title: "Ranking", to: `${BASE}/ranking` },
         { title: "Loja", to: `${BASE}/loja` },
+        { title: "Preferências", sub: "Forma de avançar e rotinas do dia", to: `${BASE}/mais/preferencias` },
         { title: "Configurações", to: `${BASE}/configuracoes` },
         { title: "Central de ajuda", to: `${BASE}/ajuda` },
         // HISTORICO-LINK (decisão do Murilo, 14/11): a página estática de

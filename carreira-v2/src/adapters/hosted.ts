@@ -8,7 +8,7 @@ import type { MatchSession, MatchSnapshot, OpenOptions } from "./match.ts";
 type Ponte = {
   estado(): MatchSnapshot;
   aoMudar(cb: () => void): () => void;
-  iniciar(): { ok: boolean; aoVivo?: boolean; motivo?: string };
+  iniciar(opcoes?: { diario?: boolean }): { ok: boolean; aoVivo?: boolean; motivo?: string };
   pausar(): void; retomar(): void; continuarIntervalo(): void;
   velocidade(v: 1 | 2): void; pularParaFim(): void;
   substituir(saiId: string, entraId: string): { ok: boolean; motivo?: string };
@@ -69,7 +69,7 @@ export async function openHostedSession(opts: HostedOptions = {}): Promise<Match
   return {
     snapshot: () => p.estado(),
     subscribe: (cb) => p.aoMudar(() => cb(p.estado())),
-    start: () => p.iniciar(),
+    start: () => p.iniciar({ diario: true }), // INICIO-NOTICIAS-001: só no dia do jogo
     pause: () => p.pausar(), resume: () => p.retomar(), continueHalftime: () => p.continuarIntervalo(),
     speed: (v) => p.velocidade(v), skip: () => p.pularParaFim(),
     substitute: (o, i) => p.substituir(o, i),

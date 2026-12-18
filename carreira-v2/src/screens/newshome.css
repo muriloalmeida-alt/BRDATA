@@ -1,0 +1,34 @@
+/* INICIO-NOTICIAS-001 (telas 01–04): Notícias como Início — a manchete do
+   clube com a decisão do dia, a forma de avançar ao lado do botão e as
+   Preferências. Tokens do DS; medidas das telas 390 × 844. */
+.nh-hl { display: block; }
+.nh-hl .dy-hl-body { padding-bottom: 16px; }
+.nh-hl-title { font-size: 26px; }
+.nh-q-k { margin: 10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-gold); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.nh-teams { margin-top: 8px; }
+.nh-hl--jogo .home-date { text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.nh-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.nh-act { display: inline-flex; align-items: center; justify-content: center; min-height: var(--bd-touch); padding: 0 14px; border: 1px solid rgba(255, 255, 255, .55); border-radius: var(--bd-radius-sm); background: rgba(0, 0, 0, .45); color: var(--bd-text); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.nh-act.is-on { border-color: var(--bd-accent); box-shadow: inset 0 0 0 1px var(--bd-accent); }
+.nh-act--main { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
+.nh-act:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.nh-confirm { margin-top: 10px; padding: 10px 12px; border-radius: var(--bd-radius-sm); background: rgba(0, 0, 0, .55); }
+.nh-effect { margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--bd-text); }
+.nh-done { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--bd-accent); background: rgba(0, 0, 0, .55); }
+.nh-done-k { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; font-weight: 600; }
+.nh-done-i { width: 18px; height: 18px; color: var(--bd-accent); flex: none; }
+.nh-done-e { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--bd-muted); }
+.nh-mode { margin: 4px 0 0; text-align: center; font-size: 13px; color: var(--bd-muted); }
+.nh-mode b { color: var(--bd-text); font-weight: 600; }
+.nh-mode a { color: var(--bd-gold); display: inline-flex; align-items: center; justify-content: center; min-height: var(--bd-touch); min-width: var(--bd-touch); }
+.nh-filters { margin: 4px calc(-1 * var(--bd-gutter)) 0; }
+.nh-next .row-title { display: block; }
+.nh-inline { display: inline; }
+.nh-inline b { font-weight: 600; }
+[data-assunto].is-back { box-shadow: inset 3px 0 0 var(--bd-gold); }
+.nh-sheet .home-list { margin: 8px 0; }
+.nh-switch { flex: none; width: 40px; height: 24px; border-radius: 999px; background: var(--bd-line); position: relative; }
+.nh-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bd-text); transition: transform .15s; }
+.nh-switch.is-on { background: var(--bd-accent); }
+.nh-switch.is-on::after { transform: translateX(16px); background: var(--bd-on-accent); }
+.nh-prefs .home-main { padding-top: 8px; }

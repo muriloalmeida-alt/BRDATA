@@ -17,7 +17,7 @@
 //  9) 360 px sem rolagem horizontal e alvos ≥ 44 px; nada por /carreira-old.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, serverCareer, noMotor } = require("./_v2_carreira");
+const { newCareer, serverCareer, noMotor, pelaNavegacao } = require("./_v2_carreira");
 
 const base = "http://localhost:8787";
 
@@ -152,7 +152,7 @@ const base = "http://localhost:8787";
   // 7) Treino.
   await go("/");
   await v2.waitForSelector(".home", { timeout: 20000 });
-  await v2.click('.home-list a.row[href$="/treino"]');
+  await pelaNavegacao(v2, "/treino");
   await waitH1("Prepare a semana.");
   const week = await v2.evaluate(() => [...document.querySelectorAll(".pr-row")].map((r) => [r.querySelector(".row-title").textContent, r.querySelector(".pr-val")?.textContent || "", r.tagName]));
   await at360("treino");

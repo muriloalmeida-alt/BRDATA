@@ -143,6 +143,9 @@ export interface Career {
   taticaFases?: { comBola?: string; semBola?: string };
   instrucoesIndividuais?: Record<string, string>;
   prazos?: Record<string, string>;
+  // INICIO-NOTICIAS-001: o diário do clube (motor/diario.js) e o destino de "Até uma data".
+  diario?: import("../../../public/js/motor/diario.js").EstadoDoDiario | null;
+  avanco?: { destino?: string | null } | null;
   pendingOffer?: { playerId: string; playerName: string; clubId: string; clubName: string; fee: number; round?: number } | null;
   transferLog?: { round: number; text: string; jan?: string }[];
   nextSigningDiscountPct?: number | null;
