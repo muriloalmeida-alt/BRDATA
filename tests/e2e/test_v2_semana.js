@@ -166,12 +166,16 @@ const base = "http://localhost:8787";
   // Uma proposta recebida no caminho (janela aberta) também para o avanço:
   // segue de novo até chegar ao amistoso.
   let h5 = null; const passos5 = [];
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 16; k++) {
     if (!(await v2.locator(".home-main button.cta").count())) break;
     // Proposta real nascida no dia: não é rotina; o técnico a deixa para depois.
+    // Pode haver mais de uma proposta no dia: adia uma por vez e reavalia.
     if (/^Decida/.test(await v2.textContent(".home-main button.cta"))) {
+      const antes = await v2.textContent(".nh-hl");
       await v2.locator(".nh-hl button", { hasText: "Deixar para depois" }).click();
-      await v2.waitForFunction(() => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || ""), null, { timeout: 20000 });
+      await v2.waitForFunction((t) => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "") || document.querySelector(".nh-hl")?.textContent !== t, antes, { timeout: 20000 });
+      await v2.waitForTimeout(300);
+      continue;
     }
     await v2.click(".home-main button.cta");
     await v2.waitForTimeout(300);
