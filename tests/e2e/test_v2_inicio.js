@@ -52,7 +52,7 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
     title: document.querySelector(".home-title").textContent,
     comp: document.querySelector(".home-sub").textContent,
     club: document.querySelector(".home-club-txt b").textContent,
-    crest: document.querySelector(".home-team img")?.getAttribute("src"),
+    crest: document.querySelector(".nh-next img, .home-team img")?.getAttribute("src"),
     teams: [...document.querySelectorAll(".home-team b")].map((b) => b.textContent),
     line: document.querySelector(".home-date").textContent,
     phase: document.querySelector(".home-phase")?.textContent || "",
@@ -61,23 +61,27 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
     rows: [...document.querySelectorAll(".home-list .row-title")].map((x) => x.textContent),
     value: document.querySelector(".row-value")?.textContent,
     tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent),
+    acts: document.querySelectorAll(".nh-dec .nh-act").length,
   }));
   // SEMANA-001 (R01): o título é a data do relógio diário; abaixo, o período e os dias até o jogo.
-  check("3a) Topo, data do relógio (segunda de manhã), dias até o jogo e clube reais:", /^Segunda, \d{1,2} de [a-zç]+$/.test(pre.title) && /^Brasileirão Série A · Manhã · \d+ dias para o jogo$/.test(pre.comp) && pre.club === "FLAMENGO", JSON.stringify(pre));
+  // INICIO-NOTICIAS-001 (R2): o Início é Notícias; abaixo, a data do relógio, o período e os dias até o jogo.
+  check("3a) Topo 'Notícias', data do relógio (segunda de manhã), dias até o jogo e clube reais:", pre.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ · Manhã · \d+ dias para o jogo$/.test(pre.comp) && pre.club === "FLAMENGO", JSON.stringify(pre));
   check("3b) Confronto real com escudo oficial, data + rodada e fase da pré-temporada:",
     pre.teams.includes("Flamengo") && pre.crest && pre.crest.startsWith("/img/teams/") && /RODADA 1$/.test(pre.line) && /^Pré-temporada · semana \d+ de \d+$/.test(pre.phase), JSON.stringify(pre));
-  check("3c) CTA real da semana sem jogo (SEMANA-001: 'Avançar', no lugar) e sem posição/forma inventadas:",
-    pre.cta === "Avançar" && pre.ctaHref === null && !pre.stats, JSON.stringify(pre));
-  check("3d) Objetivo e finanças iguais aos da versão atual; navegação Início/Elenco/Jogos/Mais:",
-    pre.rows.includes(legacy.goal) && pre.value === legacy.cash && JSON.stringify(pre.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]), JSON.stringify({ pre, legacy }));
+  // INICIO-NOTICIAS-001 (R3): o dia só avança com a decisão do dia respondida.
+  check("3c) CTA real (botão no lugar, 'Decida o dia para avançar' com a decisão do dia aberta) e sem posição/forma inventadas:",
+    pre.cta === "Decida o dia para avançar" && pre.ctaHref === null && pre.acts >= 2 && !pre.stats, JSON.stringify(pre));
+  check("3d) Navegação Início/Elenco/Jogos/Mais (objetivo e finanças ficam no Clube):",
+    JSON.stringify(pre.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]), JSON.stringify({ pre, legacy }));
 
-  // 4) Semana de jogo: CTA Preparar partida.
+  // 4) Semana de jogo: o técnico avança dia a dia até o dia do jogo
+  // (INICIO-NOTICIAS-001); o próximo jogo aparece compacto.
   await pularPreTemporada(page);
   await v2.reload({ waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
   const match = await v2.evaluate(() => ({ cta: document.querySelector(".cta").textContent.trim(), href: document.querySelector(".cta").getAttribute("href"), line: document.querySelector(".home-date").textContent, phase: !!document.querySelector(".home-phase") }));
-  check("4) Semana de jogo: Preparar partida → Pré-jogo da v2, data + RODADA 1, sem linha de fase:",
-    match.cta === "Preparar partida" && match.href === "/pre-jogo" && /^\d{2} [A-Z]{3} · RODADA 1$/.test(match.line) && !match.phase, JSON.stringify(match));
+  check("4) Semana de jogo: botão de avançar (dia a dia até o jogo), data + RODADA 1, sem linha de fase:",
+    /^(Avançar|Decida o dia para avançar)$/.test(match.cta) && match.href === null && /^\d{2} [A-Z]{3} · RODADA 1$/.test(match.line) && !match.phase, JSON.stringify(match));
   check("5) A v2 não gravou nada no save (só leitura):", writes.length === 0, JSON.stringify(writes));
 
   // 6) Acessibilidade e 360 px: zoom bloqueado (ZOOM-V2, decisão do Murilo), sem rolagem horizontal, alvos ≥ 44 px.

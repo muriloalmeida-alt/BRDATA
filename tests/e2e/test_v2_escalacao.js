@@ -5,7 +5,7 @@
 // marcado e fora da lista, resto do save intacto, 360 px e acessibilidade.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { newCareer, noMotor } = require("./_v2_carreira");
+const { newCareer, noMotor, pelaNavegacao } = require("./_v2_carreira");
 
 const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup; delete x.updatedAt; delete x.activeSchemeId; return x; };
 
@@ -36,7 +36,7 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   v2.on("request", (r) => { if (r.url().includes("/api/career") && r.method() !== "GET") writes.push(r.method()); });
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
-  await v2.click('a.row[href="/escalacao"]');
+  await pelaNavegacao(v2, "/escalacao");
   await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
   const view = await v2.evaluate(() => ({
     path: location.pathname,
@@ -144,8 +144,9 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
 
   // 9) Voltar do sistema: Quem entra? → Escalação → Início.
   await v2.goBack(); await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
-  await v2.click(".back-btn"); await v2.waitForSelector(".home", { timeout: 10000 });
-  check("9) Voltar leva de Quem entra? à Escalação e da Escalação ao Início:", new URL(v2.url()).pathname === "/", v2.url());
+  // INICIO-NOTICIAS-001: a Escalação se abre pelo Elenco; Voltar leva à tela anterior.
+  await v2.click(".back-btn"); await v2.waitForURL(/\/elenco$/, { timeout: 10000 });
+  check("9) Voltar leva de Quem entra? à Escalação e da Escalação à tela anterior (Elenco):", new URL(v2.url()).pathname === "/elenco", v2.url());
 
   // 10) 360 px: sem rolagem horizontal, alvos ≥ 44 px nas duas telas e no seletor.
   await v2.setViewportSize({ width: 360, height: 780 });

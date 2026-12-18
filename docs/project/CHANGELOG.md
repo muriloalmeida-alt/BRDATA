@@ -79,6 +79,24 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-18 — v13.26.0  (INICIO-NOTICIAS-001, branch `claude/new-session-ygru7q`)
+
+- **Notícias como Início e avanço persistente** (aprovado pelo Murilo em
+  18/12/2026). R1: forma de avançar escolhida uma vez (Um dia / Próxima
+  decisão / Próxima partida / Até uma data), salva na conta (`PUT
+  /api/account/preferences`, `formaDeAvancar`) com cópia local e reenvio
+  offline; destino da data no save (`CAREER.avanco`); Mais → Preferências.
+  R2: `NewsHome.tsx` é o Início ("/" e /noticias); Home e Day saíram;
+  manchete + decisão acima da dobra, pendências (amistoso opcional,
+  recompensa), próximo jogo e manchetes. R3: `motor/diario.js` — 1 notícia +
+  1 decisão por data (fato real antes do boletim da comissão), resposta
+  idempotente, dia não fecha sem resposta salvo delegação, compactação dos
+  dias passados; saves antigos começam na data atual. Servidor: rota de
+  preferências liberada no modo LIVE_ONLY. Iniciar antes do dia de jogo
+  recusado só pela v2 (`iniciar({ diario: true })`). Testes: novo
+  `test_v2_inicio_noticias.js`, `test_motor_diario.js`, e2e ajustados à
+  Home removida.
+
 ### 2026-12-17 — v13.25.0  (LACUNAS-001, branch `claude/new-session-ygru7q`)
 
 - **As lacunas G1–G7 da SEMANA-001** (aprovado pelo Murilo em 17/12/2026).

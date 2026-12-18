@@ -1927,7 +1927,7 @@ const server = http.createServer(async (req, res) => {
     // impossível de jogar em qualquer host sem chave.
     const LIVE_ONLY = pathname.startsWith("/api/") && pathname !== "/api/broadcast" && pathname !== "/api/news"
       && pathname !== "/api/competitions" && pathname !== "/api/account/favorite-club" && pathname !== "/api/account/name"
-      && pathname !== "/api/account/onboarding-seen"
+      && pathname !== "/api/account/onboarding-seen" && pathname !== "/api/account/preferences"
       && !pathname.startsWith("/api/support/") && !pathname.startsWith("/api/auth/")
       && !pathname.startsWith("/api/admin/") && !pathname.startsWith("/api/adminpanel/")
       && !pathname.startsWith("/api/career")
@@ -2397,6 +2397,22 @@ const server = http.createServer(async (req, res) => {
     if (pathname === "/api/account/onboarding-seen" && req.method === "POST") {
       const updated = users.updateUser(req.authUser.id, { onboardingSeen: true });
       return sendJSON(res, 200, { user: users.publicUser(updated) });
+    }
+
+    // INICIO-NOTICIAS-001 (R1): preferências do técnico na conta. Só a
+    // forma de avançar por enquanto (valores fechados); o que não é
+    // conhecido é ignorado. A data de destino fica no save da carreira.
+    if (pathname === "/api/account/preferences" && req.method === "PUT") {
+      const body = await readBody(req);
+      const FORMAS = ["dia", "decisao", "partida", "data"];
+      const atual = (users.findById ? users.findById(req.authUser.id) : null) || req.authUser;
+      const prefs = { ...(atual.preferences || {}) };
+      if (body.formaDeAvancar !== undefined) {
+        if (body.formaDeAvancar !== null && !FORMAS.includes(body.formaDeAvancar)) return sendJSON(res, 400, { error: "Forma de avançar inválida." });
+        if (body.formaDeAvancar === null) delete prefs.formaDeAvancar; else prefs.formaDeAvancar = body.formaDeAvancar;
+      }
+      const updated = users.updateUser(req.authUser.id, { preferences: prefs });
+      return sendJSON(res, 200, { preferences: updated.preferences || {} });
     }
 
     // ================= Modo Técnico (carreira estilo Elifoot) =================

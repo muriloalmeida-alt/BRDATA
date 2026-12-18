@@ -63,9 +63,10 @@ export function Jersey({ value, gk, selected, empty, size = 46 }: { value?: numb
 // "Avançar semana" a Semana concluída e "Ir para o amistoso" o Pré-jogo de
 // amistoso (fase 3); "Próxima temporada" abre o Encerramento (fase 5).
 export function CtaLink({ cta, className }: { cta: HomeModel["cta"]; className: string }) {
-  const inner = <>{cta.label}<IconArrow className="cta-arrow" /></>;
+  const inner = <>{cta.action === "avancar-semana" ? "Ir às notícias para avançar" : cta.label}<IconArrow className="cta-arrow" /></>;
   const to = cta.action === "preparar" ? `${BASE}/pre-jogo`
-    : cta.action === "avancar-semana" ? `${BASE}/semana?avancar=semana`
+    // INICIO-NOTICIAS-001: avançar é sempre pelas Notícias (dia a dia, com o diário).
+    : cta.action === "avancar-semana" ? `${BASE}/`
     : cta.action === "amistoso" ? `${BASE}/amistoso`
     : cta.action === "continental" ? `${BASE}/partida?iniciar=continental`
     : `${BASE}/temporada`;

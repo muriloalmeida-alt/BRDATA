@@ -21,6 +21,9 @@
 =================================================================== */
 import * as promessas from "./promessas.js";
 import * as ocorrencias from "./ocorrencias.js";
+import * as diario from "./diario.js";
+import { atencaoDaComissao } from "./treinoindividual.js";
+import { nextOpponentId } from "./ponte.js";
 import { CAMPO, carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { LIVE_MATCH_CHUNK_MINUTES, MAX_SUBS_PER_MATCH, applyLiveSub, applyLiveTactics, opponentMotivationMod } from "./aovivo.js";
@@ -750,6 +753,79 @@ function avaliarPromessas() {
   }
 }
 
+
+// INICIO-NOTICIAS-001 (R3): o contexto do dia para o diário do clube
+// (dados atuais do save; nada inventado).
+const GRUPOS_DO_ELENCO = ["G", "D", "M", "F"];
+export function contextoDoDia(CAREER) {
+  const rel = dia.relogio(CAREER);
+  if (!rel) return null;
+  const cal = CAREER.calendar;
+  const w = cal.weeks[cal.idx] || {};
+  const clubId = String(CAREER.clubId);
+  // Próximo jogo da liga (domingo da semana da rodada atual).
+  const wi = cal.weeks.findIndex((x, i) => i >= cal.idx && x.r === CAREER.currentRound);
+  const seg = wi >= 0 ? dia.segundaDaSemana(CAREER, wi) : null;
+  const dataJogo = seg ? dia.somarDias(seg, dia.DIA_DO_JOGO.dia) : null;
+  const diasParaJogo = dataJogo ? dia.diasEntre(rel.data, dataJogo) : null;
+  const oppId = CAREER.currentRound <= estado.rodadasDaTemporada(CAREER) ? nextOpponentId() : null;
+  const opp = oppId ? teamById(oppId) : null;
+  const fx = oppId ? (CAREER.schedule[CAREER.currentRound] || []).find((m) => String(m.home) === clubId || String(m.away) === clubId) : null;
+  const partidaTxt = fx ? `${(teamById(fx.home) || {}).name || "?"} × ${(teamById(fx.away) || {}).name || "?"}` : null;
+  // A sugestão tática da comissão (a mesma regra de "Sugerir tática").
+  let taticaSugerida = null;
+  if (opp && CAREER.lineup && CAREER.lineup.tactics) {
+    const mine = estado.forcaDeJogo(teamById(CAREER.clubId)), fo = estado.forcaDeJogo(opp);
+    const ratio = (mine.atk * fo.def) / (fo.atk * mine.def);
+    const nivel = ratio > 1.15 ? 4 : ratio < 0.87 ? 2 : 3;
+    const rotulo = nivel === 4 ? `postura mais ofensiva, seu time é favorito contra o ${opp.name}` : nivel === 2 ? `postura mais cautelosa, o ${opp.name} é favorito` : `padrão equilibrado, times parelhos contra o ${opp.name}`;
+    const t = CAREER.lineup.tactics;
+    if (!["ritmo", "pressao", "linhaDefensiva"].every((k) => (t[k] || 3) === nivel)) taticaSugerida = { nivel, rotulo };
+  }
+  const principal = (CAREER.squad || []).filter((p) => p.origin === "principal" || p.origin === "loan");
+  const media = principal.length ? principal.reduce((t, p) => t + (p.condition == null ? 100 : p.condition), 0) / principal.length : 100;
+  const recomendado = CAREER.currentRound === 1 && w.p !== "temporada" ? "pretemporada" : media < 70 ? "recuperacao" : "equilibrio";
+  const prev = cal.weeks[cal.idx - 1];
+  const setores = GRUPOS_DO_ELENCO.map((g) => {
+    const xs = principal.filter((p) => p.group === g).sort((a, b) => (b.overall || 0) - (a.overall || 0));
+    return { grupo: g, qtd: xs.length, media: xs.length ? Math.round(xs.reduce((t, p) => t + (p.overall || 0), 0) / xs.length) : 0, melhor: xs[0] ? xs[0].name : null };
+  });
+  const abertasHoje = (CAREER.ocorrencias || []).filter((o) => o.nivel === "decisao" && o.estado === "aberta" && o.dt === rel.data && o.chave && o.chave !== "coletiva");
+  const real = abertasHoje.length ? dia.decisoesAbertas(CAREER).find((d) => d.chave === abertasHoje[0].chave) : null;
+  return {
+    data: rel.data, per: rel.per, fase: w.p || null,
+    clube: { id: clubId, nome: CAREER.clubName },
+    jogoHoje: !!w.r && diasParaJogo === 0, diasParaJogo,
+    posJogo: !!(prev && prev.r) && rel.dia <= 1,
+    adversario: opp ? { id: String(oppId), nome: opp.name } : null, partida: partidaTxt,
+    cansados: atencaoDaComissao({ squad: CAREER.squad, titulares: (CAREER.lineup && CAREER.lineup.starters) || [] }),
+    taticaSugerida,
+    treino: { atual: CAREER.trainingSchemeId || null, delegado: !!CAREER.treinoDelegado, recomendado, motivo: `Condição média do elenco: ${Math.round(media)}%.` },
+    noticiasReais: (CAREER.newsFeed || []).filter((n) => n && n.mine && n.dt === rel.data && !n.diario).map((n) => n.texto),
+    decisaoReal: real ? { chave: real.chave, titulo: real.titulo, sub: real.sub, rota: real.rota } : null,
+    setores,
+    contratos: principal.filter((p) => p.contractUntil != null && Number(p.contractUntil) <= Number(CAREER.seasonYear)).map((p) => ({ nome: p.name, ate: p.contractUntil })),
+  };
+}
+// Garante a entrada do diário de hoje (uma vez por data). Devolve
+// { entrada, criada }.
+export function garantirHoje(CAREER) {
+  const ctx = contextoDoDia(CAREER);
+  if (!ctx) return { entrada: null, criada: false };
+  const r = diario.garantir(CAREER, ctx);
+  if (r.noticia) {
+    CAREER.newsFeed = [r.noticia, ...(CAREER.newsFeed || [])];
+    if (CAREER.newsFeed.length > registro.NEWS_FEED_MAX) CAREER.newsFeed.length = registro.NEWS_FEED_MAX;
+  }
+  diario.atualizar(CAREER, ctx.data, ctx.per);
+  return { entrada: r.entrada, criada: r.criada };
+}
+function pausaDoDia(CAREER) {
+  const rel = dia.relogio(CAREER);
+  const e = rel && diario.entradaDe(CAREER, rel.data);
+  return { tipo: "diario", titulo: e ? e.decisao.titulo || e.noticia.titulo : "Decisão do dia", sub: e ? e.decisao.pergunta : "", rota: "/" };
+}
+
 export function avancarRelogio(destino, opcoes = {}) {
   const CAREER = carreiraAtual();
   const antes = ponteFotoSemana();
@@ -761,22 +837,71 @@ export function avancarRelogio(destino, opcoes = {}) {
   dia.atualizarPrazos(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel.data, rel.per);
   // LACUNAS-001 (G2): o registro único acompanha as decisões e os avisos.
   ocorrencias.sincronizar(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel);
+  // INICIO-NOTICIAS-001 (R3): a entrada do diário de hoje existe antes de tudo.
+  garantirHoje(CAREER);
+  // INICIO-NOTICIAS-001 (R1): o destino de "Até uma data" fica no save e
+  // sobrevive às pausas (sem data nova, retoma o destino guardado).
+  let dataAlvo = null;
+  if (destino === "data") {
+    dataAlvo = opcoes.data || (CAREER.avanco && CAREER.avanco.destino) || null;
+    if (!dataAlvo) return { parado: "data-invalida" };
+    CAREER.avanco = { destino: dataAlvo };
+  }
   // Limite do destino: a data/posição até onde o relógio pode ir.
-  const alvoData = destino === "dia" ? dia.somarDias(rel.data, 1) : destino === "data" ? opcoes.data : null;
-  if (alvoData && alvoData <= rel.data) return { parado: "data-invalida" };
+  const alvoData = destino === "dia" ? dia.somarDias(rel.data, 1) : destino === "data" ? dataAlvo : null;
+  if (alvoData && alvoData <= rel.data) return { parado: destino === "data" ? "data-chegou" : "data-invalida" };
   const limiteNaSemana = () => {
     if (!alvoData) return Infinity;
     const r = dia.relogio(CAREER);
     const d = dia.diasEntre(r.segunda, alvoData);
     return d > 6 ? Infinity : dia.posicao(d, 0);
   };
-  for (let guarda = 0; guarda < 400 && !pausa; guarda++) {
+  // INICIO-NOTICIAS-001 (R3): o relógio anda um dia de cada vez. Antes de
+  // virar a data, o dia precisa estar fechado (resposta do técnico, ou da
+  // comissão com a delegação ligada e decisão de rotina). Ao chegar num dia
+  // novo, a entrada dele nasce e, sem delegação, o avanço para nele.
+  const podeVirar = () => {
+    const r = dia.relogio(CAREER);
+    diario.atualizar(CAREER, r.data, r.per);
+    return diario.fechado(CAREER, r.data) || diario.delegarSePuder(CAREER, r.data, r.per);
+  };
+  const chegada = (dataAntes) => {
+    const r = dia.relogio(CAREER);
+    if (!r || r.data === dataAntes) return null;
+    const { entrada } = garantirHoje(CAREER);
+    if (entrada && !entrada.jogo && !diario.fechado(CAREER, r.data) && !diario.delegando(CAREER)) return pausaDoDia(CAREER);
+    return null;
+  };
+  // dAlvo: o dia da semana a que a iteração quer ir (7 = a semana seguinte).
+  // "pausa": o dia não fecha; "andou": foi ao dia seguinte (re-avaliar).
+  const passoDeDia = (dAlvo) => {
+    const r = dia.relogio(CAREER);
+    if (dAlvo <= r.dia) return null;
+    if (!podeVirar()) return "pausa";
+    if (dAlvo > r.dia + 1 && r.dia < 6) {
+      const d0 = r.data;
+      moverRelogio(CAREER, r.dia + 1, 0);
+      dia.carimbar(CAREER);
+      const p = chegada(d0);
+      if (p) { pausa = p; return "parou"; }
+      return "andou";
+    }
+    return null;
+  };
+  for (let guarda = 0; guarda < 1200 && !pausa; guarda++) {
     const w = calendarWeek();
     rel = dia.relogio(CAREER);
     if (!w || CAREER.currentRound > estado.rodadasDaTemporada(CAREER)) { pausa = { tipo: "fim-temporada" }; break; }
     const lim = limiteNaSemana();
     const posAgora = dia.posicao(rel.dia, rel.per);
     if (lim !== Infinity && posAgora >= lim) break; // chegou à data pedida
+    const dataAntes = rel.data;
+    // Um passo de dia rumo a dAlvo; devolve true quando a iteração acabou.
+    const passo = (dAlvo) => {
+      const g = passoDeDia(dAlvo);
+      if (g === "pausa") { pausa = pausaDoDia(CAREER); return true; }
+      return g === "andou" || g === "parou";
+    };
     // Jogo da copa continental desta semana (ou atrasado): uma pausa por jogo.
     const cont = dia.continentalPendente(CAREER);
     const chaveCont = cont ? `copa:${cont.data}:${cont.adversario && cont.adversario.nome}` : null;
@@ -785,13 +910,19 @@ export function avancarRelogio(destino, opcoes = {}) {
       // Semana de jogo: o relógio corre até o dia do jogo (sem etapas).
       const posJogo = dia.posicao(dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per);
       if (cont && !pausou(CAREER, chaveCont) && diaCont < dia.DIA_DO_JOGO.dia && dia.posicao(diaCont, 1) <= Math.min(lim, posJogo)) {
+        if (passo(diaCont)) continue;
         moverRelogio(CAREER, diaCont, 1); marcarPausa(CAREER, chaveCont);
-        pausa = { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
+        pausa = chegada(dataAntes) || { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
         break;
       }
-      if (lim < posJogo) { moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); break; }
+      if (lim < posJogo) {
+        if (passo(Math.floor(lim / 3))) continue;
+        moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); pausa = chegada(dataAntes); break;
+      }
       if (posAgora >= posJogo && guarda === 0) return { parado: "partida", pausa: { tipo: "partida" } };
+      if (passo(dia.DIA_DO_JOGO.dia)) continue;
       moverRelogio(CAREER, dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per);
+      chegada(dataAntes);
       pausa = { tipo: "partida", titulo: "Dia de jogo", rota: "/pre-jogo" };
       break;
     }
@@ -801,16 +932,19 @@ export function avancarRelogio(destino, opcoes = {}) {
     const dataE = dia.somarDias(rel.segunda, e.dia);
     // Copa continental antes da etapa.
     if (cont && !pausou(CAREER, chaveCont) && dia.posicao(diaCont, 1) <= posE && dia.posicao(diaCont, 1) <= lim) {
+      if (passo(diaCont)) continue;
       moverRelogio(CAREER, diaCont, 1); marcarPausa(CAREER, chaveCont);
-      pausa = { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
+      pausa = chegada(dataAntes) || { tipo: "continental", titulo: `Jogo da ${cont.nomeCopa || "copa"}`, sub: cont.adversario ? cont.adversario.nome : "", rota: "/" };
       break;
     }
     // Amistoso obrigatório (sábado): trava até ser jogado, como antes.
     const fr = friendlySlotThisWeek();
     const posAmistoso = dia.posicao(dia.DIA_DO_AMISTOSO.dia, dia.DIA_DO_AMISTOSO.per);
     if (fr && (!fr.optional || fr.opp) && posE > posAmistoso && posAmistoso <= lim) {
-      moverRelogio(CAREER, dia.DIA_DO_AMISTOSO.dia, dia.DIA_DO_AMISTOSO.per);
       if (guarda === 0 && posAgora >= posAmistoso) return { parado: "amistoso", pausa: { tipo: "amistoso", rota: "/amistoso" } };
+      if (passo(dia.DIA_DO_AMISTOSO.dia)) continue;
+      moverRelogio(CAREER, dia.DIA_DO_AMISTOSO.dia, dia.DIA_DO_AMISTOSO.per);
+      chegada(dataAntes);
       pausa = { tipo: "amistoso", titulo: "Amistoso", rota: "/amistoso" };
       break;
     }
@@ -823,39 +957,50 @@ export function avancarRelogio(destino, opcoes = {}) {
       let dPrazo = Math.min(6, dia.diasEntre(rel.segunda, q.data)), pPrazo = q.per;
       if (dia.posicao(dPrazo, pPrazo) < posAgora) { dPrazo = rel.dia; pPrazo = rel.per; }
       if (dia.posicao(dPrazo, pPrazo) <= lim) {
+        if (passo(dPrazo)) continue;
         moverRelogio(CAREER, dPrazo, pPrazo);
         marcarPausa(CAREER, `prazo:${vencida.chave}:${vencida.prazo}`);
         ocorrencias.marcarVencida(CAREER, vencida.chave);
+        chegada(dataAntes);
         pausa = pausaDecisao(vencida, "prazo");
         break;
       }
     }
-    if (posE > lim) { moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); break; }
+    if (posE > lim) {
+      if (passo(Math.floor(lim / 3))) continue;
+      moverRelogio(CAREER, Math.floor(lim / 3), lim % 3); pausa = chegada(dataAntes); break;
+    }
+    // A etapa que fecha a semana vira a data (vai à segunda seguinte).
+    const ultima = i === semana.ETAPAS_DA_SEMANA.length - 1;
+    if (passo(ultima ? 7 : e.dia)) continue;
     // O amistoso opcional que ninguém escolheu passa (como antes).
-    if (i === semana.ETAPAS_DA_SEMANA.length - 1 && fr && fr.optional && !fr.opp) fr.played = true;
+    if (ultima && fr && fr.optional && !fr.opp) fr.played = true;
     const decAntes = dia.decisoesAbertas(CAREER, { coletiva: coletiva() });
     const noticia0 = (CAREER.newsFeed || [])[0], aviso0 = (CAREER.notifications || [])[0];
     const idxAntes = CAREER.calendar.idx;
-    const passo = semana.rodarProximaEtapa();
-    if (!passo) break;
+    const passoE = semana.rodarProximaEtapa();
+    if (!passoE) break;
     etapas++;
-    if (passo.fim) giros.push(passo.fim);
+    if (passoE.fim) giros.push(passoE.fim);
     dia.carimbar(CAREER);
     rel = dia.relogio(CAREER);
     const decDepois = dia.decisoesAbertas(CAREER, { coletiva: coletiva() });
     dia.atualizarPrazos(CAREER, decDepois, rel.data, rel.per);
     ocorrencias.sincronizar(CAREER, dia.decisoesAbertas(CAREER, { coletiva: coletiva() }), rel);
     const novas = dia.decisoesNovas(decAntes, decDepois);
-    if (passo.fim && CAREER.calendar.idx === idxAntes) { pausa = { tipo: "fim-calendario" }; break; }
+    if (passoE.fim && CAREER.calendar.idx === idxAntes) { pausa = { tipo: "fim-calendario" }; break; }
+    const noDia = chegada(dataAntes);
     if (novas.length) { pausa = pausaDecisao(novas[0], "decisao"); break; }
+    if (noDia) { pausa = noDia; break; }
     if (destino === "evento") {
       const n0 = (CAREER.newsFeed || [])[0], a0 = (CAREER.notifications || [])[0];
-      if (n0 && n0 !== noticia0 && n0.mine) { pausa = { tipo: "evento", titulo: n0.texto }; break; }
+      if (n0 && n0 !== noticia0 && n0.mine && !n0.diario) { pausa = { tipo: "evento", titulo: n0.texto }; break; }
       if (a0 && a0 !== aviso0) { pausa = { tipo: "evento", titulo: a0.text }; break; }
-      if (passo.fim) { pausa = { tipo: "semana", titulo: "Nova semana" }; break; }
+      if (passoE.fim) { pausa = { tipo: "semana", titulo: "Nova semana" }; break; }
     }
   }
   dia.carimbar(CAREER);
+  garantirHoje(CAREER);
   semana.pagarBonusDeJogos();
   avaliarPromessas(); // SEMANA-001 (R09)
   // SEMANA-001 (D2): os atributos do elenco acompanham o treino e a evolução.
@@ -919,7 +1064,8 @@ function bloqueioEscalacao() {
 
 // Comandos de partida, pós-jogo, semana e temporada da ponte (mesmo texto de window.BRDATA_PONTE).
 export const comandosJogo = {
-    iniciar() {
+    // opcoes.diario (a v2): a partida só começa no dia do jogo (INICIO-NOTICIAS-001).
+    iniciar(opcoes = {}) {
       const CAREER = carreiraAtual();
       if (!ponte.pronta) return { ok: false, motivo: "carregando" };
       if (partidaAtual()) return { ok: false, motivo: "em-andamento" };
@@ -927,6 +1073,16 @@ export const comandosJogo = {
       if ((w && !w.r) || CAREER.currentRound > estado.rodadasDaTemporada(CAREER)) return { ok: false, motivo: "sem-jogo" };
       const bloq = bloqueioEscalacao();
       if (bloq) return bloq;
+      // INICIO-NOTICIAS-001 (R3): a partida é no dia do jogo. Antes dele, os
+      // dias da semana passam um a um pelo diário: com a delegação ligada, a
+      // comissão leva o relógio até o jogo; sem ela, o técnico avança antes.
+      const relJ = opcoes && opcoes.diario ? dia.relogio(CAREER) : null;
+      if (relJ && dia.posicao(relJ.dia, relJ.per) < dia.posicao(dia.DIA_DO_JOGO.dia, dia.DIA_DO_JOGO.per)) {
+        if (!diario.delegando(CAREER)) return { ok: false, motivo: "antes-do-jogo" };
+        const ida = avancarRelogio("partida");
+        const chegou = ida.parado === "partida" || (ida.pausa && ida.pausa.tipo === "partida");
+        if (!chegou) return { ok: false, motivo: "antes-do-jogo", pausa: ida.pausa || null };
+      }
       ponte.ultimo = null; ponte.fim = null; ponte.resumo = null; ponte.posJogo = false; ponte.erroGravacao = null;
       semana.pagarBonusDeJogos(); // SEMANA-001 (R04): bônus atingido na rodada anterior
       avaliarPromessas(); // SEMANA-001 (R09): promessa cumprida ou vencida
@@ -1142,12 +1298,16 @@ export const comandosJogo = {
       if (partidaAtual()) return { ok: false, motivo: "em-andamento" };
       if (!calendarWeek() || CAREER.currentRound > estado.rodadasDaTemporada(CAREER)) return { ok: false, motivo: "sem-semana" };
       if (!["evento", "dia", "partida", "data"].includes(destino)) return { ok: false, motivo: "destino-invalido" };
-      if (destino === "data" && !/^\d{4}-\d{2}-\d{2}$/.test(String(opcoes.data || ""))) return { ok: false, motivo: "data-invalida" };
+      if (destino === "data" && opcoes.data != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(opcoes.data))) return { ok: false, motivo: "data-invalida" };
       if (ponte.avancando) return { ok: false, motivo: "em-andamento" };
       ponte.avancando = true;
       try {
         const r = avancarRelogio(destino, opcoes);
-        if (r.parado) return { ok: false, motivo: r.parado, pausa: r.pausa || null, relogio: dia.relogio(CAREER) };
+        if (r.parado) {
+          // O destino guardado de "Até uma data" (R1) é gravado mesmo parado.
+          if (r.parado === "data-chegou") await ambiente.persistir();
+          return { ok: false, motivo: r.parado, pausa: r.pausa || null, relogio: dia.relogio(CAREER) };
+        }
         const salvo = await ambiente.persistir();
         if (salvo) desenharTudo();
         return salvo ? { ok: true, pausa: r.pausa, relogio: dia.relogio(CAREER), resumo: r.resumo, etapas: r.etapas } : { ok: false, motivo: ponte.erroGravacao || "falha" };
@@ -1165,6 +1325,38 @@ export const comandosJogo = {
       ocorrencias.adiar(CAREER, String(chave || ""), prazo);
       const salvo = await ambiente.persistir();
       return salvo ? { ok: true, prazo } : { ok: false, motivo: ponte.erroGravacao || "falha" };
+    },
+    // INICIO-NOTICIAS-001 (R3): o diário do clube. garantirDia cria a
+    // entrada de hoje (uma vez por data) e grava só quando criou algo.
+    async garantirDia() {
+      const CAREER = carreiraAtual();
+      if (!ponte.pronta || !CAREER) return { ok: false, motivo: "carregando" };
+      if (!dia.relogio(CAREER)) return { ok: false, motivo: "sem-semana" };
+      const rel = dia.relogio(CAREER);
+      const antes = diario.fechado(CAREER, rel.data) && !!diario.entradaDe(CAREER, rel.data);
+      const { entrada, criada } = garantirHoje(CAREER);
+      const mudou = criada || (!antes && diario.fechado(CAREER, rel.data));
+      if (mudou) { const salvo = await ambiente.persistir(); if (!salvo) return { ok: false, motivo: ponte.erroGravacao || "falha" }; }
+      return { ok: true, criada, mudou, entrada };
+    },
+    // Responde a decisão do dia (uma vez só; toque duplo não repete o efeito).
+    async responderDia(opcao) {
+      const CAREER = carreiraAtual();
+      const rel = CAREER && dia.relogio(CAREER);
+      if (!rel) return { ok: false, motivo: "sem-semana" };
+      if (ponte.avancando) return { ok: false, motivo: "em-andamento" };
+      const r = diario.responder(CAREER, rel.data, String(opcao || ""), "tecnico", { per: rel.per });
+      if (!r.ok) return r;
+      const salvo = await ambiente.persistir();
+      return salvo ? { ok: true, resposta: r.resposta } : { ok: false, motivo: ponte.erroGravacao || "falha" };
+    },
+    // Delegação de rotinas à comissão (Mais → Preferências). Fica no save.
+    async definirDelegacao(sim) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "carregando" };
+      diario.definirDelegacao(CAREER, !!sim);
+      const salvo = await ambiente.persistir();
+      return salvo ? { ok: true, delegar: !!sim } : { ok: false, motivo: ponte.erroGravacao || "falha" };
     },
     // MUNDO-001 (M9c): o jogo do técnico nas copas continentais na semana.
     jogoContinental() {

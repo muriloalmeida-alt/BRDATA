@@ -213,7 +213,7 @@ export function FriendlyPre({ m, onChanged, onExpired }: { m: FriendlyModel; onC
           ? <Link className="cta" to={`${BASE}/partida?iniciar=amistoso`}>Iniciar amistoso<IconArrow className="cta-arrow" /></Link>
           : <button type="button" className="cta" aria-disabled="true">{busy ? "Salvando…" : "Escolha um convite"}</button>}
         {m.optional
-          ? <Link className="link-back" to={`${BASE}/semana?avancar=semana`}>Avançar sem amistoso</Link>
+          ? <Link className="link-back" to={`${BASE}/`}>Avançar sem amistoso</Link>
           : <button type="button" className="link-back" onClick={() => goBackTo(`${BASE}/`)}>Voltar ao clube</button>}
       </div>
     </div>

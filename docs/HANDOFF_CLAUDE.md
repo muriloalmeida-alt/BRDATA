@@ -15,6 +15,164 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+INICIO-NOTICIAS-001 — Notícias como Início e avanço persistente
+
+Status: APROVADO (Murilo, 18/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (17/12/2026); EM IMPLEMENTAÇÃO (17/12/2026).
+Pedido (Murilo, 17/12/2026): documento "TL Manager · Notícias como Início e
+avanço persistente", revisão 2, P0 — "aplique estes três requisitos à
+carreira oficial, incluindo saves antigos". Substitui o comportamento das
+telas 01–04 e o atalho Início da tela 24. Resumo fiel do pedido em
+docs/carreira-v2/inicio-noticias/BRIEFING.md. Aprovação final: Murilo.
+
+Especificação (chapéu PM, decisões tomadas por mim, a revisar):
+R1 Escolher uma vez a forma de avançar.
+   - Modos: "Um dia" (dia), "Próxima decisão" (evento), "Próxima partida"
+     (partida), "Até uma data" (data). Sem preferência salva, o 1º toque em
+     Avançar abre as opções da tela 02; escolher salva o modo e já avança
+     (mesmo gesto). Fechar sem escolher não mexe no dia.
+   - A preferência mora no perfil da conta (servidor: PUT
+     /api/account/preferences, campo formaDeAvancar) e numa cópia local
+     (offline). Falha de rede: a escolha fica valendo e é reenviada
+     sozinha quando a rede volta ou na próxima abertura, sem perguntar.
+     Conta só local: só a cópia local.
+   - O destino de "Até uma data" fica no save (CAREER.avanco.destino), não
+     na conta. Pausas no caminho não apagam o destino; na chegada o botão
+     vira "Definir nova data" (o calendário só abre nesse toque) e o modo
+     continua "Até uma data".
+   - Nunca mais se pergunta o modo depois de salvo. Trocar: Mais →
+     Preferências → Forma de avançar. O modo ativo aparece discreto ao lado
+     do botão. Prazo, decisão ou partida param o tempo sem apagar a
+     escolha; um toque retoma.
+R2 Notícias é a primeira tela.
+   - "/" (Início) passa a ser as Notícias do clube; a Home intermediária
+     sai. /noticias continua funcionando e mostra a mesma tela (mesma
+     fonte). Partida em andamento e rotas de retomada continuam como
+     estão. O sino abre a folha "Avisos" (a mesma da Semana), com as
+     decisões do dia.
+   - Ordem: cabeçalho atual, título "Notícias", data, período e faixa
+     da semana; destaque do clube + decisão prioritária com ação visível
+     sem rolar (notícia e pergunta do mesmo fato viram um destaque só);
+     demais pendências, próximo jogo compacto (no dia de jogo, o jogo é a
+     manchete, com acesso à escalação) e manchetes recentes; botão fixo
+     contextual e o menu original. Ao decidir, o efeito aparece no
+     próprio item e o avanço é liberado se nada mais bloquear.
+   - Histórico mantém filtros, lidas e ações concluídas; voltar de uma
+     negociação devolve ao assunto (rolagem até o item).
+R3 Uma notícia do clube e uma decisão por dia.
+   - Módulo novo do motor public/js/motor/diario.js. Para cada data da
+     carreira (desde a migração), uma entrada única em CAREER.diario.dias:
+     notícia do clube + decisão, com origem (evento/boletim), opções,
+     responsável (técnico/comissão), prazo (fim do dia), resposta e
+     efeito. Gerada uma vez por data; cada resposta aplica o efeito uma
+     vez só (idempotente). Até 45 dias guardados.
+   - Primeiro os fatos reais do dia (notícia do seu clube com a data de
+     hoje; decisão real nascida hoje). Sem fato real: boletim da comissão
+     com dados atuais e uma decisão viável, por contexto e alternando
+     temas pelo último uso: carga pós-jogo (poupar titulares abaixo de
+     70% com plano individual de recuperação / manter), véspera do jogo
+     (aplicar a postura sugerida pela comissão contra o rival / manter),
+     próxima semana de treino (esquema recomendado / alternativo /
+     manter), composição do elenco (observar o setor mais fraco / revisar
+     contratos → relatório da comissão no dia seguinte), dia de jogo
+     (o jogo é a manchete; a decisão é a tática sugerida ou, sem
+     sugestão, a postura: mais ofensiva / mais cautelosa / manter; jogar a
+     partida conta como decisão). Só entram
+     opções executáveis e com efeito explicado antes de confirmar. Nada de
+     lesão, crise ou proposta inventada; ajustes manuais só mudam por
+     escolha do técnico.
+   - Regra: o dia não fecha sem resposta a ao menos uma decisão do dia
+     (a do diário, uma decisão real decidida ou adiada hoje em outro
+     módulo, ou a partida jogada). Sem delegação, o avanço para no dia
+     novo para o técnico responder, mantendo o destino.
+   - "Delegar rotinas à comissão" (Mais → Preferências, guardado no save,
+     desligado por padrão): a comissão responde as decisões de rotina do
+     dia que ficaram sem resposta, com a opção conservadora (não mexe em
+     ajuste manual), e o diário registra "decidido pela comissão" e o
+     efeito. Avanço rápido sozinho não delega. Negociação, compromisso,
+     bloqueio e partida continuam parando.
+   - Saves antigos: o diário começa na data atual, sem história inventada.
+   - O avanço processa dia a dia em ordem: nunca pula uma data sem
+     entrada e valida a cobertura antes de virar a data.
+Fora de escopo: TL Player; a tela antiga.
+
+Relatório da implementação (chapéu implementador, 17/12/2026)
+O que foi feito
+- Motor: public/js/motor/diario.js (novo) gera a entrada única do dia
+  (notícia + decisão), responde uma vez só, aplica a delegação e compacta
+  dias passados já respondidos (sem opções/pergunta) para não pesar no
+  save. jogo.js: avancarRelogio processa dia a dia e para no dia sem
+  resposta; destino "Até uma data" em CAREER.avanco; comandos novos da
+  ponte (garantirDia, responderDia, delegarRotinas, destino). Iniciar a
+  partida antes do dia de jogo só é recusado quando pedido pela v2
+  (iniciar({ diario: true })): a ponte antiga e os testes de equivalência
+  seguem iguais. Saves antigos: o diário nasce na data atual, na primeira
+  abertura pela v2 (garantirDia), sem história inventada.
+- Servidor: PUT /api/account/preferences (formaDeAvancar no perfil, devolvido
+  em /api/auth/me). Defeito achado e corrigido: a rota era barrada pelo
+  bloqueio LIVE_ONLY quando não há provedor de dados ao vivo.
+- v2: NewsHome.tsx (novo) é o Início em "/" e em /noticias; Home.tsx e
+  Day.tsx saíram. Folha "Como avançar?" (escolher salva e avança no mesmo
+  toque), Mais → Preferências (forma de avançar + delegar rotinas), linha
+  discreta do modo ativo com "Alterar", "Definir nova data" na chegada.
+  Pendências do Início também mostram o amistoso opcional da semana e a
+  recompensa diária (que só existiam na Home). No dia de jogo, Escalação e
+  "Preparar partida" no botão principal. Toque duplo em Avançar anda um
+  dia só (trava até recarregar).
+- Rota /semana?avancar=… (pulo de semana) agora cai no Início sem avançar:
+  o avanço passa sempre pelo diário. O resumo da semana segue em "Ver
+  resumo da semana" quando a semana vira.
+
+Testes
+- Motor: test_motor_diario 8/8 e test_motor_dia 10/10; todos os unitários
+  ok (inclusive equivalência com a tela antiga e série D: save < 768 KB
+  em 10 temporadas).
+- v2: tsc ok, 220/220 testes (inicio.test.ts novo), build ok.
+- e2e novo test_v2_inicio_noticias.js: 11/11 (Notícias acima da dobra;
+  sem resposta não avança; efeito antes de confirmar; folha de modos; modo
+  salvo na conta; 10 avanços sem perguntar, datas seguidas, todas
+  respondidas; recarregar e outro aparelho não perguntam; Início pelas
+  abas; toque duplo; "Até uma data" com pausas, recarga e "Definir nova
+  data"; preferência offline sincronizada ao voltar a rede; delegação;
+  360 px / alvos ≥ 44 px).
+- e2e ajustados à Home removida: acesso, calendario, dia, diretoria,
+  escalacao, financas, foco, inicio, modulo, mundo, navegacao, semana,
+  tatica_treino, temporada, board_goals (meta lida no Clube),
+  multi_divisao (Série B lida no "Próximo jogo").
+- Suíte completa: 240/247 na 1ª passada; das 7, board_goals e
+  multi_divisao ainda liam a Home (corrigidos, passam); gravacao,
+  temporada, modulo, prejogo e semana passam isoladas (instáveis sob
+  carga).
+
+Evidências (390×844): docs/carreira-v2/inicio-noticias/evidencias/
+01 Notícias no Início (01b página inteira), 02a efeito antes de
+confirmar, 02b decisão registrada, 03 escolher a forma de avançar, 04 dia
+seguinte, 05 Mais → Preferências, 06 menu Mais, 07 dia de jogo, 08 sino
+(Avisos), 09 Até uma data, 10 comparativo mobile (antes × depois).
+
+Checklist de aceite
+- [x] Modo escolhido uma vez, salvo na conta + cópia local, não volta a
+      perguntar (recarga e outro aparelho).
+- [x] Escolher já avança; fechar não mexe no dia.
+- [x] Destino da data no save; pausas não apagam; "Definir nova data".
+- [x] Notícias é o Início; Home intermediária removida; manchete + decisão
+      acima da dobra.
+- [x] 1 notícia + 1 decisão por data, gerada uma vez, resposta
+      idempotente; fato real antes do boletim; nada inventado.
+- [x] Dia não fecha sem resposta (salvo delegação); negociação e partida
+      não são delegáveis.
+- [x] Saves antigos: diário começa na data atual.
+- [x] 360 px sem rolagem horizontal, alvos ≥ 44 px.
+
+Riscos e lacunas
+- Proposta que chega no meio do avanço vira pausa "Nova decisão" e
+  pendência; só vira a decisão do diário se nascer no próprio dia.
+- No dia de jogo a postura é opcional: jogar a partida fecha o dia.
+- A delegação vale por save (não por conta), como pedia o documento.
+- Cinco e2e antigos oscilam sob carga paralela; passam isolados.
+
+⸻
+
 LACUNAS-001 — As lacunas G1 a G7 da SEMANA-001
 
 Status: APROVADO (Murilo, 17/12/2026, "Aprovado"; código commitado e PR aberto).

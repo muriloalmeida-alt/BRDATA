@@ -6,7 +6,7 @@
 //   /carreira/motor aberto e nenhuma requisição para ele; sem erro na página.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { novaCarreiraV2, saveNoServidor, base } = require("./_v2_carreira");
+const { novaCarreiraV2, saveNoServidor, base, passoNoInicio } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -22,6 +22,17 @@ const { novaCarreiraV2, saveNoServidor, base } = require("./_v2_carreira");
 
   const save0 = await novaCarreiraV2(page, `v2modulo${Date.now()}@teste.com`);
   check("1) Conta e carreira criadas pela v2 com o motor como módulo, até o Início:", !!(save0 && save0.clubId) && (await page.locator(".home").count()) > 0, JSON.stringify({ clube: save0 && save0.clubId, rodada: save0 && save0.currentRound }));
+
+  // INICIO-NOTICIAS-001: pela UI, Mais → Preferências: as rotinas do dia com
+  // a comissão e a forma "Próxima partida" (sem isso, o técnico responde a
+  // decisão de cada dia da pré-temporada, o que este teste não mede).
+  await page.goto(base + "/mais/preferencias", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".nh-prefs h1", { timeout: 15000 });
+  await page.locator('.nh-prefs [role="radio"]', { hasText: "Próxima partida" }).click();
+  await page.click('.nh-prefs [role="switch"]');
+  await page.waitForSelector('.nh-prefs [role="switch"][aria-checked="true"]', { timeout: 15000 });
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".home", { timeout: 15000 });
 
   // Semanas até o jogo, a partida inteira e o pós-jogo, só pela UI.
   const clicar = (sel) => page.click(sel, { timeout: 2000 }).then(() => true, () => false);
@@ -64,7 +75,7 @@ const { novaCarreiraV2, saveNoServidor, base } = require("./_v2_carreira");
     else if (tela === "coletiva") await clicar(".pj-answer");
     else if (tela === "coletiva-ok") await clicar(".pj .cal-foot .cta");
     else if (tela === "prejogo") await clicar(".pm-cta");
-    else if (tela === "inicio") await clicar(".home-main .cta");
+    else if (tela === "inicio") await passoNoInicio(page);
     else if (tela.startsWith("outra:")) {
       // Semana concluída, notícias, resultados, proposta, amistoso: o botão principal.
       if (!(await clicar(".cal-foot .cta")) && !(await clicar(".pz-foot .cta"))) await clicar("main .cta");

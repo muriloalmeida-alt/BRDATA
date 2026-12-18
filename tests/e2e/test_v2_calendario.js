@@ -5,7 +5,7 @@
 // registro de partidas; CTA da semana; nada gravado; 360 px.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
-const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2, noMotor } = require("./_v2_carreira");
+const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2, noMotor, pelaNavegacao } = require("./_v2_carreira");
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, headless: true, args: ["--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1,MAP fonts.gstatic.com 127.0.0.1"] });
@@ -32,14 +32,14 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2
   // 1) Pré-temporada: Início → Ver calendário; 38 rodadas, sem anteriores.
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
-  await v2.click('a.row[href="/calendario"]');
+  await pelaNavegacao(v2, "/calendario");
   await v2.waitForSelector(".cal-list", { timeout: 10000 });
   const pre = await items();
   const pre1 = await v2.evaluate(() => ({ path: location.pathname, title: document.querySelector(".cal-title").textContent, lead: document.querySelector(".cal-lead").textContent, past: !!document.querySelector(".cal-more"), cta: document.querySelector(".cal-foot .cta").textContent }));
   check("1) Início → Calendário (pré-temporada): 38 rodadas do Brasileirão, próximo destacado, sem 'anteriores', CTA da semana:",
     pre1.path === "/calendario" && pre1.title === "Calendário" && pre1.lead === "Seu próximo compromisso." && !pre1.past
       && pre.filter((i) => i.comp.startsWith("Brasileirão Série A · Rodada")).length === 38 && pre[0].next && pre.filter((i) => i.next).length === 1
-      && pre1.cta === "Avançar semana", JSON.stringify({ pre1, first: pre[0] }));
+      && pre1.cta === "Ir às notícias para avançar", JSON.stringify({ pre1, first: pre[0] }));
 
   // 2) Depois de 2 rodadas: próximo = rodada 3, igual à versão atual.
   await pularPreTemporada(page);
@@ -87,11 +87,17 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2
   // 5) Voltar → Início.
   await v2.goto(base + "/", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
-  await v2.click('a.row[href="/calendario"]');
+  await pelaNavegacao(v2, "/calendario");
+  await v2.waitForSelector(".cal-list", { timeout: 10000 });
+  await v2.click(".back-btn");
+  await v2.waitForURL(/\/jogos$/, { timeout: 10000 });
+  await v2.goto(base + "/calendario", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".cal-list", { timeout: 10000 });
   await v2.click(".back-btn");
   await v2.waitForSelector(".home", { timeout: 10000 });
-  check("5) Voltar leva ao Início:", new URL(v2.url()).pathname === "/", v2.url());
+  // INICIO-NOTICIAS-001: o Calendário se abre pela aba Jogos; Voltar leva à
+  // tela anterior e, aberto direto (sem histórico), ao Início.
+  check("5) Voltar leva à tela anterior (Jogos) e, sem histórico, ao Início:", new URL(v2.url()).pathname === "/", v2.url());
 
   await browser.close();
 })();

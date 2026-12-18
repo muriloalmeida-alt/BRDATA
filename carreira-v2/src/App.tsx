@@ -7,7 +7,7 @@ import { buildLineup, buildSubstitute, currentLineup, shortName, type LineupChan
 // FASE1-ESC: resultado de gravar a escalação (ver save).
 export type SaveOutcome = string | null | { recompose: Recomposicao };
 import type { Career, Player, Team } from "./domain/types.ts";
-import { Home } from "./screens/Home.tsx";
+import { NewsHome, PreferencesScreen } from "./screens/NewsHome.tsx";
 import { Lineup } from "./screens/Lineup.tsx";
 import { Substitute } from "./screens/Substitute.tsx";
 import { PreMatch } from "./screens/PreMatch.tsx";
@@ -41,12 +41,11 @@ import { autoOpen, wizardPending, wizardStepOf } from "./domain/onboarding.ts";
 import { Tutorial, WizardBar } from "./screens/Onboarding.tsx";
 import { buildFriendly, buildNotices } from "./domain/week.ts";
 import { FriendlyPre, WeekDone } from "./screens/Week.tsx";
-import { AdvanceTo, NewsDay } from "./screens/Day.tsx";
 import { ClubPage, Explore, Preparation } from "./screens/Explore.tsx";
 import { Athlete, AthleteActions, type AthleteTab } from "./screens/Athlete.tsx";
 import { buildAthlete, buildAthleteCompare, athleteActions } from "./domain/athlete.ts";
-import { buildDay, buildNewsDay, type NewsFilter } from "./domain/day.ts";
-import { DayGateway } from "./adapters/day.ts";
+import { buildDaily, buildDay, buildNewsDay, type NewsFilter } from "./domain/day.ts";
+import { AdvancePrefs, DayGateway } from "./adapters/day.ts";
 import { WeekGateway } from "./adapters/week.ts";
 import { PostMatch } from "./screens/PostMatch.tsx";
 import { ClubOffer, CoachProfile, Dismissal, History, NewSeason, SeasonEnd } from "./screens/Season.tsx";
@@ -125,6 +124,7 @@ export function App() {
       // pausada no mesmo minuto (o motor a retoma ao abrir).
       if (await CareerGateway.matchInProgress()) { autoDone = true; navigate(`${BASE}/partida`, { replace: true }); }
       falhas = 0;
+      AdvancePrefs.init(user); // INICIO-NOTICIAS-001 (R1): a forma de avançar da conta
       setState({ kind: "ready", data: { career, teamById, user } });
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) { setState({ kind: "login" }); return; }
@@ -210,7 +210,7 @@ export function App() {
 
   // OFFLINE-001: a rede voltou → a cópia pendente vai ao servidor já.
   useEffect(() => {
-    const on = () => { CareerGateway.backupNow().catch(() => {}); };
+    const on = () => { CareerGateway.backupNow().catch(() => {}); AdvancePrefs.sync().catch(() => {}); };
     window.addEventListener("online", on);
     return () => window.removeEventListener("online", on);
   }, []);
@@ -446,6 +446,9 @@ export function App() {
   // Fase 3 — a semana.
   if (loc.path === `${BASE}/semana`) {
     const a = new URLSearchParams(loc.search).get("avancar");
+    // INICIO-NOTICIAS-001: o avanço de semana inteira saiu (pulava dias do
+    // diário); links antigos com ?avancar voltam às Notícias.
+    if (a) { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
     return <WeekDone clubName={data.career.clubName} mode={a === "semana" || a === "jogo" ? a : null} onAdvanced={reloadCareer} onExpired={() => setExpired(true)} />;
   }
   if (loc.path === `${BASE}/amistoso`) {
@@ -453,13 +456,9 @@ export function App() {
     if (!fm) { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
     return <FriendlyPre m={fm} onChanged={reloadCareer} onExpired={() => setExpired(true)} />;
   }
-  // SEMANA-001 (R02): notícias por dia, com filtros e o que aguarda você.
-  if (loc.path === `${BASE}/noticias`) {
-    const f = new URLSearchParams(loc.search).get("filtro");
-    const filter = (["clube", "mercado", "competicoes", "mundo", "decisoes"].includes(String(f)) ? f : "todas") as NewsFilter;
-    return <NewsDay m={buildNewsDay(data.career, filter)} filter={filter} club={{ name: home.club.name, season: home.club.season, crest: home.club.crest }}
-      onPostpone={async (key) => { const r = await DayGateway.postpone(key); if (r.ok) await reloadCareer(); }} />;
-  }
+  // INICIO-NOTICIAS-001 (R2): /noticias é o mesmo Início (mesma fonte).
+  if (loc.path === `${BASE}/noticias`) { queueMicrotask(() => navigate(`${BASE}/${loc.search}`, { replace: true })); return null; }
+  if (loc.path === `${BASE}/mais/preferencias`) return <PreferencesScreen career={data.career} onChanged={reloadCareer} />;
   // SEMANA-001 (R03): perfil único do atleta e ações (seu elenco ou outro clube).
   if (loc.path === `${BASE}/atleta` || loc.path === `${BASE}/atleta/acoes`) {
     const q = new URLSearchParams(loc.search);
@@ -472,12 +471,9 @@ export function App() {
     const tab: AthleteTab = a === "atributos" || a === "comparar" ? a : "geral";
     return <Athlete key={id + tab} m={am} team={team} tab={tab} compare={tab === "comparar" ? buildAthleteCompare(data.career, id, q.get("com")) : null} />;
   }
-  // SEMANA-001 (R01): "Avançar até…".
-  if (loc.path === `${BASE}/avancar`) {
-    const dm = buildDay(data.career);
-    if (!dm || home.state === "ended") { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
-    return <AdvanceTo m={dm} club={{ name: home.club.name, season: home.club.season, crest: home.club.crest }} onAdvanced={reloadCareer} onExpired={() => setExpired(true)} />;
-  }
+  // INICIO-NOTICIAS-001 (R1): "Avançar até…" virou a escolha da forma de
+  // avançar (no próprio botão do Início e em Mais → Preferências).
+  if (loc.path === `${BASE}/avancar`) { queueMicrotask(() => navigate(`${BASE}/mais/preferencias`, { replace: true })); return null; }
   if (loc.path === `${BASE}/financas`) {
     return <Finance m={buildFinance(data.career)} />;
   }
@@ -550,8 +546,15 @@ export function App() {
       }} />
     );
   }
-  return <Home m={home} day={buildDay(data.career)} reward={{ pending: rewardPending(data.user.dailyLogin) }}
-    notices={buildNotices(data.career, Date.now())} onAdvanced={reloadCareer} onExpired={() => setExpired(true)}
-    onNoticesOpened={() => { WeekGateway.markNoticesRead().then((r) => { if (r.ok) reloadCareer(); }); }} />;
+  // INICIO-NOTICIAS-001 (R2): o Início são as Notícias do clube.
+  {
+    const f = new URLSearchParams(loc.search).get("filtro");
+    const filter = (["clube", "mercado", "competicoes", "mundo", "decisoes"].includes(String(f)) ? f : "todas") as NewsFilter;
+    return <NewsHome m={home} career={data.career} day={buildDay(data.career)} daily={buildDaily(data.career)} news={buildNewsDay(data.career, filter)} filter={filter}
+      reward={data.user.local || data.user.offline ? undefined : { pending: rewardPending(data.user.dailyLogin) }}
+      notices={buildNotices(data.career, Date.now())} onChanged={reloadCareer} onExpired={() => setExpired(true)}
+      onPostpone={async (key) => { const r = await DayGateway.postpone(key); if (r.ok) await reloadCareer(); }}
+      onNoticesOpened={() => { WeekGateway.markNoticesRead().then((r) => { if (r.ok) reloadCareer(); }); }} />;
+  }
   }
 }

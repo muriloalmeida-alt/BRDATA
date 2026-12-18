@@ -53,6 +53,9 @@ const aleatorio = Math.random;
     const liga = "premier_league";
     const C = await CMu.criarCarreiraNoMundo({ indice, liga, clubId: indice.clubes.find((c) => c.liga === liga && /^Arsenal/.test(c.nome)).id, elencosDaLiga });
     C.finances.cash = 900_000_000;
+    // INICIO-NOTICIAS-001: estes casos testam as paradas do relógio; a
+    // comissão responde as rotinas do diário (testado em test_motor_diario).
+    C.diario = { desde: null, temas: {}, dias: [], delegar: true };
     return C;
   };
   const semanaSemJogo = (C, desde = C.calendar.idx) => C.calendar.weeks.findIndex((w, i) => i >= desde && !w.r && !(C.calendar.friendlies || []).some((f) => f.wi === i && !f.played));
@@ -118,6 +121,7 @@ const aleatorio = Math.random;
     C.calendar.idx = semanaSemJogo(C, 2);
     // Janela fechada (nenhuma proposta nova no caminho).
     C.calendar.weeks.forEach((w) => { w.j = 0; });
+    await P.garantirDia(); // o diário de hoje já existe (rotina, delegável)
     const p = C.squad[3];
     C.pendingOffer = { playerId: p.id, playerName: p.name, clubId: "x", clubName: "Clube X", fee: 1_000_000, round: C.currentRound };
     const hoje = dia.relogio(C).data;

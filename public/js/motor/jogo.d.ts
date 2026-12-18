@@ -18,6 +18,8 @@ export function ponteAvisar(...args: any[]): any;
 export function ponteEtapaPosJogo(...args: any[]): any;
 export function ponteFim(...args: any[]): any;
 export function ponteFotoSemana(...args: any[]): any;
+export function contextoDoDia(...args: any[]): any;
+export function garantirHoje(...args: any[]): any;
 export function ponteResumoSemana(...args: any[]): any;
 export function queueGoalHighlights(...args: any[]): any;
 export function resolveLiveChunk(...args: any[]): any;
