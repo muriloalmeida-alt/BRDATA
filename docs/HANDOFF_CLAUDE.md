@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 DIARIO-PESSOAS-001 — Rotinas de pessoas no diário do técnico
 
-Status: EM IMPLEMENTAÇÃO (18/12/2026).
-Antes: PRONTO PARA IMPLEMENTAÇÃO (18/12/2026).
+Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
+Antes: EM IMPLEMENTAÇÃO (18/12/2026); PRONTO PARA IMPLEMENTAÇÃO (18/12/2026).
 Pedido (Murilo, 18/12/2026, sobre capturas de produção do diário com só
 "Observar os goleiros / Revisar contratos" e a semana de treino): "O
 treinador tem apenas essas duas atividades? Ruim demais". Escolha na
@@ -102,6 +102,9 @@ Testes:
   (pergunta "Costa está há 4 jogos no banco (moral 45)", 3 opções),
   confirmar apoiar (moral 45 → 57 no save, resposta do técnico),
   renovação por 2/3 anos grava o contrato, 360 px sem rolagem.
+- Suíte completa (npm run test:full): 244/249; as 5 falhas (2 de
+  equivalência com diferença de data, a suíte cruzou a meia-noite, e 3
+  timeouts de carga) passaram ao rodar de novo (6/6).
 Decisões para o PM revisar:
 1. Delegação da conversa: a comissão escolhe "Conversar e apoiar"
    (+12 de moral, gasta a conversa da rodada). Alternativa: "Deixar para
