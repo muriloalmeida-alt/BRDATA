@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 DIARIO-RITMO-004 — 3 a 4 decisões por semana; dia sem decisão passa direto
 
-Status: EM IMPLEMENTAÇÃO (19/12/2026).
-Antes: PRONTO PARA IMPLEMENTAÇÃO (19/12/2026).
+Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
+Antes: EM IMPLEMENTAÇÃO (19/12/2026); PRONTO PARA IMPLEMENTAÇÃO (19/12/2026).
 Pedido (Murilo, 19/12/2026): "Fazer decisões diárias deixou o jogo muito
 moroso. Coloque 3/4 decisões sobre escalação, formação e moral do atleta
 misturadas com propostas e contratos encerrando. Nos dias sem decisão
@@ -90,6 +90,11 @@ Relatório (chapéu implementador, 19/12/2026):
   carreira real); test_motor_dia (2: "Um dia" pula livres); v2 228/228;
   e2e test_v2_dia, test_v2_home_noticias (dia de jogo sem decisão),
   test_v2_inicio_noticias (4, 7, 8, 10 com dias livres e jogo no meio).
+Suíte completa (test:full, com INICIO-DECISAO-003 junto): 248/249; a
+falha foi timeout de test_v2_inicio_noticias (90 s): o passo 10 agora
+joga uma partida (a semana de jogo com delegação vai por "Preparar
+partida"), então o teste entrou na classe longa (suites.json, 240 s);
+rodado de novo, passou 3 vezes (~28 s sozinho).
 Medição (carreira real, 4 semanas, sem delegação): 3, 4, 3, 4 decisões
 por semana; 12 dias livres; temas formação/escalação/conversa.
 Riscos e divergências:
@@ -139,6 +144,9 @@ Relatório (chapéu implementador, 19/12/2026):
   test_v2_inicio_noticias (2: o botão de avançar abre a folha),
   test_v2_inicio (3c), test_v2_diario_pessoas.
 - v2: tipos, 227/227 unitários, build. E2e do Início: 6/6.
+- Suíte completa (19/12/2026): 247/249; as 2 falhas
+  (test_v2_subst_obrigatoria, test_v2_venda_disponivel) passaram ao
+  rodar de novo.
 Riscos: quem abria o Início e respondia num toque agora usa dois (abrir
 e escolher) mais o confirmar, como antes.
 
