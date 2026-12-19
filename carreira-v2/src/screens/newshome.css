@@ -51,6 +51,17 @@
 .nh-q { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
 .nh-ctx { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--bd-muted); }
 .nh-dec { display: flex; flex-direction: column; gap: 8px; }
+/* INICIO-DECISAO-003: pendente com opções = cartão de uma linha; as opções
+   abrem na folha inferior (fora de .nh, por isso repete as superfícies). */
+.nh-dec-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; border: 1px solid var(--bd-line); border-left: 3px solid var(--bd-gold); border-radius: var(--bd-radius-sm); background: var(--nh-surface); color: var(--bd-text); font: inherit; text-align: left; cursor: pointer; }
+.nh-q--card { flex: 1; min-width: 0; font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nh-dec-go { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--bd-accent); font-weight: 600; font-size: 15px; }
+.nh-dec-go-i { width: 16px; height: 16px; }
+.nh-dec-open:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.nh-dec-sheet { --nh-surface: #0f1826; --nh-ok-bg: #16220f; display: flex; flex-direction: column; gap: 10px; }
+.nh-dec-sheet .sheet-title { margin: 0; }
+.nh-dec-sheet .nh-ctx { margin: 0; }
+.nh-dec-sheet .text-btn { align-self: center; }
 .nh-acts { display: grid; gap: 8px; margin: 0; }
 .nh-acts--2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .nh-acts--col { grid-template-columns: minmax(0, 1fr); }

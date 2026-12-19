@@ -158,7 +158,7 @@ function dailyOutcome(career: Career, dt: string | null, title: string, today: s
   const d = career.diario;
   if (!dt || dt === today || !d || !Array.isArray(d.dias)) return null;
   const e = d.dias.find((x) => x.data === dt && x.noticia && x.noticia.titulo === title);
-  if (!e) return null;
+  if (!e || e.livre) return null;
   const r = e.decisao.resposta;
   if (r) return `${r.por === "comissao" ? "Decidido pela comissão" : "Decidido por você"}: ${r.rotulo}.${r.efeito ? ` ${r.efeito}` : ""}`;
   if (e.decisao.outra) return `Você decidiu em outro módulo: ${e.decisao.outra.texto}.`;
@@ -303,9 +303,11 @@ export function advanceLabel(mode: AdvanceMode | null, career: Career): string {
 // R3: a notícia do clube e a decisão de hoje (motor/diario.js).
 export interface DailyOption { id: string; label: string; effect: string }
 export interface DailyModel {
-  date: string; headline: string; origin: "evento" | "boletim"; integrated: boolean;
+  date: string; headline: string; origin: "evento" | "boletim" | "livre"; integrated: boolean;
+  // DIARIO-RITMO-004: dia sem decisão (fechado; o avanço passa direto).
+  free: boolean;
   title: string | null; question: string; options: DailyOption[];
-  answer: { label: string; by: "tecnico" | "comissao"; effect: string | null } | null;
+  answer: { label: string; by: "tecnico" | "comissao" | "auto"; effect: string | null } | null;
   other: string | null; closed: boolean; route: string | null; key: string | null; match: boolean; delegated: boolean;
 }
 export function buildDaily(career: Career): DailyModel | null {
@@ -317,7 +319,7 @@ export function buildDaily(career: Career): DailyModel | null {
   const dec = e.decisao;
   const r = dec.resposta;
   return {
-    date: e.data, headline: e.noticia.titulo, origin: e.noticia.origem, integrated: !dec.titulo,
+    date: e.data, headline: e.noticia.titulo, origin: e.noticia.origem, integrated: !dec.titulo, free: !!e.livre,
     title: dec.titulo, question: dec.pergunta,
     options: dec.opcoes.map((o) => ({ id: o.id, label: o.rotulo, effect: o.efeito })),
     answer: r ? { label: r.rotulo, by: r.por, effect: r.efeito } : null,
@@ -329,7 +331,7 @@ export function buildDaily(career: Career): DailyModel | null {
 export function dailyHistory(career: Career): { key: string; title: string; meta: string; dt: string }[] {
   const d = career.diario;
   if (!d || !Array.isArray(d.dias)) return [];
-  return d.dias.map((e) => {
+  return d.dias.filter((e) => !e.livre).map((e) => {
     const r = e.decisao.resposta;
     const quem = r ? (r.por === "comissao" ? "Decidido pela comissão" : "Decidido por você") : e.decisao.outra ? "Você decidiu em outro módulo" : "Aguardando você";
     return { key: e.decisao.id, title: e.decisao.titulo || e.noticia.titulo, meta: [quem, r ? r.rotulo : null, r && r.efeito ? r.efeito : null].filter(Boolean).join(" · "), dt: e.data };

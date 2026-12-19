@@ -13,7 +13,7 @@ function base(): Career {
   });
   return { clubId: "fla", clubName: "Flamengo", seasonYear: 2026, currentRound: 1, standings: {}, calendar: { year: 2026, idx: 0, weeks }, newsFeed: [], squad: [] } as unknown as Career;
 }
-const ctx = { data: "2026-01-05", per: 0, clube: { id: "fla", nome: "Flamengo" }, fase: "pre", setores: [{ grupo: "D", qtd: 7, media: 70, melhor: "Zé" }], contratos: [], noticiasReais: [], treino: { atual: "equilibrio", recomendado: "pretemporada" } };
+const ctx = { data: "2026-01-05", per: 0, clube: { id: "fla", nome: "Flamengo" }, fase: "pre", setores: [{ grupo: "D", qtd: 7, media: 70, melhor: "Zé" }], contratos: [], noticiasReais: [], conversa: { id: "c1", nome: "Rafael Souza", moral: 40, banco: 2, prometer: true } };
 
 test("modos e destinos do motor", () => {
   assert.deepEqual(MODE_DEST, { dia: "dia", decisao: "evento", partida: "partida", data: "data" });
@@ -50,4 +50,13 @@ test("diário: manchete e decisão de hoje; resposta aparece no item e o dia fec
   const nd = buildNewsDay(c, "decisoes");
   assert.equal(nd.counts.decisoes, 1);
   assert.match(nd.groups[0].items[0].meta, /^Decidido por você/);
+});
+
+test("DIARIO-RITMO-004: dia livre fica fechado, sem decisão nem boletim, e fora do histórico", () => {
+  const c = base();
+  diario.garantir(c, { ...ctx, conversa: null });
+  const d = buildDaily(c)!;
+  assert.equal(d.free, true); assert.equal(d.closed, true); assert.equal(d.origin, "livre");
+  assert.equal(d.options.length, 0);
+  assert.equal(buildNewsDay(c, "decisoes").counts.decisoes, 0);
 });

@@ -50,12 +50,20 @@ const OUT = process.env.CAP_OUT || null;
   await home();
   const d1 = await p.evaluate(() => {
     const sec = document.querySelector(".nh-hl");
-    const acts = sec.querySelector(".nh-acts");
-    return { titulo: sec.querySelector(".nh-sec-t")?.textContent, status: sec.querySelector(".nh-status")?.textContent, q: sec.querySelector(".nh-q")?.textContent || "",
-      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent),
-      cols: acts ? getComputedStyle(acts).gridTemplateColumns.split(" ").length : 0, layout: acts ? acts.className : "" };
+    const card = sec.querySelector(".nh-dec-open");
+    return { titulo: sec.querySelector(".nh-sec-t")?.textContent, status: sec.querySelector(".nh-status")?.textContent, q: sec.querySelector(".nh-q--card")?.textContent || "",
+      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), naTela: sec.querySelectorAll(".nh-opt").length, cardH: card ? Math.round(card.getBoundingClientRect().height) : 0, go: card?.querySelector(".nh-dec-go")?.textContent || "" };
   });
   await varrer("01_pendente");
+  // INICIO-DECISAO-003: tocar no cartão abre a folha com as opções.
+  await p.click(".nh-dec-open");
+  await p.waitForSelector(".nh-dec-sheet .nh-opt");
+  Object.assign(d1, await p.evaluate(() => {
+    const sh = document.querySelector(".nh-dec-sheet");
+    const acts = sh.querySelector(".nh-acts");
+    return { sq: sh.querySelector("#nh-dec-sq")?.textContent || "", opts: [...sh.querySelectorAll(".nh-opt")].map((o) => o.textContent),
+      cols: acts ? getComputedStyle(acts).gridTemplateColumns.split(" ").length : 0, layout: acts ? acts.className : "" };
+  }));
   const antes = (await serverCareer(p)).diario.dias[0].decisao.resposta;
   await p.locator(".nh-opt").first().click();
   await p.waitForSelector(".nh-confirm .nh-effect");
@@ -64,8 +72,8 @@ const OUT = process.env.CAP_OUT || null;
   await p.waitForTimeout(500);
   const semGravar = (await serverCareer(p)).diario.dias[0].decisao.resposta;
   await varrer("02_escolhida");
-  check("2a) Decisão do dia fora da foto: título, 'Pendente', pergunta e opções no layout certo (3+ ou longas em linhas; até 2 curtas lado a lado):",
-    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && d1.opts.length >= 2
+  check("2a) Decisão do dia fora da foto: cartão compacto (título, 'Pendente', pergunta, 'Decidir', sem opções na tela); a folha traz a pergunta e as opções no layout certo:",
+    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && d1.naTela === 0 && d1.cardH <= 80 && /Decidir/.test(d1.go) && d1.sq === d1.q && d1.opts.length >= 2
       && (d1.opts.length > 2 || d1.opts.some((o) => o.length > 15) ? /nh-acts--col/.test(d1.layout) && d1.cols === 1 : /nh-acts--2/.test(d1.layout)),
     JSON.stringify(d1));
   check("2b) Escolher mostra o efeito real e 'Confirmar decisão' sem gravar no save:", efeito.length > 0 && botao === "Confirmar decisão" && antes === null && semGravar === null, JSON.stringify({ efeito, botao, antes, semGravar }));
@@ -90,13 +98,12 @@ const OUT = process.env.CAP_OUT || null;
     return !c ? { sem: true, sub: document.querySelector(".home-sub")?.textContent, hl: document.querySelector(".nh-hl")?.textContent, club: document.querySelector(".nh-club")?.textContent } : { k: c.querySelector(".nh-match-k")?.textContent, r: c.querySelector(".nh-match-r")?.textContent || "", times: [...c.querySelectorAll(".nh-mt b")].map((b) => b.textContent),
       escudos: c.querySelectorAll(".nh-mt img").length, foot: c.querySelector(".nh-match-line")?.textContent || "", link: c.querySelector(".nh-match-link")?.getAttribute("href"),
       fotos: document.querySelectorAll(".nh-match-photo, .home-match-photo").length, foraDoCartao: !!document.querySelector(".nh-hl .nh-match-photo"), clube: !!document.querySelector(".nh-club"),
-      cta: document.querySelector(".nh-ctabar .cta")?.textContent.trim() };
+      cta: document.querySelector(".nh-ctabar .cta")?.textContent.trim(), decisao: !!document.querySelector(".nh-hl, .nh-dec-open") };
   });
   await varrer("04_dia_de_jogo");
-  check("3) Dia de jogo: cartão com 'Dia de jogo', rodada, dois escudos e nomes, data e mando, 'Escalação'; foto só no cartão; CTA 'Preparar partida':",
-    !j.sem && j.k === "Dia de jogo" && /^Rodada \d+$/.test(j.r) && j.times.length === 2 && j.escudos === 2 && /(Em casa|Fora de casa)$/.test(j.foot) && /\/escalacao$/.test(j.link) && j.fotos === 1 && !j.foraDoCartao && !j.clube && j.cta === "Preparar partida",
+  check("3) Dia de jogo: cartão com 'Dia de jogo', rodada, dois escudos e nomes, data e mando, 'Escalação'; foto só no cartão; CTA 'Preparar partida'; sem decisão do diário (DIARIO-RITMO-004):",
+    !j.sem && j.k === "Dia de jogo" && /^Rodada \d+$/.test(j.r) && j.times.length === 2 && j.escudos === 2 && /(Em casa|Fora de casa)$/.test(j.foot) && /\/escalacao$/.test(j.link) && j.fotos === 1 && !j.foraDoCartao && !j.clube && j.cta === "Preparar partida" && !j.decisao,
     JSON.stringify(j));
-  await p.locator(".nh-opt").first().click(); await p.locator(".nh-confirm .nh-act--main").click(); await p.waitForSelector(".nh-done", { timeout: 20000 });
 
   // 4) Depois do jogo: destaques automáticos (o jogo de ontem).
   await playV2MatchToEnd(p); await continueToHome(p); await inicioPronto(p); await p.waitForTimeout(600);

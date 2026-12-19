@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 DIARIO-RITMO-004 — 3 a 4 decisões por semana; dia sem decisão passa direto
 
-Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
-Antes: EM IMPLEMENTAÇÃO (19/12/2026); PRONTO PARA IMPLEMENTAÇÃO (19/12/2026).
+Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (19/12/2026); EM IMPLEMENTAÇÃO (19/12/2026); PRONTO PARA IMPLEMENTAÇÃO (19/12/2026).
 Pedido (Murilo, 19/12/2026): "Fazer decisões diárias deixou o jogo muito
 moroso. Coloque 3/4 decisões sobre escalação, formação e moral do atleta
 misturadas com propostas e contratos encerrando. Nos dias sem decisão
@@ -111,8 +111,8 @@ Riscos e divergências:
 
 INICIO-DECISAO-003 — Decisão do dia compacta no Início
 
-Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
-Antes: EM IMPLEMENTAÇÃO (19/12/2026).
+Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (19/12/2026); EM IMPLEMENTAÇÃO (19/12/2026).
 Pedido (Murilo, 19/12/2026): "A tela principal ficou muito poluída".
 Na pergunta de escopo (o que enxugar), escolheu só "Decisão compacta";
 manchete do clube, manchetes com filtro e faixa da semana ficam.

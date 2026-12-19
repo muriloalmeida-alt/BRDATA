@@ -92,7 +92,10 @@ function DateSheet({ min, onPick, onClose }: { min: string; onPick: (date: strin
 // o efeito; "Confirmar decisão" aplica uma vez (o erro mantém a escolha).
 // Resolvida: uma linha com check, a opção e quem decidiu; tocar mostra o efeito.
 const curtas = (labels: string[]) => labels.length <= 2 && labels.every((l) => l.length <= 15);
-function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
+// INICIO-DECISAO-003: com opções, a decisão pendente é um cartão de uma
+// linha (pergunta + "Decidir"); opções, efeito e "Confirmar decisão" ficam
+// numa folha inferior. Resolvida, continua a linha que abre o efeito.
+function DailyDecision({ d, open, setOpen, onAnswer, onLater }: { d: DailyModel; open: boolean; setOpen: (v: boolean) => void; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -126,7 +129,18 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
     );
   }
   const sel = d.options.find((o) => o.id === pick) || null;
+  const close = () => { if (!busy) { setOpen(false); setPick(null); setErr(null); } };
   return (
+    <>
+      <button type="button" className="nh-dec-open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className="nh-q nh-q--card">{d.question}</span>
+        <span className="nh-dec-go">Decidir<IconChevron className="nh-dec-go-i" /></span>
+      </button>
+      {open && (
+        <Sheet labelledBy="nh-dec-st" describedBy="nh-dec-sq" onDismiss={busy ? undefined : close} className="nh-dec-sheet">
+          {d.title && !d.integrated && !d.match && <p className="nh-ctx">{d.title}</p>}
+          <h2 className="sheet-title" id="nh-dec-st">Decisão do dia</h2>
+          <p className="nh-q" id="nh-dec-sq">{d.question}</p>
     <div className="nh-dec">
       <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="radiogroup" aria-label="Decisão do dia">
         {d.options.map((o) => (
@@ -139,12 +153,16 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
           <p className="nh-effect">{sel.effect}</p>
           <button type="button" className="nh-act nh-act--main" aria-busy={busy || undefined} onClick={async () => {
             if (busy) return;
-            setBusy(true); setErr(await onAnswer(sel.id)); setBusy(false);
+            setBusy(true); const e = await onAnswer(sel.id); setBusy(false); setErr(e); if (!e) setOpen(false);
           }}>{busy ? "Confirmando…" : "Confirmar decisão"}</button>
         </div>
       )}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
+          <button type="button" className="text-btn" disabled={busy} onClick={close}>Cancelar</button>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -204,6 +222,7 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const [last, setLast] = useState(dayStore.get());
   const [later, setLater] = useState<string | null>(null);
   const [bell, setBell] = useState<NoticesModel | null>(null);
+  const [decOpen, setDecOpen] = useState(false);
   const hlRef = useRef<HTMLElement>(null);
   const going = useRef(false); // toque duplo: o 2º toque chega antes do novo render
   const ended = m.state === "ended";
@@ -256,6 +275,7 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   async function advance(pick?: AdvanceMode, date?: string) {
     if (busy || going.current) return;
     const md = pick || mode;
+    if (pending && daily && daily.options.length) { setErr(null); setDecOpen(true); return; }
     if (pending) { hlRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); setErr("Responda à decisão do dia para avançar."); return; }
     if (!md) { setSheet("modo"); return; }
     if (md === "data" && !date && (!target || target.reached)) { setSheet("data"); return; }
@@ -309,7 +329,8 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const lineParts = m.next ? m.next.line.split(" · ") : [];
   const roundTxt = lineParts.find((x) => /^RODADA /.test(x)) || null;
   const foot = [...lineParts.filter((x) => !/^RODADA /.test(x)), m.next ? (mineHome ? "Em casa" : "Fora de casa") : null].filter(Boolean).join(" · ");
-  const decShown = !!daily && !ended && !(daily.match && !daily.options.length && !daily.route && !daily.answer && !daily.other);
+  // DIARIO-RITMO-004: dia livre não tem decisão nem boletim.
+  const decShown = !!daily && !ended && !daily.free && !(daily.match && !daily.options.length && !daily.route && !daily.answer && !daily.other);
   const status = !daily ? null : daily.closed ? { k: "ok", t: "Resolvida" } : daily.delegated ? { k: "dl", t: "Com a comissão" } : { k: "pend", t: "Pendente" };
   const hlFirst = (items: NewsDayItem[]) => (filter === "todas" && opened.hl.length ? [...items.filter((i) => opened.hl.includes(i.key)), ...items.filter((i) => !opened.hl.includes(i.key))] : items);
 
@@ -349,7 +370,7 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
         ) : null}
 
         {/* Nos outros dias: a manchete do clube, sem foto. */}
-        {daily && !ended && !daily.match && (
+        {daily && !ended && !daily.match && daily.origin !== "livre" && (
           <section className="nh-club" aria-labelledby="nh-club-t" data-assunto="manchete">
             <p className="dy-hl-kicker nh-club-k">{daily.origin === "evento" ? "Seu clube · hoje" : "Comissão técnica · hoje"}</p>
             <p className="nh-hl-title nh-club-t" id="nh-club-t">{daily.headline}</p>
@@ -361,9 +382,9 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
         {decShown && daily && status && (
           <section ref={hlRef} className={`nh-sec nh-hl${daily.match ? " nh-hl--jogo" : ""}`} aria-labelledby="nh-dec-t" data-assunto="destaque">
             <div className="nh-sec-head"><h2 className="nh-sec-t" id="nh-dec-t">Decisão do dia</h2><span className={`nh-status nh-status--${status.k}`}>{status.t}</span></div>
-            {!daily.closed && <p className="nh-q">{daily.question}</p>}
-            {!daily.closed && !daily.integrated && daily.title && !daily.match && <p className="nh-ctx">{daily.title}</p>}
-            <DailyDecision key={daily.date} d={daily} onAnswer={answer} onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
+            {!daily.closed && !daily.options.length && <p className="nh-q">{daily.question}</p>}
+            {!daily.closed && !daily.options.length && !daily.integrated && daily.title && !daily.match && <p className="nh-ctx">{daily.title}</p>}
+            <DailyDecision key={daily.date} d={daily} open={decOpen} setOpen={setDecOpen} onAnswer={answer} onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
           </section>
         )}
         {pause && <p className="dy-pause" role="status">{pause}</p>}

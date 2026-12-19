@@ -106,9 +106,15 @@ const aleatorio = Math.random;
     const r1 = await P.avancarAte("dia");
     assert.ok(r1.ok, JSON.stringify(r1));
     // Segunda de manhã (treino) rodou; terça de manhã: ainda não as obras (terça à tarde).
+    // DIARIO-RITMO-004: "Um dia" passa direto pelos dias sem decisão
+    // (entrada livre) e chega de manhã ao próximo dia com decisão.
     if (!r1.pausa) {
-      assert.deepStrictEqual([r1.relogio.dia, r1.relogio.per], [1, 0]);
-      assert.strictEqual(semana.etapasFeitas(), 1);
+      assert.ok(r1.relogio.dia >= 1 && r1.relogio.per === 0, JSON.stringify(r1.relogio));
+      const diario = await imp("diario.js");
+      const chegou = diario.entradaDe(C, r1.relogio.data);
+      assert.ok(chegou && (!chegou.livre || chegou.jogo || r1.relogio.dia === 6), JSON.stringify(chegou && chegou.decisao));
+      for (let k = 1; k < r1.relogio.dia; k++) assert.ok(diario.entradaDe(C, dia.somarDias(r0.data, k)).livre, `dia ${k} não era livre`);
+      assert.ok(semana.etapasFeitas() >= 1);
     }
     const r2 = await P.avancarAte("dia");
     assert.ok(r2.ok);

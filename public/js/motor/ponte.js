@@ -330,7 +330,11 @@ export function comissaoProximoJogo() {
   return { adversarioId: casa ? fx.away : fx.home, casa, rodada: round };
 }
 
-export function comissaoFormacao(jogo) {
+// opcoes.ganhoMin: o ganho mínimo para sugerir a troca (tela da comissão:
+// COMISSAO_FORMACAO_GANHO). O diário (DIARIO-RITMO-004) pede a melhor
+// alternativa mesmo um pouco abaixo (troca de perfil: ataque × defesa).
+export function comissaoFormacao(jogo, opcoes = {}) {
+  const ganhoMin = opcoes.ganhoMin == null ? COMISSAO_FORMACAO_GANHO : opcoes.ganhoMin;
   const CAREER = carreiraAtual();
   const myClub = teamById(CAREER.clubId), opp = teamById(jogo.adversarioId);
   if (!myClub || !opp || !opp.atk || !opp.def) return { estado: "sem-dados" };
@@ -342,22 +346,28 @@ export function comissaoFormacao(jogo) {
   const atual = CAREER.lineup.formation;
   const avaliar = (f) => { const a = autoLineup(CAREER.squad, f, false); const s = comissaoForca({ formation: f, starters: a.starters, bench: a.bench }, myClub); return { f, a, s, r: razao(s) }; };
   const base = avaliar(atual);
-  let best = base;
-  Object.keys(FORMATIONS).forEach((f) => { if (f === atual) return; const v = avaliar(f); if (v.r > best.r) best = v; });
-  if (best.f === atual || best.r < base.r * COMISSAO_FORMACAO_GANHO) {
+  // A melhor alternativa à formação atual (pode ser pior que ela).
+  let best = null;
+  Object.keys(FORMATIONS).forEach((f) => { if (f === atual) return; const v = avaliar(f); if (!best || v.r > best.r) best = v; });
+  if (!best) best = base;
+  if (best.f === atual || best.r < base.r * ganhoMin) {
     return { estado: "manter", resumo: "Manter formação atual", motivo: `O ${atual} é a melhor formação para os jogadores disponíveis contra o ${opp.name}.` };
   }
   const pct = (x, y) => Math.round((x / y - 1) * 100);
   const atk = pct(best.s.atk, base.s.atk), def = pct(base.s.def, best.s.def);
-  const ganhos = [atk > 0 ? `ataque +${atk}%` : null, def > 0 ? `defesa +${def}%` : null].filter(Boolean);
+  const melhor = best.r >= base.r;
+  const sinal = (x) => (x > 0 ? `+${x}` : `${x}`);
+  const ganhos = melhor ? [atk > 0 ? `ataque +${atk}%` : null, def > 0 ? `defesa +${def}%` : null].filter(Boolean) : [atk ? `ataque ${sinal(atk)}%` : null, def ? `defesa ${sinal(def)}%` : null].filter(Boolean);
   const titularesAgora = new Set(CAREER.lineup.starters.filter(Boolean));
   const novos = new Set(best.a.starters.filter(Boolean));
   const entram = best.a.starters.filter((id) => id && !titularesAgora.has(id)).map((id) => comissaoNome(comissaoJogador(id)));
   const saem = CAREER.lineup.starters.filter((id) => id && !novos.has(id)).map((id) => comissaoNome(comissaoJogador(id)));
   return {
     estado: "mudanca", resumo: `${best.f} para este jogo`,
-    motivo: `Com os jogadores disponíveis, o ${best.f} rende mais que o ${atual} contra o ${opp.name}${ganhos.length ? ` (${ganhos.join(", ")})` : ""}.`,
-    nota: `Gols esperados a favor/contra: ${Math.round((best.r / base.r - 1) * 100)}% melhor`,
+    motivo: melhor
+      ? `Com os jogadores disponíveis, o ${best.f} rende mais que o ${atual} contra o ${opp.name}${ganhos.length ? ` (${ganhos.join(", ")})` : ""}.`
+      : `O ${best.f} é a melhor alternativa ao ${atual} contra o ${opp.name}${ganhos.length ? ` (${ganhos.join(", ")})` : ""}, mas a comissão vê o ${atual} um pouco à frente.`,
+    nota: `Gols esperados a favor/contra: ${Math.abs(Math.round((best.r / base.r - 1) * 100))}% ${melhor ? "melhor" : "pior"}`,
     detalhe: { de: atual, para: best.f, entram, saem, starters: best.a.starters, bench: best.a.bench },
   };
 }
@@ -386,6 +396,34 @@ export function comissaoChave(cat, item) {
   const l = CAREER.lineup;
   const estado = cat === "postura" ? JSON.stringify(l.tactics || {}) : JSON.stringify([l.formation, l.starters, l.bench]);
   return JSON.stringify([cat, item.estado, item.detalhe || null, estado]);
+}
+
+// Aplica uma sugestão da comissão (escalação, formação ou postura) à
+// escalação, sem gravar. Usada pela tela da comissão e pelo diário
+// (DIARIO-RITMO-004). Devolve o "desfazer" ou null se a troca não vale mais.
+export function aplicarItemDaComissao(item) {
+  const CAREER = carreiraAtual();
+  const l = CAREER.lineup;
+  const cat = item.categoria;
+  let desfazer;
+  if (cat === "escalacao") {
+    const { slot, sai, entra, recomposicao } = item.detalhe;
+    const r = escalacao.trocarComRecomposicao(l, CAREER.squad, CAREER.currentRound, { alvo: { tipo: "titular", vaga: slot }, saiEsperado: sai ? sai.id : null, entraId: entra.id, recomposicao: recomposicao || undefined });
+    if (!r.lineup) return null;
+    desfazer = { categoria: cat, antes: { starters: [...l.starters], bench: [...l.bench] }, depois: { starters: [...r.lineup.starters], bench: [...r.lineup.bench] }, resumo: item.resumo };
+    l.starters = r.lineup.starters; l.bench = r.lineup.bench;
+  } else if (cat === "formacao") {
+    const d = item.detalhe;
+    desfazer = { categoria: cat, antes: { formation: l.formation, starters: [...l.starters], bench: [...l.bench] }, depois: { formation: d.para, starters: [...d.starters], bench: [...d.bench] }, resumo: item.resumo };
+    l.formation = d.para; l.starters = [...d.starters]; l.bench = [...d.bench];
+  } else {
+    const d = item.detalhe;
+    l.tactics = l.tactics || {};
+    desfazer = { categoria: cat, antes: d.antes, nivel: d.nivel, resumo: item.resumo };
+    Object.keys(d.antes).forEach((id) => { l.tactics[id] = d.nivel; });
+  }
+  markLineupDirty();
+  return desfazer;
 }
 
 export function comissaoRecomendacoes() {
@@ -1214,27 +1252,11 @@ export const comandosGestao = {
       if (!item || item.estado !== "mudanca") return { ok: false, motivo: "sem-sugestao", ...atual };
       if (item.chave !== chave) return { ok: false, motivo: "desatualizada", ...atual };
       const l = CAREER.lineup;
-      let desfazer;
       // FASE1-ESC (ESC-04): a escalação confirmada antes do toque volta
       // inteira se a gravação falhar.
       const confirmada = { formation: l.formation, starters: [...l.starters], bench: [...(l.bench || [])], tactics: { ...(l.tactics || {}) } };
-      if (cat === "escalacao") {
-        const { slot, sai, entra, recomposicao } = item.detalhe;
-        const r = escalacao.trocarComRecomposicao(l, CAREER.squad, CAREER.currentRound, { alvo: { tipo: "titular", vaga: slot }, saiEsperado: sai ? sai.id : null, entraId: entra.id, recomposicao: recomposicao || undefined });
-        if (!r.lineup) return { ok: false, motivo: "desatualizada", ...atual };
-        desfazer = { categoria: cat, antes: { starters: [...l.starters], bench: [...l.bench] }, depois: { starters: [...r.lineup.starters], bench: [...r.lineup.bench] }, resumo: item.resumo };
-        l.starters = r.lineup.starters; l.bench = r.lineup.bench;
-      } else if (cat === "formacao") {
-        const d = item.detalhe;
-        desfazer = { categoria: cat, antes: { formation: l.formation, starters: [...l.starters], bench: [...l.bench] }, depois: { formation: d.para, starters: [...d.starters], bench: [...d.bench] }, resumo: item.resumo };
-        l.formation = d.para; l.starters = [...d.starters]; l.bench = [...d.bench];
-      } else {
-        const d = item.detalhe;
-        l.tactics = l.tactics || {};
-        desfazer = { categoria: cat, antes: d.antes, nivel: d.nivel, resumo: item.resumo };
-        Object.keys(d.antes).forEach((id) => { l.tactics[id] = d.nivel; });
-      }
-      markLineupDirty();
+      const desfazer = aplicarItemDaComissao(item);
+      if (!desfazer) return { ok: false, motivo: "desatualizada", ...atual };
       const r = await ambiente.gravar();
       if (!r.ok) { Object.assign(l, confirmada); return r; }
       return { ok: true, desfazer, ...comissaoRecomendacoes() };

@@ -590,10 +590,15 @@ async function resolverDecisoes(page, max = 6) {
     // O destaque com a decisão fica fora de .home-main: procura na tela toda.
     await page.waitForFunction(() => {
       if (!/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "")) return true;
-      return !!document.querySelector(".nh-dec .nh-act") || [...document.querySelectorAll(".home button")].some((x) => /Deixar para depois/.test(x.textContent));
+      return !!document.querySelector(".nh-dec-open, .nh-dec .nh-act") || [...document.querySelectorAll(".home button")].some((x) => /Deixar para depois/.test(x.textContent));
     }, null, { timeout: 20000 });
     if (!(await decida())) break;
     const antes = await page.evaluate(() => document.querySelector(".home")?.textContent || "");
+    // INICIO-DECISAO-003: as opções ficam na folha que o cartão abre.
+    if (!(await page.locator(".nh-dec .nh-act").count()) && (await page.locator(".nh-dec-open").count())) {
+      await page.locator(".nh-dec-open").click();
+      await page.waitForSelector(".nh-dec .nh-act", { timeout: 10000 });
+    }
     const opt = page.locator(".nh-dec .nh-act").first();
     const tem = (await opt.count()) > 0;
     if (tem) {

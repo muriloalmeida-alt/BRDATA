@@ -22,8 +22,7 @@
 import * as promessas from "./promessas.js";
 import * as ocorrencias from "./ocorrencias.js";
 import * as diario from "./diario.js";
-import { atencaoDaComissao } from "./treinoindividual.js";
-import { nextOpponentId } from "./ponte.js";
+import { nextOpponentId, comissaoProximoJogo, comissaoEscalacao, comissaoFormacao, aplicarItemDaComissao } from "./ponte.js";
 import { CAMPO, carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, definirPartida, coletivaPendente, definirColetivaPendente } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { LIVE_MATCH_CHUNK_MINUTES, MAX_SUBS_PER_MATCH, applyLiveSub, applyLiveTactics, opponentMotivationMod } from "./aovivo.js";
@@ -757,31 +756,13 @@ function avaliarPromessas() {
 // INICIO-NOTICIAS-001 (R3): o contexto do dia para o diário do clube
 // (dados atuais do save; nada inventado).
 const GRUPOS_DO_ELENCO = ["G", "D", "M", "F"];
-// DIARIO-PESSOAS-001: os quatro atributos principais de cada posição (foco
-// individual de um jovem: os dois mais fracos entre eles).
-const FOCOS_DA_POSICAO = { G: ["reflexos", "umContraUm", "jogoAereo", "posicionamento"], D: ["marcacao", "desarme", "cabeceio", "posicionamento"], M: ["passe", "visao", "primeiroToque", "resistencia"], F: ["finalizacao", "desmarque", "drible", "aceleracao"] };
 const moralDe = (p) => (p.morale == null ? 70 : p.morale);
 // As pessoas do elenco que pedem decisão hoje (cada uma ou null).
+// DIARIO-RITMO-004: conversa (moral) e renovação (contrato encerrando).
 function pessoasDoDia(CAREER, principal) {
   const rodadas = estado.rodadasDaTemporada(CAREER);
-  const planos = CAREER.planosIndividuais || {};
-  const conv = principal.filter((p) => clube.canTalkTo(p)).sort((a, b) => moralDe(a) - moralDe(b) || (b.benchStreak || 0) - (a.benchStreak || 0))[0];
-  const jov = principal
-    .filter((p) => p.origin === "principal" && (p.age || 99) <= 21 && !planos[String(p.id)] && p.status !== "contundido" && FOCOS_DA_POSICAO[p.group] && (p.potential || 0) - (p.overall || 0) >= 5)
-    .sort((a, b) => ((b.potential || 0) - (b.overall || 0)) - ((a.potential || 0) - (a.overall || 0)) || (b.potential || 0) - (a.potential || 0))[0];
-  let jovem = null;
-  if (jov) {
-    const at = atributos.atributosDe(jov);
-    const idx = (id) => atributos.ATRIBUTOS.findIndex((a) => a.id === id);
-    const focos = FOCOS_DA_POSICAO[jov.group].map((id) => ({ id, nome: atributos.ATRIBUTOS[idx(id)].nome, valor: at[idx(id)] })).sort((a, b) => a.valor - b.valor).slice(0, 2);
-    jovem = { id: String(jov.id), nome: jov.name, idade: jov.age, overall: jov.overall, potencial: jov.potential, focos };
-  }
-  const folha = financas.wageBill(CAREER.squad);
-  const base = (CAREER.squad || [])
-    .filter((p) => p.origin === "base" && p.status !== "contundido" && folha + (p.wage || 0) <= CAREER.finances.wageCap)
-    .map((p) => { const xs = principal.filter((x) => x.origin === "principal" && x.group === p.group); return { p, pior: xs.length ? Math.min(...xs.map((x) => x.overall || 0)) : 0 }; })
-    .filter((c) => (c.p.overall || 0) >= c.pior)
-    .sort((a, b) => (b.p.overall || 0) - (a.p.overall || 0) || (b.p.potential || 0) - (a.p.potential || 0))[0];
+  const titulares = new Set(((CAREER.lineup && CAREER.lineup.starters) || []).filter(Boolean));
+  const conv = principal.filter((p) => conversavelNoDiario(CAREER, p, titulares)).sort((a, b) => moralDe(a) - moralDe(b) || (b.benchStreak || 0) - (a.benchStreak || 0))[0];
   let renovacao = null;
   for (const p of principal.filter((x) => x.origin === "principal" && clube.isContractExpiring(x) && moralDe(x) >= 30).sort((a, b) => (b.overall || 0) - (a.overall || 0))) {
     const sugerido = clube.suggestedRenewalWage(p);
@@ -790,8 +771,6 @@ function pessoasDoDia(CAREER, principal) {
   }
   return {
     conversa: conv ? { id: String(conv.id), nome: conv.name, moral: Math.round(moralDe(conv)), banco: conv.benchStreak || 0, prometer: !conv.promessaMinutos && CAREER.currentRound + promessas.PROMESSA.jogos - 1 <= rodadas } : null,
-    jovem,
-    base: base ? { id: String(base.p.id), nome: base.p.name, idade: base.p.age, overall: base.p.overall, potencial: base.p.potential, grupo: base.p.group, salario: base.p.wage || 0, alvo: base.pior ? `o nível do ${{ G: "goleiro", D: "defensor", M: "meio-campista", F: "atacante" }[base.p.group]} mais fraco do elenco (${base.pior})` : "uma vaga no setor" } : null,
     renovacao,
   };
 }
@@ -802,7 +781,8 @@ function execDoDiario(CAREER) {
   return {
     conversa({ id, opcao }) {
       const p = achar(id);
-      if (!p || !clube.canTalkTo(p) || (opcao === "prometer" && p.promessaMinutos)) return nao;
+      const titulares = new Set(((CAREER.lineup && CAREER.lineup.starters) || []).filter(Boolean));
+      if (!p || !conversavelNoDiario(CAREER, p, titulares) || (opcao === "prometer" && p.promessaMinutos)) return nao;
       const fx = clube.applyTalkEffect(p, opcao);
       if (opcao === "prometer") promessas.prometerMinutos(p, { rodada: CAREER.currentRound, temporada: CAREER.seasonYear });
       return { ok: true, efeito: `${fx.resultText} Moral: ${p.morale}.` };
@@ -813,6 +793,12 @@ function execDoDiario(CAREER) {
       clube.markLineupDirty();
       return { ok: true, efeito: `${texto.abbreviateName(p.name)} sobe para o elenco principal.` };
     },
+    // DIARIO-RITMO-004: a sugestão da comissão só vale se ainda for a mesma.
+    comissao({ categoria, chave }) {
+      const item = sugestaoDaComissao(categoria);
+      if (!item || item.chave !== chave || !aplicarItemDaComissao(item)) return nao;
+      return { ok: true, efeito: categoria === "escalacao" ? `Escalação: ${item.resumo}.` : `Formação: ${item.detalhe.para} para o próximo jogo.` };
+    },
     renovar({ id, salario, anos }) {
       const p = achar(id);
       if (!p || !clube.isContractExpiring(p) || clube.renewalVerdict(p, salario, anos)) return nao;
@@ -820,6 +806,31 @@ function execDoDiario(CAREER) {
       return { ok: true, efeito: `${texto.abbreviateName(p.name)} renovou até ${p.contractUntil}, com salário de ${texto.fmtBRL(p.wage)}/mês.` };
     },
   };
+}
+// O diário mostra a melhor formação alternativa mesmo até 3% abaixo da
+// atual nos gols esperados (troca de perfil; o padrão é manter).
+const DIARIO_FORMACAO_GANHO_MIN = 0.97;
+// Conversa no diário (DIARIO-RITMO-004): além de quem já pede conversa
+// (clube.canTalkTo), o reserva que vem do banco ou o atleta com moral
+// baixa; uma conversa por atleta por rodada, como na tela.
+const DIARIO_MORAL_BAIXA = 55;
+function conversavelNoDiario(CAREER, p, titulares) {
+  if (p.lastTalkRound === CAREER.currentRound || p.status === "contundido") return false;
+  return clube.canTalkTo(p) || moralDe(p) <= DIARIO_MORAL_BAIXA || ((p.benchStreak || 0) >= 1 && !titulares.has(p.id));
+}
+// A sugestão de escalação ou formação da comissão para o próximo jogo, se
+// for uma mudança (a mesma conta da tela da comissão). Com a chave atual.
+function sugestaoDaComissao(categoria) {
+  const jogo = comissaoProximoJogo();
+  if (!jogo) return null;
+  const item = categoria === "escalacao" ? comissaoEscalacao() : comissaoFormacao(jogo, { ganhoMin: DIARIO_FORMACAO_GANHO_MIN });
+  if (!item || item.estado !== "mudanca") return null;
+  // A chave é o que a sugestão propõe (quem sai/entra; a formação de/para),
+  // não o estado inteiro da escalação: o treino do dia muda condição e a
+  // escalação automática, e a mesma troca continua valendo.
+  const d = item.detalhe || {};
+  const chave = categoria === "escalacao" ? `esc:${d.slot}:${d.sai ? d.sai.id : "-"}:${d.entra && d.entra.id}` : `form:${d.de}:${d.para}`;
+  return { categoria, ...item, chave };
 }
 export function contextoDoDia(CAREER) {
   const rel = dia.relogio(CAREER);
@@ -836,20 +847,7 @@ export function contextoDoDia(CAREER) {
   const opp = oppId ? teamById(oppId) : null;
   const fx = oppId ? (CAREER.schedule[CAREER.currentRound] || []).find((m) => String(m.home) === clubId || String(m.away) === clubId) : null;
   const partidaTxt = fx ? `${(teamById(fx.home) || {}).name || "?"} × ${(teamById(fx.away) || {}).name || "?"}` : null;
-  // A sugestão tática da comissão (a mesma regra de "Sugerir tática").
-  let taticaSugerida = null;
-  if (opp && CAREER.lineup && CAREER.lineup.tactics) {
-    const mine = estado.forcaDeJogo(teamById(CAREER.clubId)), fo = estado.forcaDeJogo(opp);
-    const ratio = (mine.atk * fo.def) / (fo.atk * mine.def);
-    const nivel = ratio > 1.15 ? 4 : ratio < 0.87 ? 2 : 3;
-    const rotulo = nivel === 4 ? `postura mais ofensiva, seu time é favorito contra o ${opp.name}` : nivel === 2 ? `postura mais cautelosa, o ${opp.name} é favorito` : `padrão equilibrado, times parelhos contra o ${opp.name}`;
-    const t = CAREER.lineup.tactics;
-    if (!["ritmo", "pressao", "linhaDefensiva"].every((k) => (t[k] || 3) === nivel)) taticaSugerida = { nivel, rotulo };
-  }
   const principal = (CAREER.squad || []).filter((p) => p.origin === "principal" || p.origin === "loan");
-  const media = principal.length ? principal.reduce((t, p) => t + (p.condition == null ? 100 : p.condition), 0) / principal.length : 100;
-  const recomendado = CAREER.currentRound === 1 && w.p !== "temporada" ? "pretemporada" : media < 70 ? "recuperacao" : "equilibrio";
-  const prev = cal.weeks[cal.idx - 1];
   const setores = GRUPOS_DO_ELENCO.map((g) => {
     const xs = principal.filter((p) => p.group === g).sort((a, b) => (b.overall || 0) - (a.overall || 0));
     return { grupo: g, qtd: xs.length, media: xs.length ? Math.round(xs.reduce((t, p) => t + (p.overall || 0), 0) / xs.length) : 0, melhor: xs[0] ? xs[0].name : null };
@@ -860,21 +858,30 @@ export function contextoDoDia(CAREER) {
     data: rel.data, per: rel.per, fase: w.p || null,
     clube: { id: clubId, nome: CAREER.clubName },
     jogoHoje: !!w.r && diasParaJogo === 0, diasParaJogo,
-    posJogo: !!(prev && prev.r) && rel.dia <= 1,
     adversario: opp ? { id: String(oppId), nome: opp.name } : null, partida: partidaTxt,
-    cansados: atencaoDaComissao({ squad: CAREER.squad, titulares: (CAREER.lineup && CAREER.lineup.starters) || [] }),
-    taticaSugerida,
-    treino: { atual: CAREER.trainingSchemeId || null, delegado: !!CAREER.treinoDelegado, recomendado, motivo: `Condição média do elenco: ${Math.round(media)}%.` },
     noticiasReais: (CAREER.newsFeed || []).filter((n) => n && n.mine && n.dt === rel.data && !n.diario).map((n) => n.texto),
     decisaoReal: real ? { chave: real.chave, titulo: real.titulo, sub: real.sub, rota: real.rota } : null,
     setores,
     contratos: principal.filter((p) => p.contractUntil != null && Number(p.contractUntil) <= Number(CAREER.seasonYear)).map((p) => ({ nome: p.name, ate: p.contractUntil })),
     ...pessoasDoDia(CAREER, principal),
+    // DIARIO-RITMO-004: a semana (cota de dias com decisão) e as sugestões
+    // de escalação e formação da comissão para o próximo jogo.
+    semana: { chave: `${cal.year || CAREER.seasonYear}:${cal.idx}`, dia: rel.dia, jogo: !!w.r },
+    ...comissaoDoDia(),
+  };
+}
+function comissaoDoDia() {
+  const esc = sugestaoDaComissao("escalacao"), form = sugestaoDaComissao("formacao");
+  return {
+    escalacao: esc ? { resumo: esc.resumo, motivo: esc.motivo, nota: esc.nota, chave: esc.chave } : null,
+    formacao: form ? { resumo: form.resumo, motivo: form.motivo, nota: form.nota, chave: form.chave, de: form.detalhe.de, para: form.detalhe.para } : null,
   };
 }
 // Garante a entrada do diário de hoje (uma vez por data). Devolve
 // { entrada, criada }.
 export function garantirHoje(CAREER) {
+  const rel = dia.relogio(CAREER);
+  if (rel && diario.entradaDe(CAREER, rel.data)) return { entrada: diario.atualizar(CAREER, rel.data, rel.per) || diario.entradaDe(CAREER, rel.data), criada: false };
   const ctx = contextoDoDia(CAREER);
   if (!ctx) return { entrada: null, criada: false };
   const r = diario.garantir(CAREER, ctx);
@@ -1370,7 +1377,16 @@ export const comandosJogo = {
       if (ponte.avancando) return { ok: false, motivo: "em-andamento" };
       ponte.avancando = true;
       try {
-        const r = avancarRelogio(destino, opcoes);
+        let r = avancarRelogio(destino, opcoes);
+        // DIARIO-RITMO-004 (R3): "Um dia" passa direto pelos dias sem
+        // decisão (entrada livre), até um dia com decisão, jogo ou pausa.
+        for (let k = 0; destino === "dia" && !r.parado && !r.pausa && k < 14; k++) {
+          const e = diario.entradaDe(CAREER, dia.relogio(CAREER).data);
+          if (!e || !e.livre || e.jogo) break;
+          const n = avancarRelogio("dia");
+          if (n.parado) break;
+          r = { ...n, resumo: n.resumo || r.resumo, etapas: (r.etapas || 0) + (n.etapas || 0) };
+        }
         if (r.parado) {
           // O destino guardado de "Até uma data" (R1) é gravado mesmo parado.
           if (r.parado === "data-chegou") await ambiente.persistir();
