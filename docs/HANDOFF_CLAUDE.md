@@ -113,6 +113,9 @@ Decisões para o PM revisar:
    dias sem fato real; as de pessoas só entram quando a condição vale.
 3. "Prometer minutos" só aparece com 3+ rodadas da liga pela frente.
 Riscos: os textos usam o sobrenome (mesma regra do diário de hoje).
+Respostas do Murilo (19/12/2026): delegação da conversa = apoiar;
+frequência = revezar as seis; "Prometer minutos" = só com 3+ rodadas.
+As três batem com o que foi implementado; nenhum ajuste de código.
 
 ⸻
 
