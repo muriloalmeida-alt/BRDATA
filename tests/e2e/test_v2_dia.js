@@ -28,6 +28,15 @@ const base = "http://localhost:8787";
   await ensureDailyClaimed(aux);
 
   // Semana sem jogo nem amistoso, janela fechada (nenhuma proposta nova no caminho).
+  // DIARIO-RITMO-004: "Um dia" passa direto pelos dias sem decisão; chega
+  // de manhã ao próximo dia da semana com decisão (os do meio: livres).
+  const pulouSoLivres = (s) => {
+    const r = s.relogioDia || {};
+    if (!(r.dia >= 1 && r.per === 0)) return false;
+    const ds = ((s.diario && s.diario.dias) || []).slice().sort((a, b) => (a.data < b.data ? -1 : 1));
+    const i = ds.findIndex((e) => e.data === ds[ds.length - 1].data);
+    return ds.slice(1, i).every((e) => e.livre) && r.dia === ds.length - 1;
+  };
   const preparar = async (comProposta) => {
     await aux.goto(base + "/", { waitUntil: "domcontentloaded" });
     return noMotor(aux, async (M, comProposta) => {
@@ -68,12 +77,12 @@ const base = "http://localhost:8787";
   const modos = await v2.evaluate(() => [...document.querySelectorAll(".nh-sheet .dy-opt .row-title")].map((t) => t.textContent));
   await at360("forma");
   await v2.locator(".nh-sheet .dy-opt", { hasText: "Um dia" }).click();
-  await v2.waitForFunction(() => /^Terça, /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
+  await v2.waitForFunction(() => /^(Terça|Quarta|Quinta|Sexta|Sábado), /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
   const h2 = await v2.evaluate(() => ({ path: location.pathname, sub: document.querySelector(".home-sub").textContent, mode: document.querySelector(".nh-mode")?.textContent || "", sheet: !!document.querySelector("#nh-modo-t") }));
   const s2 = await serverCareer(v2);
-  check("2) 1º 'Avançar' pede a forma (4 opções); 'Um dia' salva e já avança no lugar: terça de manhã, gravado; forma visível junto ao botão:",
+  check("2) 1º 'Avançar' pede a forma (4 opções); 'Um dia' salva e já avança no lugar: manhã do próximo dia com decisão (os livres do meio pulados), gravado; forma visível junto ao botão:",
     modos.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && h2.path === "/" && !h2.sheet && /Um dia/.test(h2.mode)
-      && s2.relogioDia && s2.relogioDia.wi === w1.wi && s2.relogioDia.dia === 1 && s2.relogioDia.per === 0,
+      && s2.relogioDia && s2.relogioDia.wi === w1.wi && pulouSoLivres(s2),
     JSON.stringify({ modos, h2, rel: s2.relogioDia }));
 
   // 3) Decisão aberta.
@@ -81,7 +90,7 @@ const base = "http://localhost:8787";
   await home();
   // O prazo nasce no primeiro avanço: amanhã de manhã (a forma já está escolhida).
   await v2.click(".home-main .cta");
-  await v2.waitForFunction(() => /^Terça, /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
+  await v2.waitForFunction(() => /^(Terça|Quarta|Quinta|Sexta|Sábado), /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
   await v2.waitForTimeout(300);
   const h3 = await v2.evaluate(() => ({ sub: document.querySelector(".home-sub").textContent, hl: document.querySelector(".nh-hl")?.textContent || "",
     rows: [...document.querySelectorAll("#nh-pend .row-sub")].map((r) => r.textContent), cta: document.querySelector(".home-main .cta")?.textContent.trim() }));
@@ -92,8 +101,8 @@ const base = "http://localhost:8787";
   const bell = await v2.evaluate(() => [...document.querySelectorAll(".nt-item--dec .nt-text")].map((t) => t.textContent));
   await v2.keyboard.press("Escape");
   const vis = h3.hl + " " + h3.rows.join(" ");
-  check("3) Decisão: após avançar um dia é terça; a proposta aparece com prazo (destaque ou 'Aguardam você') e no sino, em 'Aguardam você':",
-    /Clube Teste/.test(vis) && /vence /.test(vis) && s3.relogioDia && s3.relogioDia.dia === 1 && chave && /^oferta:/.test(chave) && bell.length === 1,
+  check("3) Decisão: após avançar um dia (terça ou o próximo dia com decisão); a proposta aparece com prazo (destaque ou 'Aguardam você') e no sino, em 'Aguardam você':",
+    /Clube Teste/.test(vis) && /vence /.test(vis) && s3.relogioDia && s3.relogioDia.dia >= 1 && chave && /^oferta:/.test(chave) && bell.length === 1,
     JSON.stringify({ h3, prazos: s3.prazos, rel: s3.relogioDia, bell }));
 
   // 4) Notícias: filtros e "Deixar para depois".
@@ -120,11 +129,11 @@ const base = "http://localhost:8787";
   await preparar(false);
   await home();
   await v2.click(".home-main .cta");
-  await v2.waitForFunction(() => /^Terça, /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
+  await v2.waitForFunction(() => /^(Terça|Quarta|Quinta|Sexta|Sábado), /.test(document.querySelector(".home-sub")?.textContent || ""), null, { timeout: 40000 });
   const pediu = await v2.evaluate(() => !!document.querySelector("#nh-modo-t"));
   const s5 = await serverCareer(v2);
-  check("5) Depois de recarregar, 'Avançar' não pede a forma de novo e vai à manhã seguinte (gravado):",
-    !pediu && s5.relogioDia && s5.relogioDia.dia === 1 && s5.relogioDia.per === 0, JSON.stringify({ pediu, rel: s5.relogioDia }));
+  check("5) Depois de recarregar, 'Avançar' não pede a forma de novo e vai à manhã do próximo dia com decisão (gravado):",
+    !pediu && pulouSoLivres(s5), JSON.stringify({ pediu, rel: s5.relogioDia }));
 
   check("6) 360 px sem rolagem horizontal e alvos ≥ 44 px (Início, escolha da forma, Notícias):",
     Object.values(sizes).every((s) => s.overflow <= 0 && s.small.length === 0), JSON.stringify(sizes));

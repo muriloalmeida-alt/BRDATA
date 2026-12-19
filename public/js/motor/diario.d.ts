@@ -1,18 +1,22 @@
 // Tipos de public/js/motor/diario.js (INICIO-NOTICIAS-001, R3).
 export interface OpcaoDoDia { id: string; rotulo: string; efeito: string; acao: { tipo: string; [k: string]: any } }
-export interface RespostaDoDia { opcao: string; rotulo: string; por: "tecnico" | "comissao"; efeito: string | null; dt: string; pe: number }
+export interface RespostaDoDia { opcao: string; rotulo: string; por: "tecnico" | "comissao" | "auto"; efeito: string | null; dt: string; pe: number }
 export interface EntradaDoDia {
   data: string; clube: string | null; jogo?: boolean;
-  noticia: { titulo: string; origem: "evento" | "boletim"; tema: string };
+  // DIARIO-RITMO-004: dia sem decisão (já fechado) e a semana da cota.
+  livre?: boolean; semana?: string;
+  noticia: { titulo: string; origem: "evento" | "boletim" | "livre"; tema: string };
   decisao: {
-    id: string; tema: string; origem: "evento" | "boletim"; chave?: string; rota?: string; adiamentos0?: number;
+    id: string; tema: string; origem: "evento" | "boletim" | "livre"; chave?: string; rota?: string; adiamentos0?: number;
     titulo: string | null; pergunta: string; opcoes: OpcaoDoDia[]; padrao: string | null; delegavel: boolean;
-    prazo: string; resposta: RespostaDoDia | null; outra?: { texto: string };
+    prazo?: string; resposta: RespostaDoDia | null; outra?: { texto: string };
   };
 }
 export interface EstadoDoDiario { desde: string | null; delegar?: boolean; tarefa?: any; temas: Record<string, string>; dias: EntradaDoDia[] }
 export const MAX_DIAS: number;
 export const TEMAS_DE_ROTINA: string[];
+export const COTA_SEMANAL: { min: number; max: number };
+export function diasDeDecisao(chave: string, jogo: boolean): number[];
 export function entradaDe(career: any, data: string): EntradaDoDia | null;
 export function delegando(career: any): boolean;
 export function definirDelegacao(career: any, sim: boolean): boolean;

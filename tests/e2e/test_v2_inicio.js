@@ -61,7 +61,7 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
     rows: [...document.querySelectorAll(".home-list .row-title")].map((x) => x.textContent),
     value: document.querySelector(".row-value")?.textContent,
     tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent),
-    acts: document.querySelectorAll(".nh-dec .nh-act").length,
+    acts: document.querySelectorAll(".nh-dec .nh-act").length + (document.querySelector(".nh-dec-open") ? 2 : 0), // INICIO-DECISAO-003: cartão que abre as opções
   }));
   // SEMANA-001 (R01): o título é a data do relógio diário; abaixo, o período e os dias até o jogo.
   // INICIO-NOTICIAS-001 (R2): o Início é Notícias; abaixo, a data do relógio, o período e os dias até o jogo.

@@ -15,6 +15,143 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+DIARIO-RITMO-004 — 3 a 4 decisões por semana; dia sem decisão passa direto
+
+Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (19/12/2026); EM IMPLEMENTAÇÃO (19/12/2026); PRONTO PARA IMPLEMENTAÇÃO (19/12/2026).
+Pedido (Murilo, 19/12/2026): "Fazer decisões diárias deixou o jogo muito
+moroso. Coloque 3/4 decisões sobre escalação, formação e moral do atleta
+misturadas com propostas e contratos encerrando. Nos dias sem decisão
+apenas pule o dia".
+Aprovação final: Murilo.
+
+Especificação (chapéu PM, decisões minhas, a revisar):
+R1 Cota semanal: cada semana do calendário tem 3 ou 4 dias de decisão
+   (sorteio determinístico pela semana), espalhados pelos dias sem jogo.
+   Num dia planejado sem decisão viável, a vez passa para o próximo dia.
+R2 Temas (revezando pelo uso mais antigo, só quando a situação existe):
+   - Escalação: titular abaixo de 70% de condição (ou reserva do mesmo
+     setor bem melhor que o titular mais fraco) → "Trocar A por B" na
+     escalação ou manter.
+   - Formação: a formação em que a escalação automática da comissão
+     rende mais que a atual (força de jogo do motor, mesma fórmula da
+     partida) → mudar e remontar a escalação, ou manter.
+   - Moral do atleta: a conversa (DIARIO-PESSOAS-001).
+   - Contratos encerrando: a renovação (DIARIO-PESSOAS-001).
+   - Propostas: as decisões reais (proposta recebida etc.) entram no dia
+     em que chegam, sempre, e contam na cota da semana.
+R3 Dia sem decisão: o diário registra o dia como livre (sem boletim da
+   comissão, sem pergunta) e o avanço passa por ele sem parar, também em
+   "Um dia" (vai ao próximo dia com decisão, jogo ou evento).
+R4 Saem do diário (continuam nas telas de sempre): semana de treino,
+   tarefas da comissão (observar setor / revisar contratos), foco
+   individual, subir da base, recuperação pós-jogo e a tática do dia de
+   jogo e da véspera. O dia de jogo não tem decisão do diário (a partida
+   é a parada).
+R5 Delegação: escalação e formação mantêm (padrão seguro); conversa e
+   renovação como aprovado em DIARIO-PESSOAS-001.
+Persistência: diario.dias ganha `livre: true` nos dias sem decisão e a
+chave da semana; saves antigos seguem (entradas antigas pendentes ainda
+podem ser respondidas: as ações antigas continuam no motor).
+
+Relatório (chapéu implementador, 19/12/2026):
+- motor/diario.js: temas de rotina = escalação, formação, conversa e
+  renovação; `diasDeDecisao(semana, temJogo)` sorteia 3 ou 4 dias
+  (determinístico pela semana; a segunda sempre entra; o domingo de jogo
+  nunca). A decisão de rotina só nasce se a semana ainda deve uma (dias
+  planejados até hoje > decisões já feitas); propostas reais entram
+  sempre e contam. Dia sem decisão = entrada `livre` (fechada, resposta
+  "auto", notícia "Dia sem decisões" fora do feed; relatório antigo e
+  fato real do clube continuam aparecendo). Ações antigas (tática,
+  recuperação, treino, tarefa, plano, promover) ficam para entradas
+  pendentes de saves anteriores.
+- motor/jogo.js: o contexto do dia leva a semana e as sugestões da
+  comissão (mesmas contas da tela da comissão). A ação "comissao"
+  recalcula a sugestão e só aplica se ela ainda propõe a mesma troca
+  (quem sai/entra; formação de/para); senão, "Essa opção não vale mais".
+  "Um dia" passa direto pelos dias livres (até 14) e para no próximo dia
+  com decisão, no dia de jogo ou numa pausa. garantirHoje não recalcula o
+  contexto quando a entrada de hoje já existe.
+- Ajustes de viabilidade (sem eles a semana ficava com 1 decisão):
+  formação no diário mostra a melhor alternativa até 3% abaixo da atual
+  nos gols esperados, com o texto honesto ("a comissão vê o X um pouco à
+  frente", ataque/defesa com sinal); a tela da comissão segue com o
+  limiar de 3% acima (ponte.comissaoFormacao ganhou `opcoes.ganhoMin`).
+  Conversa no diário: além de quem já pede conversa, o reserva que ficou
+  no banco e o atleta com moral ≤ 55; uma conversa por atleta por rodada,
+  como na tela (mesmo applyTalkEffect).
+- motor/ponte.js: aplicarItemDaComissao extraído de comissaoAplicar
+  (tela da comissão e diário usam a mesma aplicação).
+- v2: dia livre sem seção de decisão nem manchete "Dia sem decisões";
+  fora do histórico "Decisões". Build em public/carreira/.
+- Testes: test_motor_diario reescrito (13/13: 4 semanas com 3–4 por
+  semana e dias livres pulados, cota determinística, efeitos de
+  escalação/formação, sugestão vencida, entradas antigas, delegação,
+  carreira real); test_motor_dia (2: "Um dia" pula livres); v2 228/228;
+  e2e test_v2_dia, test_v2_home_noticias (dia de jogo sem decisão),
+  test_v2_inicio_noticias (4, 7, 8, 10 com dias livres e jogo no meio).
+Suíte completa (test:full, com INICIO-DECISAO-003 junto): 248/249; a
+falha foi timeout de test_v2_inicio_noticias (90 s): o passo 10 agora
+joga uma partida (a semana de jogo com delegação vai por "Preparar
+partida"), então o teste entrou na classe longa (suites.json, 240 s);
+rodado de novo, passou 3 vezes (~28 s sozinho).
+Medição (carreira real, 4 semanas, sem delegação): 3, 4, 3, 4 decisões
+por semana; 12 dias livres; temas formação/escalação/conversa.
+Riscos e divergências:
+- R2 dizia "titular abaixo de 70%" para escalação; usei a regra que já
+  existe na comissão (titular indisponível, desgastado ou reserva com
+  overall melhor), para não ter duas fórmulas.
+- Semana de início de temporada (moral alta, ninguém no banco) pode ter
+  menos de 3 decisões se a escalação já é a ideal; a formação quase
+  sempre tem alternativa.
+- Com delegação ligada, numa semana de jogo o botão segue "Preparar
+  partida" (comportamento anterior).
+
+⸻
+
+INICIO-DECISAO-003 — Decisão do dia compacta no Início
+
+Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (19/12/2026); EM IMPLEMENTAÇÃO (19/12/2026).
+Pedido (Murilo, 19/12/2026): "A tela principal ficou muito poluída".
+Na pergunta de escopo (o que enxugar), escolheu só "Decisão compacta";
+manchete do clube, manchetes com filtro e faixa da semana ficam.
+Aprovação final: Murilo.
+
+Especificação (chapéu PM):
+- Pendente com opções: a seção "Decisão do dia · Pendente" mostra um
+  cartão de uma linha com a pergunta (até 2 linhas) e "Decidir ›". As
+  opções, o efeito e "Confirmar decisão" passam para uma folha inferior
+  (Sheet da v2: foco preso, Escape e toque no fundo fecham, "Cancelar").
+- Confirmar grava uma vez (como hoje) e fecha a folha; a seção vira a
+  linha de resolvida que já existe.
+- "Decida o dia para avançar" abre a folha da decisão (em vez de rolar
+  até ela com aviso).
+- Decisões reais sem opções (Responder / Deixar para depois), resolvida
+  e delegada: sem mudança.
+Fora de escopo: motor, save, outras seções do Início.
+
+Relatório (chapéu implementador, 19/12/2026):
+- carreira-v2/src/screens/NewsHome.tsx: DailyDecision com cartão
+  .nh-dec-open e folha .nh-dec-sheet (opções .nh-opt, .nh-confirm); o
+  estado de abertura fica na tela, para o botão de avançar abrir a folha.
+- carreira-v2/src/screens/newshome.css: cartão (borda dourada à
+  esquerda, toque ≥ 56 px) e superfícies da folha (fora de .nh, no portal).
+- Build em public/carreira/.
+- Testes ajustados ao cartão: _v2_carreira.js (resolverDecisoes abre a
+  folha antes de escolher), test_v2_home_noticias (2a: cartão ≤ 80 px,
+  sem opções na tela, folha com pergunta e opções no layout certo),
+  test_v2_inicio_noticias (2: o botão de avançar abre a folha),
+  test_v2_inicio (3c), test_v2_diario_pessoas.
+- v2: tipos, 227/227 unitários, build. E2e do Início: 6/6.
+- Suíte completa (19/12/2026): 247/249; as 2 falhas
+  (test_v2_subst_obrigatoria, test_v2_venda_disponivel) passaram ao
+  rodar de novo.
+Riscos: quem abria o Início e respondia num toque agora usa dois (abrir
+e escolher) mais o confirmar, como antes.
+
+⸻
+
 DIARIO-PESSOAS-001 — Rotinas de pessoas no diário do técnico
 
 Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).

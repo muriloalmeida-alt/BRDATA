@@ -34,12 +34,22 @@
    uso mais antigo. Os efeitos são os das regras de sempre: conversa,
    promoção e renovação chegam por ctx.exec (funções do motor, montadas
    em jogo.js); o plano individual usa treinoindividual.validarPlano.
+
+   DIARIO-RITMO-004 (19/12/2026): 3 ou 4 dias de decisão por semana (sorteio
+   determinístico pela semana; a segunda-feira sempre entra), com temas de
+   escalação, formação, moral (conversa) e contratos (renovação); as
+   decisões reais (propostas) entram no dia em que chegam e contam na cota.
+   Dia sem decisão: entrada `livre` (já fechada, sem boletim) — o avanço
+   passa direto. Saíram do diário a semana de treino, as tarefas da
+   comissão, foco individual, base, recuperação pós-jogo e a tática do dia
+   de jogo; as ações delas continuam aqui para entradas antigas pendentes.
 =================================================================== */
 import { defaultTrainingPlan, TRAINING_SCHEMES } from "./treino.js";
-import { RECUPERACAO_SEMANA, validarPlano } from "./treinoindividual.js";
+import { validarPlano } from "./treinoindividual.js";
 
 export const MAX_DIAS = 45;
-export const TEMAS_DE_ROTINA = ["semana", "elenco", "conversa", "individual", "base", "renovacao"];
+export const TEMAS_DE_ROTINA = ["escalacao", "formacao", "conversa", "renovacao"];
+export const COTA_SEMANAL = { min: 3, max: 4 };
 const GRUPO_NOME = { G: "goleiros", D: "defensores", M: "meio-campistas", F: "atacantes" };
 const GRUPO_UM = { G: "goleiro", D: "defensor", M: "meio-campista", F: "atacante" };
 // Concordância: "1 goleiro", "3 goleiros"; "o goleiro" / "os goleiros".
@@ -72,89 +82,13 @@ export function definirDelegacao(CAREER, sim) {
 // ---------- montagem da decisão ----------
 const manter = (efeito) => ({ id: "manter", rotulo: "Manter o plano", efeito, acao: { tipo: "nenhum" } });
 
-function decisaoCarga(ctx) {
-  const c = ctx.cansados || [];
-  if (!c.length) return null;
-  const nomes = c.slice(0, 3).map((p) => primeiroNome(p.name)).join(", ");
-  return {
-    tema: "carga",
-    noticia: `${qtd(c.length, "titular terminou", "titulares terminaram")} o último jogo desgastado${c.length === 1 ? "" : "s"}`,
-    pergunta: `${nomes}${c.length > 3 ? " e outros" : ""} estão abaixo de 70% de condição. Como a comissão conduz a recuperação?`,
-    opcoes: [
-      { id: "poupar", rotulo: c.length === 1 ? `Poupar ${primeiroNome(c[0].name)}` : `Poupar os ${c.length}`, efeito: `Plano individual de recuperação na próxima semana de treino (+${RECUPERACAO_SEMANA}% de condição, sem ganho de atributo).`, acao: { tipo: "poupar", ids: c.map((p) => String(p.id)) } },
-      manter("Seguem no treino do grupo, sem plano individual."),
-    ],
-    padrao: "manter",
-  };
-}
-function decisaoTatica(ctx, tema) {
-  const s = ctx.taticaSugerida;
-  if (!s || !ctx.adversario) return null;
-  return {
-    tema,
-    noticia: tema === "jogo" ? `Dia de jogo: ${ctx.partida || `contra o ${ctx.adversario.nome}`}` : `Comissão conclui análise do ${ctx.adversario.nome}`,
-    pergunta: `Recomendação: ${s.rotulo}. Aplicar à tática do jogo?`,
-    opcoes: [
-      { id: "aplicar", rotulo: "Aplicar a sugestão", efeito: `Ritmo, pressão e linha defensiva passam para ${s.nivel} de 5 no próximo jogo.`, acao: { tipo: "tatica", nivel: s.nivel } },
-      manter("A tática atual fica como está."),
-    ],
-    padrao: "manter",
-  };
-}
-// Dia de jogo sem sugestão de tática (já está no nível recomendado): a
-// postura do time para o jogo, a partir da tática atual.
-function decisaoPostura(ctx) {
-  if (!ctx.adversario) return null;
-  return {
-    tema: "jogo",
-    noticia: `Dia de jogo: ${ctx.partida || `contra o ${ctx.adversario.nome}`}`,
-    pergunta: `A tática já segue a recomendação da comissão. Qual postura contra o ${ctx.adversario.nome}?`,
-    opcoes: [
-      { id: "ofensiva", rotulo: "Mais ofensiva", efeito: "Ritmo, pressão e linha defensiva passam para 4 de 5 neste jogo: mais chances, mais espaço atrás.", acao: { tipo: "tatica", nivel: 4 } },
-      { id: "cautelosa", rotulo: "Mais cautelosa", efeito: "Ritmo, pressão e linha defensiva passam para 2 de 5 neste jogo: menos risco, menos volume.", acao: { tipo: "tatica", nivel: 2 } },
-      manter("A tática atual fica como está."),
-    ],
-    padrao: "manter",
-  };
-}
-function decisaoSemana(ctx) {
-  const t = ctx.treino;
-  if (!t || t.delegado || ctx.fase === "ferias") return null;
-  const ids = [t.recomendado, "recuperacao", "equilibrio", "pre_jogo"].filter((id, i, a) => id && id !== t.atual && a.indexOf(id) === i).slice(0, 2);
-  if (!ids.length) return null;
-  return {
-    tema: "semana",
-    noticia: "Comissão revisa a próxima semana de treino",
-    pergunta: `Esquema atual: ${t.atual && ESQUEMA(t.atual) ? ESQUEMA(t.atual).name : "personalizado"}. ${t.motivo || ""}`.trim(),
-    opcoes: [
-      ...ids.map((id) => ({ id: `esquema:${id}`, rotulo: ESQUEMA(id).name, efeito: `O plano da próxima semana de treino passa a ${ESQUEMA(id).name}: ${ESQUEMA(id).desc}`, acao: { tipo: "treino", esquema: id } })),
-      manter("O plano de treino que você montou fica como está."),
-    ],
-    padrao: "manter",
-  };
-}
-function decisaoElenco(ctx) {
-  const setores = (ctx.setores || []).filter((s) => s.qtd > 0);
-  const fraco = setores.slice().sort((a, b) => a.media - b.media)[0];
-  const resumo = setores.map((s) => setorQtd(s.grupo, s.qtd)).join(", ");
-  const opcoes = [];
-  if (fraco) opcoes.push({ id: "setor", rotulo: `Observar ${setorArt(fraco.grupo, fraco.qtd)}`, efeito: `Amanhã a comissão entrega um relatório ${setorArt(fraco.grupo, fraco.qtd, "d")} (média ${fraco.media}).`, acao: { tipo: "tarefa", tarefa: { tipo: "setor", grupo: fraco.grupo, qtd: fraco.qtd } } });
-  opcoes.push({ id: "contratos", rotulo: "Revisar contratos", efeito: "Amanhã a comissão entrega a lista dos contratos que vencem nesta temporada.", acao: { tipo: "tarefa", tarefa: { tipo: "contratos" } } });
-  return {
-    tema: "elenco",
-    noticia: "Comissão apresenta a composição do elenco",
-    pergunta: resumo ? `Elenco: ${resumo}. Qual é a próxima tarefa da comissão?` : "Qual é a próxima tarefa da comissão?",
-    opcoes,
-    padrao: "contratos",
-  };
-}
 // ---------- rotinas de pessoas (DIARIO-PESSOAS-001) ----------
 // ctx.conversa: { id, nome, moral, banco, prometer } — conversa liberada.
 function decisaoConversa(ctx) {
   const c = ctx.conversa;
   if (!c) return null;
   const n = primeiroNome(c.nome);
-  const motivo = c.banco >= 3 ? `está há ${c.banco} jogos no banco` : "anda desanimado";
+  const motivo = c.banco >= 2 ? `está há ${c.banco} jogos no banco` : c.banco === 1 ? "ficou no banco no último jogo" : c.moral <= 55 ? "anda desanimado" : "quer falar sobre o espaço dele no time";
   const opcoes = [
     { id: "apoiar", rotulo: "Conversar e apoiar", efeito: `Conversa de apoio: a moral de ${n} sobe (+12).`, acao: { tipo: "conversa", id: c.id, opcao: "apoiar" } },
   ];
@@ -166,38 +100,6 @@ function decisaoConversa(ctx) {
     pergunta: `${n} ${motivo} (moral ${c.moral}). Como você conduz a conversa?`,
     opcoes,
     padrao: "apoiar",
-  };
-}
-// ctx.jovem: { id, nome, idade, overall, potencial, focos: [{ id, nome, valor }] }.
-function decisaoIndividual(ctx) {
-  const j = ctx.jovem;
-  if (!j || !j.focos || !j.focos.length) return null;
-  const n = primeiroNome(j.nome);
-  return {
-    tema: "individual",
-    noticia: `Comissão sugere um foco individual para ${j.nome}`,
-    pergunta: `${n}, ${j.idade} anos, overall ${j.overall} e potencial ${j.potencial}. Em que ele treina à parte nas próximas semanas?`,
-    opcoes: [
-      ...j.focos.slice(0, 2).map((f) => ({ id: `foco:${f.id}`, rotulo: `Foco em ${f.nome.toLowerCase()}`, efeito: `Plano individual: ${f.nome} (${f.valor}) recebe a tentativa semanal de +1, dentro do teto da temporada.`, acao: { tipo: "plano", id: j.id, atributo: f.id } })),
-      { id: "grupo", rotulo: "Seguir com o grupo", efeito: `${n} segue só no treino coletivo.`, acao: { tipo: "nenhum" } },
-    ],
-    padrao: "grupo",
-  };
-}
-// ctx.base: { id, nome, idade, overall, potencial, grupo, salario, alvo }.
-function decisaoBase(ctx) {
-  const b = ctx.base;
-  if (!b) return null;
-  const n = primeiroNome(b.nome);
-  return {
-    tema: "base",
-    noticia: `${b.nome} se destaca na base`,
-    pergunta: `${n}, ${b.idade} anos, ${GRUPO_UM[b.grupo] || "atleta"}, overall ${b.overall} (potencial ${b.potencial}). Já alcança ${b.alvo}. Subir para o elenco principal?`,
-    opcoes: [
-      { id: "promover", rotulo: `Promover ${n}`, efeito: `${n} vai para o elenco principal; o salário (${reais(b.salario)}/mês) entra na folha.`, acao: { tipo: "promover", id: b.id } },
-      { id: "manter", rotulo: "Manter na base", efeito: `${n} segue na base por enquanto.`, acao: { tipo: "nenhum" } },
-    ],
-    padrao: "manter",
   };
 }
 // ctx.renovacao: { id, nome, overall, idade, salario, sugerido, anos: [2, 3] }.
@@ -216,7 +118,34 @@ function decisaoRenovacao(ctx) {
     padrao: "depois",
   };
 }
-const ROTINAS = { semana: decisaoSemana, elenco: decisaoElenco, conversa: decisaoConversa, individual: decisaoIndividual, base: decisaoBase, renovacao: decisaoRenovacao };
+// ctx.escalacao / ctx.formacao: a sugestão da comissão (ponte.comissaoEscalacao /
+// comissaoFormacao) { resumo, motivo, nota, chave }; a ação reaplica a
+// sugestão atual se ela ainda for a mesma (chave).
+function decisaoComissao(ctx, tema) {
+  const c = ctx[tema];
+  if (!c) return null;
+  const esc = tema === "escalacao";
+  return {
+    tema,
+    noticia: esc ? "Comissão sugere uma mudança na escalação" : `Comissão sugere o ${c.para} para o próximo jogo`,
+    pergunta: `${c.motivo}${c.nota ? ` ${c.nota}.` : ""}`.trim(),
+    opcoes: [
+      { id: "aplicar", rotulo: esc ? "Fazer a troca" : `Mudar para o ${c.para}`, efeito: esc ? `Escalação: ${c.resumo}.` : `Formação ${c.para}; a comissão remonta os titulares para ela.`, acao: { tipo: "comissao", categoria: tema, chave: c.chave } },
+      manter(esc ? "A escalação fica como está." : `Segue o ${c.de}.`),
+    ],
+    padrao: "manter",
+  };
+}
+const ROTINAS = { escalacao: (ctx) => decisaoComissao(ctx, "escalacao"), formacao: (ctx) => decisaoComissao(ctx, "formacao"), conversa: decisaoConversa, renovacao: decisaoRenovacao };
+
+// Cota da semana: dias (0 = segunda) com decisão, determinísticos pela chave
+// da semana; a segunda sempre entra. jogo: semana com jogo no domingo.
+function hash(txt) { let h = 2166136261; for (const c of String(txt)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function diasDeDecisao(chave, jogo) {
+  const q = COTA_SEMANAL.min + (hash(chave) % (COTA_SEMANAL.max - COTA_SEMANAL.min + 1));
+  const outros = [1, 2, 3, 4, 5, 6].filter((x) => !jogo || x < 6).sort((a, b) => hash(`${chave}:${a}`) - hash(`${chave}:${b}`));
+  return [0, ...outros.slice(0, q - 1)].sort((a, b) => a - b);
+}
 
 // Relatório da tarefa pedida ontem (dados atuais).
 function relatorio(ctx, tarefa) {
@@ -259,11 +188,16 @@ export function garantir(CAREER, ctx) {
     const o = (CAREER.ocorrencias || []).find((x) => x.chave === r.chave && x.nivel === "decisao");
     dec = { tema: "evento", origem: "evento", chave: r.chave, rota: r.rota, adiamentos0: (o && o.adiamentos) || 0, noticia: r.titulo, pergunta: r.sub, opcoes: [], padrao: null, delegavel: false };
   }
-  if (!dec && ctx.jogoHoje) dec = decisaoTatica(ctx, "jogo") || decisaoPostura(ctx);
-  if (!dec && ctx.diasParaJogo === 1) dec = decisaoTatica(ctx, "vespera");
-  if (!dec && ctx.posJogo) dec = decisaoCarga(ctx);
-  if (!dec) dec = escolherRotina(d, ctx);
+  // A cota da semana: decisão de rotina só se a semana ainda deve uma
+  // (dias planejados até hoje > decisões já feitas). Dia de jogo: livre.
+  const sem = ctx.semana || null;
+  if (!dec && !ctx.jogoHoje) {
+    const devidas = sem ? diasDeDecisao(sem.chave, sem.jogo).filter((x) => x <= sem.dia).length : Infinity;
+    const feitas = sem ? d.dias.filter((e) => e.semana === sem.chave && !e.livre).length : 0;
+    if (feitas < devidas) dec = escolherRotina(d, ctx) || null;
+  }
   // A notícia: relatório pedido ontem → fato real do clube → a do tema.
+  if (!dec) return livre(CAREER, d, ctx, sem);
   let titulo = null, origem = "boletim", tema = dec.tema;
   if (d.tarefa && d.tarefa.desde < ctx.data) {
     titulo = relatorio(ctx, d.tarefa); tema = "relatorio";
@@ -284,6 +218,14 @@ export function garantir(CAREER, ctx) {
     },
   };
   if (!entrada.jogo) delete entrada.jogo;
+  if (sem) entrada.semana = sem.chave;
+  guardar(d, entrada);
+  if (dec.tema !== "evento") d.temas[dec.tema] = ctx.data;
+  const noticia = origem === "boletim" ? { type: "comissao", mine: true, texto: titulo, dt: ctx.data, pe: ctx.per | 0, diario: true } : null;
+  return { entrada, criada: true, noticia };
+}
+
+function guardar(d, entrada) {
   d.dias.unshift(entrada);
   if (d.dias.length > MAX_DIAS) d.dias.length = MAX_DIAS;
   // Save enxuto: o dia passado e resolvido guarda só o que o histórico mostra.
@@ -292,7 +234,23 @@ export function garantir(CAREER, ctx) {
     if (e === entrada || !(x.resposta || x.outra) || !x.opcoes || (!x.opcoes.length && !x.pergunta)) continue;
     x.opcoes = []; x.pergunta = ""; delete x.padrao; delete x.prazo; delete x.adiamentos0; delete x.rota;
   }
-  if (dec.tema !== "evento") d.temas[dec.tema] = ctx.data;
+}
+// Dia sem decisão (DIARIO-RITMO-004): fechado desde o início, sem boletim.
+// A notícia é o relatório pedido antes (save antigo) ou o fato real do dia.
+function livre(CAREER, d, ctx, sem) {
+  let titulo = null, origem = "livre", tema = "livre";
+  if (d.tarefa && d.tarefa.desde < ctx.data) { titulo = relatorio(ctx, d.tarefa); origem = "boletim"; tema = "relatorio"; delete d.tarefa; }
+  if (!titulo && ctx.noticiasReais && ctx.noticiasReais.length) { titulo = ctx.noticiasReais[0]; origem = "evento"; tema = "evento"; }
+  if (!titulo && ctx.jogoHoje && ctx.partida) { titulo = `Dia de jogo: ${ctx.partida}`; tema = "jogo"; }
+  const entrada = {
+    data: ctx.data, clube: ctx.clube ? String(ctx.clube.id) : null, livre: true,
+    noticia: { titulo: titulo || "Dia sem decisões", origem, tema },
+    decisao: { id: `dia:${ctx.data}`, tema: "livre", origem: "livre", titulo: null, pergunta: "", opcoes: [], delegavel: false,
+      resposta: { opcao: "livre", rotulo: "Sem decisão", por: "auto", efeito: null, dt: ctx.data, pe: ctx.per | 0 } },
+  };
+  if (ctx.jogoHoje) entrada.jogo = true;
+  if (sem) entrada.semana = sem.chave;
+  guardar(d, entrada);
   const noticia = origem === "boletim" ? { type: "comissao", mine: true, texto: titulo, dt: ctx.data, pe: ctx.per | 0, diario: true } : null;
   return { entrada, criada: true, noticia };
 }
@@ -322,7 +280,7 @@ function aplicar(CAREER, acao, ctx) {
       CAREER.trainingPlan = defaultTrainingPlan(acao.esquema);
       return { ok: true, efeito: `Próxima semana de treino: ${ESQUEMA(acao.esquema).name}.` };
     }
-    case "conversa": case "promover": case "renovar": {
+    case "conversa": case "promover": case "renovar": case "comissao": {
       const fx = ctx.exec && ctx.exec[acao.tipo];
       if (!fx) return { ok: false, motivo: "indisponivel" };
       return fx(acao);

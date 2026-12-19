@@ -79,6 +79,32 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-19 — v13.30.0  (DIARIO-RITMO-004, branch `claude/new-session-ygru7q`)
+
+- **3 ou 4 decisões por semana; dia sem decisão passa direto** (aprovado
+  pelo Murilo em 19/12/2026). O diário sorteia, de forma determinística
+  pela semana, 3 ou 4 dias de decisão (a segunda sempre; o domingo de jogo
+  nunca), com os temas escalação e formação (sugestões da comissão, as
+  mesmas contas da tela da comissão), moral (conversa) e contrato
+  encerrando (renovação); propostas reais entram no dia em que chegam e
+  contam na cota. Os outros dias nascem livres (fechados, sem boletim) e
+  "Um dia" passa direto por eles. Saíram do diário a semana de treino, as
+  tarefas da comissão, foco individual, subir da base, recuperação
+  pós-jogo e a tática do dia de jogo (ações antigas seguem para entradas
+  pendentes). `aplicarItemDaComissao` (ponte.js) passou a ser a aplicação
+  única da tela da comissão e do diário; `comissaoFormacao` ganhou
+  `opcoes.ganhoMin`. Testes: `test_motor_diario.js` (13),
+  `test_motor_dia.js`, e2e do Início; `test_v2_inicio_noticias` na classe
+  longa.
+
+### 2026-12-19 — v13.29.0  (INICIO-DECISAO-003, branch `claude/new-session-ygru7q`)
+
+- **Decisão do dia compacta no Início** (aprovado pelo Murilo em
+  19/12/2026). A decisão pendente vira um cartão de uma linha (pergunta +
+  "Decidir ›"); opções, efeito e "Confirmar decisão" ficam numa folha
+  inferior, que fecha ao confirmar. "Decida o dia para avançar" abre a
+  folha.
+
 ### 2026-12-19 — v13.28.0  (DIARIO-PESSOAS-001, branch `claude/new-session-ygru7q`)
 
 - **Rotinas de pessoas no diário** (aprovado pelo Murilo em 19/12/2026).

@@ -45,9 +45,10 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
   // 1) Conversa.
   const a = await forcar("conversa", "conversa");
   await home();
+  await p.click(".nh-dec-open"); await p.waitForSelector(".nh-dec-sheet .nh-opt");
   const d1 = await p.evaluate(() => {
-    const sec = document.querySelector(".nh-hl");
-    return { q: sec.querySelector(".nh-q")?.textContent || "", opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent.trim()), status: sec.querySelector(".nh-status")?.textContent };
+    const sec = document.querySelector(".nh-hl"), sh = document.querySelector(".nh-dec-sheet");
+    return { q: sh.querySelector("#nh-dec-sq")?.textContent || "", opts: [...sh.querySelectorAll(".nh-opt")].map((o) => o.textContent.trim()), status: sec.querySelector(".nh-status")?.textContent };
   });
   const primeiro = a.nome.split(" ").slice(-1)[0];
   check("1) Atleta com 4 jogos no banco: a decisão do dia é a conversa (nome, moral, apoiar / prometer / deixar):",
@@ -76,7 +77,8 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
   // 3) Renovação.
   const r = await forcar("renovacao", "renovacao");
   await home();
-  const d3 = await p.evaluate(() => [...document.querySelectorAll(".nh-hl .nh-opt")].map((o) => o.textContent.trim()));
+  await p.click(".nh-dec-open"); await p.waitForSelector(".nh-dec-sheet .nh-opt");
+  const d3 = await p.evaluate(() => [...document.querySelectorAll(".nh-dec-sheet .nh-opt")].map((o) => o.textContent.trim()));
   const op = d3.find((t) => /^Renovar por \d anos$/.test(t));
   if (op) {
     await p.locator(".nh-opt", { hasText: op }).click();
