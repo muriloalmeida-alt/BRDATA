@@ -15,6 +15,46 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+INICIO-DECISAO-003 — Decisão do dia compacta no Início
+
+Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
+Antes: EM IMPLEMENTAÇÃO (19/12/2026).
+Pedido (Murilo, 19/12/2026): "A tela principal ficou muito poluída".
+Na pergunta de escopo (o que enxugar), escolheu só "Decisão compacta";
+manchete do clube, manchetes com filtro e faixa da semana ficam.
+Aprovação final: Murilo.
+
+Especificação (chapéu PM):
+- Pendente com opções: a seção "Decisão do dia · Pendente" mostra um
+  cartão de uma linha com a pergunta (até 2 linhas) e "Decidir ›". As
+  opções, o efeito e "Confirmar decisão" passam para uma folha inferior
+  (Sheet da v2: foco preso, Escape e toque no fundo fecham, "Cancelar").
+- Confirmar grava uma vez (como hoje) e fecha a folha; a seção vira a
+  linha de resolvida que já existe.
+- "Decida o dia para avançar" abre a folha da decisão (em vez de rolar
+  até ela com aviso).
+- Decisões reais sem opções (Responder / Deixar para depois), resolvida
+  e delegada: sem mudança.
+Fora de escopo: motor, save, outras seções do Início.
+
+Relatório (chapéu implementador, 19/12/2026):
+- carreira-v2/src/screens/NewsHome.tsx: DailyDecision com cartão
+  .nh-dec-open e folha .nh-dec-sheet (opções .nh-opt, .nh-confirm); o
+  estado de abertura fica na tela, para o botão de avançar abrir a folha.
+- carreira-v2/src/screens/newshome.css: cartão (borda dourada à
+  esquerda, toque ≥ 56 px) e superfícies da folha (fora de .nh, no portal).
+- Build em public/carreira/.
+- Testes ajustados ao cartão: _v2_carreira.js (resolverDecisoes abre a
+  folha antes de escolher), test_v2_home_noticias (2a: cartão ≤ 80 px,
+  sem opções na tela, folha com pergunta e opções no layout certo),
+  test_v2_inicio_noticias (2: o botão de avançar abre a folha),
+  test_v2_inicio (3c), test_v2_diario_pessoas.
+- v2: tipos, 227/227 unitários, build. E2e do Início: 6/6.
+Riscos: quem abria o Início e respondia num toque agora usa dois (abrir
+e escolher) mais o confirmar, como antes.
+
+⸻
+
 DIARIO-PESSOAS-001 — Rotinas de pessoas no diário do técnico
 
 Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
