@@ -390,6 +390,15 @@ export function renewalVerdict(p, newWage, duration) {
   return null;
 }
 
+// Renovação aceita (Elenco → Renovar e a decisão do diário): o salário
+// não cai e o contrato vai até a temporada + anos.
+export function aplicarRenovacao(p, salario, anos) {
+  const CAREER = carreiraAtual();
+  p.wage = Math.max(p.wage, salario);
+  p.contractUntil = CAREER.seasonYear + anos;
+  return p;
+}
+
 export function markLineupDirty() {
   const CAREER = carreiraAtual();
   if (CAREER.activeSchemeId != null) CAREER.activeSchemeId = null;

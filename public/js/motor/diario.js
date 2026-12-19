@@ -26,12 +26,20 @@
    mais nova primeiro, até MAX_DIAS. Save antigo: o diário começa na data
    atual (desde), sem história retroativa.
    Puro: recebe a carreira e o contexto do dia (montado em motor/jogo.js).
+
+   DIARIO-PESSOAS-001 (18/12/2026): rotinas de pessoas do elenco —
+   conversa (moral / promessa de minutos), foco individual de um jovem,
+   subir da base e renovação. Cada uma só entra quando a condição vale
+   (o contexto traz o atleta já filtrado) e alterna com as outras pelo
+   uso mais antigo. Os efeitos são os das regras de sempre: conversa,
+   promoção e renovação chegam por ctx.exec (funções do motor, montadas
+   em jogo.js); o plano individual usa treinoindividual.validarPlano.
 =================================================================== */
 import { defaultTrainingPlan, TRAINING_SCHEMES } from "./treino.js";
-import { RECUPERACAO_SEMANA } from "./treinoindividual.js";
+import { RECUPERACAO_SEMANA, validarPlano } from "./treinoindividual.js";
 
 export const MAX_DIAS = 45;
-export const TEMAS_DE_ROTINA = ["semana", "elenco"];
+export const TEMAS_DE_ROTINA = ["semana", "elenco", "conversa", "individual", "base", "renovacao"];
 const GRUPO_NOME = { G: "goleiros", D: "defensores", M: "meio-campistas", F: "atacantes" };
 const GRUPO_UM = { G: "goleiro", D: "defensor", M: "meio-campista", F: "atacante" };
 // Concordância: "1 goleiro", "3 goleiros"; "o goleiro" / "os goleiros".
@@ -41,6 +49,7 @@ const NUM = ["", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis"];
 const qtd = (n, um, varios) => `${n <= 6 ? NUM[n] : n} ${n === 1 ? um : varios}`;
 const primeiroNome = (s) => String(s || "").split(" ").slice(-1)[0];
 const ESQUEMA = (id) => TRAINING_SCHEMES.find((s) => s.id === id);
+const reais = (v) => (v >= 1000 ? `R$ ${Math.round(v / 1000).toLocaleString("pt-BR")} mil` : `R$ ${Math.round(v || 0)}`);
 
 function estadoDo(CAREER) {
   if (!CAREER.diario || typeof CAREER.diario !== "object") CAREER.diario = { desde: null, temas: {}, dias: [] };
@@ -139,6 +148,76 @@ function decisaoElenco(ctx) {
     padrao: "contratos",
   };
 }
+// ---------- rotinas de pessoas (DIARIO-PESSOAS-001) ----------
+// ctx.conversa: { id, nome, moral, banco, prometer } — conversa liberada.
+function decisaoConversa(ctx) {
+  const c = ctx.conversa;
+  if (!c) return null;
+  const n = primeiroNome(c.nome);
+  const motivo = c.banco >= 3 ? `está há ${c.banco} jogos no banco` : "anda desanimado";
+  const opcoes = [
+    { id: "apoiar", rotulo: "Conversar e apoiar", efeito: `Conversa de apoio: a moral de ${n} sobe (+12).`, acao: { tipo: "conversa", id: c.id, opcao: "apoiar" } },
+  ];
+  if (c.prometer) opcoes.push({ id: "prometer", rotulo: "Prometer minutos", efeito: `A moral de ${n} sobe (+10), com a expectativa de jogar 3 dos próximos 5 jogos da liga. Cumprida, mais moral; quebrada, a moral cai.`, acao: { tipo: "conversa", id: c.id, opcao: "prometer" } });
+  opcoes.push({ id: "depois", rotulo: "Deixar para depois", efeito: `${n} segue sem conversa por enquanto.`, acao: { tipo: "nenhum" } });
+  return {
+    tema: "conversa",
+    noticia: `${c.nome} pede uma conversa com o técnico`,
+    pergunta: `${n} ${motivo} (moral ${c.moral}). Como você conduz a conversa?`,
+    opcoes,
+    padrao: "apoiar",
+  };
+}
+// ctx.jovem: { id, nome, idade, overall, potencial, focos: [{ id, nome, valor }] }.
+function decisaoIndividual(ctx) {
+  const j = ctx.jovem;
+  if (!j || !j.focos || !j.focos.length) return null;
+  const n = primeiroNome(j.nome);
+  return {
+    tema: "individual",
+    noticia: `Comissão sugere um foco individual para ${j.nome}`,
+    pergunta: `${n}, ${j.idade} anos, overall ${j.overall} e potencial ${j.potencial}. Em que ele treina à parte nas próximas semanas?`,
+    opcoes: [
+      ...j.focos.slice(0, 2).map((f) => ({ id: `foco:${f.id}`, rotulo: `Foco em ${f.nome.toLowerCase()}`, efeito: `Plano individual: ${f.nome} (${f.valor}) recebe a tentativa semanal de +1, dentro do teto da temporada.`, acao: { tipo: "plano", id: j.id, atributo: f.id } })),
+      { id: "grupo", rotulo: "Seguir com o grupo", efeito: `${n} segue só no treino coletivo.`, acao: { tipo: "nenhum" } },
+    ],
+    padrao: "grupo",
+  };
+}
+// ctx.base: { id, nome, idade, overall, potencial, grupo, salario, alvo }.
+function decisaoBase(ctx) {
+  const b = ctx.base;
+  if (!b) return null;
+  const n = primeiroNome(b.nome);
+  return {
+    tema: "base",
+    noticia: `${b.nome} se destaca na base`,
+    pergunta: `${n}, ${b.idade} anos, ${GRUPO_UM[b.grupo] || "atleta"}, overall ${b.overall} (potencial ${b.potencial}). Já alcança ${b.alvo}. Subir para o elenco principal?`,
+    opcoes: [
+      { id: "promover", rotulo: `Promover ${n}`, efeito: `${n} vai para o elenco principal; o salário (${reais(b.salario)}/mês) entra na folha.`, acao: { tipo: "promover", id: b.id } },
+      { id: "manter", rotulo: "Manter na base", efeito: `${n} segue na base por enquanto.`, acao: { tipo: "nenhum" } },
+    ],
+    padrao: "manter",
+  };
+}
+// ctx.renovacao: { id, nome, overall, idade, salario, sugerido, anos: [2, 3] }.
+function decisaoRenovacao(ctx) {
+  const r = ctx.renovacao;
+  if (!r || !r.anos || !r.anos.length) return null;
+  const n = primeiroNome(r.nome);
+  return {
+    tema: "renovacao",
+    noticia: `Contrato de ${r.nome} vence no fim da temporada`,
+    pergunta: `${n}, overall ${r.overall}, ganha ${reais(r.salario)}/mês. O empresário aceita ${reais(r.sugerido)}/mês. Renovar?`,
+    opcoes: [
+      ...r.anos.map((a) => ({ id: `renovar:${a}`, rotulo: `Renovar por ${a} anos`, efeito: `Contrato até ${r.ate + a}, salário de ${reais(r.sugerido)}/mês (${r.sugerido > r.salario ? `+${reais(r.sugerido - r.salario)}` : "igual"} na folha).`, acao: { tipo: "renovar", id: r.id, salario: r.sugerido, anos: a } })),
+      { id: "depois", rotulo: "Deixar para depois", efeito: "O contrato segue vencendo no fim da temporada; dá para renovar depois no Elenco.", acao: { tipo: "nenhum" } },
+    ],
+    padrao: "depois",
+  };
+}
+const ROTINAS = { semana: decisaoSemana, elenco: decisaoElenco, conversa: decisaoConversa, individual: decisaoIndividual, base: decisaoBase, renovacao: decisaoRenovacao };
+
 // Relatório da tarefa pedida ontem (dados atuais).
 function relatorio(ctx, tarefa) {
   if (tarefa.tipo === "setor") {
@@ -151,7 +230,7 @@ function relatorio(ctx, tarefa) {
 }
 
 function escolherRotina(d, ctx) {
-  const viaveis = TEMAS_DE_ROTINA.map((t) => (t === "semana" ? decisaoSemana(ctx) : decisaoElenco(ctx))).filter(Boolean);
+  const viaveis = TEMAS_DE_ROTINA.map((t) => ROTINAS[t](ctx)).filter(Boolean);
   // Alterna: o tema usado há mais tempo (ou nunca) primeiro.
   viaveis.sort((a, b) => String(d.temas[a.tema] || "").localeCompare(String(d.temas[b.tema] || "")));
   return viaveis[0];
@@ -243,6 +322,20 @@ function aplicar(CAREER, acao, ctx) {
       CAREER.trainingPlan = defaultTrainingPlan(acao.esquema);
       return { ok: true, efeito: `Próxima semana de treino: ${ESQUEMA(acao.esquema).name}.` };
     }
+    case "conversa": case "promover": case "renovar": {
+      const fx = ctx.exec && ctx.exec[acao.tipo];
+      if (!fx) return { ok: false, motivo: "indisponivel" };
+      return fx(acao);
+    }
+    case "plano": {
+      const p = (CAREER.squad || []).find((x) => String(x.id) === String(acao.id));
+      const planos = { ...(CAREER.planosIndividuais || {}) };
+      const novo = { tipo: "atributo", atributo: acao.atributo };
+      if (!p || planos[String(p.id)] || !validarPlano(p, novo)) return { ok: false, motivo: "indisponivel" };
+      planos[String(p.id)] = novo;
+      CAREER.planosIndividuais = planos;
+      return { ok: true, efeito: `${primeiroNome(p.name)} começa o plano individual na próxima semana de treino.` };
+    }
     case "tarefa": {
       estadoDo(CAREER).tarefa = { ...acao.tarefa, desde: ctx.data };
       return { ok: true, efeito: acao.tarefa.tipo === "setor" ? `A comissão observa ${setorArt(acao.tarefa.grupo, acao.tarefa.qtd == null ? 2 : acao.tarefa.qtd)}; relatório amanhã.` : "A comissão revisa os contratos; relatório amanhã." };
@@ -252,7 +345,8 @@ function aplicar(CAREER, acao, ctx) {
 }
 
 // Responde a decisão do diário da data (exatamente uma vez).
-// ctx: { data, per }. por: "tecnico" | "comissao".
+// ctx: { data, per, exec? }. por: "tecnico" | "comissao". exec: as ações
+// do motor para conversa, promoção e renovação (ver jogo.js).
 export function responder(CAREER, data, opcaoId, por, ctx) {
   const e = entradaDe(CAREER, data);
   if (!e) return { ok: false, motivo: "sem-dia" };
@@ -260,7 +354,7 @@ export function responder(CAREER, data, opcaoId, por, ctx) {
   if (dec.resposta) return { ok: false, motivo: "ja-respondida", resposta: dec.resposta };
   const op = dec.opcoes.find((o) => o.id === opcaoId);
   if (!op) return { ok: false, motivo: "opcao-invalida" };
-  const r = aplicar(CAREER, op.acao, { data });
+  const r = aplicar(CAREER, op.acao, { data, exec: ctx && ctx.exec });
   if (!r.ok) return r;
   dec.resposta = { opcao: op.id, rotulo: op.rotulo, por, efeito: r.efeito || op.efeito, dt: data, pe: ctx && ctx.per != null ? ctx.per | 0 : 0 };
   return { ok: true, resposta: dec.resposta };
@@ -292,14 +386,14 @@ export function fechado(CAREER, data) {
 }
 
 // Delegação: a comissão responde a decisão de rotina (opção conservadora).
-export function delegarSePuder(CAREER, data, per) {
+export function delegarSePuder(CAREER, data, per, exec) {
   const e = entradaDe(CAREER, data);
   if (!e || fechado(CAREER, data) || !delegando(CAREER) || !e.decisao.delegavel || !e.decisao.padrao) return false;
-  const r = responder(CAREER, data, e.decisao.padrao, "comissao", { per });
+  const r = responder(CAREER, data, e.decisao.padrao, "comissao", { per, exec });
   if (!r.ok && r.motivo === "indisponivel") {
     // A opção padrão deixou de valer: "manter" é sempre seguro.
     const m = e.decisao.opcoes.find((o) => o.acao.tipo === "nenhum" || o.acao.tipo === "tarefa");
-    return !!(m && responder(CAREER, data, m.id, "comissao", { per }).ok);
+    return !!(m && responder(CAREER, data, m.id, "comissao", { per, exec }).ok);
   }
   return r.ok;
 }

@@ -79,6 +79,22 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-19 — v13.28.0  (DIARIO-PESSOAS-001, branch `claude/new-session-ygru7q`)
+
+- **Rotinas de pessoas no diário** (aprovado pelo Murilo em 19/12/2026).
+  Em dia sem fato real, o diário passa a oferecer decisões sobre pessoas do
+  elenco, cada uma só quando a situação existe e revezando com as rotinas
+  de treino e elenco: conversa com atleta insatisfeito (apoiar, prometer
+  minutos com 3+ rodadas pela frente, deixar), foco individual de um jovem
+  (dois atributos mais fracos da posição), subir da base (atleta que já
+  alcança o mais fraco do setor e cabe no teto) e renovação (2/3 anos pelo
+  salário sugerido). Efeitos pelas regras de sempre; a promoção
+  (`promoverAtleta`, virada.js) e a gravação da renovação
+  (`aplicarRenovacao`, clube.js) passaram a ser funções únicas usadas pelo
+  Elenco e pelo diário. Delegação: apoiar / seguir / manter / deixar.
+  Testes: verificações 11 e 12 de `test_motor_diario.js`,
+  `test_v2_diario_pessoas.js`.
+
 ### 2026-12-18 — v13.27.0  (HOME-NOTICIAS-002, branch `claude/new-session-ygru7q`)
 
 - **Refinamento do Início (Notícias)** (aprovado pelo Murilo em

@@ -178,7 +178,7 @@ function semear(seed) {
     assert.ok(passados.length >= 3, `${passados.length} ${JSON.stringify(r)}`);
     assert.ok(passados.filter((e) => e.decisao.origem === "boletim" && e.decisao.resposta && e.decisao.resposta.por === "comissao").length >= 3, JSON.stringify(passados.map((e) => e.decisao.resposta)));
     // Os ajustes manuais ficam: a comissão escolhe a opção conservadora.
-    assert.ok(passados.filter((e) => e.decisao.resposta && e.decisao.resposta.por === "comissao").every((e) => ["manter", "contratos"].includes(e.decisao.resposta.opcao)));
+    assert.ok(passados.filter((e) => e.decisao.resposta && e.decisao.resposta.por === "comissao").every((e) => ["manter", "contratos", "apoiar", "grupo", "depois"].includes(e.decisao.resposta.opcao)));
     // Proposta nascida hoje: decisão real, não delegável.
     const { C: C2, P: P2 } = await nova(19);
     await P2.definirDelegacao(true);
@@ -317,6 +317,105 @@ function semear(seed) {
     const C2 = { diario: null };
     const g3 = diario.garantir(C2, { data: "2026-03-02", per: 0, setores: [{ grupo: "G", qtd: 3, media: 58 }], contratos: [] });
     assert.strictEqual(g3.entrada.decisao.opcoes.find((o) => o.id === "setor").rotulo, "Observar os goleiros");
+  });
+
+  // DIARIO-PESSOAS-001 (18/12/2026): rotinas de pessoas do elenco.
+  await check("Pessoas (motor puro): cada rotina só aparece com a condição, alterna pelo uso, padrão seguro e opção que deixou de valer", async () => {
+    const setores = [{ grupo: "D", qtd: 6, media: 66 }];
+    const pessoas = {
+      conversa: { id: "c1", nome: "Rafael Souza", moral: 28, banco: 4, prometer: true },
+      jovem: { id: "j1", nome: "Lucas Prado", idade: 19, overall: 61, potencial: 78, focos: [{ id: "passe", nome: "Passe", valor: 55 }, { id: "visao", nome: "Visão de jogo", valor: 58 }] },
+      base: { id: "b1", nome: "Davi Lima", idade: 17, overall: 63, potencial: 80, grupo: "F", salario: 12000, alvo: "o nível do atacante mais fraco do elenco (62)" },
+      renovacao: { id: "r1", nome: "Caio Torres", overall: 74, idade: 27, salario: 90000, sugerido: 95000, anos: [2, 3], ate: 2026 },
+    };
+    // Sem pessoas no contexto: só as rotinas de antes (semana sem treino → elenco).
+    const C0 = { diario: null };
+    assert.strictEqual(diario.garantir(C0, { data: "2026-03-02", per: 0, setores, contratos: [] }).entrada.decisao.tema, "elenco");
+    // Com todas: 6 dias seguidos passam por todos os temas viáveis, sem repetir.
+    const C = { diario: null };
+    const treinoCtx = { atual: "equilibrio", recomendado: "recuperacao", motivo: "" };
+    const temas = [];
+    for (let d = 2; d <= 7; d++) {
+      const e = diario.garantir(C, { data: `2026-03-0${d}`, per: 0, setores, contratos: [], treino: treinoCtx, ...pessoas }).entrada;
+      temas.push(e.decisao.tema);
+      diario.responder(C, e.data, e.decisao.opcoes[e.decisao.opcoes.length - 1].id, "tecnico");
+    }
+    assert.deepStrictEqual(temas.slice().sort(), ["base", "conversa", "elenco", "individual", "renovacao", "semana"], JSON.stringify(temas));
+    // Padrões da delegação: apoiar, seguir com o grupo, manter na base, deixar a renovação.
+    const padrao = (tema) => { const Cx = { diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== tema).map((t) => [t, "2026-01-01"])), dias: [] } }; return diario.garantir(Cx, { data: "2026-03-02", per: 0, setores, contratos: [], ...pessoas }).entrada.decisao; };
+    const dc = padrao("conversa"), di = padrao("individual"), db = padrao("base"), dr = padrao("renovacao");
+    assert.deepStrictEqual([dc.padrao, di.padrao, db.padrao, dr.padrao], ["apoiar", "grupo", "manter", "depois"]);
+    assert.deepStrictEqual(dc.opcoes.map((o) => o.id), ["apoiar", "prometer", "depois"]);
+    assert.deepStrictEqual(di.opcoes.map((o) => o.rotulo), ["Foco em passe", "Foco em visão de jogo", "Seguir com o grupo"]);
+    assert.deepStrictEqual(dr.opcoes.map((o) => o.id), ["renovar:2", "renovar:3", "depois"]);
+    assert.ok(/Contrato até 2028, salário de R\$ 95 mil\/mês \(\+R\$ 5 mil na folha\)/.test(dr.opcoes[0].efeito), dr.opcoes[0].efeito);
+    // Sem promessa possível: só apoiar e deixar.
+    const semProm = diario.garantir({ diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } }, { data: "2026-03-02", per: 0, setores, contratos: [], conversa: { ...pessoas.conversa, prometer: false } }).entrada.decisao;
+    assert.deepStrictEqual(semProm.opcoes.map((o) => o.id), ["apoiar", "depois"]);
+    // Ação do motor chega por exec; sem exec, a opção fica indisponível.
+    const Ce = { diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } };
+    diario.garantir(Ce, { data: "2026-03-02", per: 0, setores, contratos: [], ...pessoas });
+    assert.strictEqual(diario.responder(Ce, "2026-03-02", "apoiar", "tecnico", {}).motivo, "indisponivel");
+    const visto = [];
+    const r = diario.responder(Ce, "2026-03-02", "apoiar", "tecnico", { exec: { conversa: (a) => { visto.push(a); return { ok: true, efeito: "ok" }; } } });
+    assert.ok(r.ok && r.resposta.efeito === "ok" && visto[0].id === "c1" && visto[0].opcao === "apoiar");
+    // Delegação com a ação que deixou de valer: cai na opção segura (deixar).
+    const Cd = { diario: { delegar: true, temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } };
+    diario.garantir(Cd, { data: "2026-03-02", per: 0, setores, contratos: [], ...pessoas });
+    assert.ok(diario.delegarSePuder(Cd, "2026-03-02", 0, { conversa: () => ({ ok: false, motivo: "indisponivel" }) }));
+    assert.strictEqual(diario.entradaDe(Cd, "2026-03-02").decisao.resposta.opcao, "depois");
+  });
+
+  await check("Pessoas (carreira real): conversa, foco individual, subir da base e renovação mudam o save com as regras de sempre", async () => {
+    const { C, P } = await nova(43);
+    const hoje = dia.relogio(C).data;
+    const forcar = (tema) => { C.diario = C.diario || { desde: hoje, temas: {}, dias: [] }; C.diario.dias = C.diario.dias.filter((e) => e.data !== hoje); C.diario.temas = Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== tema).map((t) => [t, "2000-01-01"])); };
+    const principal = C.squad.filter((p) => p.origin === "principal");
+    // Conversa: 4 jogos no banco, moral 40.
+    const banco = principal[5]; banco.benchStreak = 4; banco.morale = 40; delete banco.lastTalkRound; delete banco.promessaMinutos;
+    forcar("conversa"); await P.garantirDia();
+    let d = diario.entradaDe(C, hoje).decisao;
+    assert.strictEqual(d.tema, "conversa", JSON.stringify(d));
+    const alvo = C.squad.find((p) => String(p.id) === String(d.opcoes[0].acao.id));
+    const m0 = alvo.morale;
+    let r = await P.responderDia("prometer");
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.ok(alvo.morale > m0 && alvo.promessaMinutos && alvo.lastTalkRound === C.currentRound, JSON.stringify({ m0, m: alvo.morale, pm: alvo.promessaMinutos }));
+    assert.ok(!(await P.responderDia("apoiar")).ok, "segunda resposta");
+    // Foco individual: jovem com espaço até o potencial.
+    for (const p of C.squad) { p.benchStreak = 0; if ((p.morale || 70) <= 30) p.morale = 60; }
+    const jov = principal.find((p) => p.group !== "G" && p.status !== "contundido" && p !== alvo);
+    jov.age = 19; jov.potential = Math.min(99, jov.overall + 12); delete (C.planosIndividuais || {})[String(jov.id)];
+    for (const p of principal) if (p !== jov && p.age <= 21) p.age = 22;
+    forcar("individual"); await P.garantirDia();
+    d = diario.entradaDe(C, hoje).decisao;
+    assert.strictEqual(d.tema, "individual", JSON.stringify(d));
+    r = await P.responderDia(d.opcoes[0].id);
+    assert.ok(r.ok && C.planosIndividuais[String(jov.id)].tipo === "atributo" && C.planosIndividuais[String(jov.id)].atributo === d.opcoes[0].acao.atributo, JSON.stringify(C.planosIndividuais));
+    // Subir da base: atleta da base no nível do mais fraco do setor.
+    let jb = C.squad.find((p) => p.origin === "base");
+    if (!jb) { jb = { ...principal[8], id: "base_teste", origin: "base", age: 17 }; C.squad.push(jb); }
+    const pior = Math.min(...C.squad.filter((p) => p.origin === "principal" && p.group === jb.group).map((p) => p.overall));
+    jb.overall = pior + 1; jb.wage = 1000; jb.status = "ok";
+    C.finances.wageCap = Math.max(C.finances.wageCap, 10_000_000_000);
+    for (const p of C.squad) if (p.origin === "base" && p !== jb) p.overall = 1;
+    forcar("base"); await P.garantirDia();
+    d = diario.entradaDe(C, hoje).decisao;
+    assert.strictEqual(d.tema, "base", JSON.stringify(d));
+    const rev0 = C.baseRevealedCount || 0;
+    r = await P.responderDia("promover");
+    assert.ok(r.ok && jb.origin === "principal" && C.baseRevealedCount === rev0 + 1, JSON.stringify(r));
+    // Renovação: contrato vence nesta temporada.
+    for (const p of C.squad) if (p.contractUntil === C.seasonYear) p.contractUntil = C.seasonYear + 2;
+    const ren = principal.slice().sort((a, b) => b.overall - a.overall)[0];
+    ren.contractUntil = C.seasonYear; ren.morale = 70;
+    forcar("renovacao"); await P.garantirDia();
+    d = diario.entradaDe(C, hoje).decisao;
+    assert.strictEqual(d.tema, "renovacao", JSON.stringify(d));
+    const op = d.opcoes.find((o) => o.acao.tipo === "renovar");
+    const w0 = ren.wage;
+    r = await P.responderDia(op.id);
+    assert.ok(r.ok && ren.contractUntil === C.seasonYear + op.acao.anos && ren.wage === Math.max(w0, op.acao.salario), JSON.stringify({ r, ate: ren.contractUntil, w: ren.wage }));
   });
 
   console.log(`\n${n - failed}/${n} ok`);
