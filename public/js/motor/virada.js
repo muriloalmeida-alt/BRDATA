@@ -33,6 +33,7 @@ import * as temporada from "./temporada.js";
 import * as treino from "./treino.js";
 import * as calendario from "./calendario.js";
 import * as registro from "./registro.js";
+import { fmtBRL } from "./texto.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const teamById = (id) => timePorId(id);
@@ -1046,6 +1047,25 @@ export function autoLineup(squad, formation, includeBase = true) {
 }
 
 export const COMPETITION_SHORT = { brasileirao: "Série A", serie_b: "Série B", serie_c: "Série C" };
+
+// Promover ao elenco principal (Elenco → Promover e a decisão do diário,
+// DIARIO-PESSOAS-001). Mesma trava de teto salarial; conta para o
+// objetivo de revelar da base e para a conquista "Joia da Base".
+export function promoverAtleta(p) {
+  const CAREER = carreiraAtual();
+  if (!p) return { ok: false, motivo: "jogador-invalido" };
+  if (financas.wageBill(CAREER.squad) + p.wage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Promover esse jogador estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+  p.origin = "principal";
+  // Retenção/Engajamento — "revelar" um jogador da base (objetivo de
+  // temporada + conquista permanente "Joia da Base", que NUNCA
+  // reseta — 2 contadores separados de propósito, ver
+  // freshAchievementsState/OBJECTIVE_TEMPLATES.season).
+  registro.ensureObjectivesFresh();
+  registro.bumpObjective("season", "obj_reveal_base", 1);
+  CAREER.baseRevealedCount = (CAREER.baseRevealedCount || 0) + 1;
+  evaluateAlwaysCheckableAchievements();
+  return { ok: true };
+}
 
 export function evaluateAlwaysCheckableAchievements() {
   // "Veterano" usa a data de criação da CONTA (ME), que não é do save.

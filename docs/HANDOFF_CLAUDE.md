@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 DIARIO-PESSOAS-001 — Rotinas de pessoas no diário do técnico
 
-Status: REVISÃO DO PM NECESSÁRIA (19/12/2026).
-Antes: EM IMPLEMENTAÇÃO (18/12/2026); PRONTO PARA IMPLEMENTAÇÃO (18/12/2026).
+Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (19/12/2026); EM IMPLEMENTAÇÃO (18/12/2026); PRONTO PARA IMPLEMENTAÇÃO (18/12/2026).
 Pedido (Murilo, 18/12/2026, sobre capturas de produção do diário com só
 "Observar os goleiros / Revisar contratos" e a semana de treino): "O
 treinador tem apenas essas duas atividades? Ruim demais". Escolha na

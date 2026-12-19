@@ -32,7 +32,7 @@ import { FORMATIONS, TACTIC_AXES } from "./fechamento.js";
 import { ponte } from "./ponte.js";
 import { applyPressEffects, firePressConference } from "./posjogo.js";
 import { CALENDAR_PHASE_LABEL, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarOn, calendarWeek, runCalendarOffWeek, subPositionOf, transferWindowStatus } from "./semana.js";
-import { advanceSeason } from "./virada.js";
+import { advanceSeason, promoverAtleta } from "./virada.js";
 import * as financas from "./financas.js";
 import * as mercado from "./mercado.js";
 import * as treino from "./treino.js";
@@ -757,6 +757,70 @@ function avaliarPromessas() {
 // INICIO-NOTICIAS-001 (R3): o contexto do dia para o diário do clube
 // (dados atuais do save; nada inventado).
 const GRUPOS_DO_ELENCO = ["G", "D", "M", "F"];
+// DIARIO-PESSOAS-001: os quatro atributos principais de cada posição (foco
+// individual de um jovem: os dois mais fracos entre eles).
+const FOCOS_DA_POSICAO = { G: ["reflexos", "umContraUm", "jogoAereo", "posicionamento"], D: ["marcacao", "desarme", "cabeceio", "posicionamento"], M: ["passe", "visao", "primeiroToque", "resistencia"], F: ["finalizacao", "desmarque", "drible", "aceleracao"] };
+const moralDe = (p) => (p.morale == null ? 70 : p.morale);
+// As pessoas do elenco que pedem decisão hoje (cada uma ou null).
+function pessoasDoDia(CAREER, principal) {
+  const rodadas = estado.rodadasDaTemporada(CAREER);
+  const planos = CAREER.planosIndividuais || {};
+  const conv = principal.filter((p) => clube.canTalkTo(p)).sort((a, b) => moralDe(a) - moralDe(b) || (b.benchStreak || 0) - (a.benchStreak || 0))[0];
+  const jov = principal
+    .filter((p) => p.origin === "principal" && (p.age || 99) <= 21 && !planos[String(p.id)] && p.status !== "contundido" && FOCOS_DA_POSICAO[p.group] && (p.potential || 0) - (p.overall || 0) >= 5)
+    .sort((a, b) => ((b.potential || 0) - (b.overall || 0)) - ((a.potential || 0) - (a.overall || 0)) || (b.potential || 0) - (a.potential || 0))[0];
+  let jovem = null;
+  if (jov) {
+    const at = atributos.atributosDe(jov);
+    const idx = (id) => atributos.ATRIBUTOS.findIndex((a) => a.id === id);
+    const focos = FOCOS_DA_POSICAO[jov.group].map((id) => ({ id, nome: atributos.ATRIBUTOS[idx(id)].nome, valor: at[idx(id)] })).sort((a, b) => a.valor - b.valor).slice(0, 2);
+    jovem = { id: String(jov.id), nome: jov.name, idade: jov.age, overall: jov.overall, potencial: jov.potential, focos };
+  }
+  const folha = financas.wageBill(CAREER.squad);
+  const base = (CAREER.squad || [])
+    .filter((p) => p.origin === "base" && p.status !== "contundido" && folha + (p.wage || 0) <= CAREER.finances.wageCap)
+    .map((p) => { const xs = principal.filter((x) => x.origin === "principal" && x.group === p.group); return { p, pior: xs.length ? Math.min(...xs.map((x) => x.overall || 0)) : 0 }; })
+    .filter((c) => (c.p.overall || 0) >= c.pior)
+    .sort((a, b) => (b.p.overall || 0) - (a.p.overall || 0) || (b.p.potential || 0) - (a.p.potential || 0))[0];
+  let renovacao = null;
+  for (const p of principal.filter((x) => x.origin === "principal" && clube.isContractExpiring(x) && moralDe(x) >= 30).sort((a, b) => (b.overall || 0) - (a.overall || 0))) {
+    const sugerido = clube.suggestedRenewalWage(p);
+    const anos = [2, 3].filter((a) => !clube.renewalVerdict(p, sugerido, a));
+    if (anos.length) { renovacao = { id: String(p.id), nome: p.name, overall: p.overall, idade: p.age, salario: p.wage, sugerido, anos, ate: CAREER.seasonYear }; break; }
+  }
+  return {
+    conversa: conv ? { id: String(conv.id), nome: conv.name, moral: Math.round(moralDe(conv)), banco: conv.benchStreak || 0, prometer: !conv.promessaMinutos && CAREER.currentRound + promessas.PROMESSA.jogos - 1 <= rodadas } : null,
+    jovem,
+    base: base ? { id: String(base.p.id), nome: base.p.name, idade: base.p.age, overall: base.p.overall, potencial: base.p.potential, grupo: base.p.group, salario: base.p.wage || 0, alvo: base.pior ? `o nível do ${{ G: "goleiro", D: "defensor", M: "meio-campista", F: "atacante" }[base.p.group]} mais fraco do elenco (${base.pior})` : "uma vaga no setor" } : null,
+    renovacao,
+  };
+}
+// As ações do motor que a decisão do diário executa (mesmas regras das telas).
+function execDoDiario(CAREER) {
+  const achar = (id) => (CAREER.squad || []).find((x) => String(x.id) === String(id));
+  const nao = { ok: false, motivo: "indisponivel" };
+  return {
+    conversa({ id, opcao }) {
+      const p = achar(id);
+      if (!p || !clube.canTalkTo(p) || (opcao === "prometer" && p.promessaMinutos)) return nao;
+      const fx = clube.applyTalkEffect(p, opcao);
+      if (opcao === "prometer") promessas.prometerMinutos(p, { rodada: CAREER.currentRound, temporada: CAREER.seasonYear });
+      return { ok: true, efeito: `${fx.resultText} Moral: ${p.morale}.` };
+    },
+    promover({ id }) {
+      const p = achar(id);
+      if (!p || p.origin !== "base" || !promoverAtleta(p).ok) return nao;
+      clube.markLineupDirty();
+      return { ok: true, efeito: `${texto.abbreviateName(p.name)} sobe para o elenco principal.` };
+    },
+    renovar({ id, salario, anos }) {
+      const p = achar(id);
+      if (!p || !clube.isContractExpiring(p) || clube.renewalVerdict(p, salario, anos)) return nao;
+      clube.aplicarRenovacao(p, salario, anos);
+      return { ok: true, efeito: `${texto.abbreviateName(p.name)} renovou até ${p.contractUntil}, com salário de ${texto.fmtBRL(p.wage)}/mês.` };
+    },
+  };
+}
 export function contextoDoDia(CAREER) {
   const rel = dia.relogio(CAREER);
   if (!rel) return null;
@@ -805,6 +869,7 @@ export function contextoDoDia(CAREER) {
     decisaoReal: real ? { chave: real.chave, titulo: real.titulo, sub: real.sub, rota: real.rota } : null,
     setores,
     contratos: principal.filter((p) => p.contractUntil != null && Number(p.contractUntil) <= Number(CAREER.seasonYear)).map((p) => ({ nome: p.name, ate: p.contractUntil })),
+    ...pessoasDoDia(CAREER, principal),
   };
 }
 // Garante a entrada do diário de hoje (uma vez por data). Devolve
@@ -863,7 +928,7 @@ export function avancarRelogio(destino, opcoes = {}) {
   const podeVirar = () => {
     const r = dia.relogio(CAREER);
     diario.atualizar(CAREER, r.data, r.per);
-    return diario.fechado(CAREER, r.data) || diario.delegarSePuder(CAREER, r.data, r.per);
+    return diario.fechado(CAREER, r.data) || diario.delegarSePuder(CAREER, r.data, r.per, execDoDiario(CAREER));
   };
   const chegada = (dataAntes) => {
     const r = dia.relogio(CAREER);
@@ -1351,7 +1416,7 @@ export const comandosJogo = {
       const rel = CAREER && dia.relogio(CAREER);
       if (!rel) return { ok: false, motivo: "sem-semana" };
       if (ponte.avancando) return { ok: false, motivo: "em-andamento" };
-      const r = diario.responder(CAREER, rel.data, String(opcao || ""), "tecnico", { per: rel.per });
+      const r = diario.responder(CAREER, rel.data, String(opcao || ""), "tecnico", { per: rel.per, exec: execDoDiario(CAREER) });
       if (!r.ok) return r;
       const salvo = await ambiente.persistir();
       return salvo ? { ok: true, resposta: r.resposta } : { ok: false, motivo: ponte.erroGravacao || "falha" };

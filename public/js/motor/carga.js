@@ -26,7 +26,7 @@ import { ponteAvisar, ponteFim } from "./jogo.js";
 import { BOOST_ITEMS, nextOpponentId, ponte } from "./ponte.js";
 import { SUBPOS_LABEL, allMarketPlayers, ambiente, avisar, subPositionOf, syncCalendarToRound, transferWindowStatus } from "./semana.js";
 import { abbreviateName, fmtBRL } from "./texto.js";
-import { autoLineup, backfillPlayerPotential, buildLeagueSquads, buildSquad, computeBoardGoal, defaultSectorTactics, ensureUniquePlayerIds, evaluateAlwaysCheckableAchievements, initSponsorship, initialStadium, setupCup } from "./virada.js";
+import { autoLineup, backfillPlayerPotential, buildLeagueSquads, buildSquad, computeBoardGoal, defaultSectorTactics, ensureUniquePlayerIds, evaluateAlwaysCheckableAchievements, promoverAtleta, initSponsorship, initialStadium, setupCup } from "./virada.js";
 import * as financas from "./financas.js";
 import * as mercado from "./mercado.js";
 import * as treino from "./treino.js";
@@ -572,19 +572,8 @@ export async function handlePlayerAction(id, act) {
     // FASE 2 (b) — mesmo teto salarial checado em openDetail (que já
     // desabilita o botão) — reforçado aqui pro caso de handlePlayerAction
     // ser chamado de algum outro lugar no futuro sem passar por lá.
-    if (wageBillOf(CAREER.squad) + p.wage > CAREER.finances.wageCap) {
-      avisar(`Promover esse jogador estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).`, { type: "warn" });
-      return;
-    }
-    p.origin = "principal";
-    // Retenção/Engajamento — "revelar" um jogador da base (objetivo de
-    // temporada + conquista permanente "Joia da Base", que NUNCA
-    // reseta — 2 contadores separados de propósito, ver
-    // freshAchievementsState/OBJECTIVE_TEMPLATES.season).
-    ensureObjectivesFresh();
-    bumpObjective("season", "obj_reveal_base", 1);
-    CAREER.baseRevealedCount = (CAREER.baseRevealedCount || 0) + 1;
-    evaluateAlwaysCheckableAchievements();
+    const r = promoverAtleta(p);
+    if (!r.ok) { avisar(r.mensagem, { type: "warn" }); return; }
   } else if (act === "demote") {
     p.origin = "base";
     CAREER.lineup.starters = CAREER.lineup.starters.map((x) => (x === id ? null : x));
