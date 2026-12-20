@@ -79,6 +79,20 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.34.0  (AUDITORIA-TELAS-006 ciclo 3, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 3** (aprovado pelo
+  Murilo em 20/12/2026): acesso, criação de carreira e save (13 telas).
+  Abertura só com a marca e barra discreta; login "Entrar na sua conta"
+  com campos de 44 px, sem fotos de fundo; primeiro acesso "Carreira
+  criada" com o clube numa linha; boas-vindas curtas; assistente em barra
+  compacta (~110 px) com "Pular etapa" e "Continuar" lado a lado;
+  recompensa diária compacta. Nova carreira com títulos objetivos, busca
+  de países, divisões recolhíveis por país, copas agrupadas por quem
+  disputa, clubes em linhas comparáveis e revisão compacta. "Carreira
+  salva" com cartão "Em uso", backup e reinício em seções separadas.
+  Testes ajustados (acesso, temporada, inicio, login, jogos_mais).
+
 ### 2026-12-20 — v13.33.0  (AUDITORIA-TELAS-006 ciclo 2, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 2** (aprovado pelo

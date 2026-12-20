@@ -284,3 +284,147 @@
 .tl .nw-item.is-mine .nw-meta { color: var(--bd-accent); }
 .tl .pj-stay { width: 100%; }
 .tl .wk-sec { margin-top: 14px; }
+
+/* ---------- Ciclo 3: acesso, criação de carreira e save ---------- */
+/* Base das telas de acesso (.ac) no padrão: título 21, subtítulo 13,
+   seções 15/650 sem dourado, rodapé fixo sólido com CTA de 44. */
+.ac.tl { padding-bottom: 0; }
+.tl .ac-tl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 55px; padding: calc(var(--bd-safe-top) + 12px) var(--bd-gutter) 0; }
+.tl .ac-tl-head .wordmark { font-size: 29px; }
+.tl .ac-title { margin: 12px var(--bd-gutter) 0; font-weight: 700; font-size: 21px; line-height: 1.18; letter-spacing: 0; text-transform: none; text-align: left; }
+.tl .ac-sub { margin: 2px var(--bd-gutter) 0; font-size: 13px; line-height: 1.4; }
+.tl .ac-kicker { margin: 0; font-weight: 650; font-size: 15px; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+.tl .ac-sec { margin: 16px var(--bd-gutter) 0; padding-top: 12px; }
+.tl .ac-sec-text { margin: 4px 0 0; font-weight: 600; font-size: 14px; line-height: 1.4; }
+.tl .ac-match-line { margin: 4px 0 0; text-align: left; font-size: 12px; letter-spacing: 0; }
+.tl .ac-foot { margin: auto var(--bd-gutter) 0; padding-top: 16px; }
+.tl .ac-foot--sticky { margin: auto 0 0; padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); background: var(--bd-bg); border-top: 1px solid var(--bd-line); }
+.tl .ac-foot--sticky .cta { width: 100%; }
+.tl .lg-field { gap: 4px; font-size: 12px; font-weight: 500; }
+.tl .lg-field input { min-height: 44px; padding: 0 12px; border-color: var(--bd-line); border-radius: 9px; background: var(--tl-surface); font-size: 14px; }
+.tl .ac-clear svg { width: 18px; height: 18px; }
+
+/* TL-005: logo e progresso discreto, sem foto de fundo. */
+.ac-splash.tl { min-height: 100dvh; }
+.tl .ac-splash-body { gap: 14px; }
+.tl .ac-splash-body .ac-mark { width: 64px; }
+.tl .ac-bar { width: 120px; height: 3px; background: var(--bd-line); }
+.tl .ac-splash-label { font-size: 13px; color: var(--bd-muted); }
+
+/* TL-006: login compacto (campos 44, um CTA), sem foto de estádio. */
+.lg.tl .ac-head--center { padding-top: calc(var(--bd-safe-top) + 28px); }
+.lg.tl .ac-logo { width: min(168px, 50vw); }
+.lg.tl .ac-title { margin-top: 24px; }
+.tl .ac-form { gap: 12px; margin: 16px var(--bd-gutter) 0; }
+.tl .ac-form .cta { margin-top: 4px; }
+.tl .ac-signup { margin: 16px var(--bd-gutter) 0; padding-top: 12px; font-size: 13px; }
+.tl .ac-signup a { font-weight: 600; }
+
+/* TL-007: primeiro acesso — clube em linha, objetivo e próximo jogo. */
+.tl .fe-club { display: flex; align-items: center; gap: 12px; margin: 16px var(--bd-gutter) 0; padding: 10px 12px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); }
+.tl .fe-club-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl .fe-club-body b { font-weight: 650; font-size: 15px; }
+.tl .fe-club-body span { font-size: 12px; color: var(--bd-muted); }
+.tl .fe-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 0; font-size: 14px; }
+.tl .fe-team { display: inline-flex; align-items: center; gap: 6px; }
+.tl .fe-team b { font-weight: 600; }
+.tl .fe-x { color: var(--bd-muted); }
+
+/* TL-008: boas-vindas — etapa curta, ícone menor, progresso discreto. */
+.ob.tl .ob-body { padding: 16px var(--bd-gutter); }
+.tl .ob-icon { width: 48px; height: 48px; }
+.ob.tl .ob-title { margin: 16px 0 0; text-align: center; }
+.tl .ob-text { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.tl .ob-dots { gap: 6px; margin: 16px 0 0; }
+.tl .ob-dots li { width: 6px; height: 6px; background: var(--bd-line); }
+.tl .ob-dots li.is-on { width: 16px; border-radius: 3px; background: var(--bd-accent); }
+.tl .ob-skip { width: auto; min-height: 44px; padding: 0 4px; }
+
+/* TL-009: assistente — barra compacta; um passo e uma ação. */
+:root:has(.wz.tl) { --wz-h: calc(110px + var(--bd-safe-bottom)); }
+.wz.tl { padding: 10px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); background: var(--bd-bg); }
+.tl .wz-k { font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .wz-t { margin: 2px 0 0; font-weight: 600; font-size: 14px; line-height: 1.35; }
+.tl .wz-actions { flex-direction: row; align-items: center; gap: 12px; margin-top: 8px; }
+.tl .wz-skip { flex: none; width: auto; min-height: 44px; padding: 0 8px; }
+.tl .wz-next { flex: 1 1 0; width: auto; min-width: 0; padding: 0 16px; }
+
+/* TL-010: recompensa — sequência em grade simples, valor em destaque. */
+.rw.tl { padding-bottom: calc(var(--tl-tab-h) + var(--bd-safe-bottom)); }
+.tl .rw-days { gap: 6px; margin: 12px var(--bd-gutter) 0; }
+.tl .rw-day { min-height: 48px; padding: 6px 4px; align-items: center; border-color: var(--bd-line); border-radius: 9px; background: var(--tl-surface); }
+.tl .rw-day-k { font-size: 11px; font-weight: 500; text-transform: none; }
+.tl .rw-day b { font-size: 16px; }
+.tl .rw-day-ok { width: 16px; height: 16px; }
+.tl .rw-note { margin: 8px var(--bd-gutter) 0; font-size: 12px; line-height: 1.4; }
+.tl .rw-today { margin: 16px var(--bd-gutter) 0; padding-bottom: 12px; }
+.tl .rw-title { margin: 4px 0 0; font-weight: 700; font-size: 18px; }
+.tl .rw-sub { font-size: 13px; }
+.tl .rw-state { margin: 12px var(--bd-gutter) 0; font-size: 13px; }
+.tl .rw-foot { gap: 4px; }
+.tl .rw-foot.ac-foot--sticky { bottom: calc(var(--tl-tab-h) + var(--bd-safe-bottom)); padding-bottom: 8px; }
+
+/* TL-011..015: nova carreira — subtela "Nova carreira", etapa N de 5,
+   títulos objetivos, linhas de 14/12 com seleção verde. */
+.tl .nc-head .sub-head-ctx { justify-self: center; }
+.tl .nc-step { justify-self: end; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.tl .nc-progress { gap: 4px; margin: 8px var(--bd-gutter) 0; }
+.tl .nc-progress span { height: 3px; }
+.nc.tl .nc-title { margin-top: 12px; }
+.tl .nc-search { position: relative; display: block; margin: 12px var(--bd-gutter) 0; }
+.tl .nc-search input { width: 100%; min-height: 44px; padding: 0 44px 0 12px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); color: var(--bd-text); font: 14px var(--bd-font-text); }
+.tl .nc-search input:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 1px; }
+.tl .nc-search input::-webkit-search-cancel-button { display: none; }
+.tl .nc-empty { margin: 12px var(--bd-gutter) 0; font-size: 13px; color: var(--bd-muted); }
+.tl .nc-group { margin-top: 16px; }
+.tl .nc-group-title { margin: 0 var(--bd-gutter); font-weight: 650; font-size: 15px; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+.tl .nc-group-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tl .nc-group-btn:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.tl .nc-group-n { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--bd-muted); }
+.tl .nc-group-chev { width: 16px; height: 16px; color: var(--bd-muted); transform: rotate(90deg); transition: transform .15s; }
+.tl .nc-group-chev:not(.is-open) { transform: rotate(0deg); }
+.tl .ac-list { margin: 4px var(--bd-gutter) 0; }
+.tl .nc-list { margin-top: 4px; }
+.tl .ac-opt, .tl .ac-club { gap: 12px; min-height: 52px; padding: 6px 0; border-left: 0; }
+.tl .ac-opt-body b, .tl .nc-opt .ac-opt-body b { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.tl .ac-opt-body span { font-size: 12px; line-height: 1.4; }
+.tl .ac-radio, .tl .ac-ring { width: 20px; height: 20px; border-color: var(--bd-muted); }
+.tl .nc-box { border-radius: 5px; }
+.tl .ac-radio svg { width: 14px; height: 14px; }
+.tl .ac-club.is-on .ac-ring { box-shadow: inset 0 0 0 4px var(--bd-bg), inset 0 0 0 10px var(--bd-accent); }
+.tl .nc-err { margin: 4px var(--bd-gutter) 0; }
+.tl .nc-notice { margin: 12px var(--bd-gutter) 0; padding: 10px 11px; border: 1px solid #54482b; border-radius: 9px; background: #201e17; font-size: 13px; line-height: 1.4; }
+.tl .nc-summary { margin: 0 0 8px; font-size: 12px; }
+.tl .mo-toggle.nc-cup { min-height: 52px; padding: 6px 0; }
+.tl .nc-cup-body b { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.tl .nc-cup-body span { font-size: 12px; line-height: 1.4; }
+.tl .nc-list:has(> .nc-cup) { margin-top: 4px; }
+.tl .nc-name { margin-top: 12px; }
+.tl .ac-countries { gap: 8px; margin: 12px 0 0; }
+.tl .ac-chip { min-height: 44px; padding: 0 14px; border-color: var(--bd-line); font-size: 13px; font-weight: 600; }
+.tl .ac-chip.is-on { border-color: var(--bd-accent); color: var(--bd-accent); }
+.tl .nc-divs { margin-top: 8px; }
+.tl .nc-preview { gap: 8px; padding: 6px 0 10px; }
+.tl .nc-preview dt { font-weight: 500; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .nc-preview dd { font-size: 13px; line-height: 1.35; }
+.nc.tl .state { min-height: 0; padding: 24px var(--bd-gutter); font-size: 13px; }
+.tl .nc-rev-head { min-height: 44px; }
+.tl .nc-edit { font-size: 13px; }
+.tl .nc-rev .ac-clubline { gap: 12px; margin: 4px 0 0; }
+.tl .ac-clubline b { font-weight: 650; font-size: 15px; }
+.tl .ac-clubline span span { font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .nc-rev-text { margin: 2px 0 0; font-size: 14px; line-height: 1.4; }
+.tl .nc-rev-sub { font-size: 12px; }
+.tl .nc-rev-list { margin: 2px 0 0; font-size: 14px; }
+.tl .nc-rev-list li { padding: 2px 0; }
+.tl .nc-rev-count { font-size: 13px; }
+.tl .nc-rev-count b { font-weight: 700; font-size: 21px; }
+
+/* TL-110 / TL-136: save em uso numa linha, backup separado, risco à parte. */
+.tl .sv-card { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); }
+.tl .sv-card-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl .sv-card-body b { font-weight: 650; font-size: 15px; }
+.tl .sv-card-body span { font-size: 12px; line-height: 1.4; color: var(--bd-muted); }
+.tl .sv-badge { flex: none; padding: 2px 8px; border-radius: 10px; background: var(--tl-ok); color: var(--bd-accent); font-size: 12px; font-weight: 600; }
+.tl .sv-risk { padding-top: 4px; }
+.sv.tl { padding-bottom: calc(24px + var(--bd-safe-bottom)); }

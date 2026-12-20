@@ -459,7 +459,7 @@ function BackupSection({ career, local }: { career: Career; local: boolean }) {
   const situacao = local ? "Só neste aparelho (sem conta)" : copia === "em-dia" ? "Em dia"
     : copia === "conflito" ? "Diferente: a conta avançou em outro aparelho" : copia === "pendente" ? "Pendente: vai quando houver internet e sessão" : "—";
   return (<>
-    <section className="wk-sec" aria-labelledby="sv-b"><h2 className="kicker-caps" id="sv-b">Neste aparelho</h2>
+    <section className="wk-sec" aria-labelledby="sv-b"><h2 className="kicker-caps" id="sv-b">Backup e restauração</h2>
       <p className="wk-note">A carreira fica salva neste aparelho e pode ser jogada sem internet. Com internet e conta, uma cópia vai para a sua conta.</p>
       <Rows rows={[{ label: "Cópia na conta", value: situacao }]} />
     </section>
@@ -472,7 +472,7 @@ function BackupSection({ career, local }: { career: Career; local: boolean }) {
     </nav>
     {(msg || err) && <div className="pr-pad"><Status msg={msg} err={err} /></div>}
     {rep && (
-      <Sheet alert labelledBy="sv-rt" describedBy="sv-rd" onDismiss={busy ? undefined : () => setRep(null)}>
+      <Sheet alert className="tl" labelledBy="sv-rt" describedBy="sv-rd" onDismiss={busy ? undefined : () => setRep(null)}>
         <h2 id="sv-rt" className="sheet-title">{rep.from === "aparelho" ? "Substituir a cópia da conta?" : "Substituir a carreira deste aparelho?"}</h2>
         {rep.from === "aparelho"
           ? <p id="sv-rd" className="wk-sheet-text">A cópia da conta, que avançou em outro aparelho, passa a ser a deste ({career.clubName}, rodada {Math.min(career.currentRound, roundsOf(career))}). O progresso feito no outro aparelho deixa de estar na conta.</p>
@@ -498,20 +498,27 @@ export function SavesScreen({ career, local = false }: { career: Career; local?:
     location.assign(`${BASE}/`); // sem carreira, a v2 abre a criação (fase 2)
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr sv tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Sua carreira salva.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Carreira salva</h1>
       <p className="screen-sub">Uma carreira por conta, salva a cada ação neste aparelho.</p>
-      <section className="wk-sec" aria-labelledby="sv-c"><h2 className="kicker-caps" id="sv-c">Carreira atual</h2>
-        <Rows rows={[{ label: "Clube", value: career.clubName }, { label: "Temporada", value: String(career.seasonYear) }, { label: "Rodada", value: String(Math.min(career.currentRound, roundsOf(career))) },
-          { label: "Caixa", value: moneyShort(career.finances?.cash || 0) }, ...(last ? [{ label: "Última gravação", value: `${last.toLocaleDateString("pt-BR")} ${last.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` }] : [])]} />
+      <section className="wk-sec" aria-labelledby="sv-c"><h2 className="kicker-caps" id="sv-c">Em uso</h2>
+        <div className="sv-card">
+          <span className="sv-card-body">
+            <b>{career.clubName}</b>
+            <span>Temporada {career.seasonYear} · Rodada {Math.min(career.currentRound, roundsOf(career))} · Caixa {moneyShort(career.finances?.cash || 0)}</span>
+            {last && <span>Salva em {last.toLocaleDateString("pt-BR")} às {last.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+          </span>
+          <span className="sv-badge">Ativa</span>
+        </div>
       </section>
       <BackupSection career={career} local={local} />
-      <nav className="wk-sec" aria-label="Ações"><button type="button" className="row pr-row pr-danger" onClick={() => setAsk(true)}><span className="row-body"><span className="row-title">Reiniciar carreira</span><span className="row-sub">Apaga esta carreira e começa do zero</span></span><IconChevron className="row-chevron" /></button></nav>
+      <section className="wk-sec sv-risk" aria-labelledby="sv-r"><h2 className="kicker-caps" id="sv-r">Recomeçar</h2>
+        <button type="button" className="row pr-row pr-danger" onClick={() => setAsk(true)}><span className="row-body"><span className="row-title">Reiniciar carreira</span><span className="row-sub">Apaga esta carreira e começa do zero</span></span><IconChevron className="row-chevron" /></button>
+      </section>
       <Foot><Status err={err} /></Foot>
       {ask && (
-        <Sheet alert labelledBy="sv-t" describedBy="sv-d" onDismiss={busy ? undefined : () => { setAsk(false); setTyped(""); }}>
+        <Sheet alert className="tl" labelledBy="sv-t" describedBy="sv-d" onDismiss={busy ? undefined : () => { setAsk(false); setTyped(""); }}>
           <h2 id="sv-t" className="sheet-title">Apagar e reiniciar?</h2>
           <p id="sv-d" className="wk-sheet-text">Isso apaga sua carreira atual no {career.clubName} e começa do zero. Não dá para desfazer. Para confirmar, digite REINICIAR.</p>
           <input className="pr-input" aria-label="Digite REINICIAR para confirmar" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" />

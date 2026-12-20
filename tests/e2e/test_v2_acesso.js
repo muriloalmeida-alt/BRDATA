@@ -122,15 +122,15 @@ const { serverCareer, pelaNavegacao } = require("./_v2_carreira");
     edits: [...document.querySelectorAll(".nc-edit")].map((a) => new URL(a.href).pathname), count: Number(document.querySelector(".nc-rev-count b").textContent.replace(/\D/g, "")) }));
   await v2.click(".ac-foot .cta");
   await v2.waitForURL(/\/nova\/pronto$/, { timeout: 90000 });
-  await v2.waitForSelector(".ac-hero", { timeout: 20000 });
-  const fe = await v2.evaluate(() => ({ title: document.querySelector("h1").textContent, club: document.querySelector(".ac-hero b").textContent, kicker: document.querySelector(".ac-hero .ac-kicker").textContent,
+  await v2.waitForSelector(".fe-club", { timeout: 20000 });
+  const fe = await v2.evaluate(() => ({ title: document.querySelector("h1").textContent, club: document.querySelector(".fe-club b").textContent, kicker: document.querySelector(".fe-club-body span").textContent,
     objective: document.querySelector(".ac-sec-text")?.textContent || "", next: document.querySelector(".ac-match-line")?.textContent || null, cta: document.querySelector(".ac-foot .cta").textContent }));
   const created = await serverCareer(v2);
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).user);
   check("4) Revisão (clube, países, divisões, competições, atletas, cada uma com Editar); 'Iniciar carreira' cria a carreira (Série B, clube escolhido, Mercado só da Série B) e grava o nome; Primeira entrada com objetivo da prévia e próximo jogo sem horário:",
     review.club === pick && review.edits.join("|") === "/nova/clube|/nova|/nova/ligas|/nova/competicoes" && review.count > 300 && review.secs.some((t) => /Série B/.test(t))
       && created && created.competitionId === "serie_b" && created.clubName === pick && me.name === "Técnico Teste" && JSON.stringify(created.mundoConfig && created.mundoConfig.ligas) === '["serie_b"]'
-      && /começa agora/i.test(fe.title) && fe.club === pick && /Série B/.test(fe.kicker) && fe.objective === preview.Objetivo && (fe.next === null || !/\d{1,2}:\d{2}/.test(fe.next)) && /Ir para o clube/.test(fe.cta),
+      && fe.title === "Carreira criada" && fe.club === pick && /Série B/.test(fe.kicker) && fe.objective === preview.Objetivo && (fe.next === null || !/\d{1,2}:\d{2}/.test(fe.next)) && /Ir para o clube/.test(fe.cta),
     JSON.stringify({ review, fe, comp: created && created.competitionId, cfg: created && created.mundoConfig }));
 
   // 5) Recompensa diária.

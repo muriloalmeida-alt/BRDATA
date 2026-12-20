@@ -52,15 +52,14 @@ export function DailyReward({ onClaimed }: { onClaimed: () => void }) {
   };
 
   return (
-    <div className="ac rw">
+    <div className="ac rw tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBackTo(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
         <Wordmark />
         <span className="sub-head-ctx">Recompensa</span>
       </header>
-      <h1 className="screen-title">Bom ter você aqui.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Sua sequência de recompensas.</p>
+      <h1 className="screen-title">Recompensa diária</h1>
+      <p className="screen-sub">Dia {r.dia} de 7 da sua sequência.</p>
       <ol className="rw-days" aria-label={`Sequência: dia ${r.dia} de 7`}>
         {r.ciclo.map((d) => {
           const done = d.dia < r.dia || (r.recebidaHoje && d.dia === r.dia);
@@ -76,7 +75,7 @@ export function DailyReward({ onClaimed }: { onClaimed: () => void }) {
       </ol>
       <p className="rw-note">Sequência de 1 a 7 dias. Pular um dia recomeça do dia 1.</p>
       <section className="rw-today" aria-labelledby="rw-k">
-        <h2 className="kicker-caps" id="rw-k">Recompensa do dia</h2>
+        <h2 className="kicker-caps" id="rw-k">Hoje</h2>
         <p className="rw-title">{rewardTitle(today.tipo, today.valor)}</p>
         <p className="rw-sub">{rewardSub(today.tipo, today.valor)}</p>
       </section>

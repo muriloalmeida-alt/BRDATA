@@ -34,11 +34,11 @@ export function Tutorial({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <div className="ac ob">
-      <header className="ac-head"><Wordmark /><span /><button type="button" className="link-back ob-skip" onClick={finish}>Pular</button></header>
+    <div className="ac ob tl">
+      <header className="ac-tl-head"><Wordmark /><button type="button" className="link-back ob-skip" onClick={finish}>Pular</button></header>
       <div className="ob-body">
         <svg className="ob-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[s.icon]}</svg>
-        <h1 className="ac-title ac-title--center ob-title" data-screen-title>{s.title}</h1>
+        <h1 className="ac-title ob-title" data-screen-title>{s.title}</h1>
         <p className="ob-text">{s.text}</p>
         <ol className="ob-dots" aria-label={`Tela ${i + 1} de ${TUTORIAL.length}`}>
           {TUTORIAL.map((_, k) => <li key={k} className={k === i ? "is-on" : ""} aria-current={k === i ? "step" : undefined} />)}
@@ -79,12 +79,12 @@ export function WizardBar({ step, onFinished }: { step: WizardStep; onFinished: 
     }
   };
   return (
-    <aside className="wz" aria-label="Assistente de início">
+    <aside className="wz tl" aria-label="Assistente de início">
       <p className="wz-k">Assistente de início · Passo {step.n} de {WIZARD.length}</p>
       <p className="wz-t">{step.title}</p>
       {err && <p className="inline-error wz-err" role="alert">{err}</p>}
       <div className="wz-actions">
-        <button type="button" className="link-back wz-skip" disabled={busy} onClick={() => go(false)}>Pular esta etapa</button>
+        <button type="button" className="link-back wz-skip" disabled={busy} onClick={() => go(false)}>Pular etapa</button>
         <button type="button" className="cta wz-next" aria-disabled={busy || undefined} onClick={() => go(true)}>{busy ? "Aguarde…" : last ? "Começar a temporada" : "Continuar"}</button>
       </div>
     </aside>

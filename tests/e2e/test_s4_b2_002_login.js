@@ -1,6 +1,6 @@
 // Tela de login (S4-B2-002, issue #13), na carreira oficial (v2, em / sem
 // sessão). O teste anterior travava os tokens e os 4 estados da tela de
-// login da versão antiga; a v2 tem a própria tela ("Volte para o jogo.").
+// login da versão antiga; a v2 tem a própria tela ("Entrar na sua conta").
 // L6a (sem a tela antiga): os mesmos 4 estados, pela v2.
 //  1) Padrão: e-mail, senha, "Entrar" e "Criar conta"; cores pelos tokens
 //     do design system (--bd-*).
@@ -25,7 +25,7 @@ const { base, signup } = require("./_v2_carreira");
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".ac-form", { timeout: 30000 });
   const token = (name) => page.evaluate((n) => {
-    const el = document.createElement("span"); el.style.color = `var(${n})`; document.body.appendChild(el);
+    const el = document.createElement("span"); el.style.color = `var(${n})`; (document.querySelector(".tl") || document.body).appendChild(el);
     const c = getComputedStyle(el).color; el.remove(); return c;
   }, name);
 
@@ -38,7 +38,7 @@ const { base, signup } = require("./_v2_carreira");
     tokens: getComputedStyle(document.documentElement).getPropertyValue("--bd-danger").trim().length > 0,
   }));
   check("1) Padrão: login da v2 com e-mail, senha, 'Entrar' e 'Criar conta'; tokens do design system definidos:",
-    t1.h1 === "Volte para o jogo." && t1.campos.join() === "E-mail,Senha" && t1.cta === "Entrar" && !t1.ctaOff && t1.criar === "/brasileirao?signup=1" && t1.tokens, JSON.stringify(t1));
+    t1.h1 === "Entrar na sua conta" && t1.campos.join() === "E-mail,Senha" && t1.cta === "Entrar" && !t1.ctaOff && t1.criar === "/brasileirao?signup=1" && t1.tokens, JSON.stringify(t1));
 
   // 2) Campos vazios: erro local, sem chamar o servidor.
   let chamadas = 0;
