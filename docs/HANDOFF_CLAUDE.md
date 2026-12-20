@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 HOME-REDESIGN-005 — Redesign da Home (Notícias) do TL Manager
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026), aguardando 2 escolhas do
-Murilo nos pontos em conflito (abaixo).
+Status: REVISÃO DO PM NECESSÁRIA (20/12/2026).
+Antes: EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): documento de produto/UX "Touchline — TL
 Manager | Redesign da Home (Notícias)", guardado em
 docs/carreira-v2/home-redesign/TL_Manager_Home_Redesign.md (requisitos
@@ -30,11 +30,77 @@ newshome.css e o modelo de notícias do Início em domain/day.ts). Motor,
 save, geração de notícias/decisões, regras de avanço e outras telas ficam
 como estão.
 
-Pontos em conflito com o que já foi aprovado (perguntados ao Murilo):
-- Decisão pendente: o documento põe as opções direto no cartão; a
-  INICIO-DECISAO-003 (aprovada em 19/12) pôs as opções numa folha.
-- Dia de jogo: o documento não prevê o cartão com foto da
-  HOME-NOTICIAS-002; a hierarquia pede o cartão único "Próximo jogo".
+Conflitos decididos pelo Murilo (20/12/2026), os dois "Seguir o redesign":
+- Decisão pendente: opções direto no cartão; sai a folha da INICIO-DECISAO-003.
+- Dia de jogo: cartão único "Próximo jogo" com "Hoje" e "Preparar partida";
+  sai o cartão com foto da HOME-NOTICIAS-002.
+
+Relatório (chapéu implementador)
+
+O que mudou na Home (tudo sob .nh, paleta local do documento, fonte única
+--bd-font-text; DS global e outras telas intactos):
+- HOME-01 Cabeçalho ~55 px: marca, sino com contador e escudo (sem nome e
+  ano do clube na tela; continuam no rótulo acessível do escudo).
+- HOME-02 "Notícias" 21 px/700 com a contagem à direita ("Jogo em N dias",
+  "Jogo amanhã", "Jogo hoje"); linha cinza com a data completa e o ano
+  ("Segunda, 6 de março de 2023 · Manhã"). Calendário de 7 colunas
+  iguais ("Seg 6"…), hoje em lima, dia do jogo com contorno verde
+  discreto, dias passados em cinza, raio 7 px.
+- HOME-03 Decisão do dia: pendente = status dourado, a chamada curta em
+  14 px, a explicação como contexto e as opções reais no cartão (2 curtas
+  lado a lado com 8 px; longas ou 3+ empilhadas). Escolher mostra o
+  efeito e "Confirmar decisão"; erro mantém pendente com a mensagem;
+  toque repetido não grava duas vezes. Resolvida = uma linha (check,
+  opção, chevron) com "Resolvida" em verde; os detalhes mostram o efeito
+  e "Decidida pela comissão." só quando foi a comissão. "Decidido por
+  você" saiu de todos os estados da Home (inclusive do corpo das
+  notícias). O CTA com decisão pendente rola até o cartão e explica.
+- HOME-04 Alertas compactos (sem o título "Aguardam você"): ícone
+  pequeno, texto, chevron para o destino (lesionado/suspenso → Elenco;
+  propostas, escalação, amistoso, recompensa como antes).
+- HOME-05 Próximo jogo: título à esquerda, "Competição · Rodada N" à
+  direita; um cartão com a data relativa (Hoje/Amanhã/"Dom, 12 mar"),
+  os dois escudos reais, mandante × visitante e chevron para o
+  Pré-jogo; divisória com a posição e os últimos 5 (V/E/D nas cores do
+  documento). Vale também no dia do jogo. Estado vazio honesto.
+- HOME-07 "Últimas notícias" + "Ver todas (N) ›": linhas (não cartões),
+  ícone monocromático, "categoria · data relativa", manchete, chevron só
+  quando abre; a primeira com conteúdo abre sozinha uma vez por dia (o
+  que o técnico fecha não reabre); até 8 notícias reais; placar repetido
+  e a manchete da decisão do dia não se repetem; sem divisão por dia.
+  As decisões respondidas ficam no histórico. "Ver todas" abre o
+  histórico completo (/?filtro=todas) com o filtro único e os dias.
+- HOME-08 Rodapé: CTA 44 px, raio 9 px, lima com texto escuro e seta, a
+  16 px das bordas e 8 px acima do menu; abas de 44 px, ícone 22 px,
+  3 px até o rótulo, topo 8 px, só a ativa verde; área segura somada uma
+  vez; o conteúdo compensa embaixo (a última notícia termina acima do CTA).
+
+Arquivos: carreira-v2/src/screens/NewsHome.tsx, newshome.css,
+domain/day.ts (fullDate/period/countdown, matchDateLabel, homeNews),
+App.tsx (modo histórico quando há ?filtro=), public/carreira (build);
+testes e2e test_v2_home_noticias (reescrito para o redesign),
+test_v2_inicio, test_v2_dia, test_v2_diario_pessoas,
+test_v2_inicio_noticias, _v2_carreira.js (opções no cartão).
+
+Testes: v2 tsc + 228 unitários + build OK; e2e da área 6/6 (Home,
+Início, Dia, Pessoas, Início/Notícias, Semana); suíte completa: ver abaixo.
+Medidas (test_v2_home_noticias): 320/360/375/390/414/430 e 375×600 sem
+rolagem horizontal e sem alvo < 44 px em todos os estados; CTA 44 px,
+8 px do menu, 16 px das bordas; abas 44 px.
+Evidências: docs/carreira-v2/home-redesign/evidencias/ (pendente 390 e
+320, escolhida, resolvida e detalhe, dia de jogo 390/320, depois do
+jogo, notícias fechadas, Ver todas, fim da rolagem, tela curta,
+medidas.json).
+
+Divergências e riscos:
+- A "pergunta" do diário às vezes é o texto explicativo e a manchete é a
+  chamada curta: a Home põe a mais curta em destaque e a outra como
+  contexto (sem mudar o motor).
+- Capturas de página inteira mostram o CTA e o menu fixos no meio (efeito
+  da captura); a de fim de rolagem mostra a posição real.
+- O "Decidido por você:" é tirado só do corpo das notícias na Home; o
+  histórico ("Ver todas", filtro Decisões) continua mostrando a origem.
+Recomendação: aprovar.
 
 ⸻
 
