@@ -178,7 +178,7 @@ const base = "http://localhost:8787";
     s8.lastBoardRequestRound === s8.currentRound && !!s8.boardDecision && /4 rodadas/.test(o8.wait) && o8.dis === "true", JSON.stringify({ o8, last: s8.lastBoardRequestRound }));
 
   // 9) Saves.
-  await go("/saves", "Sua carreira salva.");
+  await go("/saves", "Carreira salva");
   await at360("saves");
   await v2.locator("button.pr-row", { hasText: "Reiniciar carreira" }).click();
   await v2.waitForSelector("#sv-t");

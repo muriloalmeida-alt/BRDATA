@@ -17,13 +17,16 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 2 APROVADO (Murilo, 20/12/2026, "Aprovado"; código commitado
-e PR aberto) — escalação, partida e pós-jogo (seção 04_partida, 24 telas).
-Próximo: ciclo 3 (criação/save).
+Status: CICLO 3 APROVADO (Murilo, 20/12/2026, "Aprovado"; código commitado e
+PR aberto) — criação e save: seção
+02_acesso inteira (TL-005 a 015) + Carreiras salvas (TL-110) e Backup e
+restauração (TL-136), 13 telas.
+Ciclo 2 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #218) —
+escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -52,6 +55,84 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 3 (chapéu implementador)
+
+Escopo: TL-005 a 015 (acesso e criação de carreira) e TL-110 / TL-136
+(save e backup). Todas ligam a classe .tl; folhas de confirmação também.
+Sem mudança de regra, motor ou save.
+
+Por tela:
+- TL-005 Carregamento: só a marca, a barra discreta e "Carregando…" (13,
+  cinza), no fundo da Home; sai a foto do túnel. O fluxo de carregamento
+  e os estados de erro de cada tela não mudaram.
+- TL-006 Login: logo completa menor, título "Entrar na sua conta" (sai
+  "Volte para o jogo."), campos de 44 px, erro junto ao formulário, um CTA;
+  sai a foto do estádio.
+- TL-007 Primeiro acesso: "Carreira criada", clube numa linha (escudo 48,
+  competição · temporada), "Objetivo da diretoria" e "Próximo jogo" em uma
+  linha com escudos 20; "Ir para o clube" fixo no rodapé (entra uma vez,
+  com replace, como antes).
+- TL-008 Boas-vindas: ícone 48, título 21, texto 14, pontos de progresso
+  pequenos; "Pular" e "Avançar/Começar" como antes (não reabre).
+- TL-009 Assistente: barra compacta (passo em 12 cinza, tarefa 14/600),
+  "Pular etapa" e "Continuar" lado a lado; a barra ocupa ~110 px em vez de
+  ~186 e não cobre o CTA da tela.
+- TL-010 Recompensa: "Recompensa diária" com "Dia N de 7", grade de 7 dias
+  compacta, "Hoje" com o valor em 18/700; resgate e estado "Já recebida"
+  como antes.
+- TL-011 Países: título "Países", busca por nome (sem acento), grupos por
+  região em 15/650, linhas 14/12 com caixa verde, contador no rodapé.
+- TL-012 Divisões: grupos por país que recolhem (contador "1 de 3"); a
+  seleção fica ao recolher.
+- TL-013 Copas: agrupadas por quem disputa (Brasil, América do Sul,
+  Europa); a linha mostra só o critério (sai o "Com clube da …" repetido);
+  "Não se aplica ao seu clube" continua.
+- TL-014 Clube e treinador: nome do treinador em campo de 44, filtros de
+  país/divisão em chips de 44, clubes em linhas comparáveis (escudo 32,
+  nome, cidade) e prévia (elenco, orçamento, objetivo) sem caixa-alta.
+- TL-015 Revisão: seções compactas com "Editar" em cada uma, contagem de
+  atletas e um CTA; criação única e erro mantendo o rascunho como antes.
+- TL-110 Carreira salva: título "Carreira salva", cartão "Em uso" (clube,
+  temporada, rodada, caixa, data e hora da gravação e selo "Ativa"),
+  backup numa seção própria e "Reiniciar carreira" separado em "Recomeçar".
+- TL-136 Backup e restauração: seção "Backup e restauração" (situação da
+  cópia, exportar, importar, trazer a cópia da conta); a confirmação de
+  substituir continua com "Manter a atual" em destaque e a validação do
+  arquivo antes de restaurar.
+
+Divergências / decisões para o PM:
+1. TL-110 pede "carreiras salvas" com lista; o jogo tem uma carreira por
+   conta. Mantive uma linha só ("Em uso") e o título no singular.
+2. TL-012 pede grupos expansíveis: ficam abertos por padrão e recolhem
+   por toque; a escolha não muda ao recolher.
+3. TL-010 é P2 e entrou por ser da mesma seção (02_acesso).
+
+Testes ajustados: test_v2_acesso (primeira entrada .fe-club, título),
+test_v2_temporada (primeira entrada .fe-club), test_v2_inicio e
+test_s4_b2_002_login (título do login; o token de erro é lido dentro da
+tela .tl), test_v2_jogos_mais (título "Carreira salva").
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (acesso, inicio,
+login, onboarding, onboarding_mundo, assistente_inicio, jogos_mais,
+offline, mundo, sistema, foco, temporada, saf) ok; suíte completa
+249/249.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo3/{antes,depois}/
+(24 capturas de cada lado, incluindo erro de login, países vazio, clube
+sem escolha e as folhas de reiniciar e restaurar).
+
+Arquivos: carreira-v2/src/screens/Access.tsx, NewCareer.tsx,
+Onboarding.tsx, DailyReward.tsx, More.tsx (Saves e Backup),
+styles/tl.css; public/carreira (build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 13 telas (respiro do topo, título
+21, seções 15/650, linhas 14/12, CTA 44, sem caixa-alta dourada), busca e
+contador nos países, grupos nas divisões e copas, linhas comparáveis de
+clube, revisão compacta, save com backup e risco separados. Pendentes —
+validação em Safari/iPhone PWA (fora do alcance aqui) e as divergências
+acima.
 
 Relatório do ciclo 2 (chapéu implementador)
 

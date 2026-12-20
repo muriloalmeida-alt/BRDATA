@@ -20,8 +20,7 @@ export const NEW = `${BASE}/nova`;
 // Abertura / carregamento inicial (CAP01-T01).
 export function Splash({ label = "Carregando…" }: { label?: string }) {
   return (
-    <div className="ac-splash" role="status" aria-live="polite">
-      <div className="ac-splash-bg" aria-hidden="true" />
+    <div className="ac-splash tl" role="status" aria-live="polite">
       <div className="ac-splash-body">
         <img className="ac-mark ac-splash-mark" src="/img/touchline/marca-t.webp" alt="Touchline" width="198" height="160" />
         <span className="ac-bar" aria-hidden="true" />
@@ -53,9 +52,10 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     }
   };
   return (
-    <div className="ac ac--stadium">
+    <div className="ac tl lg">
       <header className="ac-head ac-head--center"><img className="ac-logo" src="/img/touchline/logo-completa.webp" alt="Touchline — Modo Carreira" width="1200" height="664" /></header>
-      <h1 className="ac-title ac-title--center">Volte para o jogo.</h1>
+      <h1 className="ac-title">Entrar na sua conta</h1>
+      <p className="ac-sub">Use o e-mail e a senha do Touchline.</p>
       <form className="ac-form" onSubmit={submit} noValidate>
         <label className="lg-field"><span>E-mail</span>
           <input type="email" inputMode="email" autoComplete="username" autoCapitalize="off" spellCheck={false} placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -74,26 +74,26 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 // Primeira entrada (CAP01-T06).
 export function FirstEntryScreen({ home }: { home: HomeModel }) {
   return (
-    <div className="ac">
-      <header className="ac-head"><Wordmark /><span /><span /></header>
-      <h1 className="ac-title ac-title--caps ac-title--center">Seu trabalho começa agora.</h1>
-      <div className="ac-hero">
-        <Crest team={home.club.crest} size={88} />
-        <b>{home.club.name}</b>
-        <span className="ac-kicker ac-kicker--center">{home.competition} · {home.club.season}</span>
+    <div className="ac tl fe">
+      <header className="ac-tl-head"><Wordmark /></header>
+      <h1 className="ac-title">Carreira criada</h1>
+      <p className="ac-sub">Tudo pronto para o seu primeiro dia.</p>
+      <div className="fe-club">
+        <Crest team={home.club.crest} size={48} />
+        <span className="fe-club-body"><b>{home.club.name}</b><span>{home.competition} · {home.club.season}</span></span>
       </div>
       <section className="ac-sec" aria-labelledby="fe-obj">
-        <h2 className="ac-kicker" id="fe-obj">Objetivo</h2>
+        <h2 className="ac-kicker" id="fe-obj">Objetivo da diretoria</h2>
         <p className="ac-sec-text">{home.objective || "A diretoria ainda não definiu o objetivo."}</p>
       </section>
       {home.next && (
         <section className="ac-sec" aria-labelledby="fe-next">
           <h2 className="ac-kicker" id="fe-next">Próximo jogo</h2>
-          <div className="ac-match">
-            <span className="ac-match-team"><Crest team={home.next.home} size={48} /><b>{home.next.home.name}</b></span>
-            <span className="ac-match-vs" aria-label="contra">×</span>
-            <span className="ac-match-team"><Crest team={home.next.away} size={48} /><b>{home.next.away.name}</b></span>
-          </div>
+          <p className="fe-vs">
+            <span className="fe-team"><Crest team={home.next.home} size={20} /><b>{home.next.home.name}</b></span>
+            <span className="fe-x" aria-label="contra">×</span>
+            <span className="fe-team"><Crest team={home.next.away} size={20} /><b>{home.next.away.name}</b></span>
+          </p>
           <p className="ac-match-line">{home.next.line}</p>
         </section>
       )}

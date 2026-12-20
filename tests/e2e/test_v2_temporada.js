@@ -119,8 +119,8 @@ const base = "http://localhost:8787";
   await v2.click(".co .cal-foot .cta");
   await v2.waitForSelector("#co-t", { timeout: 5000 });
   await v2.click('[role="dialog"] .cta');
-  await v2.waitForSelector(".ac-hero", { timeout: 60000 });
-  const first = await v2.evaluate(() => ({ url: location.pathname, text: document.querySelector(".ac-hero")?.textContent || "" }));
+  await v2.waitForSelector(".fe-club", { timeout: 60000 });
+  const first = await v2.evaluate(() => ({ url: location.pathname, text: document.querySelector(".fe-club")?.textContent || "" }));
   const s3 = await serverCareer(v2);
   check("3) Proposta ao treinador: clube, orçamento e clube atual; Recusar tira a proposta; Aceitar confirma (Cancelar não muda) e a carreira segue no novo clube, com o anterior no histórico:",
     p3.some((r) => r[0].includes(otherName)) && p3.some((r) => r[0] === "Orçamento para salários" && r[1] === "R$ 9,5 mi") && p3.some((r) => r[0] === "Posição atual")
@@ -163,7 +163,7 @@ const base = "http://localhost:8787";
   await v2.waitForSelector('.nc-opt[role="checkbox"]', { timeout: 40000 });
   const gone = await v2.evaluate(async () => (await (await fetch("/api/career", { cache: "no-store" })).json()).career);
   await etapasDaNovaCarreira(v2); // ONBOARDING-001: as 5 etapas (Brasil, Série A, 1º clube)
-  await v2.waitForSelector(".ac-hero", { timeout: 60000 });
+  await v2.waitForSelector(".fe-club", { timeout: 60000 });
   const s5 = await serverCareer(v2);
   check("5) Demissão: 'O ciclo terminou.' com motivo e passagem; recarregar o Encerramento volta à demissão sem avançar de novo; a nova carreira mantém o histórico (com a demissão):",
     /3 temporadas seguidas sem cumprir a meta/.test(d5.reason) && d5.rows.join("|") === "Jogos|Vitórias|Títulos" && s5b.negativeSeasonsStreak === 3 && s5b.seasonYear === s5a.seasonYear

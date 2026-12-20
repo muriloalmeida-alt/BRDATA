@@ -17,7 +17,7 @@ import {
   orderedLeagues, selectionSummary, stepProblem, toggleCountry, toggleLeague, type Draft, type NewCup, type NewOptions,
 } from "../domain/newcareer.ts";
 import type { Team } from "../domain/types.ts";
-import { Crest, Wordmark } from "../ui/components.tsx";
+import { Crest } from "../ui/components.tsx";
 import { IconBack, IconCheck, IconChevron, IconClose } from "../ui/icons.tsx";
 import { Link, navigate } from "../ui/router.tsx";
 import { NEW, Splash } from "./Access.tsx";
@@ -71,19 +71,18 @@ function useNewCareer(coachName: string) {
 // ---------- layout comum ----------
 function Shell({ step, title, sub, children, foot, notice }: { step: number; title: string; sub?: ReactNode; children: ReactNode; foot: ReactNode; notice?: string | null }) {
   return (
-    <div className="ac nc">
-      <header className="ac-head">
+    <div className="ac nc tl">
+      <header className="sub-head nc-head">
         {step > 1
           ? <button type="button" className="back-btn back-btn--bare" onClick={() => navigate(stepUrl(step - 1))} aria-label="Voltar"><IconBack /></button>
           : <span />}
-        <Wordmark />
+        <span className="sub-head-ctx">Nova carreira</span>
         <span className="nc-step" aria-hidden="true">{step} de {STEPS.length}</span>
       </header>
       <div className="nc-progress" role="progressbar" aria-label={`Etapa ${step} de ${STEPS.length}: ${STEPS[step - 1].title}`} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step}>
         {STEPS.map((s) => <span key={s.n} className={s.n <= step ? "is-on" : undefined} />)}
       </div>
-      <p className="ac-kicker">{STEPS[step - 1].title}</p>
-      <h1 className="ac-title ac-title--caps nc-title">{title}</h1>
+      <h1 className="ac-title nc-title">{title}</h1>
       {sub && <p className="ac-sub">{sub}</p>}
       {notice && <p className="nc-notice" role="status">{notice}</p>}
       {children}
@@ -138,16 +137,25 @@ export function NewCareer({ path, coachName, onCreated }: { path: string; coachN
 type StepProps = { op: NewOptions; draft: Draft; setDraft: (d: Draft) => void };
 
 // ---------- 1. Países ----------
+const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function Countries({ op, draft, setDraft }: StepProps) {
   const [notice, setNotice] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const groups = byRegion(op).map((g) => ({ ...g, paises: g.paises.filter((p) => !q.trim() || norm(p.nome).includes(norm(q.trim()))) })).filter((g) => g.paises.length);
   return (
-    <Shell step={1} title="Monte o seu mundo." sub="Escolha os países cujas ligas ficam no Mercado. O resto do mundo segue jogando."
+    <Shell step={1} title="Países" sub="As ligas dos países escolhidos entram no Mercado. O resto do mundo segue jogando."
       notice={notice}
       foot={<>
         <p className="nc-summary" aria-live="polite">{draft.paises.length ? selectionSummary(op, draft) : "Nenhum país escolhido."}</p>
         <Next problem={stepProblem(op, draft, 1)} label="Continuar" onGo={() => navigate(stepUrl(2))} />
       </>}>
-      {byRegion(op).map((g) => (
+      <label className="nc-search">
+        <span className="sr-only">Buscar país</span>
+        <input type="search" placeholder="Buscar país" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        {q && <button type="button" className="ac-clear" aria-label="Limpar busca" onClick={() => setQ("")}><IconClose /></button>}
+      </label>
+      {!groups.length && <p className="nc-empty" role="status">Nenhum país com “{q.trim()}”.</p>}
+      {groups.map((g) => (
         <section key={g.regiao} className="nc-group" aria-labelledby={`nc-r-${g.regiao}`}>
           <h2 className="nc-group-title" id={`nc-r-${g.regiao}`}>{g.nome}</h2>
           <div className="ac-list nc-list">
@@ -165,18 +173,27 @@ function Countries({ op, draft, setDraft }: StepProps) {
 // ---------- 2. Ligas ----------
 function Leagues({ op, draft, setDraft }: StepProps) {
   const [notice, setNotice] = useState<string | null>(null);
+  const [closed, setClosed] = useState<string[]>([]);
   const paises = op.paises.filter((p) => draft.paises.includes(p.codigo));
   return (
-    <Shell step={2} title="Quais divisões?" sub="Todos os atletas das divisões escolhidas estarão na busca do Mercado."
+    <Shell step={2} title="Divisões" sub="Os atletas das divisões escolhidas ficam na busca do Mercado."
       notice={notice}
       foot={<>
         <p className="nc-summary" aria-live="polite">{selectionSummary(op, draft)}</p>
         <Next problem={stepProblem(op, draft, 2)} label="Continuar" onGo={() => navigate(stepUrl(3))} />
       </>}>
-      {paises.map((p) => (
+      {paises.map((p) => {
+        const open = !closed.includes(p.codigo);
+        const n = p.ligas.filter((l) => draft.ligas.includes(l.id)).length;
+        return (
         <section key={p.codigo} className="nc-group" aria-labelledby={`nc-p-${p.codigo}`}>
-          <h2 className="nc-group-title" id={`nc-p-${p.codigo}`}>{p.nome}</h2>
-          <div className="ac-list nc-list">
+          <h2 className="nc-group-title" id={`nc-p-${p.codigo}`}>
+            <button type="button" className="nc-group-btn" aria-expanded={open} aria-controls={`nc-pl-${p.codigo}`}
+              onClick={() => setClosed(open ? [...closed, p.codigo] : closed.filter((c) => c !== p.codigo))}>
+              <span>{p.nome}</span><span className="nc-group-n">{n} de {p.ligas.length}</span><IconChevron className={`nc-group-chev${open ? " is-open" : ""}`} />
+            </button>
+          </h2>
+          <div className="ac-list nc-list" id={`nc-pl-${p.codigo}`} hidden={!open}>
             {p.ligas.map((l) => (
               <Check key={l.id} on={draft.ligas.includes(l.id)} label={l.nome} sub={`${l.divisao}ª divisão · ${l.clubes} clubes`}
                 onClick={() => { const d = toggleLeague(draft, l.id); setNotice(lostClub(draft, d)); setDraft(d); }} />
@@ -184,24 +201,29 @@ function Leagues({ op, draft, setDraft }: StepProps) {
           </div>
           {!p.ligas.some((l) => draft.ligas.includes(l.id)) && <p className="inline-error nc-err">Escolha ao menos uma divisão de {p.nome}.</p>}
         </section>
-      ))}
+        );
+      })}
     </Shell>
   );
 }
 
 // ---------- 3. Competições ----------
+// Agrupadas por quem disputa (Brasil, América do Sul, Europa): o grupo diz
+// para quem é, e a linha fica só com o critério.
+const CUP_GROUP: Record<string, string> = { BR: "Brasil", europa: "Europa" };
+const cupGroup = (c: NewCup) => CUP_GROUP[c.so] || "América do Sul";
 function cupNote(op: NewOptions, draft: Draft, c: NewCup): string {
-  const applies = cupApplies(op, draft, c);
-  if (applies === false) return "Não se aplica ao seu clube.";
-  const quem = c.so === "BR" ? "clube do Brasil" : c.so === "europa" ? "clube da Europa" : "clube da América do Sul";
-  return `${c.criterio}. Com ${quem}.`;
+  return cupApplies(op, draft, c) === false ? "Não se aplica ao seu clube." : `${c.criterio}.`;
 }
 function Cups({ op, draft, setDraft }: StepProps) {
   return (
-    <Shell step={3} title="Quais copas?" sub="Ligada, o seu clube disputa quando se classificar. Desligada, ele fica fora e a vaga passa ao próximo. As copas acontecem com ou sem as ligas no Mercado."
+    <Shell step={3} title="Copas" sub="Ligada, o seu clube disputa quando se classificar; desligada, a vaga passa ao próximo."
       foot={<Next problem={null} label="Continuar" onGo={() => navigate(stepUrl(4))} />}>
+      {[...new Set(op.copas.map(cupGroup))].map((g) => (
+      <section key={g} className="nc-group" aria-label={`Copas: ${g}`}>
+      <h2 className="nc-group-title">{g}</h2>
       <div className="ac-list nc-list">
-        {op.copas.map((c) => {
+        {op.copas.filter((c) => cupGroup(c) === g).map((c) => {
           const on = cupOn(draft, c.id);
           return (
             <button key={c.id} type="button" role="switch" aria-checked={on} className={`mo-toggle nc-cup${cupApplies(op, draft, c) === false ? " is-na" : ""}`}
@@ -212,6 +234,8 @@ function Cups({ op, draft, setDraft }: StepProps) {
           );
         })}
       </div>
+      </section>
+      ))}
     </Shell>
   );
 }
@@ -249,7 +273,7 @@ function Club({ op, draft, setDraft }: StepProps) {
   const pick = (c: ClubOption) => setDraft({ ...draft, clube: { id: c.id, liga, nome: c.nome, sigla: c.sigla, escudo: c.escudo } });
   const submit = (e: FormEvent) => { e.preventDefault(); setTouched(true); if (problem) { if (draft.clube) input.current?.focus(); return; } navigate(stepUrl(5)); };
   return (
-    <Shell step={4} title="Qual será o seu clube?" sub="Os clubes das divisões que você escolheu."
+    <Shell step={4} title="Clube e treinador" sub="Os clubes das divisões que você escolheu."
       foot={<button type="submit" form="nc-club" className="cta" aria-disabled={!!problem || undefined}>{problem && (!draft.clube || touched) ? problem : <>Revisar<IconChevron className="cta-arrow" /></>}</button>}>
       <form id="nc-club" className="ac-form nc-name" onSubmit={submit} noValidate>
         <label className="lg-field"><span>Nome do treinador</span>
@@ -284,7 +308,7 @@ function Club({ op, draft, setDraft }: StepProps) {
             return (
               <div key={c.id}>
                 <button type="button" role="radio" aria-checked={on} className={`ac-club${on ? " is-on" : ""}`} onClick={() => pick(c)}>
-                  <Crest team={asTeam(c)} size={44} />
+                  <Crest team={asTeam(c)} size={32} />
                   <span className="ac-opt-body"><b>{c.nome}</b>{c.cidade && <span>{c.cidade}</span>}</span>
                   <span className="ac-ring" aria-hidden="true" />
                 </button>
@@ -362,14 +386,14 @@ function Review({ op, draft, coachName, onCreated }: StepProps & { coachName: st
   const copasOn = op.copas.filter((c) => cupOn(draft, c.id) && cupApplies(op, draft, c) !== false);
   const copasOff = op.copas.filter((c) => !cupOn(draft, c.id) && cupApplies(op, draft, c) !== false);
   return (
-    <Shell step={5} title="Tudo pronto?" sub="Confira antes de começar."
+    <Shell step={5} title="Revisão" sub="Confira antes de começar. Cada item leva à etapa para editar."
       foot={<>
         {error && <p className="inline-error" role="alert">{error}</p>}
         <button type="button" className="cta" onClick={start}>Iniciar carreira<IconChevron className="cta-arrow" /></button>
       </>}>
       <ReviewSec title="Clube" to={stepUrl(4)}>
         <div className="ac-clubline nc-clubline">
-          <Crest team={asTeam(clube)} size={56} />
+          <Crest team={asTeam(clube)} size={40} />
           <span><b>{clube.nome}</b><span>{liga?.nome}{pais ? ` · ${pais.nome}` : ""}</span></span>
         </div>
         <p className="nc-rev-text">Treinador: {draft.nome.trim()}</p>

@@ -20,7 +20,7 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".ac-form", { timeout: 10000 }).catch(() => {});
   const l1 = await page.evaluate(() => ({ path: location.pathname, title: document.querySelector("h1")?.textContent || "" }));
-  check("1) Sem sessão, / mostra o login da v2 (sem ir para /carreira-old):", l1.path === "/" && l1.title === "Volte para o jogo.", JSON.stringify(l1));
+  check("1) Sem sessão, / mostra o login da v2 (sem ir para /carreira-old):", l1.path === "/" && l1.title === "Entrar na sua conta", JSON.stringify(l1));
 
   const email = `v2inicio${Date.now()}@teste.com`;
   await page.evaluate(async ({ email }) => {
