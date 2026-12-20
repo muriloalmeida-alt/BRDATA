@@ -126,6 +126,16 @@ export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
       <h1 className="screen-title">Mais</h1>
       {/* AUDITORIA-TELAS-006 (TL-018): destinos em carreira, conta,
           configurações e suporte; "Sair" isolado no fim. */}
+      {/* MENU-MAIS-002 (20/12/2026): o que não está na tela principal, com
+          o Mercado a dois toques do Início. Os caminhos antigos continuam. */}
+      <Section title="Gestão" items={[
+        { title: "Mercado", sub: "Compra, venda e empréstimos", to: `${BASE}/mercado` },
+        { title: "Treino", sub: "Treino da semana e planos individuais", to: `${BASE}/treino` },
+        { title: "Finanças", sub: "Caixa, orçamento e extrato", to: `${BASE}/financas` },
+        { title: "Contratos", sub: "Salários e prazos do elenco", to: `${BASE}/contratos` },
+        { title: "Base e olheiros", sub: "Missões, relatórios e categorias de base", to: `${BASE}/olheiros` },
+        { title: "Clube", sub: "Diretoria, comissão, estádio e parceiros", to: `${BASE}/clube` },
+      ]} />
       <Section title="Carreira" items={[
         { title: "Explorar", sub: "Busca de jogadores, clubes e competições", to: `${BASE}/explorar` },
         { title: "Perfil do treinador", sub: "Reputação, histórico e objetivos", to: `${BASE}/perfil` },
