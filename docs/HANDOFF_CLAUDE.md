@@ -15,6 +15,74 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+BUG-DIA-PROPOSTA — Jogo trava depois de aceitar a proposta da decisão do dia
+
+Status: REVISÃO DO PM NECESSÁRIA (20/12/2026). Defeito (P0), relatado pelo
+Murilo com captura ("Já aceitei a proposta mas o jogo travou"): a decisão
+do dia "Proposta por Serginho" continuava "Pendente" depois de aceita, e o
+Início não deixava avançar.
+
+Causa: a proposta aceita no Mercado sai do save, mas a decisão do dia só
+era marcada como resolvida quando o motor avançava o relógio. O Início, vendo
+o dia "Pendente", bloqueia o botão principal ("Decida o dia para avançar")
+antes de chamar o motor — o dia nunca fechava. Vale para qualquer decisão
+real do dia respondida na tela dela (proposta, contraproposta, pedido de
+empréstimo, ofertas por anúncio).
+
+Correção (motor, sem mudança de regra nem de save):
+- ocorrencias.marcarResolvidas: marca como decididas as decisões abertas
+  que já não estão abertas no estado (não registra nada novo);
+- jogo.fecharDecisoesResolvidas: marcarResolvidas + diario.atualizar; roda
+  em toda gravação da ponte (ponteGravar) e ao abrir o Início
+  (garantirDia, que grava só quando fechou algo) — um save que já ficou
+  preso destrava ao abrir o Início.
+
+Testes: test_v2_dia_proposta (novo; sem a correção reproduz o defeito:
+"Pendente" + "Decida o dia para avançar") — proposta como decisão do dia,
+Responder → Aceitar, Início "Resolvida", o botão avança o dia, e o save
+preso destrava ao abrir o Início. Tipos da v2 ok. Suíte completa: 250/250
+(a 1ª rodada pegou o test_save_limit_001: a sincronização completa ao abrir
+o Início registrava avisos sem gravar; trocada por marcarResolvidas, que só
+fecha decisões).
+
+⸻
+
+MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
+
+Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "O mercado
+ficou de difícil acesso. Será que o menu mais não deveria ser revisto para
+trazer opções que não estão na tela principal?". Hoje o Mercado fica em
+Início → escudo → Clube → Elenco e mercado → Mercado (ou no link do fim do
+Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
+
+⸻
+
+POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
+
+Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Implementar
+posições como lateral direito, lateral esquerdo, volante, meia direita,
+meia esquerda, ponta direita, ponta esquerda e centroavante. Hoje está
+muito genérico" e "O jogador pode ter mais de uma posição e pode treinar
+para obter novas". Hoje o atleta só tem o grupo (G/D/M/F); as formações já
+têm vagas específicas (LAT D/E, ZAG, VOL, MEIA D/E, PONTA D/E, CENTROAV.,
+ALA); "fora de posição" (LACUNAS G3) compara só o grupo; o plano individual
+já tem "Aprender posição" (adaptação gradual) — base para treinar posições.
+Afeta motor (campo novo no atleta, geração de todos os elencos, migração
+de save, penalidade por vaga, escalação automática da CPU), telas
+(elenco, ficha, escalação, mercado) e testes.
+
+⸻
+
+DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
+
+Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Aplicação do
+treino deve ser decisão do dia pelo menos uma vez por semana". Desde
+DIARIO-RITMO-004 (19/12/2026) a semana de treino saiu do diário (temas:
+escalação, formação, conversa, renovação; cota de 3–4 dias); a ação de
+aplicar o esquema da semana continua no motor (entradas antigas).
+
+⸻
+
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
 Status: CICLO 8 APROVADO (Murilo, 20/12/2026, "Sim") — todas as telas
