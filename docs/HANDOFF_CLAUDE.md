@@ -17,8 +17,9 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026), aguardando 2 escolhas do
-Murilo (fonte e cadência, abaixo).
+Status: REVISÃO DO PM NECESSÁRIA (20/12/2026) — ciclo 1: padrão transversal +
+Home, decisões e notificações (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
+Antes: EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -42,10 +43,84 @@ Mudança de comportamento já especificada (não é só visual):
   decisão" da HOME-REDESIGN-005. Erro mantém pendente; toque repetido
   não grava duas vezes.
 
-Perguntas ao Murilo:
-- Fonte: o pacote pede "Inter se disponível, senão sistema"; hoje o jogo
-  usa Barlow (local, offline) como fonte de texto e não tem Inter.
-- Cadência: um ciclo por vez com aprovação, ou vários ciclos seguidos.
+Respostas do Murilo (20/12/2026):
+- Fonte: "Adicionar Inter local" — Inter (OFL) empacotada em /fonts, fonte
+  de texto única em todas as telas, inclusive na Home aprovada.
+- Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
+  faço o merge e sigo para o próximo.
+
+Relatório do ciclo 1 (chapéu implementador)
+
+Padrão transversal (base de todos os ciclos):
+- Inter local (OFL, @fontsource 5.1.0, pesos 400–700, latim):
+  public/fonts/inter-latin-*.woff2, inter.css, OFL-Inter.txt; ligada no
+  index.html da v2 e guardada pelo service worker (funciona sem rede).
+  --bd-font-text passa a ser Inter (Barlow fica como reserva).
+- styles/tl.css: classe .tl que cada tela liga quando entra num ciclo.
+  Troca os tokens --bd-* pela paleta da Home (fundo #0B111B, linha #263445,
+  texto #F4F6FA, cinza #98A6B7, lima #B4E64B, dourado só alerta), tira a
+  fonte condensada, margem 16 (12 abaixo de 340 px), respiro do topo
+  (área segura + 12 px), cabeçalho de subtela 55 px com voltar + contexto
+  (sem a marca repetida), título 21/700, seção 15/650 sem caixa-alta
+  dourada, linhas ≥ 44 px (14/600 + 12 cinza, ícones 18), CTA 44 px 14/700,
+  folhas com 12 px no topo e título 21, menu como o da Home.
+  Telas fora do ciclo não mudam.
+
+Por tela:
+- TL-001 Home: respiro do topo (cabeçalho com área segura + 12 px; 12 px do
+  cabeçalho ao título). Inter. Resto como aprovado na HOME-REDESIGN-005.
+- TL-120 Decisão do dia: um toque na opção decide e grava (sai o
+  "Confirmar decisão"); toque duplo grava uma vez (botões travados enquanto
+  grava, "Decidindo…"); erro devolve a decisão para pendente com a
+  mensagem. O efeito registrado fica no detalhe da linha "Resolvida".
+- TL-003 Sino (folha): título 21, contador ("N aguardam você · N novos ·
+  N avisos"), grupos "Aguardam você" (ícone dourado, leva ao destino real)
+  e "Avisos", itens 14/12 sem cartão dentro de cartão, ícones 18.
+- TL-002 Histórico (Ver todas): mesmo feed da Home com o padrão novo
+  (fonte, respiro); filtro e posição como já estavam.
+- TL-004 Preferências: subtela com voltar + "Mais", sem marca, título 21,
+  seções 15/650, linhas selecionáveis com check verde, sem CTA redundante.
+- TL-121 Forma de avançar (folha) e TL-122 Data (folha): folha .tl, linhas
+  44 px com ícone 18, título 21; a data abre na própria folha.
+- TL-118 Pré-amistoso: subtela padrão (voltar + "Amistoso"), título 21,
+  seções 15/650, convites com seleção verde única, CTA 44 px.
+- TL-117 Resumo da semana: estilo aplicado (classe .tl), mas a tela hoje
+  não abre no fluxo — desde a INICIO-NOTICIAS-001 o avanço de semana
+  inteira saiu e /semana sem resumo em memória volta às Notícias. Sem
+  captura "depois". Recomendo decidir num ciclo próximo: remover a tela
+  ou trazê-la de volta como resumo no domingo.
+
+Achado (P0, já corrigido neste ciclo): o PR #216 (HOME-REDESIGN-005) foi
+mesclado sem o commit 1241d6c, que ajustava 12 testes que ainda liam a
+Home antiga (.home-date, .home-phase, #nh-jogo-t, .home-pos, margem do
+Início, título "Temporada encerrada."). Essas correções voltam aqui, junto
+com o ponto final do título.
+
+Testes ajustados ao comportamento novo: test_v2_home_noticias (2b: um
+toque, toque duplo sem erro; cabeçalho ≤ 72 px com o respiro),
+test_v2_inicio_noticias (3), test_v2_diario_pessoas (2 e 3),
+_v2_carreira.js (resolverDecisoes sem Confirmar), test_v2_offline (Inter
+local carregada, inter.css).
+
+Validação: tsc ok; v2 228/228; build ok; testes da área (home_noticias,
+inicio_noticias, diario_pessoas, semana, sistema, offline, amistoso) ok;
+suíte completa 247/249 — test_v2_lances (clique em elemento instável, passa ao repetir) e
+test_v2_temporada (build feito antes do ponto final do título; refeito o
+build, passa); depois do novo build, temporada, home_noticias,
+inicio_noticias, offline e sistema passam.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo1/{antes,depois}/.
+
+Arquivos: carreira-v2/index.html, src/main.tsx, src/styles/tokens.css,
+src/styles/tl.css (novo), src/screens/NewsHome.tsx, Week.tsx,
+newshome.css; public/fonts/inter*.{css,woff2}, OFL-Inter.txt; public/sw.js;
+public/carreira (build); testes citados acima + os 12 do achado.
+
+Critérios: atendidos — respiro do topo, fonte única, tokens da Home,
+decisão em um toque, sino separado com contador, folhas curtas com
+seleção verde, subtelas com voltar + contexto. Pendente — TL-117 (tela
+fora do fluxo, decisão do PM).
 
 ⸻
 
