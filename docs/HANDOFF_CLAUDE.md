@@ -50,7 +50,17 @@ fecha decisões).
 
 MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+Status: REVISÃO DO PM NECESSÁRIA (20/12/2026).
+Relatório: o Mais ganhou o grupo "Gestão" no topo — Mercado, Treino,
+Finanças, Contratos, Base e olheiros, Clube — acima de Carreira, Conta,
+Configurações e Suporte; rodapé com 4 abas; os caminhos antigos continuam
+(Clube → Mercado, link no Elenco). Só tela (carreira-v2/src/screens/
+Hubs.tsx); sem motor nem save. Testes: test_v2_jogos_mais (novo 1b: grupo
+no topo, na ordem, e o Mercado abre dali), test_v2_navegacao (ordem do
+Mais). Suíte completa: 249/250 — test_v2_home_noticias (dia de jogo) falhou
+uma vez e passou nas 3 rodadas seguintes (intermitente, fora da área).
+Evidência: docs/carreira-v2/menu-mais/evidencias/mais_{antes,depois}.png.
+Antes: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
 "Gestão no topo do Mais". Escopo: o Mais ganha o grupo "Gestão" no topo
 (Mercado, Treino, Finanças, Contratos, Base e olheiros, Clube), acima de
 Carreira/Conta/Configurações/Suporte; rodapé continua com 4 abas; os
