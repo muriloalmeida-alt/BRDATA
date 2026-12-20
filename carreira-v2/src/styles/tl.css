@@ -83,3 +83,204 @@
 .tl .nt-text { font-size: 14px; font-weight: 600; line-height: 1.35; }
 .tl .nt-when { font-size: 12px; line-height: 1.4; }
 .tl .nt-item--dec .nt-ico { color: var(--bd-gold); }
+
+/* ---------- Ciclo 2: escalação, troca e folhas de formação/fase ---------- */
+.tl .sheet-opt { min-height: 44px; font-size: 14px; font-weight: 600; }
+.tl .sheet-opt.is-on { color: var(--bd-accent); }
+.tl .sheet-check { width: 18px; height: 18px; }
+.tl .lu-auto-text { margin: 4px 0 10px; font-size: 13px; line-height: 1.4; }
+.tl .lu-auto-check { min-height: 44px; font-size: 14px; font-weight: 600; }
+.tl .lu-auto-ico { width: 18px; height: 18px; }
+.tl .lu-auto-box { width: 18px; height: 18px; border-radius: 4px; }
+
+.lu.tl { padding-bottom: calc(var(--tl-tab-h) + var(--bd-safe-bottom) + 12px); }
+.lu.tl .screen-title { margin-top: 12px; }
+.tl .lu-phases { margin: 12px var(--bd-gutter) 0; }
+.tl .lu-phase { min-height: 44px; font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.tl .lu-phase.is-on { color: var(--bd-accent); border-bottom-color: var(--bd-accent); }
+.tl .lu-formation { margin: 12px var(--bd-gutter) 4px; }
+.tl .lu-form-btn { min-height: 44px; font-size: 14px; font-weight: 600; }
+.tl .lu-form-btn svg { width: 16px; height: 16px; }
+/* Campo proporcional e limitado na largura (TL-020): mesma geometria nas
+   três abas; os jogadores não mudam de tamanho entre elas. */
+.tl .lu-pitch { width: auto; max-width: 430px; margin: 0 var(--bd-gutter); aspect-ratio: 358 / 330; border: 1px solid rgba(82, 112, 132, .45); border-radius: 9px; background: #102332; }
+@media (min-width: 480px) { .tl .lu-pitch { margin: 0 auto; width: calc(100% - 2 * var(--bd-gutter)); } }
+.tl .lu-lines path, .tl .lu-lines ellipse { stroke: rgba(82, 112, 132, .7); }
+.tl .lu-slot, .tl .lu-res { min-width: 60px; min-height: 52px; }
+.tl .lu-name { font-family: var(--bd-font-text); font-size: 11px; font-weight: 600; }
+.tl .lu-ovr { font-size: 11px; color: var(--bd-muted); }
+.tl .lu-issues { margin: 12px var(--bd-gutter) 0; padding: 10px 11px; border-color: #54482b; border-radius: 9px; background: #201e17; }
+.tl .lu-issues ul { font-size: 13px; line-height: 1.4; }
+.tl .lu-issues-hint { font-size: 12px; }
+.tl .lu-note, .tl .lu-effect { font-size: 12px; line-height: 1.4; }
+.tl .lu-bench { margin: 14px var(--bd-gutter) 0; scroll-margin-top: 12px; }
+.tl .lu-more { min-height: 44px; font-size: 13px; font-weight: 600; }
+.tl .lu-bench-grid { margin-top: 4px; grid-template-columns: repeat(4, 1fr); }
+.tl .lu-empty { font-size: 13px; }
+.tl .lu-foot { margin: 14px var(--bd-gutter) 0; }
+.tl .lu-foot .cta { margin: 0 0 8px; }
+.tl .lu-legacy { margin-top: 0; border-top: 1px solid var(--bd-line); }
+@media (max-width: 360px) { .tl .lu-bench-grid { grid-template-columns: repeat(3, 1fr); } .tl .lu-name { max-width: 66px; } }
+
+.qs.tl .screen-title { margin-top: 12px; }
+.tl .qs-out { margin: 12px var(--bd-gutter) 0; padding-bottom: 8px; }
+.tl .qs-out-row { gap: 12px; margin-top: 4px; }
+.tl .qs-name { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .qs-out .qs-name { font-size: 15px; }
+.tl .qs-pos { font-size: 12px; }
+.tl .qs-list { margin: 14px var(--bd-gutter) 0; }
+.tl .qs-hint { font-size: 12px; }
+.tl .qs-opt { gap: 12px; min-height: 56px; padding: 6px 0 6px 6px; }
+.tl .qs-stats { display: flex; flex-direction: column; align-items: flex-end; min-width: 52px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl .qs-stats b { font-weight: 600; }
+.tl .qs-stats small { font-size: 11px; color: var(--bd-muted); }
+.tl .qs-radio { width: 20px; height: 20px; border-width: 2px; border-color: var(--bd-muted); }
+.tl .qs-radio svg { width: 14px; height: 14px; }
+.tl .qs-foot { padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); background: var(--bd-bg); border-top: 1px solid var(--bd-line); }
+.tl .qs-summary { margin: 0 0 8px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+.tl .qs-summary svg { width: 16px; height: 16px; }
+.tl .qs-foot .cta { margin: 0; }
+
+/* ---------- Ciclo 2: partida (ao vivo, pausa, equipe, substituição,
+   ajustes, lances, resultado, saída) ---------- */
+.mt.tl .mt-head { min-height: 55px; padding: calc(var(--bd-safe-top) + 12px) var(--bd-gutter) 0; }
+.mt.tl .mt-head .wordmark { font-size: 24px; }
+.tl .mt-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--bd-muted); text-shadow: none; }
+.tl .mt-team b { font-size: 15px; font-weight: 600; line-height: 1.25; text-shadow: none; }
+.tl .mt-goals { font-size: 44px; font-weight: 800; text-shadow: none; }
+.tl .mt-min { font-size: 16px; }
+.tl .mt-period { font-size: 12px; color: var(--bd-muted); text-shadow: none; }
+.mt--campo.tl .mt-goals { font-size: 32px; }
+.mt--campo.tl .mt-team b { font-size: 14px; }
+.mt--campo.tl .mt-min { font-size: 15px; }
+.tl .mt-last { padding: 10px 0; }
+.tl .mt-last-row { column-gap: 12px; margin-top: 4px; }
+.tl .mt-last-min { font-size: 20px; font-weight: 700; }
+.tl .mt-last-ico { width: 18px; height: 18px; }
+.tl .mt-last-dot { width: 8px; height: 8px; }
+.tl .mt-last-body b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .mt-last-body span, .tl .mt-quiet { font-size: 12px; }
+.tl .mt-feed { margin-top: 14px; }
+.tl .mt-feed-title { font-size: 15px; font-weight: 650; }
+.tl .mt-tl { margin-top: 8px; }
+.tl .mt-tl-item { grid-template-columns: 36px 1fr; padding: 4px 0 8px; }
+.tl .mt-tl-min { font-size: 13px; font-weight: 600; }
+.tl .mt-tl-body b { font-size: 14px; font-weight: 600; }
+.tl .mt-tl-body span { font-size: 12px; }
+.tl .mt-foot { padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); }
+.tl .mt-tools { margin-bottom: 8px; }
+.tl .mt-speed-btn { min-width: 44px; min-height: 44px; font-size: 14px; }
+.tl .mt-skip, .tl .mt-round { min-height: 44px; font-size: 13px; }
+.tl .mt-actions { gap: 8px; }
+.tl .mt-primary, .tl .mt-secondary { min-height: 44px; gap: 8px; font-size: 14px; font-weight: 700; }
+.tl .mt-secondary { border: 1px solid var(--bd-line); border-radius: 9px; font-weight: 600; }
+.tl .mt-btn-ico { width: 18px; height: 18px; }
+.tl .lp-key b { font-size: 13px; }
+.tl .lp-legend { font-size: 12px; }
+.tl .lp-banner b { font-size: 15px; }
+.tl .lp-banner--gol-meu b, .tl .lp-banner--gol b { font-size: 18px; }
+
+/* Pausa e subtelas: placar compacto numa linha, título 21 depois. */
+.tl .pz-score { grid-template-columns: 1fr auto 1fr; align-items: center; margin: 12px var(--bd-gutter) 0; padding: 10px 12px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); }
+.tl .pz-score .mt-team { flex-direction: row; justify-content: flex-start; gap: 8px; }
+.tl .pz-score .mt-team:last-child { flex-direction: row-reverse; }
+.tl .pz-score .mt-team b { font-size: 14px; font-weight: 600; }
+.tl .pz-center { padding: 0 8px; }
+.tl .pz-min { font-size: 12px; font-weight: 600; color: var(--bd-accent); }
+.tl .pz-goals { font-size: 22px; font-weight: 800; }
+.tl .pz-title { margin-top: 14px; }
+.tl .pz-stop { font-size: 13px; border-left-width: 3px; border-left-color: var(--bd-gold); background: #201e17; }
+.tl .pz-list { margin: 12px var(--bd-gutter) 0; }
+.tl .pz-row { min-height: 52px; gap: 12px; }
+.tl .pz-row .row-title { font-size: 14px; }
+.tl .pz-ico, .tl .pz-row .row-icon { width: 18px; height: 18px; }
+.tl .pz-bench { margin: 14px var(--bd-gutter) 24px; }
+.tl .pz-bench-row { gap: 12px; min-height: 44px; }
+.tl .pz-bench-name { font-size: 14px; }
+.tl .pz-bench-ovr, .tl .pz-bench-out { font-size: 12px; }
+.tl .pz-advice { margin: 14px var(--bd-gutter) 0; }
+.tl .pz-advice-item { padding: 10px 0; }
+.tl .pz-advice-k { font-size: 11px; letter-spacing: 0; text-transform: none; }
+.tl .pz-advice-t { font-size: 14px; font-weight: 600; }
+.tl .pz-advice-m { font-size: 13px; }
+.tl .pz-advice-n { font-size: 12px; }
+.tl .pz-advice-btn { min-height: 44px; }
+.tl .pz-must { margin: 12px var(--bd-gutter) 0; padding: 10px 11px; border: 1px solid #54482b; border-left-width: 1px; border-radius: 9px; background: #201e17; gap: 6px; }
+.tl .pz-must-text { font-size: 14px; }
+.tl .pz-must-note { font-size: 12px; }
+.tl .pz-must-name { font-size: 14px; }
+.tl .pz-must-name small { font-size: 12px; }
+.tl .pz-must-go { font-size: 13px; }
+.tl .pz-foot .cta, .tl .sb-foot .cta { margin: 0; }
+
+.tl .sb-count { margin: 12px var(--bd-gutter) 0; font-size: 12px; }
+.tl .sb-out-tag { font-size: 13px; }
+.tl .sb-pair { margin: 12px var(--bd-gutter) 0; padding-bottom: 12px; }
+.tl .sb-label { font-size: 13px; }
+.tl .sb-name { font-size: 15px; font-weight: 600; }
+.tl .sb-meta { font-size: 12px; }
+.tl .sb-swap { width: 22px; height: 22px; }
+.tl .sb-bench { margin: 12px var(--bd-gutter) 0; }
+.tl .sb-bench-title { font-size: 15px; font-weight: 650; }
+.tl .sb-foot { gap: 8px; }
+.tl .btn-secondary { min-height: 44px; border-radius: 9px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+
+.tl .tk-sec { margin: 14px var(--bd-gutter) 0; }
+.tl .tk-forms { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.tl .tk-form { min-height: 44px; border-radius: 9px; font-size: 14px; }
+.tl .tk-axis { font-size: 15px; font-weight: 650; }
+.tl .tk-step { min-height: 44px; border-radius: 9px; font-size: 14px; }
+.tl .tk-step.is-fill { background: #152004; border-color: #3d5a1a; }
+.tl .tk-ends { font-size: 12px; }
+.tl .tk-note { font-size: 12px; }
+
+.tl .ev-list { margin: 8px var(--bd-gutter) 24px; }
+.tl .ev-item { grid-template-columns: 40px 28px 1fr; min-height: 48px; padding: 6px 0; }
+.tl .ev-min { font-size: 13px; font-weight: 600; color: var(--bd-muted); }
+.tl .ev-ico { width: 18px; height: 18px; }
+.tl .ev-body b { font-size: 14px; font-weight: 600; }
+.tl .ev-body span { font-size: 12px; }
+.tl .ev-player { color: var(--bd-accent); }
+
+/* Resultado: placar como dado principal, sem foto nem título gigante. */
+.rs.tl .rs-title { margin-top: 12px; }
+.tl .rs-line { margin-top: 2px; font-size: 13px; }
+.tl .rs-band { min-height: 0; margin: 12px var(--bd-gutter) 0; padding: 10px 12px 12px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); }
+.tl .rs-band .home-match-photo { display: none; }
+.tl .rs-kicker { margin-top: 0; }
+.tl .rs-band .mt-score { margin: 8px 0 0; }
+.tl .rs-min { margin-top: 4px; font-size: 13px; color: var(--bd-muted); }
+.tl .rs-tag { margin-top: 4px; padding: 2px 8px; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.tl .rs-goals { margin: 12px var(--bd-gutter) 0; padding-top: 8px; }
+.tl .rs-goal { grid-template-columns: 40px 26px 1fr; }
+.tl .rs-goal-min { font-size: 13px; font-weight: 600; }
+.tl .rs-goal-ico { width: 18px; height: 18px; }
+.tl .rs-goal-body b { font-size: 14px; font-weight: 600; }
+.tl .rs-goal-body span { font-size: 12px; }
+.tl .rs-links { margin: 12px var(--bd-gutter) 0; }
+.tl .rs-ico { width: 18px; height: 18px; }
+.tl .lv-leave { width: 100%; margin-top: 8px; }
+.tl .mt-cupline { font-size: 13px; text-shadow: none; }
+
+/* ---------- Ciclo 2: pós-jogo (coletiva, notícias e finanças,
+   resultados, proposta, saída) ---------- */
+.pj.tl .screen-title { margin-top: 12px; }
+.tl .pj-question { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.tl .pj-answers { margin-top: 8px; }
+.tl .pj-answer { gap: 12px; min-height: 44px; padding: 10px 2px; }
+.tl .pj-answer-t { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .pj-effect { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
+.tl .pj-results { margin-top: 4px; }
+.tl .pj-res { grid-template-columns: 1fr 56px 1fr; gap: 8px; min-height: 48px; padding: 6px 0 6px 8px; }
+.tl .pj-res-team { flex-direction: row; align-items: center; gap: 8px; }
+.tl .pj-res-team--away { flex-direction: row-reverse; }
+.tl .pj-res-team b { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.tl .pj-res-score { font-size: 16px; font-weight: 700; }
+.tl .pj-res-score small { font-size: 11px; }
+.tl .pj-fee { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+.tl .nw-item { gap: 2px; padding: 10px 0; }
+.tl .nw-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .nw-meta { font-size: 12px; }
+.tl .nw-item.is-mine .nw-meta { color: var(--bd-accent); }
+.tl .pj-stay { width: 100%; }
+.tl .wk-sec { margin-top: 14px; }

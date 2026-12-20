@@ -85,14 +85,14 @@ const base = "http://localhost:8787";
   await playV2MatchToEnd(v2);
   await v2.waitForSelector('.pz-foot .cta[data-save="saved"]:not([aria-disabled])', { timeout: 30000 });
   await v2.click(".pz-foot .cta");
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Sua vez de falar.", null, { timeout: 20000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Coletiva", null, { timeout: 20000 });
   const q = await v2.evaluate(() => ({ q: document.querySelector(".pj-question").textContent, a: [...document.querySelectorAll(".pj-answer")].map((b) => b.textContent) }));
   await v2.click(".pj-answer");
   await v2.waitForSelector(".pj-effect", { timeout: 15000 });
   // O resto do pós-jogo (notícias, resultados; proposta: recusar) até o Início.
   for (let k = 0; k < 40 && !(await v2.locator(".home").count()); k++) {
     const ver = await v2.evaluate(() => (document.querySelector("h1") || {}).textContent || "").catch(() => "");
-    if (ver === "Uma oferta chegou.") await v2.click(".pj .cal-foot .link-back", { timeout: 3000 }).catch(() => {});
+    if (ver === "Proposta recebida") await v2.click(".pj .cal-foot .link-back", { timeout: 3000 }).catch(() => {});
     else await v2.click(".pj .cal-foot .cta", { timeout: 3000 }).catch(() => {});
     await v2.waitForTimeout(300);
   }

@@ -69,7 +69,7 @@ const base = "http://localhost:8787";
   await v2.click(".pz-foot .cta");
 
   // 1) Coletiva.
-  await waitH1("Sua vez de falar.");
+  await waitH1("Coletiva");
   await watchMotor();
   const c1 = await v2.evaluate(() => ({ url: location.pathname, q: document.querySelector(".pj-question").textContent, n: document.querySelectorAll(".pj-answer").length }));
   await at360("coletiva");
@@ -85,7 +85,7 @@ const base = "http://localhost:8787";
   await v2.click(".pj .cal-foot .cta");
 
   // 2) Notícias da rodada.
-  await waitH1("Nos bastidores.");
+  await waitH1("Notícias da rodada");
   await watchMotor();
   const n2 = await v2.evaluate(() => ({ items: document.querySelectorAll(".nw-title").length, rows: [...document.querySelectorAll(".wk-item")].map((r) => [r.querySelector("dt").textContent, r.querySelector("dd").textContent]), sub: document.querySelector(".screen-sub").textContent }));
   const cash = (n2.rows.find((r) => r[0] === "Caixa") || [])[1];
@@ -96,7 +96,7 @@ const base = "http://localhost:8787";
   await v2.click(".pj .cal-foot .cta");
 
   // 3) Resultados da rodada + Ver tabela.
-  await waitH1("A disputa continua.");
+  await waitH1("Resultados da rodada");
   await watchMotor();
   const r3 = await v2.evaluate(() => ({ rows: document.querySelector(".pj-results").querySelectorAll(".pj-res").length, firstMine: document.querySelector(".pj-res").classList.contains("is-mine"), mine: document.querySelectorAll(".pj-res.is-mine").length }));
   await at360("resultados");
@@ -104,13 +104,13 @@ const base = "http://localhost:8787";
   await v2.waitForSelector(".tb-table", { timeout: 10000 });
   const tableUrl = await v2.evaluate(() => location.pathname + location.search);
   await v2.click(".tb-foot .link-back");
-  await waitH1("A disputa continua.");
+  await waitH1("Resultados da rodada");
   check("3) Resultados da rodada: 10 jogos, o seu primeiro e marcado; 'Ver tabela' abre a Tabela e volta aos resultados:",
     r3.rows === 10 && r3.firstMine && r3.mine === 1 && tableUrl === "/pos-jogo?tela=tabela", JSON.stringify({ r3, tableUrl }));
   await v2.click(".pj .cal-foot .cta");
 
   // 4) Proposta → Aceitar.
-  await waitH1("Uma oferta chegou.");
+  await waitH1("Proposta recebida");
   await watchMotor();
   const p4 = await v2.evaluate(() => ({ name: document.querySelector(".pj-player .row-title").textContent, fee: document.querySelector(".pj-fee").textContent, club: document.querySelector("#pj-cl + .wk-list dt")?.textContent,
     rows: [...document.querySelectorAll(".wk-item dt")].map((d) => d.textContent), btns: [...document.querySelectorAll(".pj .cal-foot button")].map((b) => b.textContent) }));
@@ -129,13 +129,13 @@ const base = "http://localhost:8787";
   const forced2 = await playAndForce(true);
   const before5 = await serverCareer(v2);
   await v2.click(".pz-foot .cta");
-  await waitH1("Sua vez de falar.");
+  await waitH1("Coletiva");
   await v2.click(".pj .cal-foot .link-back"); // Pular
-  await waitH1("Nos bastidores.");
+  await waitH1("Notícias da rodada");
   await v2.click(".pj .cal-foot .cta");
-  await waitH1("A disputa continua.");
+  await waitH1("Resultados da rodada");
   await v2.click(".pj .cal-foot .cta");
-  await waitH1("Uma oferta chegou.");
+  await waitH1("Proposta recebida");
   await v2.click(".pj .cal-foot .text-btn"); // Decidir depois
   await v2.waitForSelector(".home", { timeout: 30000 });
   const s5 = await serverCareer(v2);

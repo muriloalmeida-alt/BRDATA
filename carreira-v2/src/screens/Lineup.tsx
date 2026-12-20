@@ -3,7 +3,7 @@
 // hora, como no legado) e toque no jogador → "Quem entra?". Fase 6: "Tática e
 // instruções" abre a tática da v2 e "Escalar automaticamente" (com
 // confirmação) usa a mesma escalação automática do jogo.
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FORMATIONS, FORMATION_IDS, shortName, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
 import * as taticafases from "../../../public/js/motor/taticafases.js";
 import { PitchPlayers } from "../ui/pitch.tsx";
@@ -37,7 +37,7 @@ function FormationSheet({ current, busy, error, onPick, onClose }: { current: st
     else if (k === "End") { e.preventDefault(); move(FORMATION_IDS.length - 1); }
   };
   return (
-    <Sheet labelledBy="sheet-title" onDismiss={busy ? undefined : onClose}>
+    <Sheet labelledBy="sheet-title" onDismiss={busy ? undefined : onClose} className="tl">
       <h2 id="sheet-title" className="sheet-title">Formação</h2>
       {error && <p className="inline-error" role="alert">{error}</p>}
       <div className="sheet-list" role="radiogroup" aria-labelledby="sheet-title" aria-busy={busy} onKeyDown={onKey}>
@@ -74,7 +74,7 @@ export function phaseRows(m: LineupModel, design: string | undefined): PitchSlot
 function PhaseSheet({ phase, current, busy, error, onPick, onClose }: { phase: "com" | "sem"; current: string | undefined; busy: boolean; error: string | null; onPick: (d: string | null) => void; onClose: () => void }) {
   const list = phase === "com" ? taticafases.DESENHOS_COM_BOLA : taticafases.DESENHOS_SEM_BOLA;
   return (
-    <Sheet labelledBy="ph-t" onDismiss={busy ? undefined : onClose}>
+    <Sheet labelledBy="ph-t" onDismiss={busy ? undefined : onClose} className="tl">
       <h2 id="ph-t" className="sheet-title">{phase === "com" ? "Desenho com bola" : "Desenho sem bola"}</h2>
       <p className="lu-auto-text">Os mesmos 11 titulares. Cada jogador que troca de linha entre os dois desenhos custa um pouco de organização.</p>
       <div className="sheet-list" role="radiogroup" aria-labelledby="ph-t">
@@ -114,6 +114,8 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Pré-jogo → "Banco de reservas" abre a escalação no banco.
+  useEffect(() => { if (location.hash === "#banco") document.getElementById("banco")?.scrollIntoView({ block: "start" }); }, []);
   const pick = async (f: string) => {
     if (f === m.formation) { setSheet(false); return; }
     setBusy(true); setError(null);
@@ -123,14 +125,14 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
   };
 
   return (
-    <div className="lu">
+    <div className="lu tl">
       <header className="sub-head">
-        <button type="button" className="back-btn" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><span className="back-box"><IconBack /></span></button>
+        <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
         <Wordmark />
-        <span className="sub-head-ctx sub-head-ctx--gold">{m.clubName.toUpperCase()}</span>
+        <span className="sub-head-ctx">{m.clubName}</span>
       </header>
 
-      <h1 className="screen-title">Escale seu time.</h1>
+      <h1 className="screen-title">Escalação</h1>
       <p className="screen-sub">{phase === "formacao" ? "Toque em um jogador para trocar." : phase === "com" ? "Como o time se arma com a bola." : "Como o time se fecha sem a bola."}</p>
       {onPhases && (
         <nav className="lu-phases" aria-label="Desenhos do time">
@@ -188,7 +190,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
       )}
 
       {phase === "formacao" && (<>
-      <section className="lu-bench" aria-labelledby="lu-bench-title">
+      <section className="lu-bench" id="banco" aria-labelledby="lu-bench-title">
         <div className="lu-bench-head">
           <h2 className="kicker-caps" id="lu-bench-title">Banco de reservas</h2>
           <Link className="lu-more" to={`${BASE}/elenco`}>Ver elenco<IconArrow /></Link>
@@ -233,7 +235,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
 
       <TabBar current="elenco" />
       {auto && onAutoLineup && (
-        <Sheet alert labelledBy="au-t" describedBy="au-d" onDismiss={autoBusy ? undefined : () => setAuto(false)}>
+        <Sheet alert labelledBy="au-t" describedBy="au-d" onDismiss={autoBusy ? undefined : () => setAuto(false)} className="tl">
           <h2 id="au-t" className="sheet-title">Escalar automaticamente</h2>
           <p id="au-d" className="lu-auto-text">A comissão escala os melhores de cada posição pelo overall na formação {m.formation}, titulares e banco, só com jogadores disponíveis.</p>
           <button type="button" role="checkbox" aria-checked={autoBase} className="lu-auto-check" onClick={() => setAutoBase(!autoBase)}>

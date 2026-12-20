@@ -52,8 +52,8 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   const gk = before.squad.find((p) => p.id === before.lineup.starters[0]);
   const gkSlot = view.slots.find((s) => s.href.endsWith("vaga=0"));
   check("1) Início → Escalação na v2 com formação, titulares (camisa, overall e nome) e banco do save:",
-    view.path === "/escalacao" && view.title === "Escale seu time." && view.formation === "4-3-3" && view.slots.length === 11
-      && gkSlot && gkSlot.ovr === (gk.camisa > 0 ? String(gk.camisa) : "–") && gkSlot.sub === `O-${gk.overall}` && view.bench === before.lineup.bench.length && view.club === "FLAMENGO"
+    view.path === "/escalacao" && view.title === "Escalação" && view.formation === "4-3-3" && view.slots.length === 11
+      && gkSlot && gkSlot.ovr === (gk.camisa > 0 ? String(gk.camisa) : "–") && gkSlot.sub === `O-${gk.overall}` && view.bench === before.lineup.bench.length && view.club === "Flamengo"
       && view.cta === "/pre-jogo" && view.legacy === "/tatica" && view.tab === "Elenco", JSON.stringify(view));
 
   // 2) Quem entra? + Cancelar: volta sem gravar.
@@ -72,12 +72,12 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   await v2.click(".qs-foot .text-btn");
   await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
   check("2) Quem entra?: quem sai, mesma posição primeiro, CTA só após escolher; Cancelar volta sem gravar:",
-    qs.title === "Quem entra?" && qs.sub.includes(outP.name.split(" ").pop()) && qs.firstPos.startsWith("Meio-campo") && qs.ctaDisabled && qs.n > 10 && writes.length === 0, JSON.stringify({ qs, writes }));
+    qs.title === "Trocar atleta" && qs.sub.includes(outP.name.split(" ").pop()) && qs.firstPos.startsWith("Meio-campo") && qs.ctaDisabled && qs.n > 10 && writes.length === 0, JSON.stringify({ qs, writes }));
 
   // 3) Troca com um reserva do meio-campo: grava, versão atual lê.
   await v2.click(`.lu-slot[href$="vaga=${idx}"]`);
   await v2.waitForSelector(".qs-opt", { timeout: 10000 });
-  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · O-\d+ · No banco/ }).first();
+  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · No banco/ }).first();
   const inName = await benchMid.locator(".qs-name").textContent();
   await benchMid.click();
   const summary = await v2.locator(".qs-summary").textContent();

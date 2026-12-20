@@ -361,7 +361,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const mineName = snap.souMandante ? m.home.name : m.away.name;
   const oppName = snap.souMandante ? m.away.name : m.home.name;
   return (
-    <div className={`mt${campo ? " mt--campo" : ""}${campo && m.cup?.aggregate ? " mt--agg" : ""}`}>
+    <div className={`mt tl${campo ? " mt--campo" : ""}${campo && m.cup?.aggregate ? " mt--agg" : ""}`}>
       <header className="mt-head">
         <Wordmark />
         <span className="sub-head-ctx">Partida</span>
@@ -440,16 +440,17 @@ function saveStatus(saved: boolean | null, err: SaveError | null, busy: boolean)
 // diz o que se perde. O foco começa em ficar — sair é a ação destrutiva.
 function LeaveSheet({ leave, saved, friendly, onStay, onLeave }: { leave: Leave; saved: boolean; friendly: boolean; onStay: () => void; onLeave: () => void }) {
   if (leave.kind === "live") return (
-    <Sheet alert labelledBy="lv-t" describedBy="lv-d" onDismiss={onStay}>
+    <Sheet alert labelledBy="lv-t" describedBy="lv-d" onDismiss={onStay} className="tl">
       <h2 id="lv-t" className="sheet-title">Sair da partida?</h2>
       <p id="lv-d" className="lv-text">O restante do jogo será simulado e o resultado, gravado — como “Pular para o fim”.</p>
-      <button type="button" className="cta" onClick={onLeave}>Sair e simular o resto</button>
-      <button type="button" className="text-btn" data-autofocus onClick={onStay}>Continuar jogando</button>
+      {/* AUDITORIA-TELAS-006 (TL-132): ficar é a ação principal; sair, a secundária (sem perder o jogo num toque acidental). */}
+      <button type="button" className="cta" data-autofocus onClick={onStay}>Continuar jogando</button>
+      <button type="button" className="btn-secondary lv-leave" onClick={onLeave}>Sair e simular o resto</button>
     </Sheet>
   );
   const club = leave.club;
   return (
-    <Sheet alert labelledBy="lv-t" describedBy="lv-d" onDismiss={onStay}>
+    <Sheet alert labelledBy="lv-t" describedBy="lv-d" onDismiss={onStay} className="tl">
       <h2 id="lv-t" className="sheet-title">Sair do resultado?</h2>
       <p id="lv-d" className="lv-text">{saved && friendly
         ? "O amistoso já está salvo. O resumo da semana pode não ser mostrado se você sair agora."
@@ -468,16 +469,16 @@ function LeaveSheet({ leave, saved, friendly, onStay, onLeave }: { leave: Leave;
 function PauseView({ m, teamById, onResume, session, mandatory, onField, onRound }: { m: MatchModel; teamById: (id: string | number) => Team; onResume: () => void; session: MatchSession; mandatory: MandatorySub | null; onField: SubPlayer[]; onRound?: () => void }) {
   const half = m.phase === "intervalo";
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBackTo(PARTIDA)} aria-label="Voltar à partida"><IconBack /></button>
         <Wordmark />
-        <span />
+        <span className="sub-head-ctx">Partida</span>
       </header>
       <section className="pz-score" aria-label={`${m.home.name} ${m.gh}, ${m.away.name} ${m.ga}, ${half ? "intervalo" : `${m.minute.replace("’", "")} minutos`}`}>
-        <span className="mt-team"><Crest team={teamById(m.home.id)} size={56} /><b>{m.home.name}</b></span>
+        <span className="mt-team"><Crest team={teamById(m.home.id)} size={32} /><b>{m.home.name}</b></span>
         <span className="pz-center" aria-hidden="true"><span className="pz-min">{half ? "Intervalo" : m.minute}</span><span className="pz-goals">{m.gh} - {m.ga}</span></span>
-        <span className="mt-team"><Crest team={teamById(m.away.id)} size={56} /><b>{m.away.name}</b></span>
+        <span className="mt-team"><Crest team={teamById(m.away.id)} size={32} /><b>{m.away.name}</b></span>
       </section>
       <h1 className="screen-title pz-title">{half ? "Intervalo" : m.stoppage ? "Jogo parado" : "Partida pausada"}</h1>
       <p className="screen-sub">{half ? "Ajuste seu time antes do 2º tempo." : "Ajuste seu time e retorne quando estiver pronto."}</p>
@@ -596,13 +597,13 @@ function MandatorySection({ mandatory, onField, session }: { mandatory: Mandator
 // "Revisar time": titulares em campo e banco, ao vivo (só leitura).
 function TeamView({ lineup }: { lineup: LineupModel | null }) {
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBackTo(`${PARTIDA}?tela=pausa`)} aria-label="Voltar à pausa"><IconBack /></button>
         <Wordmark />
-        <span />
+        <span className="sub-head-ctx">Partida</span>
       </header>
-      <h1 className="screen-title pz-title">Seu time em campo.</h1>
+      <h1 className="screen-title pz-title">Equipe</h1>
       {lineup ? (
         <>
           <div className="pm-lineup-head"><h2 className="kicker-caps">Titulares</h2><span className="pm-formation" aria-label={`Formação ${lineup.formation}`}>{lineup.formation.split("").join("\u200a")}</span></div>
@@ -647,7 +648,7 @@ function ResultView({ m, res, teamById, status, ready, friendly, cupLeg, onConti
     : status === "failed" ? { label: "Tentar salvar novamente", act: onRetry, disabled: false }
     : { label: "Entrar para salvar", act: onLogin, disabled: false };
   return (
-    <div className="mt rs">
+    <div className="mt rs tl">
       <header className="mt-head">
         <Wordmark />
         <span className="sub-head-ctx">Resultado</span>
@@ -659,9 +660,9 @@ function ResultView({ m, res, teamById, status, ready, friendly, cupLeg, onConti
         <div className="home-match-photo" aria-hidden="true" />
         <p className="mt-kicker rs-kicker">{m.kicker}</p>
         <div className="mt-score" aria-hidden="true">
-          <span className="mt-team"><Crest team={teamById(m.home.id)} size={66} /><b>{m.home.name}</b></span>
+          <span className="mt-team"><Crest team={teamById(m.home.id)} size={48} /><b>{m.home.name}</b></span>
           <span className="mt-center"><span className="mt-goals">{m.gh} - {m.ga}</span><span className="rs-min">90’</span><span className="rs-tag">Encerrado</span></span>
-          <span className="mt-team"><Crest team={teamById(m.away.id)} size={66} /><b>{m.away.name}</b></span>
+          <span className="mt-team"><Crest team={teamById(m.away.id)} size={48} /><b>{m.away.name}</b></span>
         </div>
         {m.cup?.aggregate && <p className="mt-cupline">{m.cup.aggregate}</p>}
         {m.cup?.outcome && <p className="mt-cupline mt-cupline--out">{m.cup.outcome}</p>}

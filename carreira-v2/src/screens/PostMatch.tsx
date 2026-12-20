@@ -90,10 +90,11 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
   );
   const step = view.step;
   const sheets = leave && (
-    <Sheet alert labelledBy="pj-lv" describedBy="pj-lvd" onDismiss={() => setLeave(null)}>
+    <Sheet alert labelledBy="pj-lv" describedBy="pj-lvd" onDismiss={() => setLeave(null)} className="tl">
       <h2 id="pj-lv" className="sheet-title">Sair do pós-jogo?</h2>
       <p id="pj-lvd" className="wk-sheet-text">A rodada já está salva. O que ainda falta (perna da Copa ou proposta pendente) pode não ser mostrado agora.</p>
-      <button type="button" className="cta" data-autofocus onClick={() => setLeave(null)}>Voltar aos resultados</button>
+      {/* AUDITORIA-TELAS-006 (TL-137): folha curta; voltar sem destaque verde indevido. */}
+      <button type="button" className="btn-secondary pj-stay" data-autofocus onClick={() => setLeave(null)}>Voltar aos resultados</button>
       <button type="button" className="text-btn" onClick={() => { const to = leave; setLeave(null); location.href = to; }}>Sair mesmo assim</button>
     </Sheet>
   );
@@ -102,13 +103,11 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
   if (step.etapa === "coletiva") {
     const next = () => { setPress(null); setChosen(null); PostMatchGateway.current().then(show); };
     return (
-      <div className="wk pj">
+      <div className="wk pj tl">
         <Head ctx="Coletiva" />
-        <h1 className="screen-title">Sua vez de falar.</h1>
-        <span className="tb-bar" aria-hidden="true" />
+        <h1 className="screen-title">Coletiva</h1>
         <p className="screen-sub">Uma pergunta. Escolha sua resposta.</p>
         <section className="wk-sec" aria-labelledby="pj-q">
-          <h2 className="kicker-caps">Coletiva pós-jogo</h2>
           <p className="pj-question" id="pj-q">{step.pergunta}</p>
           <div className="pj-answers" role="radiogroup" aria-labelledby="pj-q">
             {step.respostas.map((r) => {
@@ -136,10 +135,9 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
   if (step.etapa === "noticias") {
     const m = buildRoundNews(step);
     return (
-      <div className="wk nw pj">
+      <div className="wk nw pj tl">
         <Head ctx="Notícias" />
-        <h1 className="screen-title">Nos bastidores.</h1>
-        <span className="tb-bar" aria-hidden="true" />
+        <h1 className="screen-title">Notícias da rodada</h1>
         <p className="screen-sub">{m.sub}</p>
         <section className="wk-sec" aria-labelledby="pj-nm">
           <h2 className="kicker-caps" id="pj-nm">Manchetes da rodada</h2>
@@ -182,19 +180,18 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
     const m = buildRoundResults(step, myId);
     const Row = ({ r }: { r: ResultRow }) => (
       <li className={`pj-res${r.mine ? " is-mine" : ""}`} aria-label={`${r.home.nome} ${r.score.replace("–", "a")} ${r.away.nome}${r.note ? `. ${r.note}` : ""}`}>
-        <span className="pj-res-team"><Crest team={teamById(r.home.id)} size={34} /><b>{r.home.nome}</b></span>
+        <span className="pj-res-team"><Crest team={teamById(r.home.id)} size={22} /><b>{r.home.nome}</b></span>
         <span className="pj-res-score" aria-hidden="true">{r.score}{r.note && <small>{r.note}</small>}</span>
-        <span className="pj-res-team pj-res-team--away"><Crest team={teamById(r.away.id)} size={34} /><b>{r.away.nome}</b></span>
+        <span className="pj-res-team pj-res-team--away"><Crest team={teamById(r.away.id)} size={22} /><b>{r.away.nome}</b></span>
       </li>
     );
     return (
-      <div className="wk pj">
+      <div className="wk pj tl">
         <Head ctx="Rodada" />
-        <h1 className="screen-title">A disputa continua.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Confira todos os jogos da rodada.</p>
+        <h1 className="screen-title">Resultados da rodada</h1>
+        <p className="screen-sub">Todos os jogos da rodada {m.round}.</p>
         <section className="wk-sec" aria-labelledby="pj-rs">
-          <h2 className="kicker-caps" id="pj-rs">Resultados da rodada {m.round}</h2>
+          <h2 className="kicker-caps" id="pj-rs">Rodada {m.round}</h2>
           <ul className="pj-results">{m.rows.map((r) => <Row key={r.key} r={r} />)}</ul>
           {m.changes && <p className="wk-note">{m.changes}</p>}
         </section>
@@ -219,10 +216,9 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
     const o = buildOffer(step);
     const answer = (d: "aceitar" | "recusar" | "depois") => act(PostMatchGateway.answerOffer(d), (r) => { onChanged(); show(r); });
     return (
-      <div className="wk pj">
+      <div className="wk pj tl">
         <Head ctx="Proposta" />
-        <h1 className="screen-title">Uma oferta chegou.</h1>
-        <span className="tb-bar" aria-hidden="true" />
+        <h1 className="screen-title">Proposta recebida</h1>
         <p className="screen-sub">Decida o futuro do seu jogador.</p>
         <section className="wk-sec">
           <Link className="row pj-player" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(o.playerId)}`}>

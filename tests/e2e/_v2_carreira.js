@@ -461,9 +461,10 @@ async function continueToHome(v2, opts = {}) {
       if (document.querySelector(".state .pm-blocked")) return "bloqueada";
       if (ready) return "copa-fim";
       if (document.querySelector(".pj-answer")) return document.querySelector(".pj-effect") ? "coletiva-ok" : "coletiva";
-      if (h1 === "Nos bastidores." && document.querySelector(".pj")) return "noticias";
-      if (h1 === "A disputa continua.") return "resultados";
-      if (h1 === "Uma oferta chegou.") return "proposta";
+      // AUDITORIA-TELAS-006: títulos contextuais no pós-jogo.
+      if (h1 === "Notícias da rodada" && document.querySelector(".pj")) return "noticias";
+      if (h1 === "Resultados da rodada") return "resultados";
+      if (h1 === "Proposta recebida") return "proposta";
       return null;
     }).catch(() => null);
     if (st === "pausa") await v2.click('[aria-label="Voltar à partida"]').catch(() => {});

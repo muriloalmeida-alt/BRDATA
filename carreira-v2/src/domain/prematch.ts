@@ -4,7 +4,7 @@
 import type { Career, Team } from "./types.ts";
 import { competitionName, buildHome, matchDay } from "./home.ts";
 import { buildLineup, currentLineup, shortName, type LineupModel } from "./lineup.ts";
-import { bloqueioInicio } from "../../../public/js/motor/escalacao.js";
+import { RESERVAS, TITULARES, disponivel, validarEscalacao } from "../../../public/js/motor/escalacao.js";
 import { avisoAdversarioMotivado } from "../../../public/js/motor/partida.js";
 
 export interface PreMatchAlert { id: "incompleta" | "indisponivel" | "rodizio" | "motivado"; title: string; sub: string }
@@ -19,7 +19,17 @@ export interface PreMatchModel {
   // todos disponíveis, goleiro titular e no banco) a partida não começa.
   // Textos das pendências; vazio = pode começar.
   blocked: string[];
+  // AUDITORIA-TELAS-006 (TL-019, referência do Pré-jogo PRE-02/03/05/06):
+  // contadores, aviso curto e a ação que resolve só o problema existente.
+  starters: { count: number; ok: boolean; why: string | null };
+  bench: { count: number; ok: boolean; why: string | null; goalkeeper: boolean };
+  issue: null | { title: string; lines: string[] };
+  // "completar-banco": titulares válidos, banco não. "completar-escalacao":
+  // titulares com problema. "iniciar": tudo válido.
+  action: "iniciar" | "completar-banco" | "completar-escalacao";
 }
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export function buildPreMatch(career: Career, teamById: (id: string | number) => Team): PreMatchModel {
   const home = buildHome(career, teamById);
@@ -55,13 +65,46 @@ export function buildPreMatch(career: Career, teamById: (id: string | number) =>
   const motivado = avisoAdversarioMotivado(career.currentUnbeatenStreak || 0);
   if (motivado) alerts.push({ id: "motivado", title: motivado.titulo, sub: motivado.detalhe });
 
+  // Validação real do motor (a mesma do início da partida).
+  const cur = currentLineup(career);
+  const squad = career.squad || [];
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  const v = validarEscalacao(cur, squad, round);
+  const tipos = new Set(v.pendencias.map((p) => p.tipo as string));
+  const gk = (id: string | null | undefined) => { const p = id ? byId.get(id) : undefined; return !!p && p.group === "G" && disponivel(p, round); };
+  const nome = (id: string) => { const p = byId.get(id); return p ? shortName(p.name) : "atleta"; };
+  const motivo = (id: string) => { const p = byId.get(id); return p && p.status === "suspenso" ? "suspenso" : "lesionado"; };
+  const st = cur.starters.filter(Boolean) as string[];
+  const startersOk = !["titulares-incompletos", "sem-goleiro-titular", "titular-indisponivel", "repetido", "fora-do-elenco"].some((t) => tipos.has(t));
+  const benchHasGk = cur.bench.some(gk);
+  const benchOk = !["banco-incompleto", "banco-sem-goleiro", "reserva-indisponivel"].some((t) => tipos.has(t)) && !tipos.has("repetido") && !tipos.has("fora-do-elenco");
+  const lines: string[] = [];
+  // Titulares.
+  const faltaT = TITULARES - st.length;
+  if (faltaT > 0) lines.push(`${faltaT === 1 ? "Falta" : "Faltam"} ${plural(faltaT, "titular", "titulares")}${tipos.has("sem-goleiro-titular") ? ", sendo 1 goleiro" : ""}.`);
+  else if (tipos.has("sem-goleiro-titular")) lines.push("Os titulares estão sem goleiro disponível.");
+  for (const pd of v.pendencias) if (pd.tipo === "titular-indisponivel") lines.push(`Titular fora: ${pd.ids.map((id) => `${nome(id)} (${motivo(id)})`).join(", ")}.`);
+  // Banco: falta de vaga e falta de goleiro numa frase só.
+  const faltaR = RESERVAS - cur.bench.length;
+  if (faltaR > 0) lines.push(`${faltaR === 1 ? "Falta" : "Faltam"} ${plural(faltaR, "reserva", "reservas")}${!benchHasGk ? ", sendo 1 goleiro" : ""}.`);
+  else if (!benchHasGk) lines.push("Substitua 1 reserva por um goleiro disponível.");
+  for (const pd of v.pendencias) if (pd.tipo === "reserva-indisponivel") lines.push(`Reserva fora: ${pd.ids.map((id) => `${nome(id)} (${motivo(id)})`).join(", ")}.`);
+  for (const pd of v.pendencias) if (pd.tipo === "repetido" || pd.tipo === "fora-do-elenco" || (pd.tipo as string) === "estrangeiros") lines.push(pd.mensagem);
+  const incompleta = faltaT > 0 || faltaR > 0 || tipos.has("sem-goleiro-titular") || tipos.has("banco-sem-goleiro");
+  const whyT = startersOk ? null : faltaT > 0 ? `faltam ${faltaT}` : tipos.has("sem-goleiro-titular") ? "sem goleiro" : "com pendência";
+  const whyR = benchOk ? null : !benchHasGk ? "sem goleiro reserva" : faltaR > 0 ? `faltam ${faltaR}` : "com pendência";
+
   return {
     available: home.state === "match",
     subtitle: `${comp} · Rodada ${round}`,
     next: fx ? { home: teamById(fx.home), away: teamById(fx.away), date: matchDay(career, round) } : null,
     formation: lineup.formation,
     rows: lineup.rows,
-    alerts,
-    blocked: (bloqueioInicio(currentLineup(career), career.squad || [], round)?.pendencias || []).map((p) => p.mensagem),
+    alerts: alerts.filter((a) => a.id === "rodizio" || a.id === "motivado"),
+    blocked: v.pendencias.map((p) => p.mensagem),
+    starters: { count: st.length, ok: startersOk, why: whyT },
+    bench: { count: cur.bench.length, ok: benchOk, why: whyR, goalkeeper: benchHasGk },
+    issue: v.valida ? null : { title: incompleta ? "Escalação incompleta" : "Escalação com pendência", lines: lines.length ? lines : v.pendencias.map((p) => p.mensagem) },
+    action: v.valida ? "iniciar" : startersOk ? "completar-banco" : "completar-escalacao",
   };
 }

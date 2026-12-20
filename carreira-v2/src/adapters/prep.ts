@@ -42,6 +42,9 @@ export const PrepGateway = {
   deleteScheme: (id: string) => write("excluirEsquema", id),
   // ESCALACAO-AUTO (06/12): os melhores de cada posição pelo overall.
   bestLineup: (includeBase: boolean) => write<{ valida: boolean; pendencias: { tipo: string; mensagem: string }[] }>("escalarComOsMelhores", includeBase),
+  // AUDITORIA-TELAS-006 (Pré-jogo PRE-07): corrige só as vagas com
+  // problema e mantém o resto (ponte.completarEscalacao).
+  completeLineup: () => write<{ mudou: boolean; valida: boolean; pendencias: { tipo: string; mensagem: string }[]; goleirosDaBase?: { id: string; nome: string }[] }>("completarEscalacao"),
   marking: () => read<MarkingData>("marcacao"),
   saveMarking: (mine: string | null, rival: string | null) => write("salvarMarcacao", mine, rival),
   training: () => read<TrainingData>("treino"),

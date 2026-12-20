@@ -44,14 +44,14 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
   const nome = (id: string | null) => (id && names[id] ? shortName(names[id]) : "");
 
   return (
-    <div className="qs">
+    <div className="qs tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={back} aria-label="Voltar à escalação"><IconBack /></button>
         <Wordmark />
         <span className="sub-head-ctx">Escalação</span>
       </header>
 
-      <h1 className="screen-title">Quem entra?</h1>
+      <h1 className="screen-title">Trocar atleta</h1>
       <p className="screen-sub">{outName ? `Escolha o substituto de ${outName}.` : `Escolha quem entra na vaga ${m.slotLabel}.`}</p>
 
       <section className="qs-out" aria-labelledby="qs-out-title">
@@ -80,12 +80,13 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
               const on = player.id === sel;
               return (
                 <button key={player.id} type="button" role="radio" aria-checked={on} className={`qs-opt${on ? " is-on" : ""}`} onClick={() => setSel(player.id)}
-                  aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
+                  aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${player.condition == null ? "" : `, condição ${Math.round(player.condition)}%`}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
                   <Jersey value={shirtValue(player)} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
                     <span className="qs-name">{shortName(player.name)}</span>
-                    <span className="qs-pos">{GROUP_WORD[player.group]} · O-{player.overall}{where ? ` · ${WHERE[where]}` : ""}</span>
+                    <span className="qs-pos">{GROUP_WORD[player.group]}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
+                  <span className="qs-stats" aria-hidden="true"><b>O-{player.overall}</b><small>{player.condition == null ? "—" : `${Math.round(player.condition)}%`}</small></span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>
                 </button>
               );
