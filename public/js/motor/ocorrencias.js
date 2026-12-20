@@ -55,6 +55,17 @@ export function sincronizar(CAREER, decisoes, rel) {
   return { novas: novas.length + avisos.length, decididas };
 }
 
+// BUG-DIA-PROPOSTA (20/12/2026): só marca como decididas as decisões abertas
+// que já não estão em `decisoes` (resolvidas na tela delas). Não registra
+// nada novo (isso é do avanço). Devolve quantas fechou.
+export function marcarResolvidas(CAREER, decisoes, rel) {
+  if (!CAREER || !rel || !Array.isArray(CAREER.ocorrencias)) return 0;
+  const agora = new Set((decisoes || []).map((d) => d.chave));
+  let n = 0;
+  for (const o of CAREER.ocorrencias) if (o.estado === "aberta" && o.chave && !agora.has(o.chave)) { o.estado = "decidida"; o.fim = rel.data; n++; }
+  return n;
+}
+
 // "Deixar para depois": a decisão continua aberta, com o prazo novo.
 export function adiar(CAREER, chave, prazo) {
   const o = (CAREER.ocorrencias || []).find((x) => x.estado === "aberta" && x.chave === chave);

@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 BUG-DIA-PROPOSTA — Jogo trava depois de aceitar a proposta da decisão do dia
 
-Status: REVISÃO DO PM NECESSÁRIA (20/12/2026). Defeito (P0), relatado pelo
+Status: APROVADO (Murilo, 20/12/2026, "Aprovado").
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026). Defeito (P0), relatado pelo
 Murilo com captura ("Já aceitei a proposta mas o jogo travou"): a decisão
 do dia "Proposta por Serginho" continuava "Pendente" depois de aceita, e o
 Início não deixava avançar.
