@@ -79,6 +79,24 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.31.0  (HOME-REDESIGN-005, branch `claude/new-session-ygru7q`)
+
+- **Redesign da Home (Notícias) do TL Manager** (aprovado pelo Murilo em
+  20/12/2026). Cabeçalho só com marca, sino e escudo; "Notícias" com a
+  contagem do jogo e a data completa com ano e período; calendário de 7
+  colunas; decisão do dia com as opções no próprio cartão (sai a folha da
+  INICIO-DECISAO-003) e resolvida em uma linha, sem "Decidido por você";
+  alertas compactos; cartão único "Próximo jogo" (também no dia do jogo,
+  sai o cartão com foto) com escudos, competição · rodada, posição e
+  últimos 5; "Últimas notícias" em linhas com uma aberta por padrão e
+  "Ver todas (N)" para o histórico com filtro (`/?filtro=…`); rodapé com
+  CTA de 44 px a 8 px do menu e abas de 44 px. Tudo sob `.nh` com a
+  paleta local do documento e a fonte `--bd-font-text`. Domínio:
+  `buildDay` ganhou `fullDate`/`period`/`countdown`; novos
+  `matchDateLabel` e `homeNews` (day.ts). Testes: `test_v2_home_noticias`
+  reescrito; `test_v2_inicio`, `test_v2_dia`, `test_v2_diario_pessoas`,
+  `test_v2_inicio_noticias` e `_v2_carreira.js` adaptados.
+
 ### 2026-12-19 — v13.30.0  (DIARIO-RITMO-004, branch `claude/new-session-ygru7q`)
 
 - **3 ou 4 decisões por semana; dia sem decisão passa direto** (aprovado

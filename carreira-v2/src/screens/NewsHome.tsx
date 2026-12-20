@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { HomeModel } from "../domain/home.ts";
 import type { DailyModel, DayModel, NewsDayItem, NewsDayModel, NewsFilter, AdvanceMode } from "../domain/day.ts";
-import { ADVANCE_MODES, MODE_DEST, NEWS_FILTERS, advanceLabel, modeTitle, pauseText, pickHighlights, savedTarget, shortDate, toggleOpen } from "../domain/day.ts";
+import { ADVANCE_MODES, MODE_DEST, NEWS_FILTERS, advanceLabel, homeNews, matchDateLabel, modeTitle, pauseText, savedTarget, shortDate, toggleOpen } from "../domain/day.ts";
+import type { HomeNewsItem } from "../domain/day.ts";
 import type { NoticesModel } from "../domain/week.ts";
 import type { Career } from "../domain/types.ts";
 import { AdvancePrefs, DayGateway, dayStore } from "../adapters/day.ts";
@@ -29,7 +30,7 @@ export function WeekStrip({ strip }: { strip: DayModel["strip"] }) {
         <li key={d.dia} className={`dy-day${d.hoje ? " is-today" : ""}${d.passado ? " is-past" : ""}${d.marca ? ` is-${d.marca}` : ""}`}
           aria-current={d.hoje ? "date" : undefined}
           aria-label={`${d.rotulo} ${d.numero}${d.hoje ? ", hoje" : ""}${d.marca === "jogo" ? ", jogo" : d.marca === "amistoso" ? ", amistoso" : d.marca === "copa" ? ", copa" : ""}`}>
-          <span aria-hidden="true">{d.rotulo.charAt(0)}</span><b aria-hidden="true">{d.numero}</b>
+          <span aria-hidden="true">{d.rotulo.charAt(0) + d.rotulo.slice(1, 3).toLowerCase()}</span><b aria-hidden="true">{d.numero}</b>
         </li>
       ))}
     </ol>
@@ -88,81 +89,74 @@ function DateSheet({ min, onPick, onClose }: { min: string; onPick: (date: strin
   );
 }
 
-// HOME-NOTICIAS-002 (R02): a decisão do dia, fora da foto. Escolher mostra
-// o efeito; "Confirmar decisão" aplica uma vez (o erro mantém a escolha).
-// Resolvida: uma linha com check, a opção e quem decidiu; tocar mostra o efeito.
-const curtas = (labels: string[]) => labels.length <= 2 && labels.every((l) => l.length <= 15);
-// INICIO-DECISAO-003: com opções, a decisão pendente é um cartão de uma
-// linha (pergunta + "Decidir"); opções, efeito e "Confirmar decisão" ficam
-// numa folha inferior. Resolvida, continua a linha que abre o efeito.
-function DailyDecision({ d, open, setOpen, onAnswer, onLater }: { d: DailyModel; open: boolean; setOpen: (v: boolean) => void; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
+// HOME-REDESIGN-005 (HOME-03): a decisão do dia. Pendente: a pergunta, o
+// contexto e as opções no próprio cartão; escolher mostra o efeito real e
+// "Confirmar decisão" aplica uma vez (o erro mantém a escolha e não mostra
+// sucesso). Resolvida: uma linha com check, a opção e o chevron; tocar abre
+// o efeito registrado (e, se foi a comissão, isso).
+const curtas = (labels: string[]) => labels.length <= 2 && labels.every((l) => l.length <= 18);
+function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   if (d.answer || d.other) {
     const label = d.answer ? d.answer.label : (d.other as string);
-    const by = d.answer ? (d.answer.by === "comissao" ? "Decidido pela comissão" : "Decidido por você") : "Você decidiu em outro módulo";
-    const effect = d.answer ? d.answer.effect : null;
+    const detail = [d.answer && d.answer.effect, d.answer && d.answer.by === "comissao" ? "Decidida pela comissão." : null, !d.answer ? "Decidida em outro módulo." : null].filter(Boolean) as string[];
     const inner = (
       <>
         <span className="nh-done-ic" aria-hidden="true"><IconCheck /></span>
-        <span className="nh-done-k"><b className="nh-done-l">{label}</b><span className="nh-done-by">{by}</span></span>
-        {effect && <IconDown className={`nh-chev${more ? " is-up" : ""}`} />}
+        <b className="nh-done-l">{label}</b>
+        {detail.length > 0 && <IconDown className={`nh-chev${more ? " is-up" : ""}`} />}
       </>
     );
     return (
       <div className="nh-done" role="status">
-        {effect ? <button type="button" className="nh-done-row" aria-expanded={more} aria-controls="nh-done-e" onClick={() => setMore(!more)}>{inner}</button> : <div className="nh-done-row">{inner}</div>}
-        {effect && more && <p className="nh-done-e" id="nh-done-e">{effect}</p>}
+        {detail.length ? <button type="button" className="nh-done-row" aria-expanded={more} aria-controls="nh-done-e" onClick={() => setMore(!more)}>{inner}</button> : <div className="nh-done-row">{inner}</div>}
+        {detail.length > 0 && more && <div className="nh-done-e" id="nh-done-e">{detail.map((t) => <p key={t}>{t}</p>)}</div>}
       </div>
     );
   }
+  // A mais curta lidera; a outra é o contexto.
+  const [lead, other] = [d.question, d.headline].filter(Boolean).sort((a, b) => a.length - b.length).concat([""]) as [string, string];
+  const ctx = other && other !== lead ? other : null;
   if (!d.options.length) {
     const n = (d.route ? 1 : 0) + (onLater ? 1 : 0);
-    if (!n) return null;
     return (
-      <div className={`nh-acts ${n === 2 ? "nh-acts--2" : "nh-acts--col"}`}>
-        {d.route && <Link className="nh-act nh-act--main" to={`${BASE}${d.route}`} onClick={() => d.key && lembrar(`dec:${d.key}`)}>Responder</Link>}
-        {onLater && <button type="button" className="nh-act" disabled={busy} onClick={async () => { setBusy(true); await onLater(); setBusy(false); }}>Deixar para depois</button>}
+      <div className="nh-dec">
+        <p className="nh-q">{lead}</p>
+        {ctx && <p className="nh-ctx">{ctx}</p>}
+        {n > 0 && (
+          <div className={`nh-acts ${n === 2 ? "nh-acts--2" : "nh-acts--col"}`}>
+            {d.route && <Link className="nh-act nh-act--main" to={`${BASE}${d.route}`} onClick={() => d.key && lembrar(`dec:${d.key}`)}>Responder</Link>}
+            {onLater && <button type="button" className="nh-act" disabled={busy} onClick={async () => { setBusy(true); await onLater(); setBusy(false); }}>Deixar para depois</button>}
+          </div>
+        )}
       </div>
     );
   }
   const sel = d.options.find((o) => o.id === pick) || null;
-  const close = () => { if (!busy) { setOpen(false); setPick(null); setErr(null); } };
   return (
-    <>
-      <button type="button" className="nh-dec-open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span className="nh-q nh-q--card">{d.question}</span>
-        <span className="nh-dec-go">Decidir<IconChevron className="nh-dec-go-i" /></span>
-      </button>
-      {open && (
-        <Sheet labelledBy="nh-dec-st" describedBy="nh-dec-sq" onDismiss={busy ? undefined : close} className="nh-dec-sheet">
-          {d.title && !d.integrated && !d.match && <p className="nh-ctx">{d.title}</p>}
-          <h2 className="sheet-title" id="nh-dec-st">Decisão do dia</h2>
-          <p className="nh-q" id="nh-dec-sq">{d.question}</p>
     <div className="nh-dec">
-      <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="radiogroup" aria-label="Decisão do dia">
+      <p className="nh-q" id="nh-dec-q">{lead}</p>
+      {ctx && <p className="nh-ctx">{ctx}</p>}
+      <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="radiogroup" aria-labelledby="nh-dec-q">
         {d.options.map((o) => (
           <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} className={`nh-act nh-opt${pick === o.id ? " is-on" : ""}`}
-            onClick={() => { if (!busy) { setPick(o.id); setErr(null); } }}><span className="nh-radio" aria-hidden="true" />{o.label}</button>
+            onClick={() => { if (!busy) { setPick(o.id); setErr(null); } }}>{o.label}</button>
         ))}
       </div>
       {sel && (
         <div className="nh-confirm">
           <p className="nh-effect">{sel.effect}</p>
-          <button type="button" className="nh-act nh-act--main" aria-busy={busy || undefined} onClick={async () => {
+          <button type="button" className="nh-act nh-act--main" aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={async () => {
             if (busy) return;
-            setBusy(true); const e = await onAnswer(sel.id); setBusy(false); setErr(e); if (!e) setOpen(false);
+            setBusy(true); const e = await onAnswer(sel.id); setBusy(false); setErr(e);
           }}>{busy ? "Confirmando…" : "Confirmar decisão"}</button>
         </div>
       )}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
-          <button type="button" className="text-btn" disabled={busy} onClick={close}>Cancelar</button>
-        </Sheet>
-      )}
-    </>
   );
 }
 
@@ -171,13 +165,13 @@ function DailyDecision({ d, open, setOpen, onAnswer, onLater }: { d: DailyModel;
 const LABEL_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   "Médico": IconPlus, Mercado: IconSwap, "Competições": IconTrophy, Mundo: IconBall, Clube: IconList, "Comissão": IconUsers, Diretoria: IconShield, SAF: IconShield, "Decisões": IconCheck,
 };
-function NewsRow({ it, open, onToggle }: { it: NewsDayItem; open: boolean; onToggle: (key: string) => void }) {
+function NewsRow({ it, open, onToggle, when }: { it: NewsDayItem; open: boolean; onToggle: (key: string) => void; when?: string }) {
   const I = it.level === "atencao" && it.label !== "Médico" ? IconAlert : LABEL_ICON[it.label] || IconMail;
   const can = !!(it.body || it.link);
   const id = `nh-it-${it.key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
   const head = (
     <>
-      <span className="nh-k">{[it.label, it.turn].filter(Boolean).join(" · ")}</span>
+      <span className="nh-k">{[it.label, when || it.turn].filter(Boolean).join(" · ")}</span>
       <span className="row-title nw-title nh-t">{it.title}</span>
       {it.cat === "decisoes" && it.meta && <span className="row-sub nw-meta">{it.meta}</span>}
     </>
@@ -208,10 +202,16 @@ const OPEN_KEY = (career: Career, today: string | null) => `brdata:noticias:aber
 function readOpen(k: string): OpenState | null {
   try { const v = JSON.parse(sessionStorage.getItem(k) || "null"); return v && Array.isArray(v.open) && Array.isArray(v.seen) && Array.isArray(v.hl) ? v : null; } catch { return null; }
 }
-function writeOpen(k: string, v: OpenState) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } }
+// Guarda só o dia atual (os dias passados saem).
+function writeOpen(k: string, v: OpenState) {
+  try {
+    for (const x of Object.keys(sessionStorage)) if (x !== k && x.startsWith("brdata:noticias:abertas:")) sessionStorage.removeItem(x);
+    sessionStorage.setItem(k, JSON.stringify(v));
+  } catch { /* sem armazenamento */ }
+}
 
-export function NewsHome({ m, career, day, daily, news, filter, reward, notices, onChanged, onExpired, onNoticesOpened, onPostpone }: {
-  m: HomeModel; career: Career; day: DayModel | null; daily: DailyModel | null; news: NewsDayModel; filter: NewsFilter; reward?: { pending: boolean };
+export function NewsHome({ m, career, day, daily, news, filter, history = false, reward, notices, onChanged, onExpired, onNoticesOpened, onPostpone }: {
+  m: HomeModel; career: Career; day: DayModel | null; daily: DailyModel | null; news: NewsDayModel; filter: NewsFilter; history?: boolean; reward?: { pending: boolean };
   notices?: NoticesModel; onChanged: () => Promise<void> | void; onExpired: () => void; onNoticesOpened?: () => void;
   onPostpone: (key: string) => Promise<void>;
 }) {
@@ -222,7 +222,6 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const [last, setLast] = useState(dayStore.get());
   const [later, setLater] = useState<string | null>(null);
   const [bell, setBell] = useState<NoticesModel | null>(null);
-  const [decOpen, setDecOpen] = useState(false);
   const hlRef = useRef<HTMLElement>(null);
   const going = useRef(false); // toque duplo: o 2º toque chega antes do novo render
   const ended = m.state === "ended";
@@ -251,32 +250,30 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
     if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("is-back"); }
   }, []);
 
-  // R04: até duas manchetes abertas. Um destaque do dia abre sozinho uma vez
-  // (filtro Todas): o que já foi considerado e o técnico fechou não reabre.
+  // HOME-07: as últimas notícias reais (sem repetir a manchete da decisão
+  // nem o mesmo placar); a primeira que tem conteúdo abre sozinha uma vez
+  // por dia, e o que o técnico fechou não reabre.
+  const items: HomeNewsItem[] = history ? [] : homeNews(news, daily ? [daily.headline] : [], 8);
   const openKey = OPEN_KEY(career, news.today);
   const [opened, setOpened] = useState<OpenState>(() => readOpen(openKey) || { seen: [], hl: [], open: [] });
   const openKeyRef = useRef(openKey);
   useEffect(() => {
     if (openKeyRef.current !== openKey) { openKeyRef.current = openKey; setOpened(readOpen(openKey) || { seen: [], hl: [], open: [] }); }
   }, [openKey]);
+  const firstOpen = items.find((i) => i.body || i.link);
   useEffect(() => {
-    if (filter !== "todas" || !diaPronto || ended) return;
-    const novos = pickHighlights(news, daily ? [daily.headline] : []).filter((k) => !opened.seen.includes(k));
-    if (!novos.length) return;
-    const vagas = Math.max(0, 2 - opened.open.length);
-    const abre = novos.slice(0, vagas);
-    const v = { seen: [...opened.seen, ...novos], hl: [...opened.hl, ...abre], open: [...opened.open, ...abre] };
+    if (history || !diaPronto || ended || !firstOpen || opened.seen.length) return;
+    const v = { seen: [firstOpen.key], hl: [firstOpen.key], open: opened.open.length ? opened.open : [firstOpen.key] };
     setOpened(v); writeOpen(openKey, v);
-  }, [opened, filter, diaPronto, ended, news, daily, openKey]);
-  const toggle = (key: string) => setOpened((o) => { const v = { ...o, open: toggleOpen(o.open, key) }; writeOpen(openKey, v); return v; });
+  }, [opened, history, diaPronto, ended, firstOpen?.key, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = (key: string) => setOpened((o) => { const v = { ...o, seen: o.seen.length ? o.seen : [key], open: toggleOpen(o.open, key) }; writeOpen(openKey, v); return v; });
 
   const pending = !!daily && !daily.closed && !daily.delegated && !daily.match;
   const target = savedTarget(career);
   async function advance(pick?: AdvanceMode, date?: string) {
     if (busy || going.current) return;
     const md = pick || mode;
-    if (pending && daily && daily.options.length) { setErr(null); setDecOpen(true); return; }
-    if (pending) { hlRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }); setErr("Responda à decisão do dia para avançar."); return; }
+    if (pending) { hlRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); setErr("Responda à decisão do dia para avançar."); return; }
     if (!md) { setSheet("modo"); return; }
     if (md === "data" && !date && (!target || target.reached)) { setSheet("data"); return; }
     setBusy(true); going.current = true; setErr(null); setSheet(null);
@@ -311,11 +308,54 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
     return r.motivo === "indisponivel" ? "Essa opção não vale mais. Escolha outra." : "Não foi possível registrar. Tente de novo.";
   }
 
+  const header = (
+    <header className="home-head nh-head">
+      {history
+        ? <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
+        : <Wordmark />}
+      {notices && (
+        <button type="button" className="home-bell" aria-label={unread ? `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}` : "Avisos"}
+          onClick={() => { setBell(notices); if (unread) onNoticesOpened?.(); }}>
+          <IconBell />{unread > 0 && <span className="home-bell-badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
+        </button>
+      )}
+      <Link className="home-club" to={`${BASE}/clube`} aria-label={`${m.club.name}, temporada ${m.club.season}. Ver clube`}>
+        <Crest team={m.club.crest} size={30} />
+      </Link>
+    </header>
+  );
+
+  // "Ver todas": o histórico completo, com o filtro e os dias.
+  if (history) {
+    return (
+      <div className="home dy nw nh nh--hist" data-dia="pronto">
+        {header}
+        <div className="nh-titlerow"><h1 className="home-title nh-title">Notícias</h1></div>
+        <main className="home-main nh-main">
+          <label className="nh-filter">
+            <span className="sr-only">Filtrar notícias</span>
+            <select value={filter} onChange={(e) => { const f = e.target.value as NewsFilter; navigate(`${BASE}/?filtro=${f}`, { replace: true }); }}>
+              {NEWS_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}{news.counts[f.id] ? ` (${news.counts[f.id]})` : ""}</option>)}
+            </select>
+            <IconDown className="nh-filter-i" />
+          </label>
+          {news.groups.length ? news.groups.map((g) => (
+            <section key={g.key} aria-labelledby={`nh-g-${g.key}`} className="nh-news">
+              <h2 className="nh-day" id={`nh-g-${g.key}`}>{g.label}</h2>
+              <ul className="nh-list">
+                {g.items.map((it) => <NewsRow key={it.key} it={it} open={opened.open.includes(it.key)} onToggle={toggle} />)}
+              </ul>
+            </section>
+          )) : <p className="wk-note">{filter === "decisoes" ? "Nenhuma decisão registrada ainda." : `Nenhuma notícia ${filter === "todas" ? "ainda" : "neste filtro"}.`}</p>}
+        </main>
+        {bell && <NoticesSheet m={bell} decisions={day && !ended ? day.decisions : []} onClose={() => setBell(null)} />}
+        <TabBar current="inicio" />
+      </div>
+    );
+  }
+
   const pause = last && !ended ? pauseText(last.pause) : null;
   const waiting = news.waiting.filter((w) => !daily || w.key !== daily.key);
-  const mineHome = !!m.next && String(m.next.home.id) === String(m.club.crest.id);
-  const opp = m.next ? (mineHome ? m.next.away : m.next.home) : null;
-  const sub = ended || !day ? m.competition : `${day.title} · ${day.sub}`;
   // Semana de jogo antes do dia do jogo: sem delegação, o botão avança os
   // dias (o jogo é no domingo); com ela, "Preparar partida" leva até lá.
   // Semana de amistoso: o botão avança os dias até o sábado do amistoso; o
@@ -324,166 +364,140 @@ export function NewsHome({ m, career, day, daily, news, filter, reward, notices,
   const cta = m.cta.action === "avancar-semana" || (m.cta.action === "preparar" && !!day && !day.matchDay && !(career.diario && career.diario.delegar))
     || (m.cta.action === "amistoso" && !!day && !friendlyToday);
   const label = pending ? "Decida o dia para avançar" : advanceLabel(mode, career);
-  const matchToday = !!daily && daily.match && !!m.next && !ended;
-  // A linha do confronto: rodada no topo; data e mando embaixo (sem inventar).
+  // HOME-06: competição e rodada à direita; a data relativa no cartão.
   const lineParts = m.next ? m.next.line.split(" · ") : [];
-  const roundTxt = lineParts.find((x) => /^RODADA /.test(x)) || null;
-  const foot = [...lineParts.filter((x) => !/^RODADA /.test(x)), m.next ? (mineHome ? "Em casa" : "Fora de casa") : null].filter(Boolean).join(" · ");
+  const roundTxt = lineParts.find((x) => /^RODADA /.test(x));
+  const dateTxt = day ? matchDateLabel(day.nextMatch, day.today) : null;
+  const when = dateTxt || lineParts.filter((x) => !/^RODADA /.test(x)).join(" · ");
   // DIARIO-RITMO-004: dia livre não tem decisão nem boletim.
   const decShown = !!daily && !ended && !daily.free && !(daily.match && !daily.options.length && !daily.route && !daily.answer && !daily.other);
   const status = !daily ? null : daily.closed ? { k: "ok", t: "Resolvida" } : daily.delegated ? { k: "dl", t: "Com a comissão" } : { k: "pend", t: "Pendente" };
-  const hlFirst = (items: NewsDayItem[]) => (filter === "todas" && opened.hl.length ? [...items.filter((i) => opened.hl.includes(i.key)), ...items.filter((i) => !opened.hl.includes(i.key))] : items);
+  const hasAlerts = waiting.length > 0 || m.alerts.length > 0 || !!m.continental || news.attention.length > 0 || !!reward?.pending || (!!m.optionalFriendly && !ended);
 
   return (
     <div className="home dy nw nh" data-dia={diaPronto ? "pronto" : "abrindo"}>
-      <header className="home-head">
-        <Wordmark />
-        {notices && (
-          <button type="button" className="home-bell" aria-label={unread ? `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}` : "Avisos"}
-            onClick={() => { setBell(notices); if (unread) onNoticesOpened?.(); }}>
-            <IconBell />{unread > 0 && <span className="home-bell-badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
-          </button>
-        )}
-        <Link className="home-club" to={`${BASE}/clube`} aria-label={`${m.club.name}, temporada ${m.club.season}. Ver clube`}>
-          <Crest team={m.club.crest} size={32} />
-          <span className="home-club-txt"><b>{m.club.name.toUpperCase()}</b><span>{m.club.season}</span></span>
-        </Link>
-      </header>
+      {header}
 
-      <h1 className="home-title">{ended ? "Temporada encerrada." : "Notícias"}</h1>
-      <p className="home-sub">{sub}</p>
+      <div className="nh-titlerow">
+        <h1 className="home-title nh-title">{ended ? "Temporada encerrada" : "Notícias"}</h1>
+        {day && !ended && day.countdown && <span className="nh-count">{day.countdown}</span>}
+      </div>
+      <p className="home-sub nh-sub">{ended || !day ? m.competition : `${day.fullDate} · ${day.period}`}</p>
       {day && !ended && <WeekStrip strip={day.strip} />}
 
       <main className="home-main nh-main">
-        {/* R01: no dia de jogo, o confronto (a foto fica só aqui). */}
-        {matchToday && m.next ? (
-          <section className="nh-match" aria-labelledby="nh-match-t">
-            <div className="nh-match-photo" aria-hidden="true" />
-            <div className="nh-match-top"><span className="nh-match-k">Dia de jogo</span>{roundTxt && <span className="nh-match-r">{roundTxt.replace("RODADA", "Rodada")}</span>}</div>
-            <div className="nh-match-teams" id="nh-match-t">
-              <span className="home-team nh-mt"><Crest team={m.next.home} size={36} /><b>{m.next.home.name}</b></span>
-              <span className="nh-vs" aria-label="contra">×</span>
-              <span className="home-team nh-mt"><Crest team={m.next.away} size={36} /><b>{m.next.away.name}</b></span>
-            </div>
-            <div className="nh-match-foot"><span className="nh-match-line">{foot}</span><Link className="nh-match-link" to={`${BASE}/escalacao`}>Escalação<IconChevron className="nh-match-link-i" /></Link></div>
-          </section>
-        ) : null}
-
-        {/* Nos outros dias: a manchete do clube, sem foto. */}
-        {daily && !ended && !daily.match && daily.origin !== "livre" && (
-          <section className="nh-club" aria-labelledby="nh-club-t" data-assunto="manchete">
-            <p className="dy-hl-kicker nh-club-k">{daily.origin === "evento" ? "Seu clube · hoje" : "Comissão técnica · hoje"}</p>
-            <p className="nh-hl-title nh-club-t" id="nh-club-t">{daily.headline}</p>
-          </section>
-        )}
         {ended && <p className="nh-ended">Temporada {m.club.season} concluída</p>}
 
-        {/* R02: a decisão do dia. */}
+        {/* HOME-03: a decisão do dia, com as opções no cartão. */}
         {decShown && daily && status && (
-          <section ref={hlRef} className={`nh-sec nh-hl${daily.match ? " nh-hl--jogo" : ""}`} aria-labelledby="nh-dec-t" data-assunto="destaque">
+          <section ref={hlRef} className={`nh-sec nh-hl nh-hl--${status.k}`} aria-labelledby="nh-dec-t" data-assunto="destaque">
             <div className="nh-sec-head"><h2 className="nh-sec-t" id="nh-dec-t">Decisão do dia</h2><span className={`nh-status nh-status--${status.k}`}>{status.t}</span></div>
-            {!daily.closed && !daily.options.length && <p className="nh-q">{daily.question}</p>}
-            {!daily.closed && !daily.options.length && !daily.integrated && daily.title && !daily.match && <p className="nh-ctx">{daily.title}</p>}
-            <DailyDecision key={daily.date} d={daily} open={decOpen} setOpen={setDecOpen} onAnswer={answer} onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
+            <DailyDecision key={`${daily.date}:${daily.key || ""}`} d={daily} onAnswer={answer}
+              onLater={daily.key && !daily.closed && day && day.decisions.some((x) => x.key === daily.key && x.due) ? async () => { await onPostpone(daily.key as string); } : undefined} />
           </section>
         )}
         {pause && <p className="dy-pause" role="status">{pause}</p>}
         {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
 
-        {/* Próximo jogo, compacto (fora do dia de jogo). */}
-        {m.next && opp && !matchToday && (
-          <section aria-labelledby="nh-jogo-t" className="nh-sec">
-            <h2 className="kicker-caps dy-kicker" id="nh-jogo-t">Próximo jogo · {m.competition}</h2>
-            <div className="home-list">
-              <Link className="row nh-next" to={`${BASE}/pre-jogo`}>
-                <Crest team={opp} size={36} />
-                <span className="row-body"><span className="row-title"><span className="home-team nh-inline"><b>{m.next.home.name}</b></span> × <span className="home-team nh-inline"><b>{m.next.away.name}</b></span></span><span className="row-sub home-date">{m.next.line}</span>{m.next.phase && <span className="row-sub home-phase">{m.next.phase}</span>}</span>
-                <IconChevron className="row-chevron" />
-              </Link>
-              {(m.position !== null || m.form.length > 0) && (
-                <div className="row home-stats">
-                  {m.position !== null && <Link className="home-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela. Ver tabela`}><b>{m.position}<sup>º</sup></b><span>na tabela</span></Link>}
-                  {m.form.length > 0 && (
-                    <span className="home-form">
-                      <span className="home-form-label">Últimos jogos</span>
-                      <span className="home-form-chips" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
-                        {m.form.map((r, i) => <span key={i} role="listitem" className={`chip chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* R05: demais pendências, compactas (só quando houver). */}
-        {(waiting.length > 0 || m.alerts.length > 0 || m.continental || news.attention.length > 0 || reward?.pending || (m.optionalFriendly && !ended)) && (
-          <section id="nh-pend" aria-labelledby="nh-pend-t" className="nh-sec">
-            <h2 className="kicker-caps dy-kicker" id="nh-pend-t">Aguardam você</h2>
-            <ul className="home-list dy-list nh-pend">
-              {waiting.map((d) => (
-                <li key={d.key} className="row dy-wait" data-assunto={`dec:${d.key}`}>
-                  <IconAlert className="row-icon" />
-                  <Link className="row-body" to={`${BASE}${d.to}`} onClick={() => lembrar(`dec:${d.key}`)}><span className="row-title">{d.title}</span><span className="row-sub">{d.sub}{d.dueLabel ? ` · ${d.dueLabel}` : ""}</span></Link>
-                  {d.due && <button type="button" className="dy-later" disabled={later === d.key} onClick={async () => { setLater(d.key); await onPostpone(d.key); setLater(null); }}>Deixar para depois</button>}
-                </li>
-              ))}
-              {m.alerts.map((a) => (
-                <li key={a.id} className="row dy-wait">
-                  <IconAlert className="row-icon dy-att" />
-                  <Link className="row-body" to={a.id === "escalacao" ? `${BASE}/escalacao` : `${BASE}/proposta-clube`}><span className="row-title">{a.title}</span><span className="row-sub">{a.sub}</span></Link>
-                </li>
-              ))}
-              {m.continental && (
-                <li className="row dy-wait">
-                  <IconPitch className="row-icon" />
-                  <Link className="row-body" to={`${BASE}/partida?iniciar=continental`}><span className="row-title">{m.continental.home ? "Em casa" : "Fora"} contra {m.continental.opponent}</span><span className="row-sub">{m.continental.line}</span></Link>
-                </li>
-              )}
-              {m.optionalFriendly && !ended && (
-                <li className="row dy-wait">
-                  <IconPitch className="row-icon" />
-                  <Link className="row-body" to={`${BASE}/amistoso`}><span className="row-title">Amistoso desta semana</span><span className="row-sub">Opcional · {m.optionalFriendly.invites} {m.optionalFriendly.invites === 1 ? "convite" : "convites"}</span></Link>
-                </li>
-              )}
-              {reward?.pending && (
-                <li className="row dy-wait">
-                  <IconGift className="row-icon" />
-                  <Link className="row-body" to={`${BASE}/recompensa`}><span className="row-title">Recompensa diária</span><span className="row-sub">Disponível hoje</span></Link>
-                </li>
-              )}
-              {news.attention.map((a) => <li key={a.id} className="row nw-item--sq"><IconAlert className="row-icon dy-att" /><span className="row-body"><span className="row-title">{a.text}</span><span className="row-sub">Atenção · elenco</span></span></li>)}
-            </ul>
-          </section>
+        {/* HOME-04: alertas compactos (só quando houver). */}
+        {hasAlerts && (
+          <ul id="nh-pend" className="nh-alerts" aria-label="Alertas">
+            {waiting.map((d) => (
+              <li key={d.key} className="nh-al dy-wait" data-assunto={`dec:${d.key}`}>
+                <Link className="nh-al-main" to={`${BASE}${d.to}`} onClick={() => lembrar(`dec:${d.key}`)}>
+                  <IconAlert className="nh-al-i nh-al-i--gold" /><span className="nh-al-t"><span className="row-title">{d.title}</span><span className="row-sub">{d.sub}{d.dueLabel ? ` · ${d.dueLabel}` : ""}</span></span><IconChevron className="nh-al-c" />
+                </Link>
+                {d.due && <button type="button" className="dy-later" disabled={later === d.key} onClick={async () => { setLater(d.key); await onPostpone(d.key); setLater(null); }}>Deixar para depois</button>}
+              </li>
+            ))}
+            {m.alerts.map((a) => (
+              <li key={a.id} className="nh-al">
+                <Link className="nh-al-main" to={a.id === "escalacao" ? `${BASE}/escalacao` : `${BASE}/proposta-clube`}>
+                  <IconAlert className="nh-al-i nh-al-i--gold" /><span className="nh-al-t"><span className="row-title">{a.title}</span><span className="row-sub">{a.sub}</span></span><IconChevron className="nh-al-c" />
+                </Link>
+              </li>
+            ))}
+            {m.continental && (
+              <li className="nh-al">
+                <Link className="nh-al-main" to={`${BASE}/partida?iniciar=continental`}>
+                  <IconPitch className="nh-al-i" /><span className="nh-al-t"><span className="row-title">{m.continental.home ? "Em casa" : "Fora"} contra {m.continental.opponent}</span><span className="row-sub">{m.continental.line}</span></span><IconChevron className="nh-al-c" />
+                </Link>
+              </li>
+            )}
+            {m.optionalFriendly && !ended && (
+              <li className="nh-al">
+                <Link className="nh-al-main" to={`${BASE}/amistoso`}>
+                  <IconPitch className="nh-al-i" /><span className="nh-al-t"><span className="row-title">Amistoso desta semana</span><span className="row-sub">Opcional · {m.optionalFriendly.invites} {m.optionalFriendly.invites === 1 ? "convite" : "convites"}</span></span><IconChevron className="nh-al-c" />
+                </Link>
+              </li>
+            )}
+            {reward?.pending && (
+              <li className="nh-al">
+                <Link className="nh-al-main" to={`${BASE}/recompensa`}>
+                  <IconGift className="nh-al-i" /><span className="nh-al-t"><span className="row-title">Recompensa diária</span><span className="row-sub">Disponível hoje</span></span><IconChevron className="nh-al-c" />
+                </Link>
+              </li>
+            )}
+            {news.attention.map((a) => (
+              <li key={a.id} className="nh-al nw-item--sq">
+                <Link className="nh-al-main" to={`${BASE}/elenco`}>
+                  <IconAlert className="nh-al-i nh-al-i--red" /><span className="nh-al-t"><span className="row-title">{a.text}</span></span><IconChevron className="nh-al-c" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         {cta && m.cta.action === "amistoso" && <CtaLink cta={{ ...m.cta, label: "Jogar o amistoso agora" }} className="text-btn nh-alt" />}
         {last?.summary && !ended && weekStore.get() && <Link className="text-btn dy-summary" to={`${BASE}/semana`}>Ver resumo da semana</Link>}
 
-        {/* R03: as manchetes, com um filtro único. */}
+        {/* HOME-05: o próximo jogo, um cartão só (também no dia do jogo). */}
+        {!ended && (
+          <section aria-labelledby="nh-jogo-t" className="nh-sec">
+            <div className="nh-sec-head">
+              <h2 className="nh-sec-t" id="nh-jogo-t">Próximo jogo</h2>
+              {m.next && <span className="nh-sec-r">{[m.competition, roundTxt ? roundTxt.replace("RODADA", "Rodada") : null].filter(Boolean).join(" · ")}</span>}
+            </div>
+            {m.next ? (
+              <div className="nh-game">
+                <Link className="nh-game-main" to={`${BASE}/pre-jogo`}>
+                  <span className="nh-game-when">{when}{m.next.phase ? ` · ${m.next.phase}` : ""}</span>
+                  <span className="nh-game-teams">
+                    <span className="nh-gt"><Crest team={m.next.home} size={24} /><b>{m.next.home.name}</b></span>
+                    <span className="nh-vs" aria-label="contra">×</span>
+                    <span className="nh-gt nh-gt--away"><b>{m.next.away.name}</b><Crest team={m.next.away} size={24} /></span>
+                  </span>
+                  <IconChevron className="nh-game-c" />
+                </Link>
+                {(m.position !== null || m.form.length > 0) && (
+                  <div className="nh-game-foot">
+                    {m.position !== null && <Link className="nh-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela. Ver tabela`}><b>{m.position}º</b> na tabela</Link>}
+                    {m.form.length > 0 && (
+                      <span className="nh-form" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
+                        {m.form.map((r, i) => <span key={i} role="listitem" className={`nh-chip nh-chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : <p className="nh-empty">Nenhum jogo marcado no calendário.</p>}
+          </section>
+        )}
+
+        {/* HOME-07: as últimas notícias, em linhas; o histórico fica em "Ver todas". */}
         <section className="nh-sec nh-news" aria-labelledby="nh-hist">
           <div className="nh-sec-head">
-            <h2 className="nh-sec-t" id="nh-hist">Manchetes</h2>
-            <label className="nh-filter">
-              <span className="sr-only">Filtrar notícias</span>
-              <select value={filter} onChange={(e) => { const f = e.target.value as NewsFilter; const y = window.scrollY; navigate(`${BASE}/${f === "todas" ? "" : `?filtro=${f}`}`, { replace: true }); requestAnimationFrame(() => window.scrollTo(0, y)); }}>
-                {NEWS_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}{news.counts[f.id] ? ` (${news.counts[f.id]})` : ""}</option>)}
-              </select>
-              <IconDown className="nh-filter-i" />
-            </label>
+            <h2 className="nh-sec-t" id="nh-hist">Últimas notícias</h2>
+            {news.counts.todas > 0 && <Link className="nh-all" to={`${BASE}/?filtro=todas`}>Ver todas ({news.counts.todas})<IconChevron className="nh-all-i" /></Link>}
           </div>
-          {news.groups.length ? news.groups.map((g) => (
-            <section key={g.key} aria-labelledby={`nh-g-${g.key}`}>
-              <h3 className="nh-day" id={`nh-g-${g.key}`}>{g.label}</h3>
-              <ul className="nh-list">
-                {hlFirst(g.items).map((it) => <NewsRow key={it.key} it={it} open={opened.open.includes(it.key)} onToggle={toggle} />)}
-              </ul>
-            </section>
-          )) : <p className="wk-note">{filter === "decisoes" ? "Nenhuma decisão registrada ainda." : `Nenhuma notícia ${filter === "todas" ? "ainda" : "neste filtro"}.`}</p>}
+          {items.length ? (
+            <ul className="nh-list">
+              {items.map((it) => <NewsRow key={it.key} it={it} when={it.when} open={opened.open.includes(it.key)} onToggle={toggle} />)}
+            </ul>
+          ) : <p className="nh-empty">Nenhuma notícia ainda.</p>}
           {cta && mode && <p className="nh-mode">Forma de avançar: <b>{modeTitle(mode)}</b>{mode === "data" && target && !target.reached ? ` · até ${shortDate(target.date)}` : ""}{career.diario?.delegar ? " · rotinas com a comissão" : ""} · <Link to={`${BASE}/mais/preferencias`}>Alterar</Link></p>}
         </section>
 
-        {/* R05: a ação principal, fixa acima da barra inferior. */}
+        {/* HOME-08: a ação principal, fixa acima da barra inferior. */}
         <div className="nh-ctabar">
           {cta ? (
             <button type="button" className="cta" onClick={() => advance()} aria-disabled={busy || pending || undefined} aria-busy={busy || undefined}>

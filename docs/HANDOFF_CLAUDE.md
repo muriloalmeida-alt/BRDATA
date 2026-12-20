@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 HOME-REDESIGN-005 — Redesign da Home (Notícias) do TL Manager
 
-Status: REVISÃO DO PM NECESSÁRIA (20/12/2026).
-Antes: EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Status: APROVADO (Murilo, 20/12/2026, "Aprovado"; código commitado e PR aberto).
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): documento de produto/UX "Touchline — TL
 Manager | Redesign da Home (Notícias)", guardado em
 docs/carreira-v2/home-redesign/TL_Manager_Home_Redesign.md (requisitos

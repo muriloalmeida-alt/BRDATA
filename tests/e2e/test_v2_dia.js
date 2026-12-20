@@ -67,8 +67,8 @@ const base = "http://localhost:8787";
     days: [...document.querySelectorAll(".dy-day")].length, today: document.querySelector('.dy-day[aria-current="date"]')?.getAttribute("aria-label"),
     cta: document.querySelector(".home-main .cta").tagName + ":" + document.querySelector(".home-main .cta").textContent.trim(), mode: !!document.querySelector(".nh-mode") }));
   await at360("inicio");
-  check("1) Início = 'Notícias', 'Segunda, D de mês · Manhã · …', faixa de 7 dias com hoje marcado, 'Avançar' (botão), sem forma escolhida:",
-    h1.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ · Manhã( · |$)/.test(h1.sub) && h1.days === 7 && /^SEG \d+, hoje/.test(h1.today || "") && h1.cta === "BUTTON:Avançar" && !h1.mode,
+  check("1) Início = 'Notícias', 'Segunda, D de mês de AAAA · Manhã', faixa de 7 dias com hoje marcado, 'Avançar' (botão), sem forma escolhida:",
+    h1.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && /^SEG \d+, hoje/.test(h1.today || "") && h1.cta === "BUTTON:Avançar" && !h1.mode,
     JSON.stringify(h1));
 
   // 2) O 1º Avançar pede a forma; "Um dia" salva e avança no mesmo gesto.
@@ -108,7 +108,7 @@ const base = "http://localhost:8787";
   // 4) Notícias: filtros e "Deixar para depois".
   await v2.goto(base + "/noticias", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".nw h1", { timeout: 20000 });
-  const n4 = await v2.evaluate(() => ({ path: location.pathname, h1: document.querySelector("h1").textContent, chips: [...document.querySelectorAll(".nh-filter option")].map((c) => c.textContent.replace(/ \(\d+\)$/, "")), later: !!document.querySelector(".dy-later") }));
+  const n4 = await v2.evaluate(() => ({ path: location.pathname, h1: document.querySelector("h1").textContent, later: !!document.querySelector(".dy-later") }));
   await at360("noticias");
   const antes = s3.prazos[chave];
   let depois = null;
@@ -116,12 +116,16 @@ const base = "http://localhost:8787";
     await v2.click(".dy-later");
     depois = await (async () => { for (let k = 0; k < 40; k++) { const s = await serverCareer(v2); if (s.prazos && s.prazos[chave] !== antes) return s.prazos[chave]; await v2.waitForTimeout(300); } return null; })();
   }
+  // HOME-REDESIGN-005: o filtro fica no histórico ("Ver todas").
+  await v2.click(".nh-all");
+  await v2.waitForSelector(".nh--hist .nh-filter select", { timeout: 10000 });
+  n4.chips = await v2.evaluate(() => [...document.querySelectorAll(".nh-filter option")].map((c) => c.textContent.replace(/ \(\d+\)$/, "")));
   await v2.selectOption(".nh-filter select", "mercado");
   await v2.waitForFunction(() => location.search === "?filtro=mercado", null, { timeout: 10000 });
   const on = await v2.evaluate(() => { const s = document.querySelector(".nh-filter select"); return s.options[s.selectedIndex].textContent.replace(/ \(\d+\)$/, ""); });
   // LACUNAS-001 (G1): o prazo tem hora ("AAAA-MM-DDTHH"); adiar mantém a hora.
   const mais7 = (iso) => { const [dt, hh] = iso.split("T"); const d = new Date(`${dt}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10) + (hh ? `T${hh}` : ""); };
-  check("4) /noticias é o Início: título, filtros Todas/Clube/Mercado/Competições/Mundo/Decisões; 'Deixar para depois' grava +7 dias:",
+  check("4) /noticias é o Início: título; 'Ver todas' com os filtros Todas/Clube/Mercado/Competições/Mundo/Decisões; 'Deixar para depois' grava +7 dias:",
     n4.path === "/" && n4.h1 === "Notícias" && n4.chips.join("|") === "Todas|Clube|Mercado|Competições|Mundo|Decisões" && depois === mais7(antes) && on === "Mercado",
     JSON.stringify({ n4, antes, depois, on }));
 

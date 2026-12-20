@@ -550,7 +550,7 @@ export function App() {
   {
     const f = new URLSearchParams(loc.search).get("filtro");
     const filter = (["clube", "mercado", "competicoes", "mundo", "decisoes"].includes(String(f)) ? f : "todas") as NewsFilter;
-    return <NewsHome m={home} career={data.career} day={buildDay(data.career)} daily={buildDaily(data.career)} news={buildNewsDay(data.career, filter)} filter={filter}
+    return <NewsHome m={home} career={data.career} day={buildDay(data.career)} daily={buildDaily(data.career)} news={buildNewsDay(data.career, filter)} filter={filter} history={f !== null}
       reward={data.user.local || data.user.offline ? undefined : { pending: rewardPending(data.user.dailyLogin) }}
       notices={buildNotices(data.career, Date.now())} onChanged={reloadCareer} onExpired={() => setExpired(true)}
       onPostpone={async (key) => { const r = await DayGateway.postpone(key); if (r.ok) await reloadCareer(); }}

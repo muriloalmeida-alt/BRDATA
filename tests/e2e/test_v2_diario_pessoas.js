@@ -2,7 +2,7 @@
 //  1) Atleta com 4 jogos no banco: a decisão do dia no Início é a conversa
 //     (pergunta com o nome e a moral; opções apoiar, prometer, deixar).
 //  2) "Conversar e apoiar" + "Confirmar decisão": a moral sobe no save, a
-//     conversa da rodada fica gasta e a decisão vira "Decidido por você".
+//     conversa da rodada fica gasta e a decisão vira "Resolvida" com a opção.
 //  3) Renovação: com contrato vencendo, a decisão oferece 2/3 anos pelo
 //     salário sugerido; confirmar grava o contrato novo no save.
 //  4) 360 px sem rolagem lateral com as opções da conversa.
@@ -45,10 +45,10 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
   // 1) Conversa.
   const a = await forcar("conversa", "conversa");
   await home();
-  await p.click(".nh-dec-open"); await p.waitForSelector(".nh-dec-sheet .nh-opt");
+  await p.waitForSelector(".nh-hl .nh-opt");
   const d1 = await p.evaluate(() => {
-    const sec = document.querySelector(".nh-hl"), sh = document.querySelector(".nh-dec-sheet");
-    return { q: sh.querySelector("#nh-dec-sq")?.textContent || "", opts: [...sh.querySelectorAll(".nh-opt")].map((o) => o.textContent.trim()), status: sec.querySelector(".nh-status")?.textContent };
+    const sec = document.querySelector(".nh-hl");
+    return { q: [...sec.querySelectorAll(".nh-q, .nh-ctx")].map((x) => x.textContent).join(" "), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent.trim()), status: sec.querySelector(".nh-status")?.textContent };
   });
   const primeiro = a.nome.split(" ").slice(-1)[0];
   check("1) Atleta com 4 jogos no banco: a decisão do dia é a conversa (nome, moral, apoiar / prometer / deixar):",
@@ -66,19 +66,19 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
   const efeito = (await p.textContent(".nh-effect")).trim();
   await p.click(".nh-confirm .nh-act--main");
   await p.waitForSelector(".nh-done");
-  const feito = (await p.textContent(".nh-done-k")).trim();
+  const feito = (await p.textContent(".nh-hl")).trim();
   const s2 = await serverCareer(p);
   const at = s2.squad.find((x) => String(x.id) === a.id);
   const resp = s2.diario.dias.find((e) => e.decisao.tema === "conversa").decisao.resposta;
   check("2) Confirmar 'Conversar e apoiar': moral sobe no save (+12), conversa da rodada gasta, resposta do técnico:",
-    /moral de .* sobe \(\+12\)/.test(efeito) && at.morale === a.moral + 12 && at.lastTalkRound === s2.currentRound && resp && resp.por === "tecnico" && resp.opcao === "apoiar" && feito.includes("Decidido por você"),
+    /moral de .* sobe \(\+12\)/.test(efeito) && at.morale === a.moral + 12 && at.lastTalkRound === s2.currentRound && resp && resp.por === "tecnico" && resp.opcao === "apoiar" && /Resolvida/.test(feito) && feito.includes("Conversar e apoiar") && !/Decidido por/.test(feito),
     JSON.stringify({ efeito, feito, moral: at.morale, antes: a.moral, last: at.lastTalkRound, resp }));
 
   // 3) Renovação.
   const r = await forcar("renovacao", "renovacao");
   await home();
-  await p.click(".nh-dec-open"); await p.waitForSelector(".nh-dec-sheet .nh-opt");
-  const d3 = await p.evaluate(() => [...document.querySelectorAll(".nh-dec-sheet .nh-opt")].map((o) => o.textContent.trim()));
+  await p.waitForSelector(".nh-hl .nh-opt");
+  const d3 = await p.evaluate(() => [...document.querySelectorAll(".nh-hl .nh-opt")].map((o) => o.textContent.trim()));
   const op = d3.find((t) => /^Renovar por \d anos$/.test(t));
   if (op) {
     await p.locator(".nh-opt", { hasText: op }).click();
