@@ -40,7 +40,7 @@ const { retomarParadasAutomaticas, newCareer, noMotor, iniciarPeloPreJogo } = re
   await v2.goBack();
   await v2.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
   const ask = await v2.evaluate(() => ({ path: location.pathname, title: document.querySelector("#lv-t").textContent }));
-  await v2.click('[role="alertdialog"] .text-btn'); // Continuar jogando
+  await v2.click('[role="alertdialog"] .cta'); // Continuar jogando (AUDITORIA-TELAS-006: ficar é a ação principal)
   const m1 = await v2.locator(".mt-min").textContent();
   await v2.waitForFunction((m) => document.querySelector(".mt-min")?.textContent !== m, m1, { timeout: 15000 });
   check("1) Pré-jogo abre a Partida da v2; o voltar do sistema no meio do jogo pergunta 'Sair da partida?' e 'Continuar jogando' segue o jogo:",
@@ -51,7 +51,7 @@ const { retomarParadasAutomaticas, newCareer, noMotor, iniciarPeloPreJogo } = re
   await v2.waitForFunction(() => !/tela=pausa/.test(location.search) && /Pausar/.test(document.querySelector(".mt-actions .mt-primary")?.textContent || ""), null, { timeout: 30000 });
   await v2.goBack();
   await v2.waitForSelector('[role="alertdialog"]', { timeout: 5000 });
-  await v2.click('[role="alertdialog"] .cta');
+  await v2.click('[role="alertdialog"] .lv-leave'); // Sair e simular o resto
   await v2.waitForSelector(".rs-title", { timeout: 30000 });
   await v2.waitForSelector('.pz-foot .cta[data-save="saved"]:not([aria-disabled])', { timeout: 20000 });
   const r = await v2.evaluate(() => ({ title: document.querySelector(".rs-title").textContent, line: document.querySelector(".rs-line").textContent, score: document.querySelector(".mt-goals").textContent.split(" - ").map(Number),
@@ -111,13 +111,13 @@ const { retomarParadasAutomaticas, newCareer, noMotor, iniciarPeloPreJogo } = re
         await v2.waitForSelector(".pj-effect", { timeout: 30000 }).catch(() => {});
       }
     }
-    else if (st.path === "/pos-jogo" && st.h1) { if (seen[seen.length - 1] !== st.h1) seen.push(st.h1); await toque(st.h1 === "Uma oferta chegou." ? ".pj .cal-foot .link-back" : ".pj .cal-foot .cta"); }
+    else if (st.path === "/pos-jogo" && st.h1) { if (seen[seen.length - 1] !== st.h1) seen.push(st.h1); await toque(st.h1 === "Proposta recebida" ? ".pj .cal-foot .link-back" : ".pj .cal-foot .cta"); }
     await v2.waitForTimeout(400);
   }
   await v2.waitForSelector(".home", { timeout: 20000 });
   const home = await v2.evaluate(() => ({ path: location.pathname, line: document.querySelector(".nh-sec-r")?.textContent || "", frames: document.querySelectorAll("iframe").length, shown: [...document.querySelectorAll("iframe")].filter((f) => f.getBoundingClientRect().width > 1 || f.getAttribute("aria-hidden") !== "true").length }));
   check("5) Continuar: pós-jogo nas telas da v2 (notícias da rodada e resultados, mais coletiva/Copa/proposta quando houver), motor sempre escondido; termina no Início na rodada seguinte:",
-    allHidden && seen.includes("Nos bastidores.") && seen.includes("A disputa continua.") && seen.indexOf("Nos bastidores.") < seen.indexOf("A disputa continua.") && home.path === "/" && home.line.endsWith(`Rodada ${before.round + 1}`) && home.frames <= 1 && home.shown === 0,
+    allHidden && seen.includes("Notícias da rodada") && seen.includes("Resultados da rodada") && seen.indexOf("Notícias da rodada") < seen.indexOf("Resultados da rodada") && home.path === "/" && home.line.endsWith(`Rodada ${before.round + 1}`) && home.frames <= 1 && home.shown === 0,
     JSON.stringify({ seen, home, allHidden }));
 
   await browser.close();

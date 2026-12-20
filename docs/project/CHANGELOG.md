@@ -79,6 +79,22 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.33.0  (AUDITORIA-TELAS-006 ciclo 2, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 2** (aprovado pelo
+  Murilo em 20/12/2026): escalação, partida e pós-jogo (24 telas). Pré-jogo
+  refeito pela referência PRE-01..10: título "Pré-jogo" com voltar,
+  confronto numa linha, aviso só com a pendência exata, contadores
+  Titulares/Reservas, campinho compacto, linha do banco, CTA contextual
+  ("Completar banco" / "Completar escalação" pelo `completarEscalacao` do
+  motor, sem sobrescrever escolhas válidas; "Iniciar partida"; "Ver
+  elenco") e "Escalar automaticamente" como ação secundária. Escalação,
+  troca de atleta (overall e condição à direita), partida ao vivo, pausa,
+  equipe, substituição, ajustes, lances, resultado, coletiva, notícias,
+  resultados e proposta com a classe `.tl` e títulos objetivos; folhas de
+  sair com a ação segura em destaque. Testes ajustados (prejogo com o novo
+  5c, esc, escalacao, sistema, ge_balance_001, resultado, posjogo, saf).
+
 ### 2026-12-20 — v13.32.0  (AUDITORIA-TELAS-006 ciclo 1, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 1** (aprovado pelo

@@ -20,7 +20,7 @@ function Head({ onBack, label }: { onBack: () => void; label: string }) {
     <header className="sub-head">
       <button type="button" className="back-btn back-btn--bare" onClick={onBack} aria-label={label}><IconBack /></button>
       <Wordmark />
-      <span />
+      <span className="sub-head-ctx">Partida</span>
     </header>
   );
 }
@@ -29,9 +29,9 @@ export function ScoreCompact({ m, teamById }: { m: MatchModel; teamById: TeamByI
   const half = m.phase === "intervalo";
   return (
     <section className="pz-score" aria-label={`${m.home.name} ${m.gh}, ${m.away.name} ${m.ga}, ${half ? "intervalo" : `${m.minute.replace("’", "")} minutos`}`}>
-      <span className="mt-team"><Crest team={teamById(m.home.id)} size={52} /><b>{m.home.name}</b></span>
+      <span className="mt-team"><Crest team={teamById(m.home.id)} size={28} /><b>{m.home.name}</b></span>
       <span className="pz-center" aria-hidden="true"><span className="pz-min">{half ? "Intervalo" : m.minute}</span><span className="pz-goals">{m.gh} - {m.ga}</span></span>
-      <span className="mt-team"><Crest team={teamById(m.away.id)} size={52} /><b>{m.away.name}</b></span>
+      <span className="mt-team"><Crest team={teamById(m.away.id)} size={28} /><b>{m.away.name}</b></span>
     </section>
   );
 }
@@ -40,9 +40,9 @@ const cond = (p: SubPlayer) => (p.condition == null ? "" : ` · ${Math.round(p.c
 
 export function SubOutView({ m, subs, teamById, onBack, onPick }: { m: MatchModel; subs: SubModel; teamById: TeamById; onBack: () => void; onPick: (id: string) => void }) {
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <Head onBack={onBack} label="Voltar à pausa" />
-      <h1 className="screen-title pz-title">Mude o jogo.</h1>
+      <h1 className="screen-title pz-title">Substituição</h1>
       <p className="screen-sub">Escolha o jogador que vai sair.</p>
       <ScoreCompact m={m} teamById={teamById} />
       <p className="sb-count">Substituições: {subs.used} de {subs.total}</p>
@@ -82,9 +82,9 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
     </div>
   );
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <Head onBack={onCancel} label="Voltar" />
-      <h1 className="screen-title pz-title">Mude o jogo.</h1>
+      <h1 className="screen-title pz-title">Substituição</h1>
       <p className="screen-sub">Escolha o jogador que vai sair e quem vai entrar em seu lugar.</p>
       <ScoreCompact m={m} teamById={teamById} />
       <section className="sb-pair" aria-label="Troca">
@@ -126,9 +126,9 @@ export function TacticsView({ m, tatica, teamById, onApply, onCancel }: {
   const changedFormation = formation !== tatica.formacao;
   const apply = () => { const r = onApply(formation, axes); if (!r.ok) setErr("Não foi possível aplicar a tática."); };
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <Head onBack={onCancel} label="Voltar à pausa" />
-      <h1 className="screen-title pz-title">Ajuste a tática.</h1>
+      <h1 className="screen-title pz-title">Ajustes táticos</h1>
       <p className="screen-sub">Formação e instruções valem a partir do próximo trecho do jogo.</p>
       <ScoreCompact m={m} teamById={teamById} />
       <section className="tk-sec" aria-labelledby="tk-f">
@@ -168,7 +168,7 @@ export function TacticsView({ m, tatica, teamById, onApply, onCancel }: {
 // (seu) ou o perfil no Mercado (adversário), pela confirmação de saída.
 export function EventsView({ m, teamById, onBack, onPlayer }: { m: MatchModel; teamById: TeamById; onBack: () => void; onPlayer?: (href: string, name: string) => void }) {
   return (
-    <div className="mt pz">
+    <div className="mt pz tl">
       <Head onBack={onBack} label="Voltar" />
       <h1 className="screen-title pz-title">Lances da partida</h1>
       <p className="screen-sub">Acompanhe os principais acontecimentos do jogo, do mais recente ao início.</p>

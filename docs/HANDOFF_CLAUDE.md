@@ -17,11 +17,13 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 1 APROVADO (Murilo, 20/12/2026, "Aprovar e seguir para o
-ciclo 2"; código commitado e PR aberto) — ciclo 1: padrão transversal +
-Home, decisões e notificações (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Próximo: ciclo 2 (EM IMPLEMENTAÇÃO).
-Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Status: CICLO 2 APROVADO (Murilo, 20/12/2026, "Aprovado"; código commitado
+e PR aberto) — escalação, partida e pós-jogo (seção 04_partida, 24 telas).
+Próximo: ciclo 3 (criação/save).
+Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
+ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
+(TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
+Antes: ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -50,6 +52,112 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 2 (chapéu implementador)
+
+Escopo: TL-019 Pré-jogo (pela referência TL_Manager_Pre_Jogo_Claude.md,
+PRE-01 a PRE-10); Escalação TL-020, 021, 022, 023, 123, 124; Partida
+TL-024 a 031, 132, 133, 134; Pós-jogo TL-032 a 035, 119, 137. Todas as
+telas ligam a classe .tl (padrão do ciclo 1); as folhas recebem .tl também.
+
+TL-019 Pré-jogo (a única com comportamento novo):
+- PRE-01: cabeçalho da Home (marca + escudo), título "Pré-jogo" 21/700 com
+  "Voltar", confronto em uma linha (escudos 20) e "competição · rodada ·
+  data". Sem slogan.
+- PRE-02: aviso curto em dourado só quando há pendência, com título
+  ("Escalação incompleta" / "Escalação com pendência") e frases exatas:
+  "Falta 1 titular.", "Faltam 2 reservas, sendo 1 goleiro.", "Titular fora:
+  X (lesionado).", "Substitua 1 reserva por um goleiro disponível.", e a
+  mensagem do motor para repetido / fora do elenco / estrangeiros.
+- PRE-03: dois contadores (Titulares N/11, Reservas N/11) com check verde ou
+  alerta e o motivo curto ("sem goleiro reserva", "faltam 2"); tocar abre a
+  Escalação (reservas rolam até o banco, /escalacao#banco).
+- PRE-04: campinho de ~290 px na largura de 390, formação real, camisa e
+  nome, goleiro com uniforme próprio, "Editar escalação" e o campo levam
+  à edição existente.
+- PRE-05: linha "Banco de reservas · N atletas · sem goleiro reserva".
+- PRE-06/07: um CTA verde por estado: "Completar banco" (só o banco; os
+  titulares não mudam), "Completar escalação" (só as vagas com problema;
+  os titulares válidos ficam), "Iniciar partida" quando válido, "Ver elenco"
+  quando o elenco não tem como completar. Usa a regra que já existia no
+  motor (completarEscalacao). Não inicia sozinho; "Completando…" trava o
+  toque duplo; falha mostra o erro e não altera nada. Abaixo do CTA:
+  "Início da partida bloqueado até a escalação ficar completa."
+- PRE-08: "Escalar automaticamente" virou ação secundária (contorno
+  neutro, ícone pequeno), com a regra de sempre (melhores por posição).
+- PRE-09: o completarEscalacao do motor já promove goleiro da base em
+  emergência. Sem atletas nem na base, o CTA vira "Ver elenco" e o
+  início segue bloqueado. Pendente: a auditoria preventiva (vendas,
+  empréstimos e CPU que podem esvaziar o elenco) não foi feita neste ciclo;
+  proponho uma demanda separada.
+- PRE-10: semana de 2 jogos e motivação viram linhas informativas; mais
+  as linhas Preparação e Histórico do duelo (destinos existentes).
+
+Escalação (TL-020..023, 123, 124): subtela com voltar + nome do clube
+(sem caixa-alta dourada), título "Escalação"; campo até 430 px; banco em
+grade de 4; folhas de formação, fase com/sem bola e escalação automática
+no padrão (título 21, linhas 44 px, seleção verde). Trocar atleta
+(TL-023): título "Trocar atleta"; cada opção mostra posição/situação e,
+à direita, overall e condição física.
+
+Partida (TL-024..031, 132..134): ao vivo, pausa, equipe, substituição
+(quem sai/quem entra, título "Substituição"), ajustes táticos, lances,
+resultado e as folhas de sair, substituição obrigatória e conselho com o
+padrão (subtelas com voltar + "Partida", título 21, escudos 32 na pausa e
+48 no resultado). Folha "Sair da partida": CTA principal "Continuar
+jogando" (foco inicial) e secundário "Sair e simular o resto".
+
+Pós-jogo (TL-032..035, 119, 137): títulos objetivos — "Coletiva",
+"Notícias da rodada", "Resultados da rodada" (com "Todos os jogos da
+rodada N."), "Proposta recebida"; sem as barras decorativas; escudos 22
+nos resultados. Folha "Sair do pós-jogo": "Voltar aos resultados"
+(foco inicial) e "Sair mesmo assim".
+
+Divergências / decisões para o PM:
+1. TL-032 Coletiva: depois de escolher a resposta, a tela continua
+   mostrando o efeito com "Continuar" (não avança sozinha), para o
+   treinador ver a consequência (explicabilidade). A especificação pede um
+   toque; a escolha é um toque, mas a saída exige outro.
+2. Pré-jogo sem sino: os avisos ficam na Home; aqui só a pendência da
+   escalação.
+3. Capturas que o roteiro não alcançou (os estados dependem de sorteio do
+   jogo): TL-032 coletiva, TL-035 proposta, TL-119 classificação, TL-133
+   substituição obrigatória, TL-134 conselho. O estilo está aplicado e os
+   testes que passam por elas (test_v2_saf, test_v2_subst_obrigatoria,
+   test_v2_posjogo, test_v2_tabela_partida) passam.
+4. Continua do ciclo 1: TL-117 /semana fora do fluxo.
+
+Testes ajustados: test_v2_prejogo (título, contadores, linhas, pendência
+exata, "Completar escalação" mantém os outros titulares, novo 5c "Completar
+banco" com 8 reservas sem goleiro: fecha 11 com goleiro e não mexe nos
+titulares), test_v2_esc (7: "Completar escalação" troca só o lesionado),
+test_v2_escalacao (título e contexto; posição sem overall na linha),
+test_v2_sistema (margem 16 na Escalação), test_ge_balance_001
+(.pm-rows), test_v2_resultado, test_v2_posjogo, test_v2_saf e _v2_carreira.js
+(títulos novos do pós-jogo; ordem dos botões da folha de sair).
+Unitários: prematch.test.ts (pendências, contadores e CTA por estado).
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (prejogo, esc,
+escalacao, foco, posjogo, resultado, tatica_treino, pausa, pausa_evento,
+ajustes, subst_obrigatoria, tabela_partida, saf, gravacao, motor, lances)
+ok; suíte completa 247/250 — test_v2_sistema (a Escalação agora usa a
+margem 16 da Home) e test_ge_balance_001 (linhas do Pré-jogo mudaram de
+lugar) ajustados; test_v2_ajustes falhou por tempo sob carga. Os três passam
+ao repetir.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo2/{antes,depois}/
+(27 capturas de cada lado, PNG reduzido a 256 cores).
+
+Arquivos: carreira-v2/src/domain/prematch.ts (+ teste), adapters/prep.ts,
+App.tsx, screens/PreMatch.tsx, prematch.css, Lineup.tsx, Substitute.tsx,
+Match.tsx, MatchAdjust.tsx, PostMatch.tsx, styles/tl.css; public/carreira
+(build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 24 telas, Pré-jogo PRE-01..08 e
+PRE-10, CTA contextual sem sobrescrever escolhas, folhas com ação segura
+em destaque. Pendentes — PRE-09 auditoria preventiva (demanda separada),
+divergência 1 (coletiva), capturas do item 3.
 
 Relatório do ciclo 1 (chapéu implementador)
 

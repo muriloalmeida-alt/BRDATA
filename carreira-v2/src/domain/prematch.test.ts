@@ -29,18 +29,48 @@ test("semana de jogo: confronto, data sem horário, competição + rodada, forma
   assert.deepEqual(m.alerts, []);
 });
 
-test("avisos da confirmação atual: incompleta, indisponível, semana de 2 jogos", () => {
+test("AUDITORIA-TELAS-006: pendências no aviso curto e nos contadores; a semana de 2 jogos fica nas linhas", () => {
   const c = career();
   c.lineup!.starters[10] = null;
   c.squad!.find((p) => p.id === "d1")!.status = "suspenso";
   c.squad!.find((p) => p.id === "d1")!.outUntilRound = 13;
   c.squad!.find((p) => p.id === "m1")!.condition = 60.4;
   c.calendar!.weeks[30].c = 1;
-  const a = buildPreMatch(c, byId).alerts;
-  assert.deepEqual(a.map((x) => x.id), ["incompleta", "indisponivel", "rodizio"]);
-  assert.match(a[0].sub, /^10\/11 titulares/);
-  assert.equal(a[1].sub, "J. D1 (suspenso)");
-  assert.match(a[2].sub, /J\. M1 \(60%\)/);
+  const m = buildPreMatch(c, byId);
+  assert.deepEqual(m.alerts.map((x) => x.id), ["rodizio"]);
+  assert.match(m.alerts[0].sub, /J\. M1 \(60%\)/);
+  assert.equal(m.issue?.title, "Escalação incompleta");
+  assert.ok(m.issue!.lines.includes("Falta 1 titular."));
+  assert.ok(m.issue!.lines.includes("Titular fora: J. D1 (suspenso)."));
+  assert.deepEqual([m.starters.count, m.starters.ok], [10, false]);
+  assert.equal(m.action, "completar-escalacao");
+});
+
+const reservas = (c: Career, ids: string[]) => {
+  c.squad!.push(...ids.map((id) => P(id, id[0] === "g" ? "G" : id[0] === "d" ? "D" : id[0] === "m" ? "M" : "F")));
+  c.lineup!.bench = ids;
+};
+test("PRE-02/03/06: banco com 9 sem goleiro → 'Faltam 2 reservas, sendo 1 goleiro', Completar banco", () => {
+  const c = career();
+  reservas(c, ["d5", "d6", "d7", "d8", "m4", "m5", "m6", "f4", "f5"]);
+  const m = buildPreMatch(c, byId);
+  assert.deepEqual(m.issue?.lines, ["Faltam 2 reservas, sendo 1 goleiro."]);
+  assert.deepEqual([m.starters.ok, m.bench.count, m.bench.ok, m.bench.goalkeeper, m.bench.why], [true, 9, false, false, "sem goleiro reserva"]);
+  assert.equal(m.action, "completar-banco");
+});
+test("PRE-02 (T02): 11 reservas sem goleiro → substituir 1 reserva por goleiro, sem dizer que faltam vagas", () => {
+  const c = career();
+  reservas(c, ["d5", "d6", "d7", "d8", "m4", "m5", "m6", "f4", "f5", "f6", "f7"]);
+  const m = buildPreMatch(c, byId);
+  assert.deepEqual(m.issue?.lines, ["Substitua 1 reserva por um goleiro disponível."]);
+  assert.equal(m.action, "completar-banco");
+});
+test("PRE-06 (T07): 11 + 11 válidos → sem aviso e 'Iniciar partida'", () => {
+  const c = career();
+  reservas(c, ["g2", "d5", "d6", "d7", "d8", "m4", "m5", "m6", "f4", "f5", "f6"]);
+  const m = buildPreMatch(c, byId);
+  assert.equal(m.issue, null);
+  assert.deepEqual([m.starters.ok, m.bench.ok, m.action], [true, true, "iniciar"]);
 });
 
 test("fora da semana de jogo não está disponível", () => {

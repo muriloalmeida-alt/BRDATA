@@ -298,6 +298,13 @@ export function App() {
     await reloadCareer();
     return r.valida ? null : "Faltam jogadores disponíveis no elenco para escalar tudo. Ajuste na Escalação.";
   };
+  // Pré-jogo: "Completar banco/escalação" (só as vagas com problema).
+  const completeLineup = async (): Promise<{ error: string | null; valid: boolean }> => {
+    const r = await PrepGateway.completeLineup();
+    if (!r.ok) { if (r.motivo === "sessao") setExpired(true); return { error: "Não foi possível completar agora. Nada foi alterado. Tente de novo.", valid: false }; }
+    await reloadCareer();
+    return r.valida ? { error: null, valid: true } : { error: "Faltam atletas disponíveis no elenco para completar. Veja o elenco.", valid: false };
+  };
   if (loc.path === `${BASE}/partida`) {
     const q = new URLSearchParams(loc.search);
     const tela = q.get("tela");
@@ -516,7 +523,7 @@ export function App() {
       queueMicrotask(() => navigate(`${BASE}/`, { replace: true }));
       return null;
     }
-    return <PreMatch m={pm} myId={String(data.career.clubId)} onAutoLineup={() => bestLineup(false)} />;
+    return <PreMatch m={pm} myId={String(data.career.clubId)} onAutoLineup={() => bestLineup(false)} onComplete={completeLineup} />;
   }
   if (loc.path === `${BASE}/escalacao`) {
     const f = new URLSearchParams(loc.search).get("fase");

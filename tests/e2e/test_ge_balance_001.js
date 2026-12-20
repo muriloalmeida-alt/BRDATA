@@ -75,7 +75,7 @@ const { newCareer, globaisDoMotor, noMotor, jogarRodadaV2, base } = require("./_
     await noMotor(page, async ({ CAREER, ponte, persistir }, seq) => { await ponte.avancarSemana(true); CAREER.currentUnbeatenStreak = seq; return persistir(); }, seq);
     await page.goto(base + "/pre-jogo", { waitUntil: "domcontentloaded" });
     await page.waitForSelector(".pm-foot", { timeout: 30000 });
-    return page.evaluate(() => [...document.querySelectorAll(".pm-foot .row")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
+    return page.evaluate(() => [...document.querySelectorAll(".pm-rows .row")].map((r) => r.innerText.replace(/\s+/g, " ").trim()));
   };
   const sem = await preJogo(0);
   const com = await preJogo(14);

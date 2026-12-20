@@ -40,7 +40,8 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       // HOME-NOTICIAS-002 (aprovado em 18/12/2026): o Início usa margem local
       // de 16 px (12 px até 360 px), mais compacta que a das outras telas.
       // HOME-REDESIGN-005: 16 px no Início (12 px só abaixo de 340 px).
-      const esperado = name === "Início" ? (w < 340 ? 12 : 16) : expected;
+      // AUDITORIA-TELAS-006: telas no padrão TL (ciclo 2: Escalação) usam a margem da Home.
+      const esperado = name === "Início" || name === "Escalação" ? (w < 340 ? 12 : 16) : expected;
       m.ok = m.left === esperado && m.overflow <= 0;
     }
   }

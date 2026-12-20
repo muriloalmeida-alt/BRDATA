@@ -204,14 +204,14 @@ const { newCareer, noMotor, saveNoServidor, base, falharArmazenamento } = requir
   const l7 = await lineupServidor();
   const valida7 = await noMotor(page, async ({ CAREER, virada }) => {
     const E = await import("/js/motor/escalacao.js");
-    return E.validarEscalacao(CAREER.lineup, CAREER.squad, CAREER.currentRound).valida
-      && JSON.stringify(CAREER.lineup.starters) === JSON.stringify(virada.autoLineup(CAREER.squad, CAREER.lineup.formation, false).starters);
+    return E.validarEscalacao(CAREER.lineup, CAREER.squad, CAREER.currentRound).valida;
   });
-  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Escalar automaticamente\", que escala os melhores por posição e libera o início:",
+  const mantidos7 = s7.starters.filter((id) => id !== s7.lesionado).every((id) => l7.starters.includes(id));
+  check("7) Início bloqueado: sem goleiro titular o motor recusa; com titular lesionado o Pré-jogo lista a pendência e troca \"Iniciar partida\" por \"Completar escalação\", que troca só o lesionado (mantém os outros 10 titulares) e libera o início:",
     s7.semGoleiro && s7.semGoleiro.motivo === "escalacao" && (s7.semGoleiro.pendencias || []).some((p) => p.tipo === "sem-goleiro-titular")
-      && tela7.itens.some((t) => /lesionado ou suspenso/.test(t)) && !tela7.iniciar && /Escalar automaticamente/.test(tela7.cta)
-      && !l7.starters.includes(s7.lesionado) && valida7,
-    JSON.stringify({ semGoleiro: s7.semGoleiro, tela7, l7: l7.starters, valida7 }));
+      && tela7.itens.some((t) => /^Titular fora: .+ \(lesionado\)\.$/.test(t)) && !tela7.iniciar && /Completar escalação/.test(tela7.cta)
+      && !l7.starters.includes(s7.lesionado) && mantidos7 && valida7,
+    JSON.stringify({ semGoleiro: s7.semGoleiro, tela7, l7: l7.starters, mantidos7, valida7 }));
 
   check("6) Sem erro na página:", erros.length === 0, erros.slice(0, 3).join(" | "));
   await browser.close();

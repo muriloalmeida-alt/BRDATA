@@ -1,32 +1,58 @@
-/* Pré-jogo — medidas de referencias_anteriores/pre_jogo.png (fator 2,19).
-   Foto CEN-02 só na faixa do confronto (mesma do Início); campo dentro
-   das margens e mais baixo que o da Escalação. */
-.pm { min-height: 100dvh; padding-bottom: calc(var(--bd-safe-bottom) + 12px); }
-.pm .screen-title { margin-top: 10px; }
-.pm-match { margin-top: 4px; min-height: 150px; }
-.pm-match .home-match-body { padding-top: 26px; }
-.pm-match .home-date { letter-spacing: .1em; color: var(--bd-muted); }
+/* Pré-jogo — AUDITORIA-TELAS-006 (TL-019): referência do Pré-jogo com o
+   padrão da Home (.tl). Fundo de aviso #201E17, contorno #54482B, campo
+   #102332 com linhas #527084 discretas. */
+.pm { min-height: 100dvh; padding-bottom: calc(var(--bd-safe-bottom) + 8px); }
+.pm .pm-head { min-height: 55px; padding: calc(var(--bd-safe-top) + 12px) var(--bd-gutter) 0; }
+.pm .pm-head .home-club { margin-left: auto; justify-content: center; min-width: 44px; }
+.pm-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px var(--bd-gutter) 0; }
+.pm-title { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.18; }
+.pm-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 0 0 8px; border: 0; background: none; color: var(--bd-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pm-back-ico { width: 16px; height: 16px; }
+.pm-match { margin: 0 var(--bd-gutter); }
+.pm-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.pm .pm-vs .home-team { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+.pm .pm-vs .home-team b { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; line-height: 1.35; text-shadow: none; }
+.pm-x { color: var(--bd-muted); font-size: 13px; }
+.pm .pm-match .home-date { margin: 2px 0 0; font-size: 12px; letter-spacing: 0; color: var(--bd-muted); text-transform: none; }
 
-.pm-lineup-head { display: flex; align-items: center; justify-content: space-between; margin: 6px var(--bd-gutter) 8px; }
-.pm-formation { font-family: var(--bd-font-display); font-weight: 700; font-size: 16px; letter-spacing: .08em; color: #c3c8d0; }
+.pm-issue { display: flex; gap: 10px; margin: 12px var(--bd-gutter) 0; padding: 10px 11px; border: 1px solid #54482b; border-radius: 9px; background: #201e17; }
+.pm-issue-ico { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--bd-gold); }
+.pm-issue-body { min-width: 0; }
+.pm-issue-t { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--bd-text); }
+.pm .pm-blocked { margin: 2px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--bd-text); }
+
+.pm-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px var(--bd-gutter) 0; }
+.pm-count { display: flex; flex-direction: column; gap: 1px; min-height: 44px; padding: 9px 11px; border: 1px solid var(--bd-line); border-radius: 9px; background: var(--tl-surface); color: inherit; text-decoration: none; }
+.pm-count-l { font-size: 12px; color: var(--bd-muted); }
+.pm-count-v { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700; }
+.pm-count-ico { width: 18px; height: 18px; }
+.pm-count.is-ok .pm-count-ico { color: var(--bd-accent); }
+.pm-count.is-warn { border-color: #54482b; }
+.pm-count.is-warn .pm-count-ico, .pm-count-why { color: var(--bd-gold); }
+.pm-count-why { font-size: 11px; font-weight: 600; }
+
+.pm-lineup-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px var(--bd-gutter) 4px; }
+.pm-sec { margin: 0; font-size: 15px; font-weight: 650; line-height: 1.3; }
+.pm-formation { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--bd-muted); }
 /* ESCALACAO-ORG: "Editar" e o campinho levam à Escalação. */
-.pm-edit { display: inline-flex; align-items: center; gap: 2px; min-height: var(--bd-touch, 48px); min-width: 48px; padding: 0 4px; color: var(--bd-accent); font-family: var(--bd-font-display); font-weight: 600; font-size: 16px; text-decoration: none; }
-.pm-edit-chev { width: 18px; height: 18px; }
-.pm-edit:focus-visible, .pm-pitch-link:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.pm-edit { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 0 0 8px; color: var(--bd-accent); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pm-edit-chev { width: 16px; height: 16px; }
+.pm-edit:focus-visible, .pm-pitch-link:focus-visible, .pm-count:focus-visible, .pm-back:focus-visible, .pm-auto:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
 .pm-pitch-link { display: block; color: inherit; text-decoration: none; }
-.lu-pitch.pm-pitch { margin: 0 var(--bd-gutter); aspect-ratio: 358 / 306; background: radial-gradient(120% 80% at 50% 0%, #111d2b 0%, #0b1520 70%); }
-.pm-pitch .lu-name { font-size: 12px; }
-.pm-pitch .lu-slot { min-height: 56px; }
+.pm .lu-pitch.pm-pitch { margin: 0 var(--bd-gutter); aspect-ratio: 358 / 292; border-color: rgba(82, 112, 132, .45); border-radius: 9px; background: #102332; }
+.pm .pm-pitch .lu-name { font-size: 11px; font-weight: 600; }
+.pm .pm-pitch .lu-slot { min-height: 52px; }
 
-.pm-foot { margin: 16px var(--bd-gutter) 0; }
-.pm-foot nav { border-top: 1px solid var(--bd-line); }
-.pm-foot nav .row:last-child { border-bottom: 1px solid var(--bd-line); }
-.pm-cta { margin-top: 16px; }
-.pm-foot .text-btn { margin-top: 2px; }
-/* Bloqueio do início do jogo (12/11/2026): pendências da escalação. */
-.pm-blocked { margin-top: 4px; }
+.pm-rows { margin: 12px var(--bd-gutter) 0; }
+.pm-rows .row { border-top: 1px solid var(--bd-line); }
+.pm-rows .row:last-child { border-bottom: 1px solid var(--bd-line); }
+.pm-info { cursor: default; }
+
+.pm-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); background: var(--bd-bg); border-top: 1px solid var(--bd-line); }
+.pm .pm-cta { margin: 0; }
+.pm-auto { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid var(--bd-line); border-radius: 9px; background: none; color: var(--bd-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pm-auto-ico { width: 16px; height: 16px; color: var(--bd-muted); }
+.pm-auto[aria-disabled="true"], .pm .pm-cta[aria-disabled="true"] { opacity: .6; cursor: default; }
+.pm-lock { margin: 0; text-align: center; font-size: 12px; color: var(--bd-muted); }
+.pm-blocked-err { margin: 0; color: var(--bd-danger); font-size: 13px; font-weight: 600; }
 .state .pm-blocked { margin: 0 0 12px; text-align: left; width: 100%; max-width: 480px; }
-.pm-blocked-err { margin: 8px 0 0; color: var(--bd-danger); font-size: 14px; font-weight: 600; }
-/* ESCALACAO-AUTO: "Escalar automaticamente" na lista de ações do Pré-jogo. */
-.pm-auto { color: inherit; font: inherit; }
-.pm-auto[aria-disabled="true"] { opacity: .6; cursor: default; }
