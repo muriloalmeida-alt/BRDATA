@@ -51,23 +51,24 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
   const pre = await v2.evaluate(() => ({
     title: document.querySelector(".home-title").textContent,
     comp: document.querySelector(".home-sub").textContent,
-    club: document.querySelector(".home-club-txt b").textContent,
-    crest: document.querySelector(".nh-next img, .home-team img")?.getAttribute("src"),
-    teams: [...document.querySelectorAll(".home-team b")].map((b) => b.textContent),
-    line: document.querySelector(".home-date").textContent,
-    phase: document.querySelector(".home-phase")?.textContent || "",
+    count: document.querySelector(".nh-count")?.textContent || "",
+    club: document.querySelector(".home-club")?.getAttribute("aria-label") || "",
+    crest: document.querySelector(".nh-gt img")?.getAttribute("src"),
+    teams: [...document.querySelectorAll(".nh-gt b")].map((b) => b.textContent),
+    line: document.querySelector(".nh-sec-r")?.textContent || "",
+    phase: document.querySelector(".nh-game-when")?.textContent || "",
     cta: document.querySelector(".cta").textContent.trim(), ctaHref: document.querySelector(".cta").getAttribute("href"),
-    stats: !!document.querySelector(".home-stats"),
+    stats: !!document.querySelector(".nh-game-foot"),
     rows: [...document.querySelectorAll(".home-list .row-title")].map((x) => x.textContent),
     value: document.querySelector(".row-value")?.textContent,
     tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent),
-    acts: document.querySelectorAll(".nh-dec .nh-act").length + (document.querySelector(".nh-dec-open") ? 2 : 0), // INICIO-DECISAO-003: cartão que abre as opções
+    acts: document.querySelectorAll(".nh-dec .nh-act").length, // HOME-REDESIGN-005: opções no cartão
   }));
   // SEMANA-001 (R01): o título é a data do relógio diário; abaixo, o período e os dias até o jogo.
-  // INICIO-NOTICIAS-001 (R2): o Início é Notícias; abaixo, a data do relógio, o período e os dias até o jogo.
-  check("3a) Topo 'Notícias', data do relógio (segunda de manhã), dias até o jogo e clube reais:", pre.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ · Manhã · \d+ dias para o jogo$/.test(pre.comp) && pre.club === "FLAMENGO", JSON.stringify(pre));
-  check("3b) Confronto real com escudo oficial, data + rodada e fase da pré-temporada:",
-    pre.teams.includes("Flamengo") && pre.crest && pre.crest.startsWith("/img/teams/") && /RODADA 1$/.test(pre.line) && /^Pré-temporada · semana \d+ de \d+$/.test(pre.phase), JSON.stringify(pre));
+  // INICIO-NOTICIAS-001 (R2) + HOME-REDESIGN-005: o Início é Notícias; abaixo, a data completa e o período; a contagem do jogo ao lado do título.
+  check("3a) Topo 'Notícias', data do relógio (segunda de manhã, com ano), dias até o jogo e clube reais:", pre.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(pre.comp) && /^Jogo em \d+ dias$/.test(pre.count) && /^Flamengo, temporada/.test(pre.club), JSON.stringify(pre));
+  check("3b) Confronto real com escudo oficial, competição · rodada e fase da pré-temporada:",
+    pre.teams.includes("Flamengo") && pre.crest && pre.crest.startsWith("/img/teams/") && /· Rodada 1$/.test(pre.line) && /Pré-temporada · semana \d+ de \d+$/.test(pre.phase), JSON.stringify(pre));
   // INICIO-NOTICIAS-001 (R3): o dia só avança com a decisão do dia respondida.
   check("3c) CTA real (botão no lugar, 'Decida o dia para avançar' com a decisão do dia aberta) e sem posição/forma inventadas:",
     pre.cta === "Decida o dia para avançar" && pre.ctaHref === null && pre.acts >= 2 && !pre.stats, JSON.stringify(pre));
@@ -79,9 +80,9 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
   await pularPreTemporada(page);
   await v2.reload({ waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".home", { timeout: 15000 });
-  const match = await v2.evaluate(() => ({ cta: document.querySelector(".cta").textContent.trim(), href: document.querySelector(".cta").getAttribute("href"), line: document.querySelector(".home-date").textContent, phase: !!document.querySelector(".home-phase") }));
-  check("4) Semana de jogo: botão de avançar (dia a dia até o jogo), data + RODADA 1, sem linha de fase:",
-    /^(Avançar|Decida o dia para avançar)$/.test(match.cta) && match.href === null && /^\d{2} [A-Z]{3} · RODADA 1$/.test(match.line) && !match.phase, JSON.stringify(match));
+  const match = await v2.evaluate(() => ({ cta: document.querySelector(".cta").textContent.trim(), href: document.querySelector(".cta").getAttribute("href"), line: document.querySelector(".nh-sec-r")?.textContent || "", when: document.querySelector(".nh-game-when")?.textContent || "" }));
+  check("4) Semana de jogo: botão de avançar (dia a dia até o jogo), data do jogo + Rodada 1, sem linha de fase:",
+    /^(Avançar|Decida o dia para avançar)$/.test(match.cta) && match.href === null && /· Rodada 1$/.test(match.line) && /^(Hoje|Amanhã|[A-ZÁ][a-zá]{2}, \d{2} [a-zç]{3})$/.test(match.when), JSON.stringify(match));
   check("5) A v2 não gravou nada no save (só leitura):", writes.length === 0, JSON.stringify(writes));
 
   // 6) Acessibilidade e 360 px: zoom bloqueado (ZOOM-V2, decisão do Murilo), sem rolagem horizontal, alvos ≥ 44 px.

@@ -1,19 +1,18 @@
-// HOME-NOTICIAS-002 — refinamento do Início (Notícias), pela UI da v2
-// (critérios em docs/carreira-v2/home-noticias/02_Criterios_de_Aceite.md):
+// HOME-REDESIGN-005 — o Início (Notícias) no redesign, pela UI da v2
+// (docs/carreira-v2/home-redesign/TL_Manager_Home_Redesign.md):
 //  1) 320/360/375/390/414/430 px: sem rolagem horizontal e alvos ≥ 44 px.
-//  2) Decisão do dia fora da foto: título, status Pendente, pergunta e opções
-//     (curtas lado a lado; longas/3+ em linhas); escolher mostra o efeito e
-//     NÃO grava; "Confirmar decisão" grava uma vez; resolvida vira uma linha
-//     (opção + "Decidido por você") que abre o efeito.
-//  3) Dia de jogo: confronto com foto só no cartão, escudos, rodada, data,
-//     mando e "Escalação"; a manchete de jogo não repete o cartão.
-//  4) Depois do jogo: até duas manchetes do clube abrem sozinhas (o jogo de
-//     ontem); abrir uma terceira fecha a mais antiga; fechar fica fechado ao
-//     recarregar; nada disso vai ao save.
-//  5) Filtro único (lista com as seis opções): mudar mostra só o filtro, a
-//     mensagem de vazio e não mexe nas pendências nem no avanço.
-//  6) Botão principal fixo acima da barra inferior, sem sobrepor; a última
-//     manchete continua alcançável.
+//  2) Cabeçalho só com marca, sino e escudo; "Notícias" 21 px com a contagem
+//     do jogo; data completa com ano e período; calendário de 7 colunas.
+//     Decisão do dia com as opções no próprio cartão (curtas lado a lado;
+//     longas/3+ em linhas); escolher mostra o efeito e NÃO grava; "Confirmar
+//     decisão" grava uma vez; resolvida vira uma linha (check + opção), sem
+//     "Decidido por você" em nenhum estado.
+//  3) Dia de jogo: um cartão "Próximo jogo" com "Hoje", dois escudos,
+//     competição · rodada à direita e "Preparar partida"; sem foto.
+//  4) Depois do jogo: "Últimas notícias" em linhas, uma aberta por padrão,
+//     sem divisão por dia; fechar fica fechado ao recarregar; nada no save.
+//  5) "Ver todas (N)" abre o histórico com o filtro único e os dias.
+//  6) Rodapé: CTA de 44 px, 8 px acima do menu; a última notícia alcançável.
 // CAP_OUT=<pasta>: grava as capturas (390 e 320) para o relatório.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -46,130 +45,149 @@ const OUT = process.env.CAP_OUT || null;
     larguras[nome] = res.filter((r) => r.overflow > 0 || r.small.length);
   };
 
-  // 2) Segunda: decisão pendente.
+  // 2) Segunda: cabeçalho e decisão pendente.
   await home();
+  const topo = await p.evaluate(() => {
+    const h = document.querySelector(".nh-head");
+    return { txt: h.textContent.trim(), bell: !!h.querySelector(".home-bell"), crest: !!h.querySelector(".home-club img, .home-club .crest"), headH: Math.round(h.getBoundingClientRect().height),
+      t: document.querySelector(".nh-title")?.textContent, tSize: getComputedStyle(document.querySelector(".nh-title")).fontSize, count: document.querySelector(".nh-count")?.textContent || "",
+      sub: document.querySelector(".nh-sub")?.textContent || "", dias: [...document.querySelectorAll(".dy-day")].map((d) => Math.round(d.getBoundingClientRect().width)),
+      hoje: document.querySelector(".dy-day.is-today span")?.textContent || "", font: getComputedStyle(document.querySelector(".nh-q") || document.body).fontFamily };
+  });
+  check("2) Cabeçalho só com marca, sino e escudo (sem nome/ano); 'Notícias' 21 px com a contagem; data completa com ano · período; calendário de 7 colunas iguais:",
+    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 60 && topo.t === "Notícias" && topo.tSize === "21px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
+      && /^(Segunda|Terça|Quarta|Quinta|Sexta|Sábado|Domingo), \d{1,2} de [a-zç]+ de \d{4} · (Manhã|Tarde|Noite)$/.test(topo.sub) && topo.dias.length === 7 && new Set(topo.dias).size === 1 && /^[A-ZÁ][a-zá]{2}$/.test(topo.hoje) && !/Condensed/.test(topo.font),
+    JSON.stringify(topo));
   const d1 = await p.evaluate(() => {
     const sec = document.querySelector(".nh-hl");
-    const card = sec.querySelector(".nh-dec-open");
-    return { titulo: sec.querySelector(".nh-sec-t")?.textContent, status: sec.querySelector(".nh-status")?.textContent, q: sec.querySelector(".nh-q--card")?.textContent || "",
-      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), naTela: sec.querySelectorAll(".nh-opt").length, cardH: card ? Math.round(card.getBoundingClientRect().height) : 0, go: card?.querySelector(".nh-dec-go")?.textContent || "" };
+    const acts = sec.querySelector(".nh-acts");
+    return { titulo: sec.querySelector(".nh-sec-t")?.textContent, status: sec.querySelector(".nh-status")?.textContent, q: sec.querySelector(".nh-q")?.textContent || "",
+      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), folha: !!document.querySelector(".nh-dec-sheet, .nh-dec-open"), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent),
+      cols: acts ? getComputedStyle(acts).gridTemplateColumns.split(" ").length : 0, layout: acts ? acts.className : "", optH: Math.round(sec.querySelector(".nh-opt")?.getBoundingClientRect().height || 0),
+      dobra: Math.round(sec.querySelector(".nh-opt")?.getBoundingClientRect().bottom || 9999) <= Math.round(document.querySelector(".nh-ctabar").getBoundingClientRect().top) };
   });
   await varrer("01_pendente");
-  // INICIO-DECISAO-003: tocar no cartão abre a folha com as opções.
-  await p.click(".nh-dec-open");
-  await p.waitForSelector(".nh-dec-sheet .nh-opt");
-  Object.assign(d1, await p.evaluate(() => {
-    const sh = document.querySelector(".nh-dec-sheet");
-    const acts = sh.querySelector(".nh-acts");
-    return { sq: sh.querySelector("#nh-dec-sq")?.textContent || "", opts: [...sh.querySelectorAll(".nh-opt")].map((o) => o.textContent),
-      cols: acts ? getComputedStyle(acts).gridTemplateColumns.split(" ").length : 0, layout: acts ? acts.className : "" };
-  }));
   const antes = (await serverCareer(p)).diario.dias[0].decisao.resposta;
-  await p.locator(".nh-opt").first().click();
+  await p.locator(".nh-hl .nh-opt").first().click();
   await p.waitForSelector(".nh-confirm .nh-effect");
   const efeito = await p.textContent(".nh-effect");
   const botao = (await p.textContent(".nh-confirm .nh-act--main")).trim();
   await p.waitForTimeout(500);
   const semGravar = (await serverCareer(p)).diario.dias[0].decisao.resposta;
   await varrer("02_escolhida");
-  check("2a) Decisão do dia fora da foto: cartão compacto (título, 'Pendente', pergunta, 'Decidir', sem opções na tela); a folha traz a pergunta e as opções no layout certo:",
-    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && d1.naTela === 0 && d1.cardH <= 80 && /Decidir/.test(d1.go) && d1.sq === d1.q && d1.opts.length >= 2
-      && (d1.opts.length > 2 || d1.opts.some((o) => o.length > 15) ? /nh-acts--col/.test(d1.layout) && d1.cols === 1 : /nh-acts--2/.test(d1.layout)),
+  check("2a) Decisão do dia: título, 'Pendente', pergunta e as opções no próprio cartão (sem folha), no layout certo, visíveis na primeira dobra:",
+    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && !d1.folha && d1.opts.length >= 2 && d1.optH >= 44 && d1.dobra
+      && (d1.opts.length > 2 || d1.opts.some((o) => o.length > 18) ? /nh-acts--col/.test(d1.layout) && d1.cols === 1 : /nh-acts--2/.test(d1.layout) && d1.cols === 2),
     JSON.stringify(d1));
   check("2b) Escolher mostra o efeito real e 'Confirmar decisão' sem gravar no save:", efeito.length > 0 && botao === "Confirmar decisão" && antes === null && semGravar === null, JSON.stringify({ efeito, botao, antes, semGravar }));
   await p.locator(".nh-confirm .nh-act--main").dblclick();
   await p.waitForSelector(".nh-done", { timeout: 20000 });
-  const linha = await p.evaluate(() => ({ status: document.querySelector(".nh-hl .nh-status")?.textContent, l: document.querySelector(".nh-done-l")?.textContent, by: document.querySelector(".nh-done-by")?.textContent,
+  const linha = await p.evaluate(() => ({ status: document.querySelector(".nh-hl .nh-status")?.textContent, l: document.querySelector(".nh-done-l")?.textContent,
+    h: Math.round(document.querySelector(".nh-done").getBoundingClientRect().height), check: !!document.querySelector(".nh-done-ic svg"),
     aberto: !!document.querySelector(".nh-done-e"), btn: document.querySelector("button.nh-done-row")?.getAttribute("aria-expanded") }));
   if (linha.btn) await p.click("button.nh-done-row");
-  const abriu = await p.evaluate(() => ({ e: document.querySelector(".nh-done-e")?.textContent || "", exp: document.querySelector("button.nh-done-row")?.getAttribute("aria-expanded") }));
+  const abriu = await p.evaluate(() => ({ e: document.querySelector(".nh-done-e")?.textContent || "", exp: document.querySelector("button.nh-done-row")?.getAttribute("aria-expanded"), txt: document.querySelector(".home").textContent }));
+  if (OUT) await p.screenshot({ path: `${OUT}/03_resolvida_detalhe_390.png` });
   const resp = (await serverCareer(p)).diario.dias[0].decisao.resposta;
   await varrer("03_resolvida");
-  check("2c) Resolvida: 'Resolvida', uma linha com a opção e 'Decidido por você'; tocar abre o efeito registrado (aria-expanded); uma resposta só:",
-    linha.status === "Resolvida" && linha.l === d1.opts[0] && linha.by === "Decidido por você" && !linha.aberto && abriu.exp === "true" && resp && abriu.e === resp.efeito && resp.por === "tecnico",
-    JSON.stringify({ linha, abriu, resp }));
+  if (linha.btn) { await p.click("button.nh-done-row"); await p.waitForTimeout(300); }
+  if (OUT) await p.screenshot({ path: `${OUT}/03_resolvida_dobra_390.png` });
+  check("2c) Resolvida: 'Resolvida', uma linha (check + opção), sem 'Decidido por você' (nem aberta); tocar abre o efeito registrado; uma resposta só:",
+    linha.status === "Resolvida" && linha.l === d1.opts[0] && linha.h <= 60 && linha.check && !linha.aberto && abriu.exp === "true" && resp && abriu.e === resp.efeito && resp.por === "tecnico" && !/Decidido por/.test(abriu.txt),
+    JSON.stringify({ linha, abriu: { e: abriu.e, exp: abriu.exp }, resp }));
 
-  // 3) Domingo de manhã: o confronto.
+  // 3) Domingo de manhã: o próximo jogo é hoje.
   await noMotor(p, async (M) => { const C = M.CAREER; C.relogioDia = { ano: C.calendar.year, wi: C.calendar.idx, feitos: 0, dia: 6, per: 0 }; await M.persistir(); });
   await home();
-  await p.waitForSelector(".nh-match", { timeout: 10000 }).catch(() => {});
   const j = await p.evaluate(() => {
-    const c = document.querySelector(".nh-match");
-    return !c ? { sem: true, sub: document.querySelector(".home-sub")?.textContent, hl: document.querySelector(".nh-hl")?.textContent, club: document.querySelector(".nh-club")?.textContent } : { k: c.querySelector(".nh-match-k")?.textContent, r: c.querySelector(".nh-match-r")?.textContent || "", times: [...c.querySelectorAll(".nh-mt b")].map((b) => b.textContent),
-      escudos: c.querySelectorAll(".nh-mt img").length, foot: c.querySelector(".nh-match-line")?.textContent || "", link: c.querySelector(".nh-match-link")?.getAttribute("href"),
-      fotos: document.querySelectorAll(".nh-match-photo, .home-match-photo").length, foraDoCartao: !!document.querySelector(".nh-hl .nh-match-photo"), clube: !!document.querySelector(".nh-club"),
-      cta: document.querySelector(".nh-ctabar .cta")?.textContent.trim(), decisao: !!document.querySelector(".nh-hl, .nh-dec-open") };
+    const g = document.querySelector(".nh-game");
+    return !g ? { sem: true, txt: document.querySelector(".nh-main")?.textContent.slice(0, 300) } : { when: g.querySelector(".nh-game-when")?.textContent || "", r: document.querySelector(".nh-sec-r")?.textContent || "",
+      times: [...g.querySelectorAll(".nh-gt b")].map((b) => b.textContent), escudos: g.querySelectorAll(".nh-gt img").length, link: g.querySelector(".nh-game-main")?.getAttribute("href"),
+      chips: g.querySelectorAll(".nh-chip").length, fotos: document.querySelectorAll(".nh-match-photo, .home-match-photo, .nh-match").length, count: document.querySelector(".nh-count")?.textContent,
+      cta: document.querySelector(".nh-ctabar .cta")?.textContent.trim(), decisao: !!document.querySelector(".nh-hl") };
   });
   await varrer("04_dia_de_jogo");
-  check("3) Dia de jogo: cartão com 'Dia de jogo', rodada, dois escudos e nomes, data e mando, 'Escalação'; foto só no cartão; CTA 'Preparar partida'; sem decisão do diário (DIARIO-RITMO-004):",
-    !j.sem && j.k === "Dia de jogo" && /^Rodada \d+$/.test(j.r) && j.times.length === 2 && j.escudos === 2 && /(Em casa|Fora de casa)$/.test(j.foot) && /\/escalacao$/.test(j.link) && j.fotos === 1 && !j.foraDoCartao && !j.clube && j.cta === "Preparar partida" && !j.decisao,
-    JSON.stringify(j));
+  const semOrigem = await p.evaluate(() => { const t = document.querySelector(".home").textContent; const i = t.indexOf("Decidido por"); return i < 0 ? true : t.slice(Math.max(0, i - 120), i + 60); });
+  check("3) Dia de jogo: um cartão 'Próximo jogo' com 'Hoje', dois escudos e nomes, competição · rodada; sem foto; 'Jogo hoje'; CTA 'Preparar partida'; sem decisão do diário:",
+    !j.sem && /^Hoje/.test(j.when) && /· Rodada \d+$/.test(j.r) && j.times.length === 2 && j.escudos === 2 && /\/pre-jogo$/.test(j.link) && j.fotos === 0 && j.count === "Jogo hoje" && j.cta === "Preparar partida" && !j.decisao && semOrigem === true,
+    JSON.stringify({ ...j, semOrigem }));
 
-  // 4) Depois do jogo: destaques automáticos (o jogo de ontem).
+  // 4) Depois do jogo: as últimas notícias.
   await playV2MatchToEnd(p); await continueToHome(p); await inicioPronto(p); await p.waitForTimeout(600);
   const abertas = () => p.evaluate(() => [...document.querySelectorAll(".nh-item.is-open")].map((li) => li.dataset.key));
   const destaque = await p.evaluate(() => ({
-    abertas: [...document.querySelectorAll(".nh-item.is-open")].map((li) => ({ key: li.dataset.key, mine: li.classList.contains("is-mine"), t: li.querySelector(".nh-t").textContent,
+    n: document.querySelectorAll(".nh-news .nh-item").length, dias: document.querySelectorAll(".nh-news .nh-day").length, todas: document.querySelector(".nh-all")?.textContent || "",
+    abertas: [...document.querySelectorAll(".nh-item.is-open")].map((li) => ({ key: li.dataset.key, t: li.querySelector(".nh-t").textContent, k: li.querySelector(".nh-k").textContent,
       corpo: !!li.querySelector(".nh-item-more p, .nh-item-link"), exp: li.querySelector("button.nh-item-head")?.getAttribute("aria-expanded") })),
-    fechaveis: [...document.querySelectorAll(".nh-item:not(.is-open) button.nh-item-head")].length,
+    titulos: [...document.querySelectorAll(".nh-news .nh-t")].map((t) => t.textContent),
     semSeta: [...document.querySelectorAll(".nh-item")].filter((li) => !li.querySelector("button.nh-item-head")).map((li) => !!li.querySelector(".nh-chev")) }));
   await varrer("05_depois_do_jogo");
   const save1 = JSON.stringify((await serverCareer(p)).newsFeed);
-  check("4a) Depois do jogo: 1–2 manchetes do seu clube abertas, com conteúdo real e aria-expanded; sem seta onde não há o que abrir:",
-    destaque.abertas.length >= 1 && destaque.abertas.length <= 2 && destaque.abertas.every((a) => a.mine && a.corpo && a.exp === "true") && destaque.semSeta.every((x) => !x),
+  check("4a) Depois do jogo: 'Últimas notícias' em linhas (3+), uma aberta com conteúdo e aria-expanded, metadado 'categoria · data', sem dias, sem títulos repetidos, 'Ver todas (N)':",
+    destaque.n >= 3 && destaque.dias === 0 && destaque.abertas.length === 1 && destaque.abertas.every((a) => a.corpo && a.exp === "true" && / · (Hoje|Ontem|\d)/.test(a.k))
+      && new Set(destaque.titulos).size === destaque.titulos.length && /^Ver todas \(\d+\)$/.test(destaque.todas) && destaque.semSeta.every((x) => !x),
     JSON.stringify(destaque));
-  // Abre duas outras: fica com duas, fechando a mais antiga.
+  // Fecha a aberta e recarrega: continua fechada (não reabre sozinha).
   const ordem0 = await abertas();
-  const outras = await p.evaluate(() => [...document.querySelectorAll(".nh-item:not(.is-open) button.nh-item-head")].slice(0, 2).map((b) => b.closest(".nh-item").dataset.key));
-  for (const k of outras) await p.click(`.nh-item[data-key="${k}"] button.nh-item-head`);
+  await p.click(`.nh-item[data-key="${ordem0[0]}"] button.nh-item-head`);
   const ordem1 = await abertas();
-  // Fecha uma e recarrega: continua fechada (não reabre sozinha).
-  const fechar = ordem1[0];
-  await p.click(`.nh-item[data-key="${fechar}"] button.nh-item-head`);
-  const ordem2 = await abertas();
+  if (OUT) await p.screenshot({ path: `${OUT}/05_noticias_fechadas_390.png`, fullPage: true });
   await home();
-  const ordem3 = await abertas();
+  const ordem2 = await abertas();
   const save2 = JSON.stringify((await serverCareer(p)).newsFeed);
   const ss = await p.evaluate(() => Object.keys(sessionStorage).filter((k) => /noticias:abertas/.test(k)).length);
-  check("4b) Máximo de duas: a terceira fecha a mais antiga; fechar mantém as outras; recarregar não reabre; nada vai ao save:",
-    outras.length === 2 && ordem1.length === 2 && ordem1.every((k) => outras.includes(k) || ordem0.includes(k)) && !ordem1.includes(ordem0[0] && outras.length === 2 && ordem0.length === 2 ? ordem0[0] : "__")
-      && ordem2.length === 1 && !ordem2.includes(fechar) && JSON.stringify(ordem3) === JSON.stringify(ordem2) && save1 === save2 && ss === 1,
-    JSON.stringify({ ordem0, outras, ordem1, fechar, ordem2, ordem3, ss }));
+  check("4b) Fechar a notícia aberta fica fechado ao recarregar; nada vai ao save:",
+    ordem0.length === 1 && ordem1.length === 0 && ordem2.length === 0 && save1 === save2 && ss === 1, JSON.stringify({ ordem0, ordem1, ordem2, ss }));
 
-  // 5) Filtro único.
-  const pend0 = await p.evaluate(() => document.querySelectorAll("#nh-pend .row").length);
-  const opts = await p.evaluate(() => [...document.querySelectorAll(".nh-filter option")].map((o) => o.value));
+  // 5) "Ver todas": o histórico com o filtro único.
+  const total = Number((destaque.todas.match(/\d+/) || [0])[0]);
+  await p.click(".nh-all");
+  await p.waitForFunction(() => location.search === "?filtro=todas", null, { timeout: 10000 });
+  await p.waitForSelector(".nh--hist .nh-filter select");
+  const h0 = await p.evaluate(() => ({ n: document.querySelectorAll(".nh-item").length, dias: document.querySelectorAll(".nh-day").length, opts: [...document.querySelectorAll(".nh-filter option")].map((o) => o.value),
+    cta: !!document.querySelector(".nh-ctabar"), voltar: !!document.querySelector(".nh-head .back-btn") }));
   await p.selectOption(".nh-filter select", "mundo");
   await p.waitForFunction(() => location.search === "?filtro=mundo", null, { timeout: 10000 });
-  const f1 = await p.evaluate(() => ({ cats: [...document.querySelectorAll(".nh-item .nh-k")].map((k) => k.textContent.split(" · ")[0]), vazio: document.querySelector(".nh-news .wk-note")?.textContent || "",
-    pend: document.querySelectorAll("#nh-pend .row").length, cta: document.querySelector(".nh-ctabar .cta")?.textContent.trim() }));
+  const f1 = await p.evaluate(() => ({ cats: [...document.querySelectorAll(".nh-item .nh-k")].map((k) => k.textContent.split(" · ")[0]), vazio: document.querySelector(".wk-note")?.textContent || "" }));
   await p.selectOption(".nh-filter select", "decisoes");
   await p.waitForFunction(() => location.search === "?filtro=decisoes", null, { timeout: 10000 });
   const f2 = await p.evaluate(() => [...document.querySelectorAll(".nh-item")].map((li) => li.textContent));
-  await varrer("06_filtro_decisoes");
-  check("5) Filtro único com Todas/Clube/Mercado/Competições/Mundo/Decisões; Mundo mostra só Mundo (ou o vazio); Decisões lista as respostas; pendências e botão iguais:",
-    opts.join("|") === "todas|clube|mercado|competicoes|mundo|decisoes" && (f1.cats.length ? f1.cats.every((c) => c === "Mundo") : /Nenhuma notícia neste filtro/.test(f1.vazio)) && f1.pend === pend0 && !!f1.cta
-      && f2.some((t) => /Decidido por você/.test(t)),
-    JSON.stringify({ opts, f1, f2: f2.slice(0, 3) }));
+  await varrer("06_ver_todas_decisoes");
+  await p.click(".nh-head .back-btn");
+  await p.waitForSelector(".nh-ctabar", { timeout: 10000 });
+  check("5) 'Ver todas (N)' abre o histórico completo (N itens, por dia, voltar) com o filtro Todas/Clube/Mercado/Competições/Mundo/Decisões; Mundo só Mundo (ou vazio); Decisões lista as respostas; voltar retorna ao Início:",
+    h0.n === total && h0.dias >= 1 && !h0.cta && h0.voltar && h0.opts.join("|") === "todas|clube|mercado|competicoes|mundo|decisoes"
+      && (f1.cats.length ? f1.cats.every((c) => c === "Mundo") : /Nenhuma notícia neste filtro/.test(f1.vazio)) && f2.length >= 1,
+    JSON.stringify({ total, h0, f1, f2: f2.slice(0, 3) }));
 
-  // 6) Botão fixo acima da barra inferior; o fim da lista alcançável.
+  // 6) Rodapé: CTA de 44 px, 8 px acima do menu; o fim da lista alcançável.
   await home();
   const fixo = await p.evaluate(async () => {
-    const bar = document.querySelector(".nh-ctabar").getBoundingClientRect();
+    const cta = document.querySelector(".nh-ctabar .cta").getBoundingClientRect();
     const tab = document.querySelector(".tabbar").getBoundingClientRect();
+    const tabs = [...document.querySelectorAll(".tabbar .tab")].map((t) => Math.round(t.getBoundingClientRect().height));
+    const ativas = [...document.querySelectorAll(".tabbar .tab")].filter((t) => getComputedStyle(t).color === "rgb(180, 230, 75)").length;
     window.scrollTo(0, document.documentElement.scrollHeight);
     await new Promise((r) => setTimeout(r, 150));
     const bar2 = document.querySelector(".nh-ctabar").getBoundingClientRect();
+    const cta2 = document.querySelector(".nh-ctabar .cta").getBoundingClientRect();
     const itens = [...document.querySelectorAll(".nh-item")];
     const ult = itens[itens.length - 1].getBoundingClientRect();
-    return { barBottom: Math.round(bar.bottom), tabTop: Math.round(tab.top), fixo: Math.round(bar2.top) === Math.round(bar.top), ultBottom: Math.round(ult.bottom), barTop: Math.round(bar2.top) };
+    return { ctaH: Math.round(cta.height), gap: Math.round(tab.top - cta.bottom), ctaL: Math.round(cta.left), tabs, ativas, fixo: Math.round(cta2.top) === Math.round(cta.top), ultBottom: Math.round(ult.bottom), barTop: Math.round(bar2.top) };
   });
-  check("6) Botão principal fixo logo acima da barra inferior (sem sobrepor) e a última manchete termina acima dele:",
-    fixo.barBottom <= fixo.tabTop + 1 && fixo.fixo && fixo.ultBottom <= fixo.barTop, JSON.stringify(fixo));
+  if (OUT) await p.screenshot({ path: `${OUT}/07_fim_da_rolagem_390.png` });
+  check("6) Rodapé: CTA de 44 px a 16 px das bordas, 8 px acima do menu; abas ≥ 44 px e só a ativa verde; a última notícia termina acima da faixa do CTA:",
+    fixo.ctaH === 44 && fixo.gap === 8 && fixo.ctaL === 16 && fixo.tabs.every((h) => h >= 44) && fixo.ativas === 1 && fixo.fixo && fixo.ultBottom <= fixo.barTop, JSON.stringify(fixo));
+  // Altura curta: a decisão e o CTA continuam usáveis.
+  await p.setViewportSize({ width: 375, height: 600 }); await p.waitForTimeout(150);
+  const curto = await medir();
+  if (OUT) await p.screenshot({ path: `${OUT}/08_tela_curta_375x600.png` });
+  larguras.curta = [curto].filter((r) => r.overflow > 0 || r.small.length);
+  await p.setViewportSize({ width: 390, height: 844 });
 
-  check("1) 320/360/375/390/414/430 px: sem rolagem horizontal e sem alvo < 44 px (pendente, escolhida, resolvida, jogo, depois, filtro):",
+  check("1) 320/360/375/390/414/430 px: sem rolagem horizontal e sem alvo < 44 px (pendente, escolhida, resolvida, jogo, depois, ver todas, tela curta):",
     Object.values(larguras).every((x) => !x.length), JSON.stringify(larguras));
   check("7) Sem erro de página:", erros.length === 0, JSON.stringify(erros));
-  if (OUT) fs.writeFileSync(`${OUT}/medidas.json`, JSON.stringify({ larguras, d1, j, destaque, fixo }, null, 1));
+  if (OUT) fs.writeFileSync(`${OUT}/medidas.json`, JSON.stringify({ larguras, topo, d1, j, destaque, fixo }, null, 1));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

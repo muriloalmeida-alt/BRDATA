@@ -64,39 +64,39 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   await home();
   const h1 = await v2.evaluate(() => {
     const hl = document.querySelector(".nh-hl").getBoundingClientRect();
-    const dec = document.querySelector(".nh-dec-open, .nh-acts");
+    const dec = document.querySelector(".nh-acts");
     return { title: document.querySelector(".home-title").textContent, sub: document.querySelector(".home-sub").textContent,
-      days: document.querySelectorAll(".dy-day").length, headline: document.querySelector(".nh-hl-title")?.textContent || "",
-      kicker: document.querySelector(".dy-hl-kicker")?.textContent || "", card: !!document.querySelector(".nh-dec-open"),
-      fold: hl.top < innerHeight && !!dec && dec.getBoundingClientRect().bottom <= innerHeight, cta: document.querySelector(".home-main .cta").textContent.trim(),
-      tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent), chips: [...document.querySelectorAll(".nh-filter option")].length };
+      days: document.querySelectorAll(".dy-day").length, headline: document.querySelector(".nh-hl .nh-ctx")?.textContent || "",
+      q: document.querySelector(".nh-hl .nh-q")?.textContent || "", card: document.querySelectorAll(".nh-hl .nh-opt").length,
+      fold: hl.top < innerHeight && !!dec && dec.getBoundingClientRect().bottom <= document.querySelector(".nh-ctabar").getBoundingClientRect().top, cta: document.querySelector(".home-main .cta").textContent.trim(),
+      tabs: [...document.querySelectorAll(".tab")].map((t) => t.textContent), todas: !!document.querySelector(".nh-all") };
   });
   await at360("inicio");
-  check("1) Início = 'Notícias' (data · período), faixa da semana, manchete do clube e decisão do dia acima da dobra; filtros e abas:",
-    h1.title === "Notícias" && /^\S+, \d{1,2} de [a-zç]+ · Manhã/.test(h1.sub) && h1.days === 7 && h1.headline.length > 0 && /hoje$/.test(h1.kicker) && h1.card && h1.fold
-      && h1.chips === 6 && JSON.stringify(h1.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]),
+  check("1) Início = 'Notícias' (data · período), faixa da semana, a pergunta e a manchete do dia com as opções acima da dobra; 'Ver todas' e abas:",
+    h1.title === "Notícias" && /^\S+, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && h1.headline.length > 0 && h1.q.length > 0 && h1.card >= 2 && h1.fold
+      && h1.todas && JSON.stringify(h1.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]),
     JSON.stringify(h1));
 
   // 2) Sem resposta, o dia não fecha.
   const d0 = await sub();
   await v2.click(".home-main .cta", { force: true }); // aria-disabled: o toque ainda explica o porquê
   await v2.waitForTimeout(400);
-  const h2 = { cta: await ctaText(), dec: await v2.locator(".nh-dec-sheet .nh-opt").count(), sheet: await v2.locator("#nh-modo-t").count(), sub: await sub() };
+  const h2 = { cta: await ctaText(), dec: await v2.locator(".nh-hl .nh-opt").count(), sheet: await v2.locator("#nh-modo-t").count(), sub: await sub(), msg: await v2.locator(".dy-pause--err").textContent().catch(() => "") };
   const s2 = await serverCareer(v2);
   const rel0 = JSON.stringify(s2.relogioDia || null);
   const ultimo2 = s2.diario.dias[0];
-  check("2) Sem resposta: 'Decida o dia para avançar' abre a folha da decisão (INICIO-DECISAO-003) e a data não muda (nem no save):",
-    h2.cta === "Decida o dia para avançar" && h2.dec >= 2 && !h2.sheet && h2.sub === d0 && !ultimo2.decisao.resposta && rel0 === JSON.stringify((await serverCareer(v2)).relogioDia || null),
+  check("2) Sem resposta: 'Decida o dia para avançar' leva ao cartão da decisão e explica; a data não muda (nem no save):",
+    h2.cta === "Decida o dia para avançar" && h2.dec >= 2 && /Responda à decisão do dia/.test(h2.msg) && !h2.sheet && h2.sub === d0 && !ultimo2.decisao.resposta && rel0 === JSON.stringify((await serverCareer(v2)).relogioDia || null),
     JSON.stringify({ h2, rel0, ultimo: ultimo2.data }));
 
   // 3) Responde; a 1ª vez o botão pede a forma; "Agora não" mantém o dia; "Um dia" grava e avança.
-  const rotulo = (await v2.locator(".nh-dec .nh-act").first().textContent()).trim();
-  await v2.locator(".nh-dec .nh-act").first().click();
+  const rotulo = (await v2.locator(".nh-dec .nh-opt").first().textContent()).trim();
+  await v2.locator(".nh-dec .nh-opt").first().click();
   const efeito = await v2.textContent(".nh-effect");
   // 7a) Toque duplo no Confirmar.
   await v2.locator(".nh-confirm .nh-act--main").dblclick();
   await v2.waitForSelector(".nh-done", { timeout: 20000 });
-  const feito = await v2.textContent(".nh-done-k");
+  const feito = (await v2.textContent(".nh-done-row")).trim();
   const s3a = await serverCareer(v2);
   const hoje3 = s3a.diario.dias[0];
   await v2.click(".home-main .cta");
@@ -113,8 +113,8 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   await parou();
   const conta3 = await prefDaConta();
   const h3 = { sub: await sub(), mode: await v2.textContent(".nh-mode").catch(() => "") };
-  check("3) Decisão: efeito antes de confirmar, 'Decidido por você' (uma resposta só no toque duplo); 1º Avançar pede a forma, 'Agora não' mantém o dia; 'Um dia' grava na conta e avança:",
-    efeito.length > 0 && feito === `${rotulo}Decidido por você` && hoje3.decisao.resposta && hoje3.decisao.resposta.por === "tecnico"
+  check("3) Decisão: efeito antes de confirmar, a linha resolvida com a opção (uma resposta só no toque duplo); 1º Avançar pede a forma, 'Agora não' mantém o dia; 'Um dia' grava na conta e avança:",
+    efeito.length > 0 && feito === rotulo && hoje3.decisao.resposta && hoje3.decisao.resposta.por === "tecnico"
       && modos.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && fechou.sheet === 0 && fechou.sub === d0 && fechou.conta === null
       && conta3 === "dia" && h3.sub !== d0 && /Forma de avançar: Um dia/.test(h3.mode),
     JSON.stringify({ rotulo, efeito, feito, resposta: hoje3.decisao.resposta, modos, fechou, conta3, h3 }));
@@ -291,7 +291,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   for (let k = 0; k < 20 && !daComissao(s10); k++) { await v2.waitForTimeout(300); s10 = await serverCareer(v2); }
   const ontem = daComissao(s10) || s10.diario.dias.find((e) => e.data === dia10);
   await v2.goto(base + "/?filtro=decisoes", { waitUntil: "domcontentloaded" });
-  await v2.waitForSelector(".home .dy-strip", { timeout: 30000 }); await v2.waitForTimeout(400);
+  await v2.waitForSelector(".nh--hist .nh-filter", { timeout: 30000 }); await v2.waitForTimeout(400);
   const hist = await v2.evaluate(() => [...document.querySelectorAll(".nw-meta")].map((m) => m.textContent));
   check("10) Delegação ligada: o botão avança sem a resposta do técnico; a comissão decide a rotina e o histórico mostra 'Decidido pela comissão':",
     s10.diario.delegar === true && /^(Avançar um dia|Preparar partida)$/.test(c10) && ontem && ontem.decisao.resposta && ontem.decisao.resposta.por === "comissao" && hist.some((m) => /Decidido pela comissão/.test(m)),

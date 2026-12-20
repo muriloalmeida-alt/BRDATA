@@ -1,0 +1,103 @@
+{
+ "larguras": {
+  "01_pendente": [],
+  "02_escolhida": [],
+  "03_resolvida": [],
+  "04_dia_de_jogo": [],
+  "05_depois_do_jogo": [],
+  "06_ver_todas_decisoes": [],
+  "curta": []
+ },
+ "topo": {
+  "txt": "1",
+  "bell": true,
+  "crest": true,
+  "headH": 55,
+  "t": "Notícias",
+  "tSize": "21px",
+  "count": "Jogo em 6 dias",
+  "sub": "Segunda, 6 de março de 2023 · Manhã",
+  "dias": [
+   48,
+   48,
+   48,
+   48,
+   48,
+   48,
+   48
+  ],
+  "hoje": "Seg",
+  "font": "Barlow, Inter, system-ui, sans-serif"
+ },
+ "d1": {
+  "titulo": "Decisão do dia",
+  "status": "Pendente",
+  "q": "Comissão sugere uma mudança na escalação",
+  "foto": false,
+  "folha": false,
+  "opts": [
+   "Fazer a troca",
+   "Manter o plano"
+  ],
+  "cols": 2,
+  "layout": "nh-acts nh-acts--2",
+  "optH": 44,
+  "dobra": true
+ },
+ "j": {
+  "when": "Hoje",
+  "r": "Brasileirão Série A · Rodada 1",
+  "times": [
+   "Flamengo",
+   "Cuiabá"
+  ],
+  "escudos": 2,
+  "link": "/pre-jogo",
+  "chips": 0,
+  "fotos": 0,
+  "count": "Jogo hoje",
+  "cta": "Preparar partida",
+  "decisao": false
+ },
+ "destaque": {
+  "n": 7,
+  "dias": 0,
+  "todas": "Ver todas (9)",
+  "abertas": [
+   {
+    "key": "n:r1:1makg1i",
+    "t": "Flamengo empata com Cuiabá em 1 x 1 em casa",
+    "k": "Competições · Ontem",
+    "corpo": true,
+    "exp": "true"
+   }
+  ],
+  "titulos": [
+   "Flamengo empata com Cuiabá em 1 x 1 em casa",
+   "Botafogo aplica goleada sobre Juventude (3 x 0)",
+   "Santos aplica goleada sobre São Paulo (4 x 0)",
+   "Comissão sugere uma mudança na escalação",
+   "Seu próximo jogo é contra o Mirassol.",
+   "Flamengo caiu para o 8º lugar após a rodada.",
+   "Temporada — janela de transferências fechada (vender continua liberado)."
+  ],
+  "semSeta": [
+   false
+  ]
+ },
+ "fixo": {
+  "ctaH": 44,
+  "gap": 8,
+  "ctaL": 16,
+  "tabs": [
+   44,
+   44,
+   44,
+   44
+  ],
+  "ativas": 1,
+  "fixo": true,
+  "ultBottom": 711,
+  "barTop": 727
+ }
+}

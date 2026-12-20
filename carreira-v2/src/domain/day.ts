@@ -12,6 +12,8 @@ export interface DayDecision { key: string; kind: string; title: string; sub: st
 export interface DayModel {
   title: string; // "Quarta, 13 de janeiro"
   sub: string; // "Tarde · 4 dias para o jogo"
+  // HOME-REDESIGN-005: "Quarta, 29 de abril de 2026", "Manhã" e "Jogo em 4 dias".
+  fullDate: string; period: string; countdown: string | null;
   short: string; // "Quarta, 13 jan · Tarde"
   strip: Strip;
   decisions: DayDecision[];
@@ -62,10 +64,11 @@ export function buildDay(career: Career, coletiva = false): DayModel | null {
   const per = dia.PERIODOS[rel.per];
   let sub = per;
   let matchDay = false;
+  let countdown: string | null = null;
   if (next) {
     const n = dia.diasEntre(rel.data, next);
-    if (n === 0) { sub = `${per} · dia de jogo`; matchDay = true; }
-    else if (n > 0) sub = `${per} · ${n} ${n === 1 ? "dia" : "dias"} para o jogo`;
+    if (n === 0) { sub = `${per} · dia de jogo`; matchDay = true; countdown = "Jogo hoje"; }
+    else if (n > 0) { sub = `${per} · ${n} ${n === 1 ? "dia" : "dias"} para o jogo`; countdown = n === 1 ? "Jogo amanhã" : `Jogo em ${n} dias`; }
   }
   const decisions = decisionsOf(career, rel.data, coletiva);
   const feed = career.newsFeed || [];
@@ -73,6 +76,7 @@ export function buildDay(career: Career, coletiva = false): DayModel | null {
   return {
     title: dia.rotuloData(rel.data),
     sub,
+    fullDate: `${dia.rotuloData(rel.data)} de ${rel.data.slice(0, 4)}`, period: per, countdown,
     short: `${dia.DIAS[rel.dia]}, ${shortDate(rel.data)} · ${per}`,
     strip: dia.faixaDaSemana(career),
     decisions: decisions.slice(0, 3),
@@ -269,6 +273,47 @@ export function toggleOpen(open: string[], key: string, max = 2): string[] {
   const next = [...open, key];
   return next.length > max ? next.slice(next.length - max) : next;
 }
+
+// HOME-REDESIGN-005 (HOME-05): a data do próximo jogo no cartão.
+export function matchDateLabel(iso: string | null, today: string | null): string | null {
+  if (!iso) return null;
+  const n = today ? dia.diasEntre(today, iso) : null;
+  if (n === 0) return "Hoje";
+  if (n === 1) return "Amanhã";
+  const d = new Date(`${iso}T12:00:00Z`);
+  const [, m, dd] = iso.split("-").map(Number);
+  return `${dia.DIAS[(d.getUTCDay() + 6) % 7].slice(0, 3)}, ${String(dd).padStart(2, "0")} ${MESES_CURTOS[m - 1]}`;
+}
+// HOME-REDESIGN-005 (HOME-06): as últimas notícias do resumo da Home. Do
+// histórico "Todas", mais novas primeiro; sem a manchete que já está na
+// decisão do dia (exclude) e sem repetir o mesmo placar do mesmo dia com
+// outra redação (fica a primeira; o histórico completo guarda todas).
+export interface HomeNewsItem extends NewsDayItem { when: string }
+const PLACAR = /(\d+)\s*(?:×|x)\s*(\d+)/i;
+export function homeNews(news: NewsDayModel, exclude: string[] = [], max = 8): HomeNewsItem[] {
+  const out: HomeNewsItem[] = [];
+  for (const g of news.groups) {
+    const placares = new Set<string>();
+    for (const it of g.items) {
+      if (out.length >= max) return out;
+      // As decisões (com a origem "Decidido por…") ficam no histórico.
+      if (exclude.includes(it.title) || it.cat === "decisoes") continue;
+      const p = it.title.match(PLACAR);
+      if (p && it.cat === "competicoes") {
+        const k = `${p[1]}-${p[2]}`;
+        if (placares.has(k)) continue;
+        placares.add(k);
+      }
+      const when = !it.dt ? g.label : news.today && it.dt === news.today ? "Hoje" : news.today && it.dt === dia.somarDias(news.today, -1) ? "Ontem" : shortDate(it.dt);
+      // HOME-03: no Início a origem só aparece quando importa (a comissão).
+      const body = it.body ? it.body.replace(/^Decidido por você:\s*/, "") : it.body;
+      out.push({ ...it, body, when });
+    }
+  }
+  return out;
+}
+// Total do histórico completo ("Ver todas (N)").
+export function newsTotal(news: NewsDayModel): number { return news.counts.todas; }
 
 // ---------- INICIO-NOTICIAS-001: forma de avançar e o diário do clube ----------
 // R1: a forma de avançar (preferência da conta) e o destino do motor.
