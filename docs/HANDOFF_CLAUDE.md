@@ -17,7 +17,7 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 6 — EM IMPLEMENTAÇÃO (20/12/2026) — elenco e tática: P0 de
+Status: CICLO 6 — REVISÃO DO PM NECESSÁRIA (20/12/2026) — elenco e tática: P0 de
 06_elenco e 07_tatica_treino (TL-046, 047, 049, 051, 056, 057, 060, 061,
 062, 063, 064, 065, 067, 130, 131), 15 telas. Os P0 restantes (centrais e
 classificação: TL-016, 018, 037) ficam para o ciclo 7.
@@ -33,7 +33,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -62,6 +62,104 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 6 (chapéu implementador)
+
+Escopo: elenco e tática — os P0 de 06_elenco e 07_tatica_treino:
+TL-046 Elenco, 047 Perfil do jogador, 049 Conversa com atleta, 051
+Contratos, 056 Ações do atleta, 057 Preparação, 060 Tática (central),
+061 Instruções táticas, 062 Tática por setor, 063 Esquemas táticos, 064
+Marcação, 065 Instruções individuais, 067 Condição do elenco, 130
+Negociar contrato (folha), 131 Renovar contrato (folha) — 15 telas.
+Todas ligam a classe .tl; as folhas também. Sem mudança de regra, motor
+ou save.
+
+Títulos objetivos: "ELENCO / Seu time começa aqui." → Elenco; "Abra o
+diálogo." → Conversa ("Conversa encerrada." → Conversa encerrada);
+"Cuide da continuidade." → Contratos; "Seu time em campo." → Tática; "Dê
+seu ritmo." → Instruções táticas; "Ajuste cada setor." → Instruções por
+setor; "Guarde sua ideia." / "Seu plano de jogo." → Esquemas táticos;
+"Acompanhe de perto." → Marcação individual; "Instruções individuais." →
+sem ponto; "Cuide do elenco." → Condição do elenco; "Mantenha seu
+jogador." → Renovar contrato. O contexto do cabeçalho deixa de repetir o
+título (Conversa → Elenco, Contratos → Clube, Tática central → Escalação,
+Preparação → Pré-jogo).
+
+Por tela:
+- TL-046 Elenco: resumo (jogadores · fora · condição média), busca e
+  filtros primeiro, grupos por posição recolhíveis com a contagem,
+  linhas 14/12 com camisa 36; treino, condição, contratos e contratar
+  vão para "Gestão do elenco", no fim.
+- TL-047 Perfil: identidade compacta (camisa 64, nome 21, posição,
+  número) e, acima da lista, Situação · Overall · Condição em três
+  blocos; a lista completa e as ações seguem abaixo.
+- TL-049 Conversa: jogador, moral e situação; "Como falar com ele" com as
+  três respostas em lista (o toque já envia, sem CTA redundante).
+- TL-051 Contratos: o subtítulo diz quantos contratos terminam nesta
+  temporada e a regra da renovação uma vez só (antes repetida em cada
+  linha); salário e término lado a lado sob o nome; término em dourado
+  só quando vence; "Renovar" só onde cabe.
+- TL-056 Ações do atleta: ações agrupadas pela consequência — "Dia a dia"
+  (ficha, conversar, plano, comparar) e "Vínculo" (negociar); para atleta
+  de outro clube, "Conhecer o atleta" e "Negociação".
+- TL-057 Preparação: ordem de preparação — adversário, regras do jogo,
+  conselho da comissão (bloco neutro, sem dourado) e atalhos (desenhos,
+  histórico do confronto); título 21 e linha de contexto cinza.
+- TL-060 a 065 Tática: títulos objetivos, escalas com passos de 44 px e
+  rótulos 14/12, sem a fonte condensada; a central mostra a formação e
+  os módulos em linhas.
+- TL-067 Condição: menor condição primeiro, o valor na própria linha
+  (vermelho só para quem corre risco) e o total em risco no subtítulo.
+- TL-130 / 131 Folhas: no padrão TL; a renovação mostra salário atual e
+  sugerido lado a lado antes do campo.
+
+Correção de carona: nas escalas de tática dentro do padrão TL o passo
+escolhido ficava sem número visível (o estilo de "preenchido" do ciclo 2
+cobria o de "escolhido"); corrigido em tl.css — vale também para o
+Ajustar tática da partida.
+
+Divergências / decisões para o PM:
+1. TL-046 pede grupos "em accordion": ficaram recolhíveis, mas abertos
+   por padrão (fechar tudo esconderia o elenco na primeira visita).
+2. TL-047 fala em "abas": o perfil do elenco não tem abas hoje (as abas
+   Geral/Atributos/Comparar são do perfil único /atleta, TL-048, P1). Os
+   indicadores principais ficaram acima da lista, sem criar abas.
+3. Os resultados da renovação ("Proposta aceita." / "Proposta
+   recusada.") mantêm o texto, como os resultados do ciclo 5.
+4. O teste de sistema passa a esperar margem 16 px também em Elenco e
+   Perfil (padrão TL).
+5. A captura da folha de renovação (TL-131) não saiu no "antes"/"depois"
+   automático porque o save novo não tem contrato vencendo na temporada;
+   a folha é coberta pelos testes de renovação.
+
+Testes ajustados: test_s4_b3_004_contratos e test_v2_elenco_avancado
+(Contratos, Conversa, Conversa encerrada), test_v2_tatica_treino (Tática,
+Instruções táticas, Instruções por setor, Esquemas táticos, Marcação
+individual, Condição do elenco), test_v2_sistema (margem 16 em Elenco e
+Perfil), test_v2_nomes_lances (grupo da Base pela classe).
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (elenco, elenco
+avançado, contratos, renovação, atleta, explorar/preparação, tática e
+treino, marcação, negociar, camisa, favoritos, sistema, navegação,
+empréstimo, corte, colocar à venda, foco, moral) ok; suíte completa
+248/249 na primeira rodada; a falha (test_v2_nomes_lances) era real — o teste achava o grupo da Base pela tag section, que virou bloco recolhível; ajustado para a classe do grupo e passou.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo6/{antes,depois}/
+(14–15 telas de cada lado mais as versões de página inteira).
+
+Arquivos: carreira-v2/src/screens/Squad.tsx, Profile.tsx, SquadPlus.tsx
+(Conversa, Contratos, Renovar), Athlete.tsx (Ações), Explore.tsx
+(Preparação), Tactics.tsx, Training.tsx (Condição), styles/tl.css;
+public/carreira (build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 15 telas (respiro do topo, título
+21, seções 15/650, linhas 14/12, CTA 44, sem caixa-alta dourada nem
+slogans), busca no topo do elenco, indicadores do atleta acima da
+lista, vencimentos em evidência, ações separadas por consequência,
+condição ordenada por risco. Pendentes — validação em Safari/iPhone PWA
+(fora do alcance aqui) e as divergências acima. Fica o ciclo 7
+(centrais e classificação: TL-016, 018, 037).
 
 Relatório do ciclo 5 (chapéu implementador)
 
