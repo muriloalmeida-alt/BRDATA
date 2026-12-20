@@ -3,7 +3,7 @@
 // "Renovar" abrindo a renovação e o estado vazio do "Vencendo".
 // Lote L3d (12/11/2026, plano "testes sem a tela antiga"): antes pela tela
 // antiga (menu "Equipe & Treinos" → Contratos, ContractCard). Agora pela
-// tela "Cuide da continuidade." da v2 (/contratos), aberta pelo Elenco.
+// tela "Contratos" da v2 (/contratos), aberta pelo Elenco.
 // "Dispensar" (item 6 antigo) fica na ficha do jogador na v2 e é coberto
 // pelo test_v2_elenco_avancado (item 6); a renovação em si, pelos itens 3 e 4
 // dele.
@@ -36,7 +36,7 @@ const { newCareer, noMotor, saveNoServidor, base } = require("./_v2_carreira");
   await page.goto(base + "/elenco", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".sq-legacy", { timeout: 20000 });
   await page.click(".sq-legacy");
-  await h1("Cuide da continuidade.");
+  await h1("Contratos");
   check("1) O Elenco leva à tela de Contratos:", new URL(page.url()).pathname === "/contratos", page.url());
 
   // 2) Um contrato por jogador não emprestado, ordenado por vencimento.
@@ -69,7 +69,7 @@ const { newCareer, noMotor, saveNoServidor, base } = require("./_v2_carreira");
     await persistir();
   });
   await page.goto(base + "/contratos", { waitUntil: "domcontentloaded" });
-  await h1("Cuide da continuidade.");
+  await h1("Contratos");
   await page.locator('[role="tab"]', { hasText: "Vencendo" }).click();
   const vazio = await page.evaluate(() => ({ nota: (document.querySelector('[role="tabpanel"] .wk-note') || {}).textContent || "", linhas: document.querySelectorAll(".pr-plist > li").length }));
   check("7) Sem contrato vencendo, o filtro \"Vencendo\" mostra a mensagem do estado vazio:", vazio.linhas === 0 && /Nenhum contrato termina em \d{4}/.test(vazio.nota), JSON.stringify(vazio));

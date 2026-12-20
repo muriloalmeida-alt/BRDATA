@@ -79,6 +79,21 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.37.0  (AUDITORIA-TELAS-006 ciclo 6, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 6** (aprovado pelo
+  Murilo em 20/12/2026): elenco e tática (TL-046, 047, 049, 051, 056,
+  057, 060–065, 067, 130, 131). Elenco com resumo, busca primeiro e
+  grupos recolhíveis; perfil com situação, overall e condição em
+  destaque; conversa em lista de respostas; contratos com os vencimentos
+  no topo e salário/término lado a lado; ações do atleta agrupadas pela
+  consequência; preparação na ordem adversário → regras → conselho →
+  atalhos; títulos objetivos na tática; condição do elenco com o valor
+  na linha e risco em vermelho; renovação com salário atual e sugerido
+  lado a lado. Corrige o passo escolhido invisível nas escalas de tática
+  (também no Ajustar tática da partida). Sem mudança de regra do jogo nem
+  de save.
+
 ### 2026-12-20 — v13.36.0  (AUDITORIA-TELAS-006 ciclo 5, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 5** (aprovado pelo

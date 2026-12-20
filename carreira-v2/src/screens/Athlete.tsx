@@ -117,23 +117,37 @@ export function Athlete({ m, team, tab, compare }: { m: AthleteModel; team: Team
 const ACTION_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   proposta: IconMail, emprestimo: IconCalendar, condicoes: IconShield, comparar: IconUsers, clube: IconList, ficha: IconList, conversa: IconMail, treino: IconTraining, vender: IconSwap, observar: IconStar,
 };
+const NEGOCIO = new Set(["vender", "proposta", "emprestimo", "condicoes"]);
 export function AthleteActions({ m, team, own, list, primary }: { m: AthleteModel; team: Team; own: boolean; list: AthleteAction[]; primary: AthleteAction }) {
+  const groups = [
+    { title: own ? "Dia a dia" : "Conhecer o atleta", neg: false, items: list.filter((a) => !NEGOCIO.has(a.id)) },
+    { title: own ? "Vínculo" : "Negociação", neg: true, items: list.filter((a) => NEGOCIO.has(a.id)) },
+  ];
   return (
-    <div className="home dy at">
+    <div className="home dy at tl aa">
       <Head title="Ações do atleta" sub={own ? "Seu elenco" : "Mercado · Jogador de outro clube"} />
       <main className="home-main">
         <Identity m={m} team={team} />
-        <nav className="home-list" aria-label="Ações">
-          {list.map((a) => {
-            const I = ACTION_ICON[a.id] || IconChevron;
-            return (
-              <Link key={a.id} className="row" to={`${BASE}${a.to}`}>
-                <I className="row-icon" />
-                <span className="row-body"><span className="row-title">{a.title}</span><span className="row-sub">{a.sub}</span></span>
-                <IconChevron className="row-chevron" />
-              </Link>
-            );
-          })}
+        {/* AUDITORIA-TELAS-006 (TL-056): ações agrupadas pela consequência;
+            negociar (o que mexe no vínculo) fica separado do dia a dia. */}
+        <nav aria-label="Ações">
+          {groups.map((g) => g.items.length > 0 && (
+            <section key={g.title} className="aa-sec" aria-label={g.title}>
+              <h2 className="kicker-caps dy-kicker">{g.title}</h2>
+              <div className="home-list">
+                {g.items.map((a) => {
+                  const I = ACTION_ICON[a.id] || IconChevron;
+                  return (
+                    <Link key={a.id} className={`row${g.neg ? " aa-neg" : ""}`} to={`${BASE}${a.to}`}>
+                      <I className="row-icon" />
+                      <span className="row-body"><span className="row-title">{a.title}</span><span className="row-sub">{a.sub}</span></span>
+                      <IconChevron className="row-chevron" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </nav>
       </main>
       <div className="cal-foot dy-foot">

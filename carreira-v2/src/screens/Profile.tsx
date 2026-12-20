@@ -45,7 +45,7 @@ function ShirtSheet({ m, onClose, onSaved }: { m: ProfileModel; onClose: () => v
     onSaved(t ? `${m.short} agora usa a ${r.camisa}; ${nome} ficou com a ${t.camisa}.` : `${m.short} agora usa a camisa ${r.camisa}.`);
   };
   return (
-    <Sheet labelledBy="sh-t" describedBy="sh-d" onDismiss={busy ? undefined : onClose}>
+    <Sheet className="tl" labelledBy="sh-t" describedBy="sh-d" onDismiss={busy ? undefined : onClose}>
       <h2 id="sh-t" className="sheet-title">Número da camisa</h2>
       <p id="sh-d" className="wk-sheet-text">{m.short}{atual ? ` usa a ${atual}` : " ainda sem número"}. Números com ponto já têm dono no elenco.</p>
       <div className="sh-grid" role="radiogroup" aria-labelledby="sh-t">
@@ -91,7 +91,7 @@ function NegotiateSheet({ m, ficha, onClose, onChanged }: { m: ProfileModel; fic
   if (step === "renovar") return <RenewSheets player={p} back="perfil" onClose={onClose} onDone={() => { onChanged(null); }} />;
   if (step === "vender") return <ListSheet player={p} onClose={onClose} onDone={async (t) => { await onChanged(t); onClose(); }} />;
   return (
-    <Sheet labelledBy="ng-t" describedBy="ng-d" onDismiss={busy ? undefined : onClose}>
+    <Sheet className="tl" labelledBy="ng-t" describedBy="ng-d" onDismiss={busy ? undefined : onClose}>
       <h2 id="ng-t" className="sheet-title">Negociar com o jogador</h2>
       <p id="ng-d" className="wk-sheet-text">{m.short} · {m.position}</p>
       <nav className="ng-list" aria-label="Negociações">
@@ -125,8 +125,9 @@ export function Profile({ m, ficha, fav = false, onChanged }: { m: ProfileModel;
   const [open, setOpen] = useState(false);
   const [deal, setDeal] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const key = m.facts.filter((f) => f.label === "Overall" || f.label === "Condição" || f.label === "Situação");
   return (
-    <div className="pf">
+    <div className="pf tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--text" onClick={() => goBack(`${BASE}/elenco`)}><IconBack /><span>Voltar</span></button>
         <Wordmark />
@@ -134,12 +135,16 @@ export function Profile({ m, ficha, fav = false, onChanged }: { m: ProfileModel;
       </header>
 
       <div className="pf-hero">
-        <Jersey value={shirtValue(m.player)} gk={m.player.group === "G"} size={150} />
+        <Jersey value={shirtValue(m.player)} gk={m.player.group === "G"} size={64} />
+        <div className="pf-id">
         <div className="pf-name-row"><h1 className="pf-name">{m.short}</h1>
           <FavStar id={String(m.player.id)} name={m.short} on={fav} onChanged={onChanged} /></div>
         <p className="pf-pos">{m.position}</p>
         <p className="pf-camisa">{m.player.camisa ? `Camisa ${m.player.camisa}` : "Sem número"}
           <button type="button" className="pf-camisa-btn" onClick={() => { setDone(null); setOpen(true); }}>Trocar número</button></p>
+        </div>
+        {/* AUDITORIA-TELAS-006 (TL-047): overall e condição na identidade. */}
+        {key.length > 0 && <dl className="pf-key">{key.map((f) => <div key={f.label}><dt>{f.label}</dt><dd className={f.tone ? `sq-sit--${f.tone}` : undefined}>{f.value}</dd></div>)}</dl>}
         {done && <p className="pf-camisa-ok" role="status">{done}</p>}
       </div>
 

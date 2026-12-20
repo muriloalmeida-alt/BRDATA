@@ -2,7 +2,7 @@
 //  1) P3: margem lateral de 24 px em 390 e 430 px e de 20 px em 360 px,
 //     medida no título de cada tela; sem rolagem horizontal.
 //  2) P1: "Voltar ao …" é ação em texto (sem fundo lima), com alvo ≥ 44 px,
-//     em Tabela, Diretoria, Finanças e Perfil do jogador.
+//     (padrão TL: 16 px no Início, Escalação, Finanças, Elenco e Perfil) em Tabela, Diretoria, Finanças e Perfil do jogador.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
 const { newCareer, noMotor } = require("./_v2_carreira");
@@ -41,7 +41,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       // de 16 px (12 px até 360 px), mais compacta que a das outras telas.
       // HOME-REDESIGN-005: 16 px no Início (12 px só abaixo de 340 px).
       // AUDITORIA-TELAS-006: telas no padrão TL (ciclo 2: Escalação) usam a margem da Home.
-      const esperado = name === "Início" || name === "Escalação" || name === "Finanças" ? (w < 340 ? 12 : 16) : expected;
+      const esperado = name === "Início" || name === "Escalação" || name === "Finanças" || name === "Elenco" || name === "Perfil" ? (w < 340 ? 12 : 16) : expected;
       m.ok = m.left === esperado && m.overflow <= 0;
     }
   }

@@ -51,14 +51,14 @@ const base = "http://localhost:8787";
   await go("/escalacao");
   await v2.waitForSelector(".lu-legacy", { timeout: 20000 });
   await v2.click('.lu-legacy[href="/tatica"]');
-  await waitH1("Seu time em campo.");
+  await waitH1("Tática");
   const hub = await v2.evaluate(() => [...document.querySelectorAll(".row .row-title")].map((t) => t.textContent));
   await at360("tatica");
   check("1) Escalação → 'Tática e instruções' abre o índice da v2:", JSON.stringify(hub) === JSON.stringify(["Instruções táticas", "Instruções por setor", "Esquemas salvos", "Marcação individual", "Desenhos com e sem bola", "Instruções individuais"]), JSON.stringify(hub));
 
   // 2) Instruções táticas.
   await v2.click('.row[href$="/tatica/instrucoes"]');
-  await waitH1("Dê seu ritmo.");
+  await waitH1("Instruções táticas");
   const axes = await v2.evaluate(() => [...document.querySelectorAll(".tk-axis")].map((t) => t.textContent));
   await v2.click('[aria-labelledby="sc-ritmo"] .tk-step:nth-child(5)');
   await v2.click('[aria-labelledby="sc-pressao"] .tk-step:nth-child(1)');
@@ -70,7 +70,7 @@ const base = "http://localhost:8787";
     axes.join("|") === "Ritmo de jogo|Pressão|Linha defensiva|Estilo de passe" && s2.lineup.tactics.ritmo === 5 && s2.lineup.tactics.pressao === 1, JSON.stringify({ axes, t: s2.lineup.tactics }));
 
   // 3) Por setor.
-  await go("/tatica/setor", "Ajuste cada setor.");
+  await go("/tatica/setor", "Instruções por setor");
   const tabs = await v2.evaluate(() => [...document.querySelectorAll(".pr-tab")].map((t) => t.textContent));
   await v2.locator(".pr-tab", { hasText: "Meio" }).click();
   await v2.click('[aria-labelledby="sc-transicao"] .tk-step:nth-child(5)');
@@ -85,13 +85,13 @@ const base = "http://localhost:8787";
     JSON.stringify({ tabs, st: s3.lineup.sectorTactics }));
 
   // 4) Esquemas.
-  await go("/tatica/esquemas", "Guarde sua ideia.");
+  await go("/tatica/esquemas", "Esquemas táticos");
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForSelector("#sq-n");
   await v2.fill("#sq-n", "Pressão alta");
   await v2.click(".pr-sheet-cta");
   await ok("Esquema salvo.");
-  await waitH1("Seu plano de jogo.");
+  await waitH1("Esquemas táticos");
   const s4a = await serverCareer(v2);
   await at360("esquemas");
   await v2.locator(".pr-scheme-acts .row", { hasText: "Renomear" }).click();
@@ -115,7 +115,7 @@ const base = "http://localhost:8787";
     JSON.stringify({ a: s4a.tacticalSchemes.map((x) => x.name), b: s4b.tacticalSchemes.map((x) => x.name), active: s4c.activeSchemeId, after: s4d.tacticalSchemes.length }));
 
   // 5) Marcação individual.
-  await go("/tatica/marcacao", "Acompanhe de perto.");
+  await go("/tatica/marcacao", "Marcação individual");
   const opp = await v2.textContent(".wk-item dt");
   await v2.click(".pr-check"); // estava "Sem marcação" marcado: desmarca
   await v2.locator(".pr-select").nth(0).click();
@@ -196,7 +196,7 @@ const base = "http://localhost:8787";
     p.seasonHistory = [{ year: c.seasonYear - 1, clubName: c.clubName, apps: 30, goals: 5, assists: 2, overall: p.overall - 2 }];
     await fetch("/api/career", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(c) });
   }, pid);
-  await go("/treino/condicao", "Cuide do elenco.");
+  await go("/treino/condicao", "Condição do elenco");
   const cond = await v2.evaluate(() => ({ rows: document.querySelectorAll(".pr-plist li").length, risk: document.querySelectorAll(".pr-risk").length }));
   await at360("condicao");
   await v2.click(`.pr-prow[href$="id=${encodeURIComponent(pid)}"]`);

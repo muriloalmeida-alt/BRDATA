@@ -8,7 +8,7 @@
 //     o save tem o novo contrato.
 //  4) Renovar com moral baixa (Contratos) → "Proposta recusada." com o motivo
 //     → coletiva avulsa → resposta grava o efeito → volta aos Contratos.
-//  5) Conversa (jogador insatisfeito) → "Conversa encerrada." com o efeito
+//  5) Conversa (jogador insatisfeito) → "Conversa encerrada" com o efeito
 //     real na moral, gravado.
 //  6) Mais ações: tirar do banco; dispensar com confirmação.
 //  7) Comparar com outro do elenco (mesma posição).
@@ -99,7 +99,7 @@ const base = "http://localhost:8787";
   await v2.click('[role="dialog"] .text-btn');
 
   // 4) Renovação recusada → coletiva avulsa (pelos Contratos).
-  await go("/contratos", "Cuide da continuidade.");
+  await go("/contratos", "Contratos");
   await v2.locator('.pr-tab', { hasText: "Vencendo" }).click();
   const venc = await v2.evaluate(() => [...document.querySelectorAll(".sp-player .row-title")].map((t) => t.textContent));
   await at360("contratos");
@@ -113,7 +113,7 @@ const base = "http://localhost:8787";
   await v2.click(".pj-answer");
   await v2.waitForSelector(".pj-effect");
   await v2.click(".pj .cal-foot .cta");
-  await waitH1("Cuide da continuidade.");
+  await waitH1("Contratos");
   const s4 = await serverCareer(v2);
   const m4 = s4.squad.find((p) => p.id === prep.m);
   check("4) Moral baixa: 'Proposta recusada.' com o motivo → coletiva avulsa → resposta gravada → volta aos Contratos; contrato não muda:",
@@ -123,10 +123,10 @@ const base = "http://localhost:8787";
   // 5) Conversa.
   await go(`/elenco/ficha?id=${encodeURIComponent(prep.t)}`, "Conheça seu jogador.");
   await v2.click('.pr .cal-foot a.link-back');
-  await waitH1("Abra o diálogo.");
+  await waitH1("Conversa");
   await at360("conversa");
   await v2.locator(".pj-answer", { hasText: "Ouvir e apoiar" }).click();
-  await waitH1("Conversa encerrada.");
+  await waitH1("Conversa encerrada");
   const c5 = await v2.evaluate(() => ({ fx: document.querySelector(".wk-item dd").textContent, txt: document.querySelector(".dm-reason").textContent }));
   const s5 = await serverCareer(v2);
   const t5 = s5.squad.find((p) => p.id === prep.t);

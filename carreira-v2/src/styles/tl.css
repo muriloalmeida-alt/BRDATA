@@ -231,6 +231,7 @@
 .tl .tk-axis { font-size: 15px; font-weight: 650; }
 .tl .tk-step { min-height: 44px; border-radius: 9px; font-size: 14px; }
 .tl .tk-step.is-fill { background: #152004; border-color: #3d5a1a; }
+.tl .tk-step.is-on { background: var(--bd-accent); border-color: var(--bd-accent); color: var(--bd-on-accent); }
 .tl .tk-ends { font-size: 12px; }
 .tl .tk-note { font-size: 12px; }
 
@@ -533,3 +534,80 @@
 /* TL-112 / 113 / 114: texto de meta/motivo em 14–15, sem a fonte condensada. */
 .tl .se-goal-text { font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; line-height: 1.35; }
 .tl .dm-reason { font-size: 14px; font-weight: 400; color: var(--bd-text); }
+
+/* ---------- Ciclo 6: elenco e tática (TL-046, 047, 049, 051, 056, 057, 060–065, 067, 130, 131) ---------- */
+/* TL-046 Elenco: resumo, busca primeiro, grupos recolhíveis, linhas 44+. */
+.tl .sq-tools { margin-top: 12px; }
+.tl .sq-sec { margin-top: 16px; }
+.tl .sq-sum-row { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.tl .sq-sum-row::-webkit-details-marker { display: none; }
+.tl .sq-head { margin: 0; font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+.tl .sq-n { font-size: 13px; color: var(--bd-muted); }
+.tl .sq-caret { width: 16px; height: 16px; margin-left: auto; color: var(--bd-muted); transform: rotate(90deg); transition: transform .15s; }
+.tl details:not([open]) > .sq-sum-row .sq-caret { transform: none; }
+.tl .sq-row { gap: 12px; min-height: 52px; padding: 4px 0; }
+.tl .sq-row .jersey { width: 36px; height: 36px; }
+.tl .sq-name { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .sq-sit { font-size: 12px; line-height: 1.4; }
+.tl .sq-sit--note { color: var(--bd-text); }
+.tl .sq-tag { font-size: 11px; vertical-align: 1px; }
+.tl .sq-prep { margin-top: 16px; }
+.tl .sq-legacy { margin: 0; border-top: 0; }
+/* TL-047 Perfil: identidade compacta (camisa 64, nome 21) e indicadores
+   principais antes da lista. */
+.tl .pf-hero { display: grid; grid-template-columns: 64px 1fr; align-items: center; column-gap: 12px; margin: 12px var(--bd-gutter) 0; }
+.tl .pf-id { min-width: 0; }
+.tl .pf-name-row { justify-content: flex-start; margin: 0; }
+.tl .pf-name { margin: 0; font-family: var(--bd-font-text); font-size: 21px; line-height: 1.18; text-align: left; }
+.tl .pf-pos { margin: 2px 0 0; font-size: 13px; }
+.tl .pf-camisa { justify-content: flex-start; gap: 4px; margin: 0; font-size: 12px; color: var(--bd-muted); }
+.tl .pf-camisa-btn { min-height: 44px; font-size: 13px; }
+.tl .pf-camisa-ok { grid-column: 1 / -1; font-size: 13px; text-align: left; }
+.tl .pf-key { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.tl .pf-key div { padding: 8px 10px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); }
+.tl .pf-key dt { font-size: 12px; color: var(--bd-muted); }
+.tl .pf-key dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--bd-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl .pf-sec { margin-top: 16px; padding-top: 0; border-top: 0; }
+.tl .pf-club { margin: 0 0 4px; font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; color: var(--bd-text); }
+.tl .pf-fact { min-height: 44px; font-size: 14px; }
+.tl .pf-fact dt { color: var(--bd-muted); }
+.tl .pf-fact dd { font-weight: 600; }
+.tl .pf-foot { padding-top: 12px; gap: 4px; }
+.tl .back-btn--text { font-size: 14px; color: var(--bd-text); }
+.tl .ng-loan { min-height: 44px; padding: 8px 0; }
+/* TL-049 / 051 / 131: conversa, contratos e renovação. */
+.tl .cv-ask { margin: 16px 0 4px; }
+.tl .pj-answer { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+.tl .pj-answer-t { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+.tl .pr-plist li { padding-bottom: 4px; }
+.tl .sp-ct .wk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; margin: 0; }
+.tl .sp-ct .wk-item { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 0; padding: 0 0 6px; border: 0; }
+.tl .sp-ct .wk-item dt { font-size: 12px; font-weight: 400; color: var(--bd-muted); }
+.tl .sp-ct .wk-item dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--bd-text); }
+.tl .sp-ct.is-due .wk-item:last-child dd { color: var(--bd-gold); }
+.tl .sp-player .row-title, .tl .pr-prow .row-title { font-family: var(--bd-font-text); }
+.tl .sp-reason { font-size: 13px; }
+/* TL-060 a 065: tática — escalas 44 px, rótulos 14/12, sem condensada. */
+.tl .tk-axis { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.tl .tk-step { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+.tl .tk-ends { font-size: 12px; }
+.tl .tk-sec { margin-top: 12px; }
+.tl .pr-ok { font-size: 13px; }
+/* TL-067: condição na linha; vermelho só para risco. */
+.tl .cd-val { font-variant-numeric: tabular-nums; }
+.tl .cd-val.is-risk { color: var(--bd-danger); }
+.tl .pr-risk { font-size: 12px; line-height: 1.4; }
+/* TL-056 / 057: perfil do atleta e preparação no padrão (título 21, sub cinza). */
+.tl.at .home-title { margin: 12px var(--bd-gutter) 0; font-family: var(--bd-font-text); font-size: 21px; line-height: 1.18; letter-spacing: 0; }
+.tl.at .home-sub { margin: 2px var(--bd-gutter) 0; font-size: 13px; font-weight: 400; color: var(--bd-muted); }
+.tl.at .at-id { gap: 12px; padding: 4px 0 8px; }
+.tl.at .at-name { font-family: var(--bd-font-text); font-size: 18px; line-height: 1.25; }
+.tl.at .at-line { font-size: 12px; }
+.tl.at .at-kv { font-size: 14px; }
+.tl.at .at-kv b { font-size: 14px; }
+.tl.pp .pp-hl { margin: 16px 0 8px; padding: 12px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); }
+.tl.pp .pp-hl .kicker-caps { font-size: 12px; font-weight: 500; color: var(--bd-muted); }
+.tl.pp .pp-hl-title { margin: 2px 0 0; font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; line-height: 1.35; }
+.tl.pp .pp-hl-sub { margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+.tl.aa .aa-sec + .aa-sec { margin-top: 8px; }
+.tl .pr-check { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; min-height: 44px; }
