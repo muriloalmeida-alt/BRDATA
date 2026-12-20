@@ -250,14 +250,15 @@ export function TrainingCondition({ onChanged }: { onChanged: () => void }) {
   return <Loading data={data}>{() => {
     const d = data as TrainingData;
     const list = d.elenco.slice().sort((a, b) => a.condicao - b.condicao);
+    const nRisk = list.filter((p) => p.fadigaProjetada >= RISK_FATIGUE).length;
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Treino" back={TR} />
-        <h1 className="screen-title">Cuide do elenco.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Condição física antes do treino.</p>
-        <section className="wk-sec" aria-labelledby="cd-k">
-          <h2 className="kicker-caps" id="cd-k">Elenco — condição física</h2>
+        <h1 className="screen-title">Condição do elenco</h1>
+        {/* AUDITORIA-TELAS-006 (TL-067): menor condição primeiro, valor na
+            própria linha; alerta só para quem corre risco. */}
+        <p className="screen-sub">{nRisk ? `${nRisk} ${nRisk === 1 ? "atleta em risco" : "atletas em risco"} de lesão com o treino desta semana.` : "Ninguém em risco de lesão com o treino desta semana."}</p>
+        <section className="wk-sec" aria-label="Condição física">
           <ul className="pr-plist">
             {list.map((p) => {
               const risk = p.fadigaProjetada >= RISK_FATIGUE;
@@ -266,9 +267,9 @@ export function TrainingCondition({ onChanged }: { onChanged: () => void }) {
                   <Link className="row pr-prow" to={`${TR}/evolucao?id=${encodeURIComponent(p.id)}`}>
                     <Jersey value="" size={40} />
                     <span className="row-body"><span className="row-title">{shortName(p.nome)}</span><span className="row-sub">{p.posicao}</span></span>
+                    <span className={`row-value cd-val${risk ? " is-risk" : ""}`} aria-label={`Condição ${p.condicao}%`}>{p.condicao}%</span>
                     <IconChevron className="row-chevron" />
                   </Link>
-                  <div className="wk-item"><dt>Condição</dt><dd>{p.condicao}%</dd></div>
                   {risk && <p className="pr-risk"><IconAlert className="pr-mini-ico" />Risco de lesão: chega a {p.fadigaProjetada}% de fadiga com o treino desta semana.</p>}
                 </li>
               );

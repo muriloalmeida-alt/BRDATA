@@ -87,11 +87,10 @@ export function TacticsHub({ formation, marking, schemes }: { formation: string;
     ["Instruções individuais", "Apoiar, ultrapassar, cortar, segurar ou recompor", `${T}/individual`],
   ];
   return (
-    <div className="wk pr">
-      <Head ctx="Tática" back={`${BASE}/escalacao`} />
-      <h1 className="screen-title">Seu time em campo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Formação {formation}. Ajuste como o time joga.</p>
+    <div className="wk pr tl">
+      <Head ctx="Escalação" back={`${BASE}/escalacao`} />
+      <h1 className="screen-title">Tática</h1>
+      <p className="screen-sub">Formação {formation}</p>
       <nav className="wk-sec" aria-label="Tática">
         {rows.map(([t, sub, to]) => (
           <Link key={to} className="row" to={to}><span className="row-body"><span className="row-title">{t}</span><span className="row-sub">{sub}</span></span><IconChevron className="row-chevron" /></Link>
@@ -133,11 +132,9 @@ export function TacticsAxes({ onSaved }: { onSaved: () => void }) {
       if (r.ok) { setMsg("Instruções salvas."); onSaved(); } else setErr(errText(r));
     };
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Tática" back={T} />
-        <h1 className="screen-title">Dê seu ritmo.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Ajuste as instruções do seu time.</p>
+        <h1 className="screen-title">Instruções táticas</h1>
         <dl className="wk-list pr-pad"><div className="wk-item"><dt>Formação atual</dt><dd>{d.formacao}</dd></div></dl>
         <div className="pr-pad">{d.eixos.map((a) => <Scale key={a.id} a={a} value={cur[a.id]} onChange={(v) => { setMsg(null); setAxes({ ...cur, [a.id]: v }); }} />)}</div>
         <nav className="wk-sec"><Link className="row" to={`${T}/setor`}><span className="row-body"><span className="row-title">Instruções por setor</span></span><IconChevron className="row-chevron" /></Link></nav>
@@ -168,11 +165,9 @@ export function TacticsSectors({ onSaved }: { onSaved: () => void }) {
       setBusy(false); setVals({}); setMsg("Instruções salvas."); onSaved();
     };
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Tática" back={T} />
-        <h1 className="screen-title">Ajuste cada setor.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Detalhe como seu time joga.</p>
+        <h1 className="screen-title">Instruções por setor</h1>
         <div className="pr-tabs" role="tablist" aria-label="Setor">
           {d.setores.map((s) => (
             <button key={s.id} type="button" role="tab" aria-selected={s.id === tab} className={`pr-tab${s.id === tab ? " is-on" : ""}`} onClick={() => setTab(s.id)}>{s.nome}</button>
@@ -208,11 +203,10 @@ export function TacticsSchemes({ onSaved }: { onSaved: () => void }) {
     const empty = !d.lista.length;
     const full = d.lista.length >= d.max;
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Tática" back={T} />
-        <h1 className="screen-title">{empty ? "Guarde sua ideia." : "Seu plano de jogo."}</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">{empty ? "Reutilize suas configurações táticas." : "Aplique um esquema ou salve o atual."}</p>
+        <h1 className="screen-title">Esquemas táticos</h1>
+        {!empty && <p className="screen-sub">Aplique um esquema ou salve o atual.</p>}
         {empty ? <p className="wk-note pr-pad">Você ainda não salvou esquemas.</p> : (
           <section className="wk-sec" aria-labelledby="sq-k">
             <h2 className="kicker-caps" id="sq-k">Esquemas salvos</h2>
@@ -242,7 +236,7 @@ export function TacticsSchemes({ onSaved }: { onSaved: () => void }) {
           <button type="button" className="link-back" onClick={() => goBackTo(T)}>Voltar</button>
         </div>
         {sheet && sheet.kind !== "excluir" && (
-          <Sheet labelledBy="sq-t" onDismiss={busy ? undefined : () => setSheet(null)}>
+          <Sheet className="tl" labelledBy="sq-t" onDismiss={busy ? undefined : () => setSheet(null)}>
             <h2 id="sq-t" className="sheet-title">{sheet.kind === "novo" ? "Salve seu esquema." : "Renomeie o esquema."}</h2>
             <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
             <p className="wk-sheet-text">{sheet.kind === "novo" ? "Dê um nome para reconhecer depois. Ele guarda formação, titulares, banco e instruções táticas." : `Novo nome para “${sheet.nome}”.`}</p>
@@ -256,7 +250,7 @@ export function TacticsSchemes({ onSaved }: { onSaved: () => void }) {
           </Sheet>
         )}
         {sheet && sheet.kind === "excluir" && (
-          <Sheet alert labelledBy="sx-t" describedBy="sx-d" onDismiss={busy ? undefined : () => setSheet(null)}>
+          <Sheet className="tl" alert labelledBy="sx-t" describedBy="sx-d" onDismiss={busy ? undefined : () => setSheet(null)}>
             <h2 id="sx-t" className="sheet-title">Excluir “{sheet.nome}”?</h2>
             <p id="sx-d" className="wk-sheet-text">O esquema salvo some da lista. A escalação e a tática atuais não mudam.</p>
             {err && <p className="inline-error" role="alert">{err}</p>}
@@ -280,11 +274,10 @@ export function TacticsMarking({ onSaved }: { onSaved: () => void }) {
   return <Loading data={data}>{() => {
     const d = data as MarkingData;
     if (!d.adversario) return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Tática" back={T} />
-        <h1 className="screen-title">Acompanhe de perto.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Defina a marcação para o próximo jogo.</p>
+        <h1 className="screen-title">Marcação individual</h1>
+        <p className="screen-sub">Para o próximo jogo.</p>
         <p className="wk-note pr-pad">Não há jogo do seu clube marcado agora. A marcação fica disponível na semana de um jogo do Brasileirão.</p>
         <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(T)}>Voltar</button></div>
       </div>
@@ -302,11 +295,10 @@ export function TacticsMarking({ onSaved }: { onSaved: () => void }) {
     };
     const list = sheet === "meu" ? d.meus : d.rivais;
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Tática" back={T} />
-        <h1 className="screen-title">Acompanhe de perto.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Defina a marcação para o próximo jogo.</p>
+        <h1 className="screen-title">Marcação individual</h1>
+        <p className="screen-sub">Para o próximo jogo.</p>
         <section className="wk-sec" aria-labelledby="mk-a">
           <h2 className="kicker-caps" id="mk-a">Próximo adversário</h2>
           <dl className="wk-list"><div className="wk-item"><dt>{d.adversario.nome}</dt><dd>{d.adversario.sigla || ""}</dd></div></dl>
@@ -321,7 +313,7 @@ export function TacticsMarking({ onSaved }: { onSaved: () => void }) {
         </section>
         <SaveFoot busy={busy} msg={msg} err={err} onSave={save} back={() => goBackTo(T)} />
         {sheet && (
-          <Sheet labelledBy="mk-t" onDismiss={() => setSheet(null)}>
+          <Sheet className="tl" labelledBy="mk-t" onDismiss={() => setSheet(null)}>
             <h2 id="mk-t" className="sheet-title">{sheet === "meu" ? "Seu jogador" : "Jogador adversário"}</h2>
             <div className="sheet-list" role="radiogroup" aria-labelledby="mk-t">
               {list.map((p) => {
@@ -362,10 +354,9 @@ export function TacticsIndividual({ starters, instructions, onSaved }: { starter
   };
   const outfield = starters.filter((p) => p.group !== "G");
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Tática" back={T} />
-      <h1 className="screen-title">Instruções individuais.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Instruções individuais</h1>
       <p className="screen-sub">Para os titulares. Cada instrução ganha de um lado e cede do outro.</p>
       <section className="wk-sec" aria-label="Titulares">
         {outfield.map((p) => {
@@ -384,7 +375,7 @@ export function TacticsIndividual({ starters, instructions, onSaved }: { starter
         <Link className="cta" to={`${BASE}/escalacao?fase=com`}>Ver desenhos do time</Link>
       </div>
       {open && (
-        <Sheet labelledBy="in-t" onDismiss={busy ? undefined : () => setOpen(null)}>
+        <Sheet className="tl" labelledBy="in-t" onDismiss={busy ? undefined : () => setOpen(null)}>
           <h2 id="in-t" className="sheet-title">{shortName(open.name)}</h2>
           <div className="sheet-list" role="radiogroup" aria-labelledby="in-t">
             {[[null, "Livre", "Joga pela função da vaga"] as const, ...Object.entries(taticafases.INSTRUCOES).filter(([, i]) => i.grupos.includes(open.group as "D" | "M" | "F")).map(([id, i]) => [id, i.nome, `Ataque ${i.atk >= 0 ? "+" : "−"}${Math.abs(i.atk * 100).toFixed(1).replace(".", ",")}% · Defesa ${i.def >= 0 ? "+" : "−"}${Math.abs(i.def * 100).toFixed(1).replace(".", ",")}%`] as const)].map(([id, nome, sub]) => {

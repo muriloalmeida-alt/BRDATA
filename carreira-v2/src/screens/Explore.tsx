@@ -52,19 +52,16 @@ export function Preparation({ onChanged }: { onChanged: () => Promise<void> | vo
     const revert = () => undo && set(undo, "Sugestão desfeita.", null);
     const fasesText = [d.fases.comBola ? `Com bola ${d.fases.comBola}` : null, d.fases.semBola ? `Sem bola ${d.fases.semBola}` : null].filter(Boolean).join(" · ") || "Igual à formação";
     return (
-      <div className="home dy at">
+      <div className="home dy at tl pp">
         <header className="sub-head">
           <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/pre-jogo`)} aria-label="Voltar"><IconBack /></button>
-          <span className="sub-head-ctx">Preparação</span>
+          <span className="sub-head-ctx">Pré-jogo</span>
         </header>
         <h1 className="home-title">Preparação</h1>
         <p className="home-sub">{a.casa ? "Em casa" : "Fora"} contra o {a.nome} · Rodada {a.rodada}</p>
+        {/* AUDITORIA-TELAS-006 (TL-057): ordem de preparação — confronto,
+            regras, conselho da comissão e atalhos da tática. */}
         <main className="home-main">
-          <section className="pp-hl" aria-labelledby="pp-s">
-            <span className="kicker-caps">Comissão técnica</span>
-            <h2 className="pp-hl-title" id="pp-s">{d.sugestao.titulo}</h2>
-            <p className="pp-hl-sub">{d.sugestao.texto}</p>
-          </section>
           <h2 className="kicker-caps dy-kicker">Adversário</h2>
           <div className="home-list">
             <div className="row at-kv"><span>Formação provável</span><b>{a.formacao || "—"}</b></div>
@@ -79,6 +76,13 @@ export function Preparation({ onChanged }: { onChanged: () => Promise<void> | vo
             <div className="row at-kv"><span>Banco permitido</span><b>Até {d.regras.banco} atletas</b></div>
             <div className="row at-kv"><span>Substituições</span><b>{d.regras.substituicoes} trocas</b></div>
             <div className="row at-kv"><span>Inscrições</span><b>{d.regras.pendencias ? `${d.regras.pendencias} ${d.regras.pendencias === 1 ? "pendência" : "pendências"}` : "Todos aptos"}</b></div>
+          </div>
+          <section className="pp-hl" aria-labelledby="pp-s">
+            <span className="kicker-caps">Comissão técnica</span>
+            <h2 className="pp-hl-title" id="pp-s">{d.sugestao.titulo}</h2>
+            <p className="pp-hl-sub">{d.sugestao.texto}</p>
+          </section>
+          <div className="home-list">
             <Link className="row" to={`${BASE}/escalacao?fase=${d.sugestao.fases.comBola ? "com" : "sem"}`}>
               <IconPitch className="row-icon" />
               <span className="row-body"><span className="row-title">Revisar desenhos do time</span><span className="row-sub">{fasesText}</span></span>

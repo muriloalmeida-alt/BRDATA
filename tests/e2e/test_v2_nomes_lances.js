@@ -20,7 +20,7 @@ const { newCareer, playV2MatchToEnd, continueToHome, base } = require("./_v2_car
   // 2) Elenco: a linha do jovem da base traz "pot." com a faixa.
   await page.goto(base + "/elenco", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sq-base", { timeout: 20000 });
-  const linhasBase = await page.evaluate(() => [...document.getElementById("sq-base").closest("section").querySelectorAll(".sq-row")].map((a) => ({ texto: a.textContent, aria: a.getAttribute("aria-label") })));
+  const linhasBase = await page.evaluate(() => [...document.getElementById("sq-base").closest(".sq-sec").querySelectorAll(".sq-row")].map((a) => ({ texto: a.textContent, aria: a.getAttribute("aria-label") })));
   const comPot = linhasBase.filter((l) => /pot\. \d+(–\d+)?$/.test(l.texto));
   const totalComPot = await page.evaluate(() => [...document.querySelectorAll(".sq-row")].filter((a) => /pot\./.test(a.textContent)).length);
   const principal = totalComPot !== comPot.length; // alguma linha fora da base com "pot."

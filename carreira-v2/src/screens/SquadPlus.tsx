@@ -58,10 +58,8 @@ export function RenewSheets({ player, back, onClose, onDone }: { player: Player;
     if (r.ok) { setRes(r); if (r.aceita) onDone(); } else setErr(errText(r));
   };
   if (res) return (
-    <Sheet labelledBy="rn-r" onDismiss={() => { if (res.aceita) onClose(); }}>
+    <Sheet className="tl" labelledBy="rn-r" onDismiss={() => { if (res.aceita) onClose(); }}>
       <h2 id="rn-r" className="sheet-title">{res.aceita ? "Proposta aceita." : "Proposta recusada."}</h2>
-      <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
-      <p className="wk-sheet-text">Resposta do jogador à renovação.</p>
       <PlayerRow name={shortName(player.name)} position={POSITION[player.group]} />
       {!res.aceita && <p className="sp-reason">Motivo: {res.motivo}</p>}
       <Rows rows={[{ label: res.aceita ? "Novo salário mensal" : "Salário proposto", value: moneyShort(res.salario) }, { label: "Duração proposta", value: `${res.anos} ${res.anos === 1 ? "ano" : "anos"}` }, ...(res.aceita ? [{ label: "Contrato até", value: String(res.ate) }] : [])]} />
@@ -71,12 +69,14 @@ export function RenewSheets({ player, back, onClose, onDone }: { player: Player;
     </Sheet>
   );
   return (
-    <Sheet labelledBy="rn-t" onDismiss={busy ? undefined : onClose}>
-      <h2 id="rn-t" className="sheet-title">Mantenha seu jogador.</h2>
-      <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
-      <p className="wk-sheet-text">Faça uma proposta de renovação.</p>
+    <Sheet className="tl" labelledBy="rn-t" onDismiss={busy ? undefined : onClose}>
+      <h2 id="rn-t" className="sheet-title">Renovar contrato</h2>
       <PlayerRow name={shortName(player.name)} position={POSITION[player.group]} />
-      <Rows rows={[{ label: "Salário atual", value: player.wage != null ? moneyShort(player.wage) : "—" }, { label: "Salário sugerido", value: moneyShort(sug) }]} />
+      {/* AUDITORIA-TELAS-006 (TL-131): atual × sugerido lado a lado. */}
+      <dl className="mk-vs">
+        <div><dt>Salário atual</dt><dd>{player.wage != null ? moneyShort(player.wage) : "—"}</dd></div>
+        <div><dt>Salário sugerido</dt><dd>{moneyShort(sug)}</dd></div>
+      </dl>
       <label className="pr-label" htmlFor="rn-w">Novo salário mensal (R$)</label>
       <input id="rn-w" className="pr-input" inputMode="numeric" value={wage} onChange={(e) => setWage(e.target.value.replace(/[^\d]/g, ""))} />
       <span className="pr-label" id="rn-d">Duração da proposta (anos)</span>
@@ -225,11 +225,9 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
     if (r.ok) { setRes(r); onChanged(); } else setErr(r.motivo === "sem-conversa" ? "Não dá para conversar com ele agora." : errText(r));
   };
   if (res) return (
-    <div className="wk pr">
-      <Head ctx="Conversa" back={FICHA(id)} />
-      <h1 className="screen-title">Conversa encerrada.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Veja como o jogador reagiu.</p>
+    <div className="wk pr tl">
+      <Head ctx="Elenco" back={FICHA(id)} />
+      <h1 className="screen-title">Conversa encerrada</h1>
       <section className="wk-sec"><PlayerRow name={shortName(p.name)} position={POSITION[p.group]} to={FICHA(id)} /></section>
       <section className="wk-sec" aria-labelledby="cv-r"><h2 className="kicker-caps" id="cv-r">Reação do jogador</h2>
         <p className="se-goal-text dm-reason">{res.texto}</p>
@@ -241,16 +239,15 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
     </div>
   );
   return (
-    <div className="wk pr">
-      <Head ctx="Conversa" back={FICHA(id)} />
-      <h1 className="screen-title">Abra o diálogo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Escolha como falar com o jogador.</p>
+    <div className="wk pr tl">
+      <Head ctx="Elenco" back={FICHA(id)} />
+      <h1 className="screen-title">Conversa</h1>
       <section className="wk-sec">
         <PlayerRow name={shortName(p.name)} position={POSITION[p.group]} to={FICHA(id)} />
         <Rows rows={[{ label: "Moral atual", value: String(p.morale ?? 70) }, ...(promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : [])]} />
         <p className="wk-note">Situação: {p.moraleReason || "Precisa de uma conversa."}</p>
-        <div className="pj-answers" role="radiogroup" aria-label="Como falar">
+        <h2 className="kicker-caps cv-ask" id="cv-a">Como falar com ele</h2>
+        <div className="pj-answers" role="radiogroup" aria-labelledby="cv-a">
           {TALK.map(([label, o]) => (
             <button key={o} type="button" role="radio" aria-checked={busy === o} className="pj-answer" disabled={!!busy} onClick={() => say(o)}>
               {busy === o ? <IconCheck className="am-check" /> : <span className="am-dot" aria-hidden="true" />}<span className="pj-answer-t">{label}</span>
@@ -274,12 +271,14 @@ export function Contracts({ career, onChanged }: { career: Career; onChanged: ()
   const [tab, setTab] = useState<"todos" | "vencendo">("todos");
   const [renew, setRenew] = useState<Player | null>(null);
   const list = buildContracts(career, tab === "vencendo");
+  const nVenc = buildContracts(career, true).length;
   return (
-    <div className="wk pr">
-      <Head ctx="Contratos" back={`${BASE}/clube`} />
-      <h1 className="screen-title">Cuide da continuidade.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Salários e prazos do seu elenco.</p>
+    <div className="wk pr tl">
+      <Head ctx="Clube" back={`${BASE}/clube`} />
+      <h1 className="screen-title">Contratos</h1>
+      {/* AUDITORIA-TELAS-006 (TL-051): vencimentos primeiro; a regra de
+          renovação aparece uma vez, não em cada linha. */}
+      <p className="screen-sub">{nVenc ? `${nVenc} ${nVenc === 1 ? "contrato termina" : "contratos terminam"} em ${career.seasonYear}.` : `Nenhum contrato termina em ${career.seasonYear}.`} A renovação abre no último ano.</p>
       <div className="pr-tabs sp-tabs2" role="tablist" aria-label="Contratos">
         {(["todos", "vencendo"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`pr-tab${tab === t ? " is-on" : ""}`} onClick={() => setTab(t)}>{t === "todos" ? "Todos" : "Vencendo"}</button>)}
       </div>
@@ -287,10 +286,8 @@ export function Contracts({ career, onChanged }: { career: Career; onChanged: ()
         {list.length ? <ul className="pr-plist">{list.map((c) => (
           <li key={c.id}>
             <PlayerRow name={c.short} position={c.position} to={FICHA(c.id)} />
-            <Rows rows={[{ label: "Salário mensal", value: c.wage }, { label: "Término", value: c.until }]} />
-            {c.canRenew
-              ? <button type="button" className="row pr-row" onClick={() => setRenew((career.squad || []).find((p) => p.id === c.id) || null)}><span className="row-body"><span className="row-title">Renovar</span></span><IconChevron className="row-chevron" /></button>
-              : <p className="sp-why sp-why--row">Renovação no último ano de contrato.</p>}
+            <div className={`sp-ct${c.canRenew ? " is-due" : ""}`}><Rows rows={[{ label: "Salário mensal", value: c.wage }, { label: "Término", value: c.until }]} /></div>
+            {c.canRenew && <button type="button" className="row pr-row" onClick={() => setRenew((career.squad || []).find((p) => p.id === c.id) || null)}><span className="row-body"><span className="row-title">Renovar</span></span><IconChevron className="row-chevron" /></button>}
           </li>
         ))}</ul> : <p className="wk-note">{tab === "vencendo" ? `Nenhum contrato termina em ${career.seasonYear}.` : "Nenhum contrato."}</p>}
       </section>
