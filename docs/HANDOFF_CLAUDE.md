@@ -15,6 +15,40 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026), aguardando 2 escolhas do
+Murilo (fonte e cadência, abaixo).
+Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
+handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
+(00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
+especificações por tela: 75 P0, 57 P1, 6 P2).
+Aprovação final: Murilo (por ciclo/PR).
+
+Escopo: só a apresentação das telas do TL Manager (carreira-v2) no padrão
+da Home aprovada, com o ajuste final de respiro no topo (12 px após a área
+segura; 12–16 px do cabeçalho ao conteúdo). Motor, regras de jogo, save,
+TL Player, admin e marketing ficam fora. Uma PR por ciclo/módulo, com
+capturas 390 px antes/depois, critérios e arquivos por tela.
+
+Sequência (do índice): 1) padrão transversal (tokens/componentes só do TL
+Manager, sem mexer na Home aprovada); 2) P0 por ciclo (Home/decisão/avanço;
+escalação/partida/pós-jogo; criação/save; mercado; operações críticas);
+3) P1; 4) P2; QA mobile em cada ciclo.
+
+Mudança de comportamento já especificada (não é só visual):
+- Decisão do dia em um toque: a referência da Home foi atualizada
+  (HOME-03): tocar na opção já executa e registra; sai o "Confirmar
+  decisão" da HOME-REDESIGN-005. Erro mantém pendente; toque repetido
+  não grava duas vezes.
+
+Perguntas ao Murilo:
+- Fonte: o pacote pede "Inter se disponível, senão sistema"; hoje o jogo
+  usa Barlow (local, offline) como fonte de texto e não tem Inter.
+- Cadência: um ciclo por vez com aprovação, ou vários ciclos seguidos.
+
+⸻
+
 HOME-REDESIGN-005 — Redesign da Home (Notícias) do TL Manager
 
 Status: APROVADO (Murilo, 20/12/2026, "Aprovado"; código commitado e PR aberto).
