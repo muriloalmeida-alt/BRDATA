@@ -49,7 +49,7 @@ const { newCareer, playV2MatchToEnd, continueToHome, base } = require("./_v2_car
   await page.waitForSelector(".cal-foot .cta", { timeout: 20000 });
   const destino = await page.evaluate(() => ({ url: location.pathname + location.search, h1: (document.querySelector("h1") || {}).textContent }));
   check("1) No lance da partida encerrada, o nome do jogador é link: pede confirmação (\"Sair e ver …\") e abre a ficha (seu) ou o perfil no Mercado (adversário):",
-    sheet.titulo === "Sair do resultado?" && sheet.sair === `Sair e ver ${link.nome}` && (meu ? destino.url.startsWith("/elenco/ficha?id=") : destino.url.startsWith("/mercado/alvo?clube=") && destino.h1 === "Conheça seu reforço."),
+    sheet.titulo === "Sair do resultado?" && sheet.sair === `Sair e ver ${link.nome}` && (meu ? destino.url.startsWith("/elenco/ficha?id=") : destino.url.startsWith("/mercado/alvo?clube=") && destino.h1 === "Alvo de mercado"),
     JSON.stringify({ link, sheet, destino }));
 
   check("3) Sem erro na página:", erros.length === 0, erros.slice(0, 3).join(" | "));

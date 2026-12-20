@@ -168,9 +168,9 @@ const base = "http://localhost:8787";
   await v2.locator(".cl-actions >> nth=1").locator("button", { hasText: "Recusar" }).click();
   await v2.waitForFunction(() => document.querySelectorAll(".cl-actions").length === 1, null, { timeout: 30000 });
   await v2.locator(".cl-actions button", { hasText: "Propor" }).click();
-  await waitH1("Faça sua oferta.");
+  await waitH1("Proposta de compra");
   const s8 = await serverCareer(v2);
-  check("8) Indicações: 'Recusar' tira da lista; 'Propor' abre 'Faça sua oferta.' da v2 com o jogador indicado:",
+  check("8) Indicações: 'Recusar' tira da lista; 'Propor' abre 'Proposta de compra' da v2 com o jogador indicado:",
     !(s8.scoutSuggestions || []).length && new URL(v2.url()).searchParams.get("id") === sugg[0], JSON.stringify({ left: s8.scoutSuggestions, url: v2.url() }));
 
   check("9) 360 px sem rolagem horizontal e alvos ≥ 44 px; nada por /carreira-old:",

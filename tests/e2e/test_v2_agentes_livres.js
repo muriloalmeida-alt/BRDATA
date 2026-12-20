@@ -36,7 +36,7 @@ const { carreiraV2, noMotor, base } = require("./_v2_carreira");
 
   // 2) A lista.
   await entrada.click();
-  await page.getByRole("heading", { name: "Agentes livres." }).waitFor({ timeout: 20000 });
+  await page.getByRole("heading", { name: "Agentes livres" }).waitFor({ timeout: 20000 });
   const item = (await page.locator(".mk-list li").first().innerText()).replace(/\s+/g, " ");
   check("2) A tela lista o jogador com o último clube e o salário pedido:", /Teste/.test(item) && /Último clube/.test(item) && /Salário pedido/.test(item), item);
 

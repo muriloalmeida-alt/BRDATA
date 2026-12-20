@@ -71,14 +71,14 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
 
   // 3) "Minhas propostas": a proposta com o selo "Concorrência".
   await page.goto(base + "/mercado/propostas", { waitUntil: "domcontentloaded" });
-  await h1("Suas negociações.");
+  await h1("Minhas propostas");
   const linha = await page.evaluate(() => [...document.querySelectorAll(".wk-sec a.pr-row")].map((a) => ({ href: a.getAttribute("href"), text: a.textContent })).find((r) => r.href.includes("test_rival_spawn")) || null);
   check("3) \"Minhas propostas\" mostra a proposta com o selo \"Concorrência\":", !!linha && linha.text.includes("Concorrência"), JSON.stringify(linha));
 
   // 4) A negociação compara as duas propostas, com a análise.
   const rival = await page.evaluate(async () => { const c = (await (await fetch("/api/career", { cache: "no-store" })).json()).career; return c.pendingOffersOut.find((x) => x.id === "test_rival_spawn").rivalOffer; });
   await page.goto(base + "/mercado/negociacao?id=test_rival_spawn", { waitUntil: "domcontentloaded" });
-  await h1("A negociação continua.");
+  await h1("Negociação");
   await page.waitForSelector("#ng-r", { timeout: 20000 });
   const check4 = await page.evaluate(() => {
     const sec = document.getElementById("ng-r").closest("section");

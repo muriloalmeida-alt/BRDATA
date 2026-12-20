@@ -3,7 +3,7 @@
 //  1) MER-01: o Elenco tem "Contratar jogador", que leva ao Mercado.
 //  2) MER-02: abrir um jogador e voltar mantém a quantidade carregada e a
 //     rolagem da lista.
-//  3) MER-03: "Faça sua oferta." tem salário, papel prometido e duração, e o
+//  3) MER-03: "Proposta de compra" tem salário, papel prometido e duração, e o
 //     resumo antes de enviar (pago no fechamento, salário, caixa, folha, teto).
 //  4) A proposta grava os termos; repetir o envio (toque duplo) não duplica.
 //  5) Recusa: a negociação mostra o motivo, "Fazer nova proposta" e
@@ -33,7 +33,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // 1) Elenco → Contratar jogador → Mercado.
   await page.goto(base + "/elenco", { waitUntil: "domcontentloaded" });
   await page.locator(".row", { hasText: "Contratar jogador" }).click();
-  await h1("Busque seu reforço.");
+  await h1("Mercado");
   check("1) O Elenco tem \"Contratar jogador\" e leva ao Mercado:", new URL(page.url()).pathname === "/mercado", page.url());
 
   // 2) Carregar mais, rolar, abrir um jogador e voltar.
@@ -42,9 +42,9 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   await page.waitForFunction(() => document.querySelectorAll(".mk-list li").length > 40, null, { timeout: 10000 });
   const antes = await page.evaluate(() => { const li = document.querySelectorAll(".mk-list li")[50]; li.scrollIntoView(); return { n: document.querySelectorAll(".mk-list li").length, y: Math.round(scrollY) }; });
   await page.click(".mk-list li:nth-child(51) a.sp-player");
-  await h1("Conheça seu reforço.");
+  await h1("Alvo de mercado");
   await page.locator(".cal-foot .link-back", { hasText: "Voltar ao mercado" }).click();
-  await h1("Busque seu reforço.");
+  await h1("Mercado");
   await page.waitForFunction((y) => Math.abs(scrollY - y) < 30, antes.y, { timeout: 5000 }).catch(() => {});
   const depois = await page.evaluate(() => ({ n: document.querySelectorAll(".mk-list li").length, y: Math.round(scrollY) }));
   check("2) Voltar do perfil mantém a quantidade carregada e a rolagem da lista:", depois.n === antes.n && Math.abs(depois.y - antes.y) < 30 && antes.y > 500, JSON.stringify({ antes, depois }));
@@ -60,7 +60,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   }, filtro);
   const a3 = await alvo("reserva");
   await page.goto(base + `/mercado/proposta?clube=${encodeURIComponent(a3.clubId)}&id=${encodeURIComponent(a3.id)}`, { waitUntil: "domcontentloaded" });
-  await h1("Faça sua oferta.");
+  await h1("Proposta de compra");
   await page.waitForSelector("#pp-im", { timeout: 20000 });
   const f3 = await page.evaluate(() => ({
     salario: (document.getElementById("pp-s") || {}).value,
@@ -103,13 +103,13 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // mudava (falha intermitente no CI, 01/12/2026).
   await page.evaluate(async () => { const r = Math.random; Math.random = () => 0.99; try { resolvePendingOffersOutRound(CAREER.currentRound); } finally { Math.random = r; } await persistCareer(); });
   await page.goto(base + `/mercado/negociacao?id=${encodeURIComponent(id5)}`, { waitUntil: "domcontentloaded" });
-  await h1("A negociação continua.");
+  await h1("Negociação");
   await page.waitForSelector("#ng-why", { timeout: 20000 });
   const t5 = await page.evaluate(() => ({ titulo: document.getElementById("ng-why").textContent, motivo: (document.getElementById("ng-why").closest("section").querySelector(".wk-note") || {}).textContent || "",
     acoes: [...document.querySelectorAll(".row-title, .cal-foot button")].map((b) => b.textContent) }));
   await page.locator(".cal-foot .link-back", { hasText: "Dispensar" }).click();
   await page.locator('[role="alertdialog"] .pr-danger-text, [role="dialog"] .pr-danger-text').click();
-  await h1("Suas negociações.");
+  await h1("Minhas propostas");
   const s5 = await saveNoServidor(page);
   check("5) Recusa mostra o motivo, \"Fazer nova proposta\" e \"Dispensar\"; dispensar tira da lista:",
     t5.titulo === "Por que recusou" && t5.motivo.length > 10 && t5.acoes.includes("Fazer nova proposta") && t5.acoes.includes("Dispensar")
@@ -142,7 +142,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   });
   if (pedido) {
     await page.goto(base + `/mercado/negociacao?id=${encodeURIComponent(pedido.id)}`, { waitUntil: "domcontentloaded" });
-    await h1("A negociação continua.");
+    await h1("Negociação");
     const botao = page.locator(".cal-foot .cta", { hasText: "Aceitar salário pedido" });
     await botao.waitFor({ timeout: 20000 });
     await botao.click();
@@ -165,7 +165,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   });
   if (a7) {
     await page.goto(base + `/mercado/emprestimo?clube=${encodeURIComponent(a7.clubId)}&id=${encodeURIComponent(a7.id)}`, { waitUntil: "domcontentloaded" });
-    await h1("Combine o empréstimo.");
+    await h1("Proposta de empréstimo");
     await page.locator('[aria-labelledby="ln-p"] [role="radio"]', { hasText: "50%" }).click();
     await page.locator(".cal-foot .cta", { hasText: "Propor empréstimo" }).click();
     const aceitar = page.locator(".cal-foot .cta", { hasText: `Aceitar ${a7.pct}% do salário` });
@@ -179,7 +179,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   } else check("7) Empréstimo: o clube pede um percentual maior, com o motivo, e \"Aceitar N% do salário\" fecha:", false, "nenhum caso de contraproposta de empréstimo");
 
   await page.goto(base + "/mercado/propostas", { waitUntil: "domcontentloaded" });
-  await h1("Suas negociações.");
+  await h1("Minhas propostas");
   const o8 = await overflow();
   check("8) Sem erro na página e 360 px sem rolagem horizontal:", erros.length === 0 && o8 <= 0, JSON.stringify({ erros: erros.slice(0, 3), o8 }));
   await browser.close();

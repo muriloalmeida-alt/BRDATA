@@ -4,7 +4,7 @@
 // pelos diálogos da tela antiga (#btnOpenCommission, ícone "Mercado:",
 // #btnOfferConfirm). Agora pela tela "Fortaleça a comissão." da v2
 // (/comissao): contratar, a sugestão de Mercado com "Fazer proposta", que
-// leva a "Faça sua oferta." (a proposta real), e enviar.
+// leva a "Proposta de compra" (a proposta real), e enviar.
 // O diálogo intermediário da tela antiga (item 1b) não existe na v2: o
 // próprio botão da sugestão diz "Fazer proposta".
 const { chromium } = require("playwright-core");
@@ -52,7 +52,7 @@ const { carreiraV2, signup, ensureDailyClaimed, noMotor, saveNoServidor, base } 
   // 2) Tocar NÃO compra na hora: abre a proposta real, com caixa e elenco intactos.
   const antes = await saveNoServidor(page);
   await page.locator(".cl-sug", { hasText: "Mercado" }).locator("button", { hasText: "Fazer proposta" }).click();
-  await h1("Faça sua oferta.");
+  await h1("Proposta de compra");
   const depois = await saveNoServidor(page);
   const tela2 = await page.evaluate(() => ({ url: location.pathname + location.search, ok: (document.querySelector(".pr-ok") || {}).textContent || "" }));
   check("2) \"Fazer proposta\" abre a proposta real (não compra na hora: caixa e elenco intactos):",

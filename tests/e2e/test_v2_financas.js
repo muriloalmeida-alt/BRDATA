@@ -91,13 +91,13 @@ const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao, inicioPronto } = requi
   // 5) Ver mercado abre o Mercado da v2 (fase 8); Voltar ao clube → tela Clube.
   await page.goto("about:blank");
   await v2.click('.fn-links a[href="/mercado"]');
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Busque seu reforço.", null, { timeout: 30000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Mercado", null, { timeout: 30000 });
   const mk = { path: new URL(v2.url()).pathname };
   await v2.goto(base + "/financas", { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".fn-cash", { timeout: 15000 });
   await v2.click(".cal-foot .link-back");
   await v2.waitForURL(/\/clube$/, { timeout: 10000 });
-  check("5) 'Ver mercado' abre o Mercado da v2 ('Busque seu reforço.'); 'Voltar ao clube' → tela Clube (P7):",
+  check("5) 'Ver mercado' abre o Mercado da v2 ('Mercado'); 'Voltar ao clube' → tela Clube (P7):",
     mk.path === "/mercado" && new URL(v2.url()).pathname === "/clube", JSON.stringify({ mk, url: v2.url() }));
 
   await browser.close();

@@ -24,7 +24,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, noMotor, base } 
 
   // 1) Vazio no início.
   await page.goto(base + "/mercado/historico", { waitUntil: "domcontentloaded" });
-  await h1("Seu histórico começa.");
+  await h1("Histórico de transferências");
   const vazio = await page.evaluate(() => (document.querySelector(".wk-note") || {}).textContent || "");
   check("1) O histórico abre vazio, sem nenhuma negociação ainda:", /Ainda não há compras, vendas ou empréstimos/.test(vazio), vazio);
 
@@ -71,7 +71,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, noMotor, base } 
   check("2a) Anúncio recebe proposta em rodadas de exposição normais:", venda.ok && venda.ofertas > 0, JSON.stringify(venda));
 
   await page.goto(base + "/mercado/historico", { waitUntil: "domcontentloaded" });
-  await h1("O mercado do clube.");
+  await h1("Histórico de transferências");
   const aba = async (nome) => {
     await page.locator('[role="tab"]', { hasText: nome }).click();
     return page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"] .mk-log dd')].map((d) => d.textContent));
