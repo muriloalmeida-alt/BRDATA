@@ -17,8 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 4 — EM IMPLEMENTAÇÃO (20/12/2026) — mercado: seção 08_mercado
-inteira (TL-071 a 083, 125 a 128), 17 telas.
+Status: CICLO 4 — REVISÃO DO PM NECESSÁRIA (20/12/2026) — mercado: seção
+08_mercado inteira (TL-071 a 083, 125 a 128), 17 telas.
 Ciclo 3 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #219) —
 criação e save: 02_acesso (TL-005 a 015) + TL-110 e TL-136, 13 telas.
 Ciclo 2 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #218) —
@@ -26,7 +26,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -55,6 +55,121 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 4 (chapéu implementador)
+
+Escopo: seção 08_mercado inteira — TL-071 a 083 e TL-125 a 128 (17 telas,
+todas em carreira-v2/src/screens/Market.tsx). Todas ligam a classe .tl;
+as 9 folhas do mercado também. Sem mudança de regra, motor ou save.
+
+Títulos objetivos (saem os slogans e a barra dourada):
+"Busque seu reforço." → Mercado; "Conheça seu reforço." → Alvo de
+mercado; "Faça sua oferta." → Proposta de compra; "Suas negociações." →
+Minhas propostas; "A negociação continua." → Negociação; "Jogadores no
+mercado." → Minhas vendas; "Escolha a melhor oferta." → Ofertas de venda;
+"Combine o empréstimo." → Proposta de empréstimo; "Seu histórico começa."
+e "O mercado do clube." → Histórico de transferências; "Uma oferta
+chegou." → Oferta recebida; "Jogadores para empréstimo." → Empréstimos;
+"Clubes de outros países." → Mercado mundial. Folhas: Filtros, Condições
+de pagamento, Aumentar proposta, Confirmar contratação, Confirmar venda,
+Colocar à venda. Subtítulos-slogan saíram; ficaram só os que informam
+(prazo da resposta, condições do empréstimo, regra dos agentes livres).
+Telas de resultado ("Proposta enviada.", "Reforço contratado.", "Venda
+concluída." etc.) mantêm o título.
+
+Por tela:
+- TL-071 Mercado: busca e Filtros logo após o título, depois Favoritos e
+  a janela (12, cinza); a proposta recebida vira alerta dourado (o único
+  dourado da tela); os seis atalhos viram blocos compactos em duas
+  colunas com o número em andamento num selo verde; o resumo da janela e
+  a lista vêm depois. A linha de valor sob cada atleta passou a meta 12
+  com o valor à direita.
+- TL-072 Alvo: identidade, idade/overall/potencial/contrato/salário/valor
+  em linhas 14, atributos em seção 15/650, CTA "Fazer proposta".
+- TL-073 Proposta de compra: resumo do alvo, campos com rótulo 13 cinza e
+  entrada de 44, pagamento/cláusulas em linhas, "Antes de enviar" com o
+  impacto (como antes).
+- TL-074 Minhas propostas: agrupadas por "Com resposta do clube",
+  "Aguardando resposta" e "Acordos fechados", com contagem.
+- TL-075 Negociação: com contraproposta, "Você ofereceu" e "O clube pede"
+  lado a lado (o pedido do clube em alerta dourado); aceitar (CTA),
+  aumentar (linha) e desistir (texto vermelho) ficam diferentes.
+- TL-076 Minhas vendas: uma linha por atleta (posição · pedido · mercado)
+  com "N propostas"/"Sem propostas" à direita; ver propostas e retirar
+  como antes.
+- TL-077 Ofertas de venda: ofertas em linhas comparáveis (valor, parcelas,
+  quanto entra agora); os selos ("Mais dinheiro agora", "Maior valor
+  garantido") ficam neutros, sem dourado.
+- TL-078 Empréstimos: "Saída · disponíveis para empréstimo" e "Entrada ·
+  chegaram emprestados" separadas (a entrada lista quem está no elenco
+  por empréstimo e quanto do salário você paga).
+- TL-079 Proposta de empréstimo: duração, % do salário e cláusula em
+  opções de 44 (14/600), custo mensal logo abaixo.
+- TL-080 Histórico de transferências: abas Compras/Vendas/Empréstimos
+  (operação), data em cada linha; vazio com a mesma tela e o aviso.
+- TL-081 Oferta recebida: clube, valor em destaque, parcelamento, valor
+  de mercado e diferença; Aceitar/Recusar.
+- TL-082 Agentes livres: lista com margem lateral (antes encostava na
+  borda e cortava o texto a 390 px), salário pedido em destaque "/mês".
+- TL-083 Mercado mundial: chips de país compactos, busca e linhas com
+  escudo (como antes, no padrão TL).
+- TL-125 Filtros: agrupados em Perfil (posição, overall, idade), Origem
+  (país/liga/divisão, clube), Negócio (disponibilidade, valor, favoritos)
+  e Ordenação; contagem de filtros ativos no topo; "Aplicar filtros" e
+  "Limpar filtros" num rodapé fixo da folha.
+- TL-126 Condições de pagamento: entrada e saldo em opções alinhadas com
+  o resumo "Entrada de … e N parcelas de …".
+- TL-127 Aumentar proposta: campo de 44 com o valor sugerido já
+  preenchido; o valor atual e o pedido do clube ficam lado a lado na
+  Negociação, logo atrás da folha.
+- TL-128 Colocar à venda: valor de mercado ao lado do valor pedido.
+
+Padrão novo no tl.css (vale para qualquer tela .tl): rótulo de campo
+(.pr-label) 13/600 cinza, opções (.pr-seg-btn) 14/600 Inter com borda
+discreta, entrada (.pr-input) 15. Antes eram 17–18 na fonte condensada.
+
+Divergências / decisões para o PM:
+1. TL-078 pede entrada e saída separadas; a entrada é só leitura (quem
+   chegou emprestado). Pedir empréstimo continua pela ficha do alvo.
+2. TL-127 pede "valor atual vs novo": a folha mostra só o novo valor; o
+   atual e o pedido do clube ficam lado a lado na Negociação,
+   logo atrás da folha.
+3. TL-080 pede agrupar por período: mantive as abas por operação e a data
+   em cada linha (agrupar por janela exigiria um dado que o histórico não
+   guarda hoje).
+4. Os textos dos atalhos ("Meus jogadores para empréstimo", "Histórico de
+   negociações") ficaram, pois testes e o caminho do usuário dependem
+   deles; só mudou o formato.
+
+Testes ajustados (só títulos): test_v2_mercado, test_v2_mer,
+test_mercado_negociacao, test_mercado_concorrencia, test_ux_mercado_001,
+test_colocar_a_venda, test_historico_negociacoes, test_mercado_multi_divisao,
+test_mercado_filtros_ampliados, test_comissao_mercado_proposta,
+test_v2_oferta_custo, test_v2_clube, test_v2_financas, test_v2_nomes_lances,
+test_v2_agentes_livres, test_v2_onboarding_mundo.
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (23: mercado,
+mer, negociação, concorrência, ux_mercado, colocar à venda, histórico,
+multi divisão, filtros ampliados, comissão, oferta custo, clube, finanças,
+nomes lances, agentes livres, favoritos, janela, empréstimo disponível,
+empréstimos idade, loan advanced, mundo, onboarding mundo, elenco
+avançado) ok; suíte completa 249/249.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo4/{antes,depois}/
+(21 telas de cada lado mais as versões de página inteira; inclui o
+Mercado com proposta recebida, histórico vazio e as quatro folhas).
+
+Arquivos: carreira-v2/src/screens/Market.tsx, styles/tl.css;
+public/carreira (build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 17 telas (respiro do topo, título
+21, seções 15/650, linhas 14/12, CTA 44, sem caixa-alta dourada; dourado
+só em proposta recebida e contraproposta), busca primeiro no Mercado,
+atalhos compactos, propostas agrupadas, contraproposta lado a lado,
+vendas em uma linha, empréstimo entrada/saída, filtros agrupados com
+rodapé fixo, agentes livres sem corte a 390 px. Pendentes — validação em
+Safari/iPhone PWA (fora do alcance aqui) e as divergências acima.
 
 Relatório do ciclo 3 (chapéu implementador)
 
