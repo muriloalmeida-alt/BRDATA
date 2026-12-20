@@ -84,7 +84,7 @@ export function WeekDone({ clubName, mode, onAdvanced, onExpired }: {
 
   const m = buildWeekDone(summary, clubName);
   return (
-    <div className="wk">
+    <div className="wk tl">
       <SubHead ctx="Semana" />
       <h1 className="screen-title">{m.title}</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -152,7 +152,7 @@ export function FriendlyPre({ m, onChanged, onExpired }: { m: FriendlyModel; onC
   };
   const canStart = !!m.chosen && !busy;
   return (
-    <div className="wk am">
+    <div className="wk am tl">
       <SubHead ctx="Amistoso" back={() => goBack(`${BASE}/`)} />
       <h1 className="screen-title">Entre em campo.</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -282,8 +282,9 @@ const NOTICE_ICON: Record<string, (p: { className?: string }) => JSX.Element> = 
 // com prazo), o que pede atenção e o que é só informação.
 export function NoticesSheet({ m, decisions = [], onClose }: { m: NoticesModel; decisions?: DayDecision[]; onClose: () => void }) {
   return (
-    <Sheet labelledBy="nt-t" onDismiss={onClose}>
+    <Sheet labelledBy="nt-t" onDismiss={onClose} className="tl nt-sheet">
       <h2 id="nt-t" className="sheet-title">Avisos</h2>
+      {(() => { const novos = m.items.filter((n) => n.unread).length; const total = m.items.length + decisions.length; return total > 0 ? <p className="nt-count">{[decisions.length ? `${decisions.length} ${decisions.length === 1 ? "aguarda" : "aguardam"} você` : null, novos ? `${novos} ${novos === 1 ? "novo" : "novos"}` : null, `${m.items.length} ${m.items.length === 1 ? "aviso" : "avisos"}`].filter(Boolean).join(" · ")}</p> : null; })()}
       {decisions.length > 0 && (<>
         <h3 className="kicker-caps nt-group">Aguardam você</h3>
         <ul className="sheet-list nt-list">

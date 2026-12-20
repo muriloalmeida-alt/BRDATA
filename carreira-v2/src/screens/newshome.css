@@ -14,13 +14,13 @@
 .nh a { color: inherit; }
 
 /* HOME-01: cabeçalho (~55 px) com a marca, o sino e o escudo. */
-.nh .nh-head { min-height: 55px; gap: 4px; padding: var(--bd-safe-top) var(--bd-gutter) 0; }
+.nh .nh-head { min-height: 55px; gap: 4px; padding: calc(var(--bd-safe-top) + 12px) var(--bd-gutter) 0; }
 .nh .nh-head .home-bell { margin-left: auto; }
 .nh .nh-head .home-bell svg { width: 22px; height: 22px; }
 .nh .nh-head .home-club { justify-content: center; min-width: 44px; }
 
 /* HOME-02: título, contagem e data completa. */
-.nh-titlerow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px var(--bd-gutter) 0; }
+.nh-titlerow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px var(--bd-gutter) 0; }
 .nh .nh-title { margin: 0; font-family: var(--bd-font-text); font-weight: 700; font-size: 21px; line-height: 1.18; letter-spacing: 0; }
 .nh-count { flex: none; font-size: 12px; font-weight: 600; color: var(--nh-lime); }
 .nh .nh-sub { margin: 2px var(--bd-gutter) 0; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--nh-muted); }
@@ -65,8 +65,6 @@
 .nh-act:disabled, .nh-act[aria-disabled="true"] { opacity: .55; cursor: default; }
 .nh-act:focus-visible, .nh-done-row:focus-visible, .nh-item-head:focus-visible, .nh-filter select:focus-visible,
 .nh-game-main:focus-visible, .nh-al-main:focus-visible, .nh-all:focus-visible { outline: 2px solid var(--nh-lime); outline-offset: 2px; }
-.nh-confirm { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--nh-line); }
-.nh-effect { margin: 0; font-size: 12px; line-height: 1.4; color: var(--nh-muted); }
 .nh-done { display: flex; flex-direction: column; border: 1px solid #2c4a2c; border-radius: 10px; background: var(--nh-ok); }
 .nh-done-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 div.nh-done-row { cursor: default; }

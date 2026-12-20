@@ -143,6 +143,12 @@ const APP_SHELL = [
   "/fonts/barlow-condensed-latin-700-normal.woff2",
   "/fonts/barlow-condensed-latin-700-italic.woff2",
   "/fonts/barlow-condensed-latin-800-italic.woff2",
+  // AUDITORIA-TELAS-006: Inter, a fonte de texto do TL Manager.
+  "/fonts/inter.css",
+  "/fonts/inter-latin-400-normal.woff2",
+  "/fonts/inter-latin-500-normal.woff2",
+  "/fonts/inter-latin-600-normal.woff2",
+  "/fonts/inter-latin-700-normal.woff2",
   // Etapa G2c: a v2 abre o motor como módulo por este hospedeiro (com o
   // /js/data.js, já acima), sem a página escondida.
   "/js/motor/v2.js",

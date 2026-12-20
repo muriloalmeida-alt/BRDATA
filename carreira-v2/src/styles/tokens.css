@@ -28,7 +28,8 @@
   --bd-zone-reb: var(--bd-danger);
 
   --bd-font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --bd-font-text: "Barlow", "Inter", system-ui, sans-serif;
+  /* AUDITORIA-TELAS-006: Inter é a fonte de texto (Barlow fica de reserva). */
+  --bd-font-text: "Inter", "Barlow", system-ui, sans-serif;
 
   /* P3 (03/11): margens laterais 24 px; 20 px em telas de até 360 px (abaixo). */
   --bd-gutter: 24px;

@@ -41,7 +41,7 @@ const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
   // uma vez (INICIO-NOTICIAS-001); a verificação 6 é só sobre a Tabela.
   await v2.waitForLoadState("networkidle");
   writes.length = 0;
-  await v2.click('a.home-pos[href="/tabela"]');
+  await v2.click('a.nh-pos[href="/tabela"]');
   await v2.waitForSelector(".tb-table", { timeout: 10000 });
   const read = () => v2.evaluate(() => [...document.querySelectorAll(".tb-row")].map((r) => ({
     pos: Number(r.querySelector(".tb-pos").textContent), name: r.querySelector(".tb-name").textContent,

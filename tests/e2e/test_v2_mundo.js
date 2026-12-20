@@ -43,7 +43,7 @@ const { base, contaNova, ateOInicio, saveNoServidor, etapasDaNovaCarreira } = re
   await etapasDaNovaCarreira(page, { paises: ["Argentina"] });
   await ateOInicio(page);
   const save = await saveNoServidor(page);
-  const sub = await page.locator("#nh-jogo-t").textContent().catch(() => "");
+  const sub = await page.locator(".nh-sec-r").textContent().catch(() => "");
   check("2) A carreira nasce na Argentina (divisões do país, 32 rodadas) e o Início mostra a liga (no próximo jogo):",
     divisoes.length === 2 && save && !!save.mundo && save.divisoes && save.divisoes[0] === "arg_liga_profesional" && save.rodadasLiga === 32 && /Liga Profesional/i.test(sub || ""),
     JSON.stringify({ divisoes, divs: save && save.divisoes, rod: save && save.rodadasLiga, sub }));
@@ -65,7 +65,7 @@ const { base, contaNova, ateOInicio, saveNoServidor, etapasDaNovaCarreira } = re
   await ctx.setOffline(true);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" }).catch(() => {});
   const abriu = await page.waitForSelector(".home", { timeout: 60000 }).then(() => true).catch(() => false);
-  const subOff = abriu ? await page.locator("#nh-jogo-t").textContent().catch(() => "") : "";
+  const subOff = abriu ? await page.locator(".nh-sec-r").textContent().catch(() => "") : "";
   check("4) Sem rede, a carreira do mundo abre a frio no Início (índice do aparelho):", abriu && /Liga Profesional/i.test(subOff || ""), JSON.stringify({ abriu, subOff }));
   await ctx.setOffline(false);
 

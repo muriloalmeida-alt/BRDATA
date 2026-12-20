@@ -115,9 +115,9 @@ const { retomarParadasAutomaticas, newCareer, noMotor, iniciarPeloPreJogo } = re
     await v2.waitForTimeout(400);
   }
   await v2.waitForSelector(".home", { timeout: 20000 });
-  const home = await v2.evaluate(() => ({ path: location.pathname, line: document.querySelector(".home-date")?.textContent || "", frames: document.querySelectorAll("iframe").length, shown: [...document.querySelectorAll("iframe")].filter((f) => f.getBoundingClientRect().width > 1 || f.getAttribute("aria-hidden") !== "true").length }));
+  const home = await v2.evaluate(() => ({ path: location.pathname, line: document.querySelector(".nh-sec-r")?.textContent || "", frames: document.querySelectorAll("iframe").length, shown: [...document.querySelectorAll("iframe")].filter((f) => f.getBoundingClientRect().width > 1 || f.getAttribute("aria-hidden") !== "true").length }));
   check("5) Continuar: pós-jogo nas telas da v2 (notícias da rodada e resultados, mais coletiva/Copa/proposta quando houver), motor sempre escondido; termina no Início na rodada seguinte:",
-    allHidden && seen.includes("Nos bastidores.") && seen.includes("A disputa continua.") && seen.indexOf("Nos bastidores.") < seen.indexOf("A disputa continua.") && home.path === "/" && home.line.endsWith(`RODADA ${before.round + 1}`) && home.frames <= 1 && home.shown === 0,
+    allHidden && seen.includes("Nos bastidores.") && seen.includes("A disputa continua.") && seen.indexOf("Nos bastidores.") < seen.indexOf("A disputa continua.") && home.path === "/" && home.line.endsWith(`Rodada ${before.round + 1}`) && home.frames <= 1 && home.shown === 0,
     JSON.stringify({ seen, home, allHidden }));
 
   await browser.close();

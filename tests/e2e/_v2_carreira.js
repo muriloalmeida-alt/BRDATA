@@ -598,11 +598,8 @@ async function resolverDecisoes(page, max = 6) {
     const opt = page.locator(".nh-dec .nh-opt").first();
     const tem = (await opt.count()) > 0;
     if (tem) {
-      // Toque na opção mostra o efeito e o Confirmar (que fica no lugar da
-      // opção); confirma só se ainda não estiver decidido.
+      // AUDITORIA-TELAS-006: um toque na opção decide (sem Confirmar).
       await opt.click();
-      await page.waitForFunction(() => !!document.querySelector(".nh-confirm .nh-act--main") || !!document.querySelector(".nh-done"), null, { timeout: 20000 });
-      if (await page.locator(".nh-confirm .nh-act--main").count()) await page.locator(".nh-confirm .nh-act--main").click();
     } else {
       // O "Deixar para depois" do destaque (a decisão do dia) vem primeiro.
       const noDestaque = page.locator(".nh-hl button", { hasText: "Deixar para depois" });
@@ -611,7 +608,7 @@ async function resolverDecisoes(page, max = 6) {
     // Espera a gravação terminar (Confirmar ou Deixar ocupados). Duas
     // propostas iguais deixam o texto igual: depois disso, só reavalia.
     await page.waitForTimeout(400);
-    await page.waitForFunction(() => !document.querySelector(".nh-confirm [aria-busy]") && ![...document.querySelectorAll(".home button")].some((x) => x.disabled && /Deixar para depois/.test(x.textContent)), null, { timeout: 20000 });
+    await page.waitForFunction(() => !document.querySelector(".nh-dec [aria-busy]") && ![...document.querySelectorAll(".home button")].some((x) => x.disabled && /Deixar para depois/.test(x.textContent)), null, { timeout: 20000 });
     await page.waitForFunction((t) => !/^Decida/.test(document.querySelector(".home-main .cta")?.textContent || "") || (document.querySelector(".home")?.textContent || "") !== t, antes, { timeout: 3000 }).catch(() => {});
     feito = tem ? "respondeu" : "adiou";
   }

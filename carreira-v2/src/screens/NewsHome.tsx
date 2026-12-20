@@ -49,7 +49,7 @@ function ModeSheet({ m, onPick, onClose, title = "Avançar até…" }: {
   const [dataOn, setDataOn] = useState(false);
   const [date, setDate] = useState(m.tomorrow);
   return (
-    <Sheet labelledBy="nh-modo-t" describedBy="nh-modo-d" onDismiss={onClose} className="nh-sheet">
+    <Sheet labelledBy="nh-modo-t" describedBy="nh-modo-d" onDismiss={onClose} className="nh-sheet tl">
       <h2 id="nh-modo-t" className="sheet-title">{title}</h2>
       <p id="nh-modo-d" className="lv-text">Escolha uma vez como o tempo anda. Você troca quando quiser em Mais → Preferências.</p>
       <div className="home-list" role="list">
@@ -80,7 +80,7 @@ function ModeSheet({ m, onPick, onClose, title = "Avançar até…" }: {
 function DateSheet({ min, onPick, onClose }: { min: string; onPick: (date: string) => void; onClose: () => void }) {
   const [date, setDate] = useState(min);
   return (
-    <Sheet labelledBy="nh-data-t" onDismiss={onClose}>
+    <Sheet labelledBy="nh-data-t" onDismiss={onClose} className="nh-sheet tl">
       <h2 id="nh-data-t" className="sheet-title">Até que data?</h2>
       <label className="dy-date"><span>Data</span><input type="date" value={date} min={min} onChange={(e) => setDate(e.target.value)} data-autofocus /></label>
       <button type="button" className="cta" onClick={() => onPick(date)}>Avançar até {shortDate(date)}<IconArrow className="cta-arrow" /></button>
@@ -90,9 +90,9 @@ function DateSheet({ min, onPick, onClose }: { min: string; onPick: (date: strin
 }
 
 // HOME-REDESIGN-005 (HOME-03): a decisão do dia. Pendente: a pergunta, o
-// contexto e as opções no próprio cartão; escolher mostra o efeito real e
-// "Confirmar decisão" aplica uma vez (o erro mantém a escolha e não mostra
-// sucesso). Resolvida: uma linha com check, a opção e o chevron; tocar abre
+// contexto e as opções no próprio cartão. AUDITORIA-TELAS-006 (TL-120): um
+// toque na opção já decide (sem "Confirmar"); o toque duplo não salva duas
+// vezes e o erro mantém a decisão pendente, sem sucesso falso. Resolvida: uma linha com check, a opção e o chevron; tocar abre
 // o efeito registrado (e, se foi a comissão, isso).
 const curtas = (labels: string[]) => labels.length <= 2 && labels.every((l) => l.length <= 18);
 function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id: string) => Promise<string | null>; onLater?: () => Promise<void> }) {
@@ -135,26 +135,21 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
       </div>
     );
   }
-  const sel = d.options.find((o) => o.id === pick) || null;
   return (
     <div className="nh-dec">
       <p className="nh-q" id="nh-dec-q">{lead}</p>
       {ctx && <p className="nh-ctx">{ctx}</p>}
-      <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="radiogroup" aria-labelledby="nh-dec-q">
+      <div className={`nh-acts ${curtas(d.options.map((o) => o.label)) ? "nh-acts--2" : "nh-acts--col"}`} role="group" aria-labelledby="nh-dec-q" aria-busy={busy || undefined}>
         {d.options.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} className={`nh-act nh-opt${pick === o.id ? " is-on" : ""}`}
-            onClick={() => { if (!busy) { setPick(o.id); setErr(null); } }}>{o.label}</button>
+          <button key={o.id} type="button" className={`nh-act nh-opt${pick === o.id ? " is-on" : ""}`} aria-disabled={busy || undefined}
+            onClick={async () => {
+              if (busy) return;
+              setPick(o.id); setErr(null); setBusy(true);
+              const e = await onAnswer(o.id);
+              setBusy(false); setErr(e); if (e) setPick(null);
+            }}>{busy && pick === o.id ? "Decidindo…" : o.label}</button>
         ))}
       </div>
-      {sel && (
-        <div className="nh-confirm">
-          <p className="nh-effect">{sel.effect}</p>
-          <button type="button" className="nh-act nh-act--main" aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={async () => {
-            if (busy) return;
-            setBusy(true); const e = await onAnswer(sel.id); setBusy(false); setErr(e);
-          }}>{busy ? "Confirmando…" : "Confirmar decisão"}</button>
-        </div>
-      )}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
   );
@@ -328,7 +323,7 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
   // "Ver todas": o histórico completo, com o filtro e os dias.
   if (history) {
     return (
-      <div className="home dy nw nh nh--hist" data-dia="pronto">
+      <div className="home dy nw nh nh--hist tl" data-dia="pronto">
         {header}
         <div className="nh-titlerow"><h1 className="home-title nh-title">Notícias</h1></div>
         <main className="home-main nh-main">
@@ -375,11 +370,11 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
   const hasAlerts = waiting.length > 0 || m.alerts.length > 0 || !!m.continental || news.attention.length > 0 || !!reward?.pending || (!!m.optionalFriendly && !ended);
 
   return (
-    <div className="home dy nw nh" data-dia={diaPronto ? "pronto" : "abrindo"}>
+    <div className="home dy nw nh tl" data-dia={diaPronto ? "pronto" : "abrindo"}>
       {header}
 
       <div className="nh-titlerow">
-        <h1 className="home-title nh-title">{ended ? "Temporada encerrada" : "Notícias"}</h1>
+        <h1 className="home-title nh-title">{ended ? "Temporada encerrada." : "Notícias"}</h1>
         {day && !ended && day.countdown && <span className="nh-count">{day.countdown}</span>}
       </div>
       <p className="home-sub nh-sub">{ended || !day ? m.competition : `${day.fullDate} · ${day.period}`}</p>
@@ -521,7 +516,7 @@ export function PreferencesScreen({ career, onChanged }: { career: Career; onCha
   const [deleg, setDeleg] = useState(!!(career.diario && career.diario.delegar));
   const [msg, setMsg] = useState<string | null>(null);
   return (
-    <div className="hb nh-prefs">
+    <div className="hb nh-prefs tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/mais`)} aria-label="Voltar"><IconBack /></button>
         <Wordmark />

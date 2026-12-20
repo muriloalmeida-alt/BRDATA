@@ -119,10 +119,10 @@ const base = "http://localhost:8787";
   await v2.waitForSelector(".home", { timeout: 30000 });
   await watchMotor();
   const s4 = await serverCareer(v2);
-  const home4 = await v2.evaluate(() => document.querySelector(".home-date")?.textContent || "");
+  const home4 = await v2.evaluate(() => document.querySelector(".nh-sec-r")?.textContent || "");
   check("4) Proposta: jogador, clube e valor reais; Aceitar vende (sai do elenco, +valor no caixa); termina no Início na rodada seguinte:",
     p4.fee === "R$ 4,3 mi" && p4.club === forced.club && p4.rows.includes("Parcelamento") && JSON.stringify(p4.btns) === JSON.stringify(["Aceitar", "Recusar", "Decidir depois"])
-      && !s4.squad.some((x) => x.id === forced.player) && s4.finances.cash === s1.finances.cash + 4_321_000 && !s4.pendingOffer && home4.endsWith(`RODADA ${forced.round}`),
+      && !s4.squad.some((x) => x.id === forced.player) && s4.finances.cash === s1.finances.cash + 4_321_000 && !s4.pendingOffer && home4.endsWith(`Rodada ${forced.round}`),
     JSON.stringify({ p4, cash: [s1.finances.cash, s4.finances.cash], pending: s4.pendingOffer, home4 }));
 
   // 5) Rodada 2: Pular a coletiva; Decidir depois.

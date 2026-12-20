@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.32.0  (AUDITORIA-TELAS-006 ciclo 1, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 1** (aprovado pelo
+  Murilo em 20/12/2026). Inter local (OFL) como fonte única de texto, no
+  cache do service worker; `styles/tl.css` com a classe `.tl` (paleta da
+  Home, respiro do topo de 12 px, subtela com voltar + contexto, título
+  21, seções 15/650, linhas e CTA de 44 px, folhas com 12 px no topo).
+  Aplicado à Home, histórico, sino (contador e grupos), Preferências,
+  folhas de forma de avançar e de data, pré-amistoso e resumo da semana.
+  Decisão do dia em um toque (sai o "Confirmar decisão"; toque duplo grava
+  uma vez; erro mantém pendente). Volta o ajuste dos 12 testes que liam a
+  Home antiga, que tinha ficado fora do PR #216.
+
 ### 2026-12-20 — v13.31.0  (HOME-REDESIGN-005, branch `claude/new-session-ygru7q`)
 
 - **Redesign da Home (Notícias) do TL Manager** (aprovado pelo Murilo em
