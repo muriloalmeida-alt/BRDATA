@@ -50,7 +50,8 @@ fecha decisões).
 
 MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
 
-Status: REVISÃO DO PM NECESSÁRIA (20/12/2026).
+Status: APROVADO (Murilo, 20/12/2026, "Aprovado").
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
 Relatório: o Mais ganhou o grupo "Gestão" no topo — Mercado, Treino,
 Finanças, Contratos, Base e olheiros, Clube — acima de Carreira, Conta,
 Configurações e Suporte; rodapé com 4 abas; os caminhos antigos continuam

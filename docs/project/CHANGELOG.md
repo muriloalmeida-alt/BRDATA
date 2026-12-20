@@ -79,6 +79,14 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.40.0  (MENU-MAIS-002, branch `claude/new-session-ygru7q`)
+
+- **Mais com o grupo "Gestão" no topo** (aprovado pelo Murilo em
+  20/12/2026): Mercado, Treino, Finanças, Contratos, Base e olheiros e
+  Clube — o Mercado fica a dois toques do Início. Carreira, Conta,
+  Configurações e Suporte seguem abaixo; os caminhos antigos continuam.
+  Só tela; sem mudança de regra nem de save.
+
 ### 2026-12-20 — v13.39.1  (BUG-DIA-PROPOSTA, branch `claude/new-session-ygru7q`)
 
 - **Correção: jogo travava depois de aceitar a proposta da decisão do dia**

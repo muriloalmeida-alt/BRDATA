@@ -69,6 +69,12 @@ const base = "http://localhost:8787";
   check("1) Jogos e Mais: todas as linhas abrem telas da v2 (nenhuma ↗):",
     ["/copa", "/estatisticas"].every((h) => jogos.includes(h)) && ["/conquistas", "/premiacoes", "/ranking", "/loja", "/configuracoes", "/ajuda", "/saves"].every((h) => mais.includes(h))
     && ![...jogos, ...mais].some((h) => h.startsWith("/carreira-old")), JSON.stringify({ jogos, mais }));
+  // MENU-MAIS-002: o grupo "Gestão" no topo do Mais, com o Mercado a dois toques do Início.
+  const gestao = await v2.evaluate(() => { const s = document.querySelector(".hb-sec"); return { t: (s.querySelector("h2") || {}).textContent, rows: [...s.querySelectorAll("a.hb-row")].map((a) => a.getAttribute("href")) }; });
+  await v2.locator("a.hb-row", { hasText: "Mercado" }).first().click();
+  await v2.waitForURL(/\/mercado$/, { timeout: 15000 });
+  check("1b) Mais: grupo 'Gestão' no topo (Mercado, Treino, Finanças, Contratos, Base e olheiros, Clube) e o Mercado abre dali:",
+    gestao.t === "Gestão" && JSON.stringify(gestao.rows) === JSON.stringify(["/mercado", "/treino", "/financas", "/contratos", "/olheiros", "/clube"]), JSON.stringify(gestao));
 
   // 2) Copa.
   await go("/copa", "A caminho da taça");

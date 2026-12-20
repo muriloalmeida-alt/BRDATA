@@ -81,8 +81,8 @@ const { newCareer } = require("./_v2_carreira");
   await v2.locator(".hb-row", { hasText: "Sair" }).click();
   await v2.waitForSelector(".ac-form", { timeout: 15000 });
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).authenticated);
-  check("4) Mais: os itens agrupados (Carreira, Conta, Configurações, Suporte) na ordem, Sair no fim; 'Sair' encerra a sessão e mostra o login da v2:",
-    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Saves|Loja|Preferências|Configurações|Central de ajuda|Histórico de atualizações|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
+  check("4) Mais: os itens agrupados (Gestão, Carreira, Conta, Configurações, Suporte) na ordem, Sair no fim; 'Sair' encerra a sessão e mostra o login da v2:",
+    mais.join("|") === "Mercado|Treino|Finanças|Contratos|Base e olheiros|Clube|Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Saves|Loja|Preferências|Configurações|Central de ajuda|Histórico de atualizações|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
     JSON.stringify({ mais, me, url: v2.url() }));
 
   // 6) 360 px.
