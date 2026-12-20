@@ -17,9 +17,13 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 7 — APROVADO (20/12/2026) — centrais e
-classificação: os últimos P0 (TL-016 Jogos, TL-018 Mais, TL-037
-Classificação), 3 telas.
+Status: CICLO 8 — EM IMPLEMENTAÇÃO (20/12/2026) — todas as telas
+restantes num ciclo só (pedido do Murilo, 20/12/2026, "Siga com todas as
+telas faltantes em um único ciclo"): os P1 (57) e P2 (6) do índice que
+ainda não estão no padrão; os que já entraram de carona em ciclos
+anteriores são só conferidos.
+Ciclo 7 APROVADO e mesclado (Murilo, 20/12/2026, "Aprova"; PR #223) —
+centrais e classificação (TL-016, 018, 037); com ele, os 75 P0 no padrão.
 Ciclo 6 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #222) —
 elenco e tática (TL-046, 047, 049, 051, 056, 057, 060–065, 067, 130,
 131), 15 telas.
@@ -35,7 +39,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 7 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 7 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 7 APROVADO (20/12/2026); ciclo 7 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 7 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
