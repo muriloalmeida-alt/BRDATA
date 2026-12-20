@@ -37,7 +37,7 @@ const { newCareer, noMotor, base } = require("./_v2_carreira");
   await posicao(1);
   const antes = await noMotor(page, ({ CAREER }) => ({ cap: CAREER.finances.wageCap, cash: CAREER.finances.cash, ledger: (CAREER.financeLedger || []).length }));
   await page.goto(base + "/diretoria/orcamento", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Peça reforço.", null, { timeout: 30000 });
+  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Orçamento da diretoria", null, { timeout: 30000 });
   await page.click(".cal-foot .cta");
   await page.waitForFunction(() => /Pedido aprovado\.|Pedido negado\./.test((document.querySelector("h1") || {}).textContent || ""), null, { timeout: 20000 });
   const tela1 = await page.evaluate(() => ({ h1: document.querySelector("h1").textContent, texto: document.body.innerText }));

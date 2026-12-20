@@ -17,9 +17,13 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 4 APROVADO (Murilo, 20/12/2026, "Aprovado") — mercado: seção
-08_mercado inteira (TL-071 a 083, 125 a 128), 17 telas. Próximo: ciclo 5
-(operações críticas).
+Status: CICLO 5 — APROVADO (20/12/2026) — operações críticas:
+dinheiro e destino da carreira, P0 de 09_clube_financas e 10_carreira_conta
+ainda fora do padrão (TL-084, 086, 087, 088, 094, 097, 102, 111, 112, 113,
+114), 11 telas. Os P0 restantes (centrais, classificação, elenco, tática)
+ficam para os ciclos 6 e 7.
+Ciclo 4 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #220) —
+mercado: seção 08_mercado inteira (TL-071 a 083, 125 a 128), 17 telas.
 Ciclo 3 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #219) —
 criação e save: 02_acesso (TL-005 a 015) + TL-110 e TL-136, 13 telas.
 Ciclo 2 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #218) —
@@ -27,7 +31,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -56,6 +60,101 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 5 (chapéu implementador)
+
+Escopo: operações críticas — os P0 de dinheiro e destino da carreira:
+TL-084 Finanças, 086 Orçamento da diretoria, 087 Teto salarial, 088
+Banco e crédito, 094 Obra do estádio, 097 Contratar olheiro, 102
+Categorias de base, 111 Fim de temporada, 112 Demissão, 113 Nova
+temporada, 114 Proposta de clube (11 telas). Todas ligam a classe .tl;
+as folhas de confirmação também. Sem mudança de regra, motor ou save.
+
+Títulos objetivos: "Peça reforço." → Orçamento da diretoria; "Ajuste o
+teto." → Teto salarial; "Empréstimo bancário." → Empréstimo bancário;
+"O clube em obras." → Obra do estádio (e "Faça o clube crescer." →
+Estádio, mesma tela); "Monte sua rede." → Contratar olheiro; "O futuro
+está aqui." → Categorias de base; "Temporada encerrada." → Fim de
+temporada; "O ciclo terminou." → Demissão; "Temporada 2024." →
+Temporada 2024; "Um novo caminho." → Proposta de clube. Saem os slogans
+("Cuide do seu clube.", "Uma nova temporada começa." etc.); ficam os
+subtítulos que informam. Resultados ("Pedido aprovado." / "Pedido
+negado.") mantêm o título.
+
+Por tela:
+- TL-084 Finanças: cabeçalho com voltar e "Clube"; saldo disponível num
+  bloco em destaque (28/700, vermelho se negativo); folha × teto e o
+  orçamento (espaço na folha, transferências, parcelas) em linhas com o
+  número à direita; as ações de dinheiro juntas em "Gestão do caixa"
+  (empréstimo bancário quando houver, ajustar teto, pedir orçamento);
+  depois as últimas movimentações e, por fim, os atalhos (elenco,
+  mercado, patrocínios, estádio, comissão).
+- TL-086 Orçamento da diretoria: orçamento atual (teto e caixa) em linhas
+  comparáveis, regra da diretoria, atalho do teto e o CTA.
+- TL-087 Teto salarial: hoje (teto, folha, caixa, reservado) sem duplicar,
+  ajuste em opções de 44 e o campo com o limite logo abaixo.
+- TL-088 Banco: com empréstimo ativo, "Saldo devedor" e "Parcela mensal"
+  lado a lado antes do detalhe; oferta, pedido e "Como fica" (parcela,
+  juros, total, caixa depois) em seções separadas; quitar/contratar só
+  com confirmação, como antes.
+- TL-094 Obra do estádio: melhoria, custo, prazo, lugares a mais e
+  situação em linhas; andamento e concluídas em seções 15/650.
+- TL-097 Contratar olheiro: candidatos em linhas comparáveis (região,
+  avaliação, rede, salário) com "Contratar" ao lado.
+- TL-102 Categorias de base: abas por categoria (14/600), atletas com
+  posição · idade · overall · potencial.
+- TL-111 Fim de temporada: sai a foto do estádio; um bloco compacto com
+  a posição (40/700), a competição e o clube; meta com ✓/✗ e texto;
+  classificação, histórico e compartilhar título em linhas.
+- TL-112 Demissão: motivo em texto 14, passagem em linhas, um CTA.
+- TL-113 Nova temporada: virada, objetivo, temporada anterior, base e
+  finanças em seções 15/650 e linhas; CTA "Começar temporada".
+- TL-114 Proposta de clube: clube interessado e clube atual em seções
+  com as mesmas linhas (divisão, orçamento, posição, reputação);
+  "Aceitar e mudar de clube" com confirmação, "Recusar" como texto.
+
+Divergências / decisões para o PM:
+1. O índice chama de "operações críticas" um ciclo só; os P0 que faltam
+   são 32. Este ciclo pegou os 11 de dinheiro e destino da carreira;
+   ficam para os próximos: ciclo 6 elenco e tática (TL-046, 047, 049,
+   051, 056, 057, 060–065, 067, 130, 131) e ciclo 7 centrais e
+   classificação (TL-016, 018, 037).
+2. TL-114 pede comparar os dois clubes: ficaram em duas seções com as
+   mesmas linhas, uma abaixo da outra (lado a lado não cabe a 390 px
+   com o escudo e o nome).
+3. A tela Estádio (TL-093, P1) entrou junto por ser o mesmo componente
+   da obra (título "Estádio").
+4. O teste de sistema conferia a cor do "Voltar" pelo tom antigo do texto
+   (#f5f7fa); passou a aceitar também o tom TL (#f4f6fa).
+
+Testes ajustados: test_v2_financas (ordem dos atalhos), test_v2_sistema
+(margem 16 em Finanças, tom do texto TL), test_board e test_v2_jogos_mais
+("Orçamento da diretoria"), test_v2_clube (Estádio, Obra do estádio,
+Contratar olheiro, Categorias de base), test_v2_onboarding e
+test_v2_temporada (Fim de temporada, Temporada N, Proposta de clube,
+Demissão).
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (financas, banco,
+clube, oferta custo, saf, sistema, teto caixa, board, board goals,
+jogos_mais, onboarding, onboarding mundo, temporada, diretoria,
+reputação/propostas) ok; suíte completa 248/249 (a falha foi test_v2_home_noticias, do Início, que não mudou neste ciclo; passou ao repetir sozinho).
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo5/{antes,depois}/
+(13 telas de cada lado mais as versões de página inteira, incluindo fim
+de temporada com e sem meta e a confirmação da proposta de clube).
+
+Arquivos: carreira-v2/src/screens/Finance.tsx, Bank.tsx, More.tsx
+(Orçamento e Teto), Club.tsx (Estádio/Obra, Contratar olheiro, Base),
+Season.tsx (Fim de temporada, Nova temporada, Demissão, Proposta de
+clube), styles/tl.css; public/carreira (build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 11 telas (respiro do topo, título
+21, seções 15/650, linhas 14/12 com números alinhados, CTA 44, sem
+caixa-alta dourada nem foto de fundo), saldo em destaque, ações de
+dinheiro agrupadas, dívida e parcela comparáveis, fim de temporada
+compacto. Pendentes — validação em Safari/iPhone PWA (fora do alcance
+aqui) e as divergências acima.
 
 Relatório do ciclo 4 (chapéu implementador)
 

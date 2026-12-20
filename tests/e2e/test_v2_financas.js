@@ -86,7 +86,7 @@ const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao, inicioPronto } = requi
   await v2.waitForSelector(".sq-row", { timeout: 10000 });
   await v2.goBack(); await v2.waitForSelector(".fn-cash", { timeout: 10000 });
   check("4) Atalhos (elenco, mercado, patrocínios, estádio, comissão e pedido de orçamento, todos na v2); 360 px sem rolagem e alvos ≥ 44 px; nada gravado:",
-    JSON.stringify(r3.links) === JSON.stringify(["/elenco", "/mercado", "/patrocinios", "/estadio", "/comissao", "/diretoria/orcamento"]) && a.overflow <= 0 && a.small.length === 0 && writes.length === 0, JSON.stringify({ links: r3.links, a, writes }));
+    JSON.stringify(r3.links) === JSON.stringify(["/diretoria/orcamento", "/elenco", "/mercado", "/patrocinios", "/estadio", "/comissao"]) && a.overflow <= 0 && a.small.length === 0 && writes.length === 0, JSON.stringify({ links: r3.links, a, writes }));
 
   // 5) Ver mercado abre o Mercado da v2 (fase 8); Voltar ao clube → tela Clube.
   await page.goto("about:blank");

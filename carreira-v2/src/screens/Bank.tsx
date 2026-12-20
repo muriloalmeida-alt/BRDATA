@@ -29,9 +29,9 @@ export function BankScreen({ onChanged }: { onChanged: () => Promise<void> | voi
   const [err, setErr] = useState<string | null>(null);
   const back = `${BASE}/financas`;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Finanças" back={back} />
-      <h1 className="screen-title">Empréstimo bancário.</h1>
+      <h1 className="screen-title">Empréstimo bancário</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">Dinheiro agora, pago em parcelas mensais com juros.</p>
       <Loading data={data}>{() => {
@@ -51,6 +51,7 @@ export function BankScreen({ onChanged }: { onChanged: () => Promise<void> | voi
           };
           return (<>
             <section className="wk-sec" aria-labelledby="bk-a"><h2 className="kicker-caps" id="bk-a">Seu empréstimo</h2>
+              <dl className="mk-vs"><div><dt>Saldo devedor</dt><dd>{moneyShort(d.saldo)}</dd></div><div><dt>Parcela mensal</dt><dd>{moneyShort(e.parcela)}</dd></div></dl>
               <Rows rows={[{ label: "Valor recebido", value: moneyShort(e.valor) }, { label: "Juros", value: `${pct(e.taxa)} ao mês` },
                 { label: "Parcela mensal", value: moneyShort(e.parcela) }, { label: "Parcelas pagas", value: `${e.pagas} de ${e.meses}` },
                 { label: "Saldo para quitar hoje", value: moneyShort(d.saldo) }]} />
@@ -61,7 +62,7 @@ export function BankScreen({ onChanged }: { onChanged: () => Promise<void> | voi
               <button type="button" className="link-back" onClick={() => goBackTo(back)}>Voltar às finanças</button>
             </div>
             {ask === "quitar" && (
-              <Sheet alert labelledBy="bk-q" describedBy="bk-qd" onDismiss={busy ? undefined : () => setAsk(null)}>
+              <Sheet className="tl" alert labelledBy="bk-q" describedBy="bk-qd" onDismiss={busy ? undefined : () => setAsk(null)}>
                 <h2 id="bk-q" className="sheet-title">Quitar o empréstimo?</h2>
                 <p id="bk-qd" className="wk-sheet-text">Saem {moneyShort(d.saldo)} do caixa agora (hoje com {moneyShort(d.caixa)}) e as parcelas acabam.</p>
                 <button type="button" className="cta" aria-disabled={busy || undefined} onClick={quitar}>{busy ? "Quitando…" : `Quitar por ${moneyShort(d.saldo)}`}</button>
@@ -113,7 +114,7 @@ export function BankScreen({ onChanged }: { onChanged: () => Promise<void> | voi
             <button type="button" className="link-back" onClick={() => goBackTo(back)}>Voltar às finanças</button>
           </div>
           {ask === "contratar" && p && (
-            <Sheet alert labelledBy="bk-c" describedBy="bk-cd" onDismiss={busy ? undefined : () => setAsk(null)}>
+            <Sheet className="tl" alert labelledBy="bk-c" describedBy="bk-cd" onDismiss={busy ? undefined : () => setAsk(null)}>
               <h2 id="bk-c" className="sheet-title">Confirmar o empréstimo?</h2>
               <p id="bk-cd" className="wk-sheet-text">Entram {moneyShort(valor)} no caixa agora. Você paga {meses} parcelas de {moneyShort(p.parcela)} ({moneyShort(p.total)} no total, {moneyShort(p.juros)} de juros).</p>
               <button type="button" className="cta" aria-disabled={busy || undefined} onClick={contratar}>{busy ? "Contratando…" : "Confirmar"}</button>

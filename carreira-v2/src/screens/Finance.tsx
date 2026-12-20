@@ -31,15 +31,13 @@ function Ledger({ rows, grouped }: { rows: LedgerRow[]; grouped: boolean }) {
 
 export function Finance({ m }: { m: FinanceModel }) {
   return (
-    <div className="fn">
+    <div className="fn tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
         <Wordmark />
-        <span />
+        <span className="sub-head-ctx">Clube</span>
       </header>
-      <h1 className="cal-title">Finanças</h1>
-      <span className="tb-bar cal-bar" aria-hidden="true" />
-      <p className="cal-lead">Cuide do seu clube.</p>
+      <h1 className="screen-title">Finanças</h1>
 
       <dl className="bd-list">
         <div className="bd-item fn-cash">
@@ -92,14 +90,21 @@ export function Finance({ m }: { m: FinanceModel }) {
         </section>
       )}
 
-      <nav aria-label="Atalhos" className="fn-links">
-        <Link className="row bd-link" to={`${BASE}/elenco`}>
-          <span className="row-body"><span className="row-title">Ver elenco</span></span>
+      <nav aria-labelledby="fn-ges" className="bd-sec fn-manage">
+        <h2 className="kicker-caps" id="fn-ges">Gestão do caixa</h2>
+        {m.bank && (
+          <Link className="row bd-link fn-bank" to={`${BASE}/financas/banco`}>
+            <span className="row-body"><span className="row-title">Empréstimo bancário</span><span className="row-sub">{m.bank.sub}</span></span>
+            <IconChevron className="row-chevron bd-chev" />
+          </Link>
+        )}
+        <Link className="row bd-link" to={`${BASE}/financas/teto`}>
+          <span className="row-body"><span className="row-title">Ajustar teto com o caixa</span></span>
           <IconChevron className="row-chevron bd-chev" />
         </Link>
-        <Link className="row bd-link" to={`${BASE}/mercado`}>
-          <span className="row-body"><span className="row-title">Ver mercado</span></span>
-          <IconChevron className="row-chevron bd-chev" />
+        <Link className="row bd-link fn-legacy" to={`${BASE}/diretoria/orcamento`}>
+          <span className="row-body"><span className="row-title">Pedido de orçamento à diretoria</span></span>
+          <IconChevron className="row-chevron" />
         </Link>
       </nav>
 
@@ -114,26 +119,21 @@ export function Finance({ m }: { m: FinanceModel }) {
         ) : <p className="fn-empty">Nenhum lançamento ainda.</p>}
       </section>
 
+      <nav aria-label="Atalhos" className="fn-links">
+        <Link className="row bd-link" to={`${BASE}/elenco`}>
+          <span className="row-body"><span className="row-title">Ver elenco</span></span>
+          <IconChevron className="row-chevron bd-chev" />
+        </Link>
+        <Link className="row bd-link" to={`${BASE}/mercado`}>
+          <span className="row-body"><span className="row-title">Ver mercado</span></span>
+          <IconChevron className="row-chevron bd-chev" />
+        </Link>
+      </nav>
       <nav aria-label="Clube" className="fn-links">
         {[["patrocinios", "Patrocínios"], ["estadio", "Estádio e obras"], ["comissao", "Comissão técnica"]].map(([to, t]) => (
           <Link key={to} className="row bd-link" to={`${BASE}/${to}`}><span className="row-body"><span className="row-title">{t}</span></span><IconChevron className="row-chevron bd-chev" /></Link>
         ))}
       </nav>
-      {m.bank && (
-        <Link className="row bd-link fn-bank" to={`${BASE}/financas/banco`}>
-          <span className="row-body"><span className="row-title">Empréstimo bancário</span><span className="row-sub">{m.bank.sub}</span></span>
-          <IconChevron className="row-chevron bd-chev" />
-        </Link>
-      )}
-      <Link className="row bd-link" to={`${BASE}/financas/teto`}>
-        <span className="row-body"><span className="row-title">Ajustar teto com o caixa</span></span>
-        <IconChevron className="row-chevron bd-chev" />
-      </Link>
-      <Link className="row fn-legacy" to={`${BASE}/diretoria/orcamento`}>
-        <span className="row-body"><span className="row-title">Pedido de orçamento à diretoria</span></span>
-        <IconChevron className="row-chevron" />
-      </Link>
-
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(`${BASE}/clube`)}>Voltar ao clube</button></div>
     </div>
   );

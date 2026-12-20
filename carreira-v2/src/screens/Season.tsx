@@ -78,13 +78,12 @@ export function SeasonEnd({ m, onAdvanced, onExpired }: { m: SeasonEndModel; onA
     onAdvanced();
   };
   return (
-    <div className="wk se">
+    <div className="wk se tl">
       <Head ctx="Temporada" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">Temporada encerrada.</h1>
+      <h1 className="screen-title">Fim de temporada</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">{m.line}</p>
-      <section className="home-match se-band" aria-label={m.position ? `${m.position}º lugar, ${m.club.name}` : m.club.name}>
-        <div className="home-match-photo" aria-hidden="true" />
+      <section className="se-band se-sum" aria-label={m.position ? `${m.position}º lugar, ${m.club.name}` : m.club.name}>
         <p className="mt-kicker se-kicker">{m.kicker}</p>
         {m.position != null && <p className="se-pos" aria-hidden="true">{m.position}<sup>º</sup></p>}
         <p className="se-club" aria-hidden="true"><Crest team={m.club} size={28} />{m.club.name}</p>
@@ -92,7 +91,7 @@ export function SeasonEnd({ m, onAdvanced, onExpired }: { m: SeasonEndModel; onA
       <nav className="wk-sec" aria-label="Temporada">
         {m.goal && (
           <div className="row se-goal">
-            <span className="row-body"><span className="row-kicker row-kicker--caps">Meta da temporada</span><span className="row-title">{m.goal.label}</span></span>
+            <span className="row-body"><span className="row-kicker">Meta da temporada</span><span className="row-title">{m.goal.label}</span></span>
             {m.goal.met ? <IconCheck className="se-met" aria-label="Meta cumprida" /> : <IconClose className="se-miss" aria-label="Meta não cumprida" />}
             <span className="sr-only">{m.goal.met ? "Meta cumprida" : "Meta não cumprida"}</span>
           </div>
@@ -102,7 +101,7 @@ export function SeasonEnd({ m, onAdvanced, onExpired }: { m: SeasonEndModel; onA
         {m.titles.map((k) => (
           <button key={k} type="button" className="row se-share" onClick={() => share(k)}>
             <IconTrophy className="row-icon" />
-            <span className="row-body"><span className="row-kicker row-kicker--caps">{TITLE_LABEL[k]}</span><span className="row-title">Compartilhar título</span></span>
+            <span className="row-body"><span className="row-kicker">{TITLE_LABEL[k]}</span><span className="row-title">Compartilhar título</span></span>
             <IconChevron className="row-chevron" />
           </button>
         ))}
@@ -125,11 +124,10 @@ export function NewSeason() {
   const m = buildNewSeason(r);
   const start = () => { newSeasonStore.set(null); navigate(m.hasOffer ? `${BASE}/proposta-clube` : `${BASE}/`, { replace: true }); };
   return (
-    <div className="wk ns">
+    <div className="wk ns tl">
       <Head ctx="Temporada" />
-      <h1 className="screen-title">{m.title}</h1>
+      <h1 className="screen-title">{m.title.replace(/\.$/, "")}</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Uma nova temporada começa.</p>
       <section className="wk-sec" aria-labelledby="ns-v"><h2 className="kicker-caps" id="ns-v">Virada de temporada</h2><Rows rows={m.turn} />{m.leaving && <p className="wk-note">{m.leaving}</p>}</section>
       <section className="wk-sec" aria-labelledby="ns-g"><h2 className="kicker-caps" id="ns-g">Objetivo da diretoria</h2><p className="se-goal-text">{m.goal || "Não definido"}</p></section>
       <section className="wk-sec" aria-labelledby="ns-a"><h2 className="kicker-caps" id="ns-a">Temporada {r.anoAnterior}</h2><Rows rows={m.last} /></section>
@@ -154,9 +152,9 @@ export function Dismissal({ career, onConfirmed, onExpired }: { career: Career; 
     onConfirmed();
   };
   return (
-    <div className="wk dm">
+    <div className="wk dm tl">
       <Head ctx="Carreira" />
-      <h1 className="screen-title">O ciclo terminou.</h1>
+      <h1 className="screen-title">Demissão</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">A diretoria do {career.clubName} encerrou seu contrato.</p>
       <section className="wk-sec" aria-labelledby="dm-m"><h2 className="kicker-caps" id="dm-m">Motivo</h2><p className="se-goal-text dm-reason">{m.reason}</p></section>
@@ -181,11 +179,10 @@ export function ClubOffer({ m, onDone, onExpired }: { m: ClubOfferModel; onDone:
     await onDone(which === "aceitar");
   };
   return (
-    <div className="wk co">
+    <div className="wk co tl">
       <Head ctx="Carreira" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">Um novo caminho.</h1>
+      <h1 className="screen-title">Proposta de clube</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Avalie o convite de outro clube.</p>
       <section className="wk-sec" aria-labelledby="co-i">
         <h2 className="kicker-caps" id="co-i">Clube interessado</h2>
         <dl className="wk-list">
@@ -203,7 +200,7 @@ export function ClubOffer({ m, onDone, onExpired }: { m: ClubOfferModel; onDone:
         <button type="button" className="link-back" disabled={!!busy} onClick={() => act("recusar")}>{busy === "recusar" ? "Recusando…" : "Recusar"}</button>
       </div>
       {ask && (
-        <Sheet labelledBy="co-t" describedBy="co-d" onDismiss={busy ? undefined : () => setAsk(false)}>
+        <Sheet className="tl" labelledBy="co-t" describedBy="co-d" onDismiss={busy ? undefined : () => setAsk(false)}>
           <h2 id="co-t" className="sheet-title">Mudar de clube?</h2>
           <span className="tb-bar co-bar" aria-hidden="true" />
           <p className="wk-sheet-text">Sua carreira continua no novo clube.</p>

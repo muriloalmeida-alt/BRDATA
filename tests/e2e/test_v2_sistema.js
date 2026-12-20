@@ -41,7 +41,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       // de 16 px (12 px até 360 px), mais compacta que a das outras telas.
       // HOME-REDESIGN-005: 16 px no Início (12 px só abaixo de 340 px).
       // AUDITORIA-TELAS-006: telas no padrão TL (ciclo 2: Escalação) usam a margem da Home.
-      const esperado = name === "Início" || name === "Escalação" ? (w < 340 ? 12 : 16) : expected;
+      const esperado = name === "Início" || name === "Escalação" || name === "Finanças" ? (w < 340 ? 12 : 16) : expected;
       m.ok = m.left === esperado && m.overflow <= 0;
     }
   }
@@ -58,7 +58,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       return { text: b.textContent.trim(), bg: cs.backgroundColor, color: cs.color, h: Math.round(r.height), limeCtaWithVoltar: [...document.querySelectorAll(".cta")].some((c) => /Voltar/.test(c.textContent)) };
     });
   }
-  const okBack = Object.values(backs).every((b) => /^Voltar ao/.test(b.text) && (b.bg === "rgba(0, 0, 0, 0)" || b.bg === "transparent") && b.color === "rgb(245, 247, 250)" && b.h >= 44 && !b.limeCtaWithVoltar);
+  const okBack = Object.values(backs).every((b) => /^Voltar ao/.test(b.text) && (b.bg === "rgba(0, 0, 0, 0)" || b.bg === "transparent") && ["rgb(245, 247, 250)", "rgb(244, 246, 250)"].includes(b.color) && b.h >= 44 && !b.limeCtaWithVoltar);
   check("2) 'Voltar ao …' em texto (sem fundo, cor do texto, alvo ≥ 44 px) e nenhum botão lima de voltar em Tabela, Diretoria, Finanças e Perfil:", okBack, JSON.stringify(backs));
 
   await browser.close();
