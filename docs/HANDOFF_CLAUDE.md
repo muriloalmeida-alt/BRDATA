@@ -17,7 +17,7 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 7 — EM IMPLEMENTAÇÃO (20/12/2026) — centrais e
+Status: CICLO 7 — REVISÃO DO PM NECESSÁRIA (20/12/2026) — centrais e
 classificação: os últimos P0 (TL-016 Jogos, TL-018 Mais, TL-037
 Classificação), 3 telas.
 Ciclo 6 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #222) —
@@ -35,7 +35,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 7 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -64,6 +64,76 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 7 (chapéu implementador)
+
+Escopo: centrais e classificação — os últimos P0 do índice: TL-016 Jogos,
+TL-018 Mais e TL-037 Classificação (3 telas; a classificação vale também
+quando aberta pela partida e pelo pós-jogo). Todas ligam a classe .tl.
+Sem mudança de regra, motor ou save. Com este ciclo, os 75 P0 do pacote
+estão no padrão.
+
+Títulos objetivos: "Seus jogos." → Jogos; "Seu jogo continua." → Mais
+(sai "Conta, carreira e preferências."); "A disputa continua." →
+Classificação (sai "Confira a tabela do … e os resultados da rodada.").
+O contexto do cabeçalho deixa de repetir o título (Jogos e Mais → Início;
+Classificação → Jogos, ou Resultado quando aberta pela partida).
+
+Por tela:
+- TL-016 Jogos: o próximo jogo vem primeiro, num bloco (confronto, data e
+  rodada) que abre o calendário; os destinos ficam em "Agenda"
+  (Calendário), "Competições" (Tabela, Copa do Brasil, copas
+  continentais, ligas do mundo — conforme o save) e "Análise"
+  (Estatísticas). Disponibilidade por save preservada.
+- TL-018 Mais: "Carreira" (Explorar, Perfil do treinador, Conquistas,
+  Premiações, Ranking, Saves), "Conta" (Loja), "Configurações"
+  (Preferências, Configurações) e "Suporte" (Central de ajuda, Histórico
+  de atualizações); "Sair" isolado no fim, em vermelho, com "Sua carreira
+  fica salva".
+- TL-037 Classificação: seletor de divisão em 44 px; competição e rodada
+  alinhadas à esquerda em 15/12; tabela com posição, escudo, nome e
+  pontos em destaque e, além de J, as colunas V e SG (somem abaixo de
+  340 px para não comprimir o nome); seu clube com fundo leve, não mais
+  só a linha verde; resultados, próxima rodada e Copa em 14 sem a fonte
+  condensada.
+
+Divergências / decisões para o PM:
+1. TL-018 pede "logout com proteção adequada": "Sair" ficou isolado, em
+   vermelho e com o aviso de que a carreira fica salva, mas sem
+   confirmação — sair não apaga nada (o save está no servidor) e a regra
+   transversal é não criar confirmação extra para o que não é destrutivo.
+   Se quiser confirmação, é um ajuste pequeno.
+2. TL-037 pede "estatísticas sem compressão": entraram V e SG; gols pró e
+   contra (GP/GC) e derrotas ficaram de fora para caber a 360 px sem
+   cortar o nome. Ficam nas Estatísticas.
+3. "Saves" foi para o grupo Carreira (antes era o penúltimo item da
+   lista); o teste de navegação passou a esperar a nova ordem.
+4. O teste de sistema passa a esperar margem 16 px também na Tabela.
+5. A tela Clube (TL-017, P1) usa o mesmo componente mas não entrou: o
+   título "Seu clube." fica para o ciclo dos P1.
+
+Testes ajustados: test_v2_navegacao (Jogos; ordem do Mais),
+test_v2_tabela (Classificação), test_v2_sistema (margem 16 na Tabela).
+
+Validação: tsc ok; v2 231/231; build ok; testes da área (navegação,
+tabela, tabela na partida, resultado, jogos e mais, calendário, mundo,
+início, notícias, foco, corte, sistema) ok; suíte completa 249/249.
+
+Evidências 390 px antes/depois:
+docs/carreira-v2/auditoria-telas/evidencias/ciclo7/{antes,depois}/
+(Jogos, Mais e Classificação, com páginas inteiras e a tabela completa).
+
+Arquivos: carreira-v2/src/screens/Hubs.tsx (Jogos, Mais), Table.tsx,
+domain/table.ts (V e SG na linha, derivados da classificação que já
+existe), styles/tl.css; public/carreira (build); testes citados acima.
+
+Critérios: atendidos — padrão TL nas 3 telas (respiro do topo, título 21,
+seções 15/650, linhas 14/12, alvos ≥ 44 px, sem slogans nem caixa-alta
+dourada), próximo jogo como elemento principal em Jogos, Mais agrupado
+com Sair isolado, tabela com os dados prioritários legíveis a 360 px.
+Pendentes — validação em Safari/iPhone PWA (fora do alcance aqui) e as
+divergências acima. Encerrados os P0; seguem os P1 (57) e P2 (6) quando
+você decidir.
 
 Relatório do ciclo 6 (chapéu implementador)
 
