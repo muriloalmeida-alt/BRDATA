@@ -49,7 +49,13 @@ fecha decisões).
 
 MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
 
-Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "O mercado
+Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+"Gestão no topo do Mais". Escopo: o Mais ganha o grupo "Gestão" no topo
+(Mercado, Treino, Finanças, Contratos, Base e olheiros, Clube), acima de
+Carreira/Conta/Configurações/Suporte; rodapé continua com 4 abas; os
+caminhos atuais continuam valendo. Aceite: Mercado a 2 toques do Início
+(Mais → Mercado); teste de tela cobre os destinos do grupo.
+Antes: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "O mercado
 ficou de difícil acesso. Será que o menu mais não deveria ser revisto para
 trazer opções que não estão na tela principal?". Hoje o Mercado fica em
 Início → escudo → Clube → Elenco e mercado → Mercado (ou no link do fim do
@@ -59,7 +65,20 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
 
-Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Implementar
+Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+"Natural + secundárias". Regras: posições GOL, ZAG, LD, LE, VOL, MC
+(meia central), MD, ME, PD, PE, CA (centroavante); cada atleta tem 1
+posição natural e 0–2 secundárias (derivadas do grupo e dos 32 atributos,
+determinísticas por id; CPU também). Rendimento na vaga da formação:
+natural 100%; secundária −5%; mesmo setor sem a posição −12%; outro setor
+−25% (substitui a penalidade de grupo atual). "Aprender posição" no plano
+individual torna uma posição secundária em algumas semanas (mais rápido
+até 23 anos); máximo de 3 secundárias. Save: campo novo opcional no
+atleta, com migração (backfill) para saves antigos; sem perder grupo.
+Telas: elenco, ficha, escalação (vaga x posição), mercado (filtro por
+posição). Aceite: testes de motor (derivação, penalidade, aprendizado,
+migração) e de tela.
+Antes: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Implementar
 posições como lateral direito, lateral esquerdo, volante, meia direita,
 meia esquerda, ponta direita, ponta esquerda e centroavante. Hoje está
 muito genérico" e "O jogador pode ter mais de uma posição e pode treinar
@@ -75,7 +94,16 @@ de save, penalidade por vaga, escalação automática da CPU), telas
 
 DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
 
-Status: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Aplicação do
+Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+"Segunda, dentro da cota". Escopo: toda segunda-feira (que já é sempre dia
+de decisão) a decisão do dia é "Treino da semana": aplicar a sugestão da
+comissão, manter o plano atual ou ajustar (abre o Treino). Conta como uma
+das 3–4 decisões da semana; delegável (a comissão aplica a sugestão). Uma
+decisão real que chegue na segunda tem prioridade; aí o treino vai para o
+próximo dia de decisão da semana. Reaproveita a ação de aplicar o esquema
+que ficou no diário. Aceite: em toda semana há exatamente uma decisão de
+treino; teste de motor + tela.
+Antes: AGUARDANDO DEFINIÇÃO (20/12/2026). Pedido do Murilo: "Aplicação do
 treino deve ser decisão do dia pelo menos uma vez por semana". Desde
 DIARIO-RITMO-004 (19/12/2026) a semana de treino saiu do diário (temas:
 escalação, formação, conversa, renovação; cota de 3–4 dias); a ação de
