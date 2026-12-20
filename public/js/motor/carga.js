@@ -1105,6 +1105,7 @@ export function ponteEstado() {
 }
 
 export async function ponteGravar() {
+  try { jogo.fecharDecisoesResolvidas(carreiraAtual()); } catch { /* o registro nunca impede gravar */ }
   const salvo = await persistCareer();
   if (salvo) desenharTudo();
   return salvo ? { ok: true } : { ok: false, motivo: ponte.erroGravacao || "falha" };

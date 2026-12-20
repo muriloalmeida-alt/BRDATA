@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.39.1  (BUG-DIA-PROPOSTA, branch `claude/new-session-ygru7q`)
+
+- **Correção: jogo travava depois de aceitar a proposta da decisão do dia**
+  (aprovado pelo Murilo em 20/12/2026). A decisão real do dia respondida
+  na tela dela (proposta, contraproposta, pedido de empréstimo, ofertas por
+  anúncio) agora fecha o dia já na gravação, e abrir o Início destrava um
+  save que ficou preso. Sem mudança de regra nem de save. Teste novo
+  test_v2_dia_proposta.
+
 ### 2026-12-20 — v13.39.0  (AUDITORIA-TELAS-006 ciclo 8, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 8** (aprovado pelo

@@ -892,6 +892,20 @@ export function garantirHoje(CAREER) {
   diario.atualizar(CAREER, ctx.data, ctx.per);
   return { entrada: r.entrada, criada: r.criada };
 }
+// BUG-DIA-PROPOSTA (20/12/2026): uma decisão real do dia (proposta,
+// contraproposta, pedido de empréstimo...) respondida na tela dela fecha o
+// dia já na gravação. Antes só o avanço do relógio sincronizava o registro,
+// e a tela do Início, vendo o dia "Pendente", não deixava avançar: o jogo
+// travava. Idempotente; sem relógio ou sem entrada de hoje, não faz nada.
+// Devolve true quando mudou algo no save (registro ou diário).
+export function fecharDecisoesResolvidas(CAREER) {
+  const rel = CAREER && dia.relogio(CAREER);
+  if (!rel || !diario.entradaDe(CAREER, rel.data)) return false;
+  const antes = diario.fechado(CAREER, rel.data);
+  const n = ocorrencias.marcarResolvidas(CAREER, dia.decisoesAbertas(CAREER, { coletiva: !!coletivaPendente() }), rel);
+  diario.atualizar(CAREER, rel.data, rel.per);
+  return n > 0 || antes !== diario.fechado(CAREER, rel.data);
+}
 function pausaDoDia(CAREER) {
   const rel = dia.relogio(CAREER);
   const e = rel && diario.entradaDe(CAREER, rel.data);
@@ -1421,8 +1435,9 @@ export const comandosJogo = {
       if (!dia.relogio(CAREER)) return { ok: false, motivo: "sem-semana" };
       const rel = dia.relogio(CAREER);
       const antes = diario.fechado(CAREER, rel.data) && !!diario.entradaDe(CAREER, rel.data);
+      const sincronizou = fecharDecisoesResolvidas(CAREER); // BUG-DIA-PROPOSTA: destrava o save que ficou preso
       const { entrada, criada } = garantirHoje(CAREER);
-      const mudou = criada || (!antes && diario.fechado(CAREER, rel.data));
+      const mudou = criada || sincronizou || (!antes && diario.fechado(CAREER, rel.data));
       if (mudou) { const salvo = await ambiente.persistir(); if (!salvo) return { ok: false, motivo: ponte.erroGravacao || "falha" }; }
       return { ok: true, criada, mudou, entrada };
     },
