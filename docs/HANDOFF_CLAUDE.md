@@ -15,6 +15,29 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+HOME-REDESIGN-005 — Redesign da Home (Notícias) do TL Manager
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026), aguardando 2 escolhas do
+Murilo nos pontos em conflito (abaixo).
+Pedido (Murilo, 20/12/2026): documento de produto/UX "Touchline — TL
+Manager | Redesign da Home (Notícias)", guardado em
+docs/carreira-v2/home-redesign/TL_Manager_Home_Redesign.md (requisitos
+HOME-01 a HOME-07, critérios de aceite da seção 6).
+Aprovação final: Murilo.
+
+Escopo: só a apresentação do Início (carreira-v2: NewsHome.tsx,
+newshome.css e o modelo de notícias do Início em domain/day.ts). Motor,
+save, geração de notícias/decisões, regras de avanço e outras telas ficam
+como estão.
+
+Pontos em conflito com o que já foi aprovado (perguntados ao Murilo):
+- Decisão pendente: o documento põe as opções direto no cartão; a
+  INICIO-DECISAO-003 (aprovada em 19/12) pôs as opções numa folha.
+- Dia de jogo: o documento não prevê o cartão com foto da
+  HOME-NOTICIAS-002; a hierarquia pede o cartão único "Próximo jogo".
+
+⸻
+
 DIARIO-RITMO-004 — 3 a 4 decisões por semana; dia sem decisão passa direto
 
 Status: APROVADO (Murilo, 19/12/2026, "Aprovado"; código commitado e PR aberto).
