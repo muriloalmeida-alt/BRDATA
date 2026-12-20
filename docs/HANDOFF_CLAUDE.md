@@ -50,7 +50,7 @@ fecha decisões).
 
 MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
 
-Status: APROVADO (Murilo, 20/12/2026, "Aprovado").
+Status: APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #226, v13.40.0).
 Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
 Relatório: o Mais ganhou o grupo "Gestão" no topo — Mercado, Treino,
 Finanças, Contratos, Base e olheiros, Clube — acima de Carreira, Conta,
@@ -106,7 +106,8 @@ de save, penalidade por vaga, escalação automática da CPU), telas
 
 DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+Status: EM IMPLEMENTAÇÃO (20/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
 "Segunda, dentro da cota". Escopo: toda segunda-feira (que já é sempre dia
 de decisão) a decisão do dia é "Treino da semana": aplicar a sugestão da
 comissão, manter o plano atual ou ajustar (abre o Treino). Conta como uma
