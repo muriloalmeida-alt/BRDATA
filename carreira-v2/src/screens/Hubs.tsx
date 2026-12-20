@@ -54,13 +54,23 @@ const CUP_SHORT: Record<CupModel["outcome"], string | null> = { campeao: "Campe�
 // Aba Jogos.
 export function GamesHub({ home, cup, continental = null, worldSave = false, world = null }: { home: HomeModel; cup: CupModel; continental?: string | null; worldSave?: boolean; world?: string | null }) {
   return (
-    <div className="hb">
-      <Head ctx="Jogos" back={`${BASE}/`} />
-      <h1 className="screen-title">Seus jogos.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+    <div className="hb tl">
+      <Head ctx="Início" back={`${BASE}/`} />
+      <h1 className="screen-title">Jogos</h1>
       <p className="screen-sub">{home.competition} · {home.club.season}</p>
-      <Section items={[
-        { title: "Calendário", sub: home.next ? `Próximo: ${home.next.home.name} × ${home.next.away.name} · ${home.next.line}` : "Todos os jogos da temporada", to: `${BASE}/calendario` },
+      {/* AUDITORIA-TELAS-006 (TL-016): o próximo jogo primeiro; os destinos
+          agrupados em agenda, competições e análise. */}
+      {home.next && (
+        <Link className="hb-next" to={`${BASE}/calendario`}>
+          <span className="hb-next-k">Próximo jogo</span>
+          <span className="hb-next-t">{home.next.home.name} × {home.next.away.name}</span>
+          <span className="hb-next-s">{home.next.line}</span>
+        </Link>
+      )}
+      <Section title="Agenda" items={[
+        { title: "Calendário", sub: "Todos os jogos da temporada", to: `${BASE}/calendario` },
+      ]} />
+      <Section title="Competições" items={[
         { title: "Tabela", sub: home.position !== null ? `${home.position}º lugar` : "Nenhuma rodada disputada", to: `${BASE}/tabela` },
         // Save do mundo (M10c): sem Copa do Brasil.
         ...(worldSave ? [] : [{ title: "Copa do Brasil", sub: CUP_SHORT[cup.outcome] || cup.status, to: `${BASE}/copa` }]),
@@ -68,6 +78,8 @@ export function GamesHub({ home, cup, continental = null, worldSave = false, wor
         ...(continental ? [{ title: "Copas continentais", sub: continental, to: `${BASE}/continental` }] : []),
         // M10c-3: as ligas dos outros países.
         ...(world ? [{ title: "Ligas do mundo", sub: world, to: `${BASE}/mundo` }] : []),
+      ]} />
+      <Section title="Análise" items={[
         { title: "Estatísticas", sub: "Seu time, o campeonato e o histórico", to: `${BASE}/estatisticas` },
       ]} />
       <TabBar current="jogos" />
@@ -110,27 +122,37 @@ export function ClubHub({ home, board, finance }: { home: HomeModel; board: Boar
 export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
   const [leaving, setLeaving] = useState(false);
   return (
-    <div className="hb">
-      <Head ctx="Mais" back={`${BASE}/`} />
-      <h1 className="screen-title">Seu jogo continua.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Conta, carreira e preferências.</p>
-      <Section items={[
+    <div className="hb tl">
+      <Head ctx="Início" back={`${BASE}/`} />
+      <h1 className="screen-title">Mais</h1>
+      {/* AUDITORIA-TELAS-006 (TL-018): destinos em carreira, conta,
+          configurações e suporte; "Sair" isolado no fim. */}
+      <Section title="Carreira" items={[
         { title: "Explorar", sub: "Busca de jogadores, clubes e competições", to: `${BASE}/explorar` },
         { title: "Perfil do treinador", sub: "Reputação, histórico e objetivos", to: `${BASE}/perfil` },
         { title: "Conquistas", to: `${BASE}/conquistas` },
         { title: "Premiações", to: `${BASE}/premiacoes` },
         { title: "Ranking", to: `${BASE}/ranking` },
+        { title: "Saves", sub: "Carreira atual · reiniciar", to: `${BASE}/saves` },
+      ]} />
+      <Section title="Conta" items={[
         { title: "Loja", to: `${BASE}/loja` },
+      ]} />
+      <Section title="Configurações" items={[
         { title: "Preferências", sub: "Forma de avançar e rotinas do dia", to: `${BASE}/mais/preferencias` },
         { title: "Configurações", to: `${BASE}/configuracoes` },
+      ]} />
+      <Section title="Suporte" items={[
         { title: "Central de ajuda", to: `${BASE}/ajuda` },
         // HISTORICO-LINK (decisão do Murilo, 14/11): a página estática de
         // versões, antes só no menu da tela antiga.
         { title: "Histórico de atualizações", sub: "O que mudou em cada versão", href: "/historico.html" },
-        { title: "Saves", sub: "Carreira atual · reiniciar", to: `${BASE}/saves` },
-        { title: leaving ? "Saindo…" : "Sair", action: () => { if (!leaving) { setLeaving(true); onLogout(); } } },
       ]} />
+      <section className="hb-sec hb-out">
+        <button type="button" className="row hb-row hb-logout" disabled={leaving} onClick={() => { if (!leaving) { setLeaving(true); onLogout(); } }}>
+          <span className="row-body"><span className="row-title">{leaving ? "Saindo…" : "Sair"}</span><span className="row-sub">Sua carreira fica salva</span></span>
+        </button>
+      </section>
       <TabBar current="mais" />
     </div>
   );

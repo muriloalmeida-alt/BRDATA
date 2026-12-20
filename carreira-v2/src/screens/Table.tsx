@@ -16,11 +16,13 @@ function Row({ r, zoneLabel, onClub }: { r: TableRow; zoneLabel: string | null; 
   return (
     <a className={`tb-row${r.mine ? " is-me" : ""}`} href={href} role="row"
       onClick={(e) => { e.preventDefault(); if (onClub) onClub(href, r.team.name); else navigate(href); }}
-      aria-label={`${r.pos}º, ${r.team.name}${r.mine ? " (seu clube)" : ""}, ${r.pts} pontos, ${r.j} jogos${zoneLabel ? `, zona: ${zoneLabel}` : ""}. Ver elenco`}>
+      aria-label={`${r.pos}º, ${r.team.name}${r.mine ? " (seu clube)" : ""}, ${r.pts} pontos, ${r.j} jogos, ${r.v} vitórias, saldo ${r.sg}${zoneLabel ? `, zona: ${zoneLabel}` : ""}. Ver elenco`}>
       <span className={`tb-pos${r.zone ? ` tb-zone tb-zone--${r.zone}` : ""}`} role="cell">{r.pos}</span>
       <span className="tb-club" role="cell"><Crest team={r.team} size={26} /><span className="tb-name">{r.team.name}</span></span>
       <span className="tb-num" role="cell">{r.pts}</span>
       <span className="tb-num" role="cell">{r.j}</span>
+      <span className="tb-num tb-extra" role="cell">{r.v}</span>
+      <span className="tb-num tb-extra" role="cell">{r.sg > 0 ? `+${r.sg}` : r.sg}</span>
     </a>
   );
 }
@@ -40,16 +42,14 @@ export function Table({ m, cup, match }: { m: TableModel; cup: CupModel; match?:
   const rows = full ? m.rows : m.excerpt;
   const legendOf = (z: TableRow["zone"]) => (z ? m.legend.find((l) => l.zone === z)?.label || null : null);
   return (
-    <div className="tb">
+    <div className="tb tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => (onBack ? onBack() : goBack(`${BASE}/`))} aria-label="Voltar"><IconBack /></button>
         <Wordmark />
-        <span className="sub-head-ctx">Tabela</span>
+        <span className="sub-head-ctx">{onBack ? "Resultado" : "Jogos"}</span>
       </header>
 
-      <h1 className="screen-title">A disputa continua.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Confira a tabela do {m.divisionName} e os resultados da rodada.</p>
+      <h1 className="screen-title">Classificação</h1>
 
       {m.switcher && (
         <div className="tb-switch" role="tablist" aria-label="Divisão">
@@ -73,6 +73,7 @@ export function Table({ m, cup, match }: { m: TableModel; cup: CupModel; match?:
           <div className="tb-head" role="row">
             <span role="columnheader">Pos</span><span role="columnheader">Clube</span>
             <span role="columnheader" className="tb-num" aria-label="Pontos">P</span><span role="columnheader" className="tb-num" aria-label="Jogos">J</span>
+            <span role="columnheader" className="tb-num tb-extra" aria-label="Vitórias">V</span><span role="columnheader" className="tb-num tb-extra" aria-label="Saldo de gols">SG</span>
           </div>
           <div role="rowgroup">{rows.map((r) => <Row key={String(r.team.id)} r={r} zoneLabel={legendOf(r.zone)} onClub={match?.onClub} />)}</div>
         </div>

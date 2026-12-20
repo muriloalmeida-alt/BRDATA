@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.38.0  (AUDITORIA-TELAS-006 ciclo 7, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 7** (aprovado pelo
+  Murilo em 20/12/2026): centrais e classificação (TL-016 Jogos, TL-018
+  Mais, TL-037 Classificação) — com isso, os 75 P0 do pacote estão no
+  padrão. Jogos com o próximo jogo em destaque e os destinos em Agenda,
+  Competições e Análise; Mais agrupado em Carreira, Conta, Configurações
+  e Suporte, com "Sair" isolado; Classificação com título objetivo,
+  colunas V e SG (ocultas abaixo de 340 px) e o seu clube destacado. Sem
+  mudança de regra do jogo nem de save.
+
 ### 2026-12-20 — v13.37.0  (AUDITORIA-TELAS-006 ciclo 6, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 6** (aprovado pelo

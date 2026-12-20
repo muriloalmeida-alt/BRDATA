@@ -50,7 +50,7 @@ const { newCareer } = require("./_v2_carreira");
   check("2) Jogos: Calendário, Tabela, Copa do Brasil e Estatísticas na v2 (fase 10); aba Jogos ativa; Calendário abre:",
     // MUNDO-001 (M10d): com o mundo ligado, o save novo do Brasil também tem
     // "Ligas do mundo" e, quando já há edição, "Copas continentais".
-    jogos.h1 === "Seus jogos." && jogos.current === "Jogos" && JSON.stringify(jogos.rows.filter((r) => r[0] !== "Copas continentais")) === JSON.stringify([["Calendário", "/calendario"], ["Tabela", "/tabela"], ["Copa do Brasil", "/copa"], ["Ligas do mundo", "/mundo"], ["Estatísticas", "/estatisticas"]]),
+    jogos.h1 === "Jogos" && jogos.current === "Jogos" && JSON.stringify(jogos.rows.filter((r) => r[0] !== "Copas continentais")) === JSON.stringify([["Calendário", "/calendario"], ["Tabela", "/tabela"], ["Copa do Brasil", "/copa"], ["Ligas do mundo", "/mundo"], ["Estatísticas", "/estatisticas"]]),
     JSON.stringify(jogos));
 
   // 3) Clube.
@@ -81,8 +81,8 @@ const { newCareer } = require("./_v2_carreira");
   await v2.locator(".hb-row", { hasText: "Sair" }).click();
   await v2.waitForSelector(".ac-form", { timeout: 15000 });
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).authenticated);
-  check("4) Mais: os 9 itens da prancha e o Histórico de atualizações, na ordem; 'Sair' encerra a sessão e mostra o login da v2:",
-    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Loja|Preferências|Configurações|Central de ajuda|Histórico de atualizações|Saves|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
+  check("4) Mais: os itens agrupados (Carreira, Conta, Configurações, Suporte) na ordem, Sair no fim; 'Sair' encerra a sessão e mostra o login da v2:",
+    mais.join("|") === "Explorar|Perfil do treinador|Conquistas|Premiações|Ranking|Saves|Loja|Preferências|Configurações|Central de ajuda|Histórico de atualizações|Sair" && me === false && !new URL(v2.url()).pathname.startsWith("/carreira") && !new URL(v2.url()).pathname.startsWith("/brasileirao"),
     JSON.stringify({ mais, me, url: v2.url() }));
 
   // 6) 360 px.

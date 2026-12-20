@@ -22,7 +22,7 @@ export function divisionsOf(career: Career): { id: string; short: string }[] {
 }
 
 export type Zone = "top" | "mid" | "reb" | null;
-export interface TableRow { pos: number; team: Team; pts: number; j: number; zone: Zone; mine: boolean }
+export interface TableRow { pos: number; team: Team; pts: number; j: number; v: number; sg: number; zone: Zone; mine: boolean }
 export interface ResultRow { home: Team; away: Team; gh: number; ga: number; mine: boolean }
 // RODADA-ATUAL (decisão do Murilo, 14/11): os jogos da rodada que ainda vai
 // acontecer (antes: "Resumo da rodada" da tela antiga).
@@ -70,7 +70,7 @@ export function buildTable(career: Career, teamById: (id: string | number) => Te
   const me = String(career.clubId);
   const sorted = sortRows(Object.values(standingsFor(career, compId)));
   const rows: TableRow[] = sorted.map((r, i) => ({
-    pos: i + 1, team: teamById(r.id), pts: r.pts, j: r.j,
+    pos: i + 1, team: teamById(r.id), pts: r.pts, j: r.j, v: r.v || 0, sg: r.sg ?? ((r.gp || 0) - (r.gc || 0)),
     zone: zoneOf(i + 1, sorted.length, compId), mine: String(r.id) === me,
   }));
   const myIdx = rows.findIndex((r) => r.mine);
