@@ -611,3 +611,43 @@
 .tl.pp .pp-hl-sub { margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
 .tl.aa .aa-sec + .aa-sec { margin-top: 8px; }
 .tl .pr-check { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; min-height: 44px; }
+
+/* ---------- Ciclo 7: centrais e classificação (TL-016, 018, 037) ---------- */
+/* TL-016 / 018: seções 15/650 e próximo jogo em destaque; Sair isolado. */
+.tl .hb-sec { margin-top: 16px; }
+.tl .hb-k { margin: 0 0 4px; }
+.tl .hb-row:first-child { border-top: 0; }
+.tl .hb-next { display: grid; gap: 2px; margin: 12px var(--bd-gutter) 0; padding: 12px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); color: var(--bd-text); text-decoration: none; }
+.tl .hb-next-k { font-size: 12px; color: var(--bd-muted); }
+.tl .hb-next-t { font-size: 15px; font-weight: 650; line-height: 1.35; }
+.tl .hb-next-s { font-size: 12px; color: var(--bd-muted); }
+.tl .hb-out { margin-top: 24px; }
+.tl .hb-logout { border-top: 1px solid var(--bd-line); }
+.tl .hb-logout .row-title { color: var(--bd-danger); }
+/* TL-037 Classificação: posição, escudo, nome e pontos primeiro; J, V e SG
+   em 14 com números tabulares (somem abaixo de 340 px). */
+.tl .tb-switch { margin-top: 12px; }
+.tl .tb-seg { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.tl .tb-sec { margin-top: 16px; }
+.tl .tb-comp { text-align: left; font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+.tl .tb-round { margin: 2px 0 8px; text-align: left; font-size: 12px; }
+.tl .tb-head, .tl .tb-row { grid-template-columns: 30px minmax(0, 1fr) 30px 26px 26px 34px; column-gap: 6px; }
+.tl .tb-head { padding: 6px 0 8px; font-size: 12px; }
+.tl .tb-row { min-height: 44px; padding: 0; font-family: var(--bd-font-text); font-size: 14px; font-weight: 500; }
+.tl .tb-row.is-me { font-weight: 700; border-bottom-width: 1px; background: rgba(180, 230, 75, .08); }
+.tl .tb-row > .tb-num:nth-child(3) { font-weight: 700; }
+.tl .tb-num { padding-right: 0; }
+.tl .tb-club { gap: 8px; }
+.tl .tb-more { font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+.tl .tb-legend { font-size: 12px; }
+.tl .tb-results, .tl .tb-cup { padding-top: 0; border-top: 0; }
+.tl .tb-res { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 500; }
+.tl .tb-score { font-size: 15px; letter-spacing: 0; }
+.tl .tb-next-sub { font-size: 12px; }
+.tl .tb-cup-status, .tl .tb-cup-row { font-family: var(--bd-font-text); font-size: 14px; }
+.tl .tb-foot { padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); }
+@media (max-width: 340px) {
+  .tl .tb-head, .tl .tb-row { grid-template-columns: 26px minmax(0, 1fr) 30px 26px; }
+  .tl .tb-extra { display: none; }
+}
+.tl.tb .screen-title { margin-top: 12px; }

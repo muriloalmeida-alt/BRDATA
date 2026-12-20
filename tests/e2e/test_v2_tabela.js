@@ -52,7 +52,7 @@ const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
   const head = await v2.evaluate(() => ({ title: document.querySelector(".screen-title").textContent, round: document.querySelector(".tb-round").textContent, comp: document.querySelector(".tb-comp").textContent }));
   const meRow = ex.find((r) => r.me);
   check("1) Início → Tabela: trecho de 6 linhas com seu clube destacado na posição real, rodada da última disputada:",
-    new URL(v2.url()).pathname === "/tabela" && head.title === "A disputa continua." && head.round === `Rodada ${legacy.last}` && head.comp === "Brasileirão Série A"
+    new URL(v2.url()).pathname === "/tabela" && head.title === "Classificação" && head.round === `Rodada ${legacy.last}` && head.comp === "Brasileirão Série A"
       && ex.length === 6 && meRow && meRow.pos === legacy.myPos && ex.every((r) => { const l = legacy.rows[r.pos - 1]; return l.name === r.name && l.pts === r.pts && l.j === r.j; }), JSON.stringify({ head, ex, myPos: legacy.myPos }));
 
   // 2) Tabela completa igual à da versão atual; zonas da Série A.
