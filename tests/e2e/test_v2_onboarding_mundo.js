@@ -141,7 +141,7 @@ const EVID = path.resolve(__dirname, "../../docs/carreira-v2/onboarding-mundo/ev
   for (let i = 0; i < 20 && !(depois && (depois.leagueSquads || {})[clubeAlvo]); i++) { depois = await saveNoServidor(page); if (!(depois.leagueSquads || {})[clubeAlvo]) await page.waitForTimeout(300); }
   check("4) Mercado: a busca inicial tem os atletas da revisão; filtro de país (Argentina, Brasil) e Brasil só com a Série A; atleta da vitrine abre a ficha e o clube entra no save:",
     total === contagem && paisesFiltro.join("|") === "Todos os países|Brasil|Argentina" && ligasFiltro.join("|") === "Todas as ligas|Série A (Brasil)"
-      && linhasBR.length > 0 && linhasBR.every((t) => /Série A/.test(t)) && !estavaNoSave && /reforço/.test(titulo) && !!(depois.leagueSquads || {})[clubeAlvo],
+      && linhasBR.length > 0 && linhasBR.every((t) => /Série A/.test(t)) && !estavaNoSave && titulo === "Alvo de mercado" && !!(depois.leagueSquads || {})[clubeAlvo],
     JSON.stringify({ total, contagem, paisesFiltro, ligasFiltro, linhasBR: linhasBR.slice(0, 3), estavaNoSave, titulo }));
 
   const ruins = Object.entries(medidas).filter(([, m]) => m.over > 0 || m.pequenos.length);

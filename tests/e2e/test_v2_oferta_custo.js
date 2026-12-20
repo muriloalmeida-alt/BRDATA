@@ -43,7 +43,7 @@ const EVID = path.resolve(__dirname, "../../docs/economia/evidencias");
   const h1 = (t) => page.waitForFunction((t) => (document.querySelector("h1") || {}).textContent === t, t, { timeout: 20000 });
   const abrir = async () => {
     await page.goto(base + `/mercado/proposta?clube=${encodeURIComponent(alvo.clubId)}&id=${encodeURIComponent(alvo.playerId)}`, { waitUntil: "domcontentloaded" });
-    await h1("Faça sua oferta.");
+    await h1("Proposta de compra");
     await page.waitForSelector(".mk-cost", { timeout: 20000 });
   };
   const linhas = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".mk-cost .wk-item")].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent])));

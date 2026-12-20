@@ -428,3 +428,67 @@
 .tl .sv-badge { flex: none; padding: 2px 8px; border-radius: 10px; background: var(--tl-ok); color: var(--bd-accent); font-size: 12px; font-weight: 600; }
 .tl .sv-risk { padding-top: 4px; }
 .sv.tl { padding-bottom: calc(24px + var(--bd-safe-bottom)); }
+
+/* ---------- Ciclo 4: mercado (TL-071..083, 125..128) ---------- */
+/* TL-071: busca e filtros logo após o título; atalhos compactos em duas
+   colunas; proposta recebida como alerta (único dourado da tela). */
+.tl .mk-tools { margin-top: 12px; }
+.tl .mk-favbar { margin: 8px var(--bd-gutter) 0; }
+.tl .mk-favchip.is-on { color: var(--bd-accent); border-color: var(--bd-accent); }
+.tl .mk-window { margin: 8px var(--bd-gutter) 0; font-size: 12px; line-height: 1.4; }
+.tl .mk-po { padding: 10px 12px 4px; border: 1px solid #54482b; border-radius: 10px; background: #201e17; }
+.tl .mk-po .kicker-caps { font-size: 12px; font-weight: 600; color: var(--bd-gold); }
+.tl .mk-po .row { border-bottom: 0; }
+.tl .mk-shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tl .mk-short { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); color: var(--bd-text); text-decoration: none; }
+.tl .mk-short .row-title { font-size: 13px; line-height: 1.3; }
+.tl .mk-short-n { flex: none; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--bd-accent); color: var(--bd-on-accent); font-size: 12px; font-weight: 700; text-align: center; }
+.tl .mk-sum { margin: 8px 0 0; }
+.tl .mk-sum div { border-radius: 10px; background: var(--tl-surface); }
+.tl .mk-sum dd { font-size: 16px; }
+.tl .mk-sum dd.is-pos { color: var(--bd-accent); }
+.tl .sq-count { font-size: 12px; }
+/* Selos neutros: dourado só para alerta. */
+.tl .mk-partner, .tl .mk-offer-tag { border-color: var(--bd-line); color: var(--bd-muted); }
+.tl .mk-big { margin: 4px 0 2px; font-size: 24px; font-variant-numeric: tabular-nums; }
+/* TL-125: filtros agrupados, rodapé fixo da folha. */
+.tl .mk-fgroup { margin: 16px 0 4px; font-size: 15px; font-weight: 650; color: var(--bd-text); }
+.tl .mk-fgroup:first-child { margin-top: 4px; }
+.tl .mk-sheet-foot { position: sticky; bottom: 0; display: grid; gap: 4px; margin: 8px -4px 0; padding: 8px 4px calc(4px + var(--bd-safe-bottom)); background: #0f1826; border-top: 1px solid var(--bd-line); }
+.tl .mk-sheet-foot .text-btn { min-height: 44px; }
+/* TL-074: grupos com contagem. */
+.tl .mk-gn { margin-left: 4px; color: var(--bd-muted); font-weight: 500; font-size: 13px; }
+/* TL-075: sua proposta e a do clube lado a lado. */
+.tl .mk-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.tl .mk-vs div { padding: 10px 12px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); }
+.tl .mk-vs div.is-alert { border-color: #54482b; background: #201e17; }
+.tl .mk-vs dt { font-size: 12px; color: var(--bd-muted); }
+.tl .mk-vs dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bd-text); }
+.tl .mk-vs div.is-alert dd { color: var(--bd-gold); }
+.tl .mk-quit { color: var(--bd-danger); }
+/* TL-076: uma linha por atleta com o número de propostas. */
+.tl .mk-sale-n { flex: none; font-size: 12px; font-weight: 600; color: var(--bd-muted); }
+.tl .mk-sale-n.is-on { color: var(--bd-accent); }
+/* TL-077: ofertas comparáveis. */
+.tl .mk-offer { border-bottom: 1px solid var(--bd-line); }
+/* TL-078: saída e entrada separadas. */
+.tl .mk-io { margin: 16px var(--bd-gutter) 0; }
+/* TL-082: salário em destaque. */
+.tl .mk-salary dd { font-size: 15px; font-weight: 700; color: var(--bd-text); }
+.tl .mk-fa > li + li { margin-top: 8px; border-top: 1px solid var(--bd-line); }
+/* TL-083: chips de país compactos. */
+.tl .mk-world-chips { margin-top: 12px; }
+/* Campos (folhas e formulários do mercado): rótulo 13, opções 14. */
+.tl .pr-label { font-size: 13px; font-weight: 600; line-height: 1.35; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .pr-seg-btn { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.tl .pr-input { font-size: 15px; }
+/* Linha de valor sob o atleta: meta 12, não compete com o nome. */
+.tl .mk-list .wk-list { margin: 0; }
+.tl .mk-list .wk-item { min-height: 0; padding: 0 0 8px; }
+.tl .mk-list .wk-item dt { font-weight: 400; font-size: 12px; color: var(--bd-muted); }
+.tl .mk-list .wk-item dd { font-weight: 600; font-size: 13px; color: var(--bd-text); }
+.tl .mk-fa .wk-item { min-height: 36px; padding: 8px 0; }
+.tl .mk-fa .wk-item dt { font-size: 13px; }
+.tl .pr-input, .tl .pr-seg-btn { border-color: #3a4a5e; background: var(--tl-surface); }
+.tl .pr-seg-btn.is-on { border-color: var(--bd-accent); background: rgba(180, 230, 75, .14); }
+.tl .pr-input:focus { border-color: var(--bd-accent); }

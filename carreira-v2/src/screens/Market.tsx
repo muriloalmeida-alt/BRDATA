@@ -49,6 +49,11 @@ export function PlayerRow({ name, position, to }: { name: string; position: stri
 export function NavRow({ to, title, sub, value }: { to: string; title: string; sub?: string | null; value?: string | null }) {
   return <Link className="row pr-row" to={to}><span className="row-body"><span className="row-title">{title}</span>{sub && <span className="row-sub">{sub}</span>}</span>{value && <span className="row-sub pr-val">{value}</span>}<IconChevron className="row-chevron" /></Link>;
 }
+// Atalho compacto do Mercado (AUDITORIA-TELAS-006, TL-071): duas colunas
+// depois da busca; o número em andamento fica ao lado do nome.
+function Short({ to, title, value }: { to: string; title: string; value?: string | null }) {
+  return <Link className="row mk-short" to={to}><span className="row-title">{title}</span>{value && <span className="mk-short-n">{value}</span>}</Link>;
+}
 export function Status({ msg, err }: { msg?: string | null; err?: string | null }) {
   return <>
     <p className="sr-only" role="status" aria-live="polite">{msg || ""}</p>
@@ -90,10 +95,11 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
   const clubs = allClubs.filter((c) => (!d.div || c.divisao === d.div) && (!d.country || clubLeague(c.divisao)?.pais === d.country)).slice().sort((a, b) => a.nome.localeCompare(b.nome));
   const divs = [...new Set(info.clubes.map((c) => c.divisao))].filter((x) => DIVISION[x]);
   return (
-    <Sheet labelledBy="mf-t" onDismiss={onClose}>
-      <h2 id="mf-t" className="sheet-title">Refine sua busca.</h2>
-      <p className="wk-sheet-text">Encontre o perfil que você precisa.</p>
+    <Sheet className="tl" labelledBy="mf-t" onDismiss={onClose}>
+      <h2 id="mf-t" className="sheet-title">Filtros</h2>
+      <p className="wk-sheet-text">{(() => { const n = marketFiltersActive(d); return n ? `${n} ${n === 1 ? "filtro ativo" : "filtros ativos"}.` : "Nenhum filtro ativo."; })()}</p>
       <div className="sheet-list">
+        <h3 className="mk-fgroup">Perfil</h3>
         <div className="pr-field">
           <span className="pr-label" id="mf-pos">Posição</span>
           <div className="pr-seg" role="radiogroup" aria-labelledby="mf-pos">
@@ -101,6 +107,9 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
               <button key={v} type="button" role="radio" aria-checked={d.pos === v} className={`pr-seg-btn${d.pos === v ? " is-on" : ""}`} onClick={() => setD({ ...d, pos: v })}>{l}</button>)}
           </div>
         </div>
+        {range("ovr", "Faixa de overall")}
+        {range("age", "Idade")}
+        <h3 className="mk-fgroup">Origem</h3>
         {world && (<>
           <div className="pr-field">
             <label className="pr-label" htmlFor="mf-country">País</label>
@@ -133,6 +142,7 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
             {clubs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           </select>
         </div>
+        <h3 className="mk-fgroup">Negócio</h3>
         <div className="pr-field">
           <span className="pr-label" id="mf-loan">Disponibilidade</span>
           <div className="pr-seg" role="radiogroup" aria-labelledby="mf-loan">
@@ -142,6 +152,7 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
             })}
           </div>
         </div>
+        {range("val", "Valor", true)}
         <div className="pr-field">
           <span className="pr-label" id="mf-fav">Favoritos</span>
           <div className="pr-seg" role="radiogroup" aria-labelledby="mf-fav">
@@ -149,9 +160,7 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
               <button key={l} type="button" role="radio" aria-checked={!!d.fav === v} className={`pr-seg-btn${!!d.fav === v ? " is-on" : ""}`} onClick={() => setD({ ...d, fav: v })}>{l}</button>)}
           </div>
         </div>
-        {range("ovr", "Faixa de overall")}
-        {range("age", "Idade")}
-        {range("val", "Valor", true)}
+        <h3 className="mk-fgroup">Ordenação</h3>
         <div className="pr-field">
           <span className="pr-label" id="mf-sort">Ordenar por</span>
           <div className="pr-seg" role="radiogroup" aria-labelledby="mf-sort">
@@ -160,8 +169,10 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
           </div>
         </div>
       </div>
-      <button type="button" className="cta" onClick={() => onApply(d)}>Aplicar filtros</button>
-      <button type="button" className="text-btn" onClick={() => onApply({ ...NO_MARKET_FILTERS, q: d.q })}>Limpar filtros</button>
+      <div className="mk-sheet-foot">
+        <button type="button" className="cta" onClick={() => onApply(d)}>Aplicar filtros</button>
+        <button type="button" className="text-btn" onClick={() => onApply({ ...NO_MARKET_FILTERS, q: d.q })}>Limpar filtros</button>
+      </div>
     </Sheet>
   );
 }
@@ -219,28 +230,43 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
   const sales = (career.pendingListings || []).length;
   const loanOffers = (career.loanOffersIn || []).length;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={`${BASE}/clube`} />
-      <h1 className="screen-title">Busque seu reforço.</h1>
+      <h1 className="screen-title">Mercado</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Encontre jogadores no mercado.</p>
       <Loading data={extra === undefined && info && info !== "erro" ? null : info}>{() => {
         const i = info as MarketInfo;
         const showDiv = i.multi || !!extra;
         const active = marketFiltersActive(f);
         return (<>
+          <div className="sq-tools mk-tools">
+            <label className="sr-only" htmlFor="mk-q">Buscar jogador</label>
+            <input id="mk-q" className="pr-input sq-search" type="search" placeholder="Buscar jogador ou clube" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} />
+            <button type="button" className="state-btn sq-filter" onClick={() => setSheet(true)} aria-label={`Filtros${active ? `, ${active} ativos` : ""}`}>Filtros{active ? ` (${active})` : ""}</button>
+          </div>
+          {(() => {
+            const nFav = (career.favoritos || []).length;
+            return (
+              <div className="mk-favbar">
+                <button type="button" className={`state-btn mk-favchip${f.fav ? " is-on" : ""}`} aria-pressed={!!f.fav} onClick={() => set({ ...f, fav: !f.fav })}>
+                  <IconStar className="mk-favchip-ico" /> Favoritos{nFav ? ` (${nFav})` : ""}
+                </button>
+              </div>
+            );
+          })()}
+          <p className={`mk-window${i.janela.aberta ? "" : " is-closed"}`}>{i.janela.aberta ? i.janela.texto : `${i.janela.texto} · negociações fechadas agora chegam ${i.janela.chegaEm || "na abertura"}`}</p>
           {career.pendingOffer && (
-            <section className="wk-sec" aria-labelledby="mk-po"><h2 className="kicker-caps" id="mk-po">Proposta recebida</h2>
+            <section className="wk-sec mk-po" aria-labelledby="mk-po"><h2 className="kicker-caps" id="mk-po">Proposta recebida</h2>
               <NavRow to={`${M}/oferta`} title={`${career.pendingOffer.clubName} quer ${shortName(career.pendingOffer.playerName)}`} sub={moneyShort(career.pendingOffer.fee)} />
             </section>
           )}
-          <nav className="wk-sec" aria-label="Suas negociações">
-            <NavRow to={`${M}/propostas`} title="Minhas propostas" value={offers ? String(offers) : null} />
-            <NavRow to={`${M}/vendas`} title="Minhas vendas" value={sales ? String(sales) : null} />
-            <NavRow to={`${M}/emprestimos`} title="Meus jogadores para empréstimo" value={loanOffers ? `${loanOffers} proposta${loanOffers === 1 ? "" : "s"}` : null} />
-            <NavRow to={`${M}/historico`} title="Histórico de negociações" />
-            {career.mundoLeve ? <NavRow to={`${M}/mundo`} title="Clubes de outros países" sub="Filtros de país e liga" /> : null}
-            <NavRow to={`${M}/agentes-livres`} title="Agentes livres" sub="Sem taxa de transferência, só o salário" value={(i.agentesLivres || []).length ? String((i.agentesLivres || []).length) : null} />
+          <nav className="wk-sec mk-shorts" aria-label="Suas negociações">
+            <Short to={`${M}/propostas`} title="Minhas propostas" value={offers ? String(offers) : null} />
+            <Short to={`${M}/vendas`} title="Minhas vendas" value={sales ? String(sales) : null} />
+            <Short to={`${M}/emprestimos`} title="Meus jogadores para empréstimo" value={loanOffers ? `${loanOffers} proposta${loanOffers === 1 ? "" : "s"}` : null} />
+            <Short to={`${M}/historico`} title="Histórico de negociações" />
+            <Short to={`${M}/agentes-livres`} title="Agentes livres" value={(i.agentesLivres || []).length ? String((i.agentesLivres || []).length) : null} />
+            {career.mundoLeve ? <Short to={`${M}/mundo`} title="Clubes de outros países" /> : null}
           </nav>
           {(() => {
             const w = marketWindows(career);
@@ -260,22 +286,6 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
               </section>
             );
           })()}
-          <div className="sq-tools mk-tools">
-            <label className="sr-only" htmlFor="mk-q">Buscar jogador</label>
-            <input id="mk-q" className="pr-input sq-search" type="search" placeholder="Buscar jogador ou clube" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} />
-            <button type="button" className="state-btn sq-filter" onClick={() => setSheet(true)} aria-label={`Filtros${active ? `, ${active} ativos` : ""}`}>Filtros{active ? ` (${active})` : ""}</button>
-          </div>
-          {(() => {
-            const nFav = (career.favoritos || []).length;
-            return (
-              <div className="mk-favbar">
-                <button type="button" className={`state-btn mk-favchip${f.fav ? " is-on" : ""}`} aria-pressed={!!f.fav} onClick={() => set({ ...f, fav: !f.fav })}>
-                  <IconStar className="mk-favchip-ico" /> Favoritos{nFav ? ` (${nFav})` : ""}
-                </button>
-              </div>
-            );
-          })()}
-          <p className={`mk-window${i.janela.aberta ? "" : " is-closed"}`}>{i.janela.aberta ? i.janela.texto : `${i.janela.texto} · negociações fechadas agora chegam ${i.janela.chegaEm || "na abertura"}`}</p>
           <section className="sq-sec" aria-label="Jogadores">
             {openErr && <p className="inline-error" role="alert">{openErr}</p>}
             {opening && <p className="sr-only" role="status" aria-live="polite">Abrindo o clube…</p>}
@@ -315,11 +325,10 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
   useEffect(() => { if (!p) navigate(M, { replace: true }); }, [p]);
   if (!p) return null;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Conheça seu reforço.</h1>
+      <h1 className="screen-title">Alvo de mercado</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Avalie o jogador antes de negociar.</p>
       <Loading data={info}>{() => {
         const t = buildTarget(career, info as MarketInfo, clubId, p);
         return (<>
@@ -425,7 +434,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
   const tradeSel = trades.find((t) => t.id === trade) || null;
   const payLabel = terms.parcelado ? `Entrada de ${terms.entradaPct}% + ${terms.meses} meses` : "À vista";
   if (sent) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
       <h1 className="screen-title">Proposta enviada.</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -442,11 +451,10 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={back} />
-      <h1 className="screen-title">Faça sua oferta.</h1>
+      <h1 className="screen-title">Proposta de compra</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Negocie com o clube e com o jogador.</p>
       <Loading data={info}>{() => (<>
         <section className="wk-sec">
           <PlayerRow name={shortName(p.name)} position={POSITION[p.group]} />
@@ -530,8 +538,8 @@ function TermsSheet({ terms, value, onClose, onApply }: { terms: PayTerms; value
   const [t, setT] = useState<PayTerms>(terms);
   const entrada = Math.round((value * t.entradaPct) / 100 / 1000) * 1000;
   return (
-    <Sheet labelledBy="ts-t" onDismiss={onClose}>
-      <h2 id="ts-t" className="sheet-title">Condições de pagamento.</h2>
+    <Sheet className="tl" labelledBy="ts-t" onDismiss={onClose}>
+      <h2 id="ts-t" className="sheet-title">Condições de pagamento</h2>
       <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
       <p className="wk-sheet-text">À vista, ou uma entrada e o saldo em parcelas mensais. O vendedor recebe cada parcela no mês.</p>
       <Seg id="ts-m" label="Forma" value={t.parcelado ? "p" : "v"} opts={[["v", "À vista"], ["p", "Parcelado"]]} onChange={(x) => setT({ ...t, parcelado: x === "p" })} />
@@ -550,22 +558,29 @@ function TermsSheet({ terms, value, onClose, onApply }: { terms: PayTerms; value
 export function MyOffers({ career }: { career: Career }) {
   const list = career.pendingOffersOut || [];
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Suas negociações.</h1>
+      <h1 className="screen-title">Minhas propostas</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Acompanhe cada proposta enviada.</p>
-      <section className="wk-sec">
-        {list.length ? list.map((o) => {
-          const n = buildNegotiation(o);
-          return (
-            <Link key={o.id} className="row pr-row" to={`${M}/negociacao?id=${encodeURIComponent(o.id)}`}>
-              <span className="row-body"><span className="row-title">{n.short}</span><span className="row-sub">{n.club} · {n.mine.value}</span></span>
-              <span className={`row-sub pr-val mk-st${n.status.tone ? ` is-${n.status.tone}` : ""}`}>{n.status.text}</span><IconChevron className="row-chevron" />
-            </Link>
-          );
-        }) : <p className="wk-note">Nenhuma proposta em andamento. Propostas aceitas, recusadas ou retiradas ficam no histórico.</p>}
-      </section>
+      {list.length ? (() => {
+        // TL-074: agrupadas pelo que pedem de você.
+        const all = list.map((o) => ({ o, n: buildNegotiation(o) }));
+        const groups: [string, string, typeof all][] = [
+          ["mo-r", "Com resposta do clube", all.filter(({ n }) => !n.agreed && (n.counter || n.askedWage || n.refused))],
+          ["mo-w", "Aguardando resposta", all.filter(({ n }) => !n.agreed && !n.counter && !n.askedWage && !n.refused)],
+          ["mo-a", "Acordos fechados", all.filter(({ n }) => n.agreed)],
+        ];
+        return groups.filter(([, , g]) => g.length).map(([gid, label, g]) => (
+          <section key={gid} className="wk-sec" aria-labelledby={gid}><h2 className="kicker-caps" id={gid}>{label} <span className="mk-gn">{g.length}</span></h2>
+            {g.map(({ o, n }) => (
+              <Link key={o.id} className="row pr-row" to={`${M}/negociacao?id=${encodeURIComponent(o.id)}`}>
+                <span className="row-body"><span className="row-title">{n.short}</span><span className="row-sub">{n.club} · {n.mine.value}</span></span>
+                <span className={`row-sub pr-val mk-st${n.status.tone ? ` is-${n.status.tone}` : ""}`}>{n.status.text}</span><IconChevron className="row-chevron" />
+              </Link>
+            ))}
+          </section>
+        ));
+      })() : <section className="wk-sec"><p className="wk-note">Nenhuma proposta em andamento. Propostas aceitas, recusadas ou retiradas ficam no histórico.</p></section>}
       <nav className="wk-sec" aria-label="Mais"><NavRow to={`${M}/historico`} title="Histórico de negociações" /></nav>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(M)}>Voltar ao mercado</button></div>
     </div>
@@ -603,8 +618,8 @@ function RaiseSheet({ min, suggested, onClose, onSend }: { min: number; suggeste
     if (e) setErr(e);
   };
   return (
-    <Sheet labelledBy="rs-t" onDismiss={busy ? undefined : onClose}>
-      <h2 id="rs-t" className="sheet-title">Aumente sua proposta.</h2>
+    <Sheet className="tl" labelledBy="rs-t" onDismiss={busy ? undefined : onClose}>
+      <h2 id="rs-t" className="sheet-title">Aumentar proposta</h2>
       <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
       <p className="wk-sheet-text">O clube volta a analisar a proposta nova.</p>
       <MoneyInput id="rs-v" label="Nova proposta (R$)" value={v} onChange={setV} />
@@ -626,7 +641,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
   const [opId, setOpId] = useState(newOpId);
   useEffect(() => { if (!o && !done) navigate(`${M}/propostas`, { replace: true }); }, [o, done]);
   if (done) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
       <h1 className="screen-title">{done.ok ? "Reforço contratado." : "Negócio desfeito."}</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -682,16 +697,17 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
     navigate(`${M}/propostas`, { replace: true });
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={`${M}/propostas`} />
-      <h1 className="screen-title">A negociação continua.</h1>
+      <h1 className="screen-title">Negociação</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Compare os valores e decida.</p>
       <section className="wk-sec">
         <PlayerRow name={n.short} position={`${target ? POSITION[target.group] : ""}${target ? " · " : ""}${n.club}`} to={target ? ALVO(o.clubId, o.playerId) : undefined} />
       </section>
       <section className="wk-sec" aria-labelledby="ng-m"><h2 className="kicker-caps" id="ng-m">Sua proposta</h2>
-        <p className="mk-big">{n.mine.value}</p>
+        {n.counter
+          ? <dl className="mk-vs"><div><dt>Você ofereceu</dt><dd>{n.mine.value}</dd></div><div className="is-alert"><dt>O clube pede</dt><dd>{n.counter}</dd></div></dl>
+          : <p className="mk-big">{n.mine.value}</p>}
         <Rows rows={[{ label: "Parcelamento", value: n.mine.installments }, ...(n.mine.trade ? [{ label: "Na troca", value: n.mine.trade }] : []), { label: "Valor de mercado", value: n.market }, { label: "Situação", value: n.status.text }]} />
         {n.wait && <p className="wk-note">{n.wait}</p>}
         {n.agreed && <p className="wk-note mk-acordo">{n.agreed}</p>}
@@ -701,8 +717,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
       )}
       {n.counter && (
         <section className="wk-sec" aria-labelledby="ng-c"><h2 className="kicker-caps" id="ng-c">Contraproposta do clube</h2>
-          <p className="mk-big">{n.counter}</p>
-          {n.reason && <p className="wk-note">{n.reason}</p>}
+          <p className="wk-note">{n.reason || `Para fechar, o clube pede ${n.counter}. Aceite, aumente a sua proposta ou desista.`}</p>
         </section>
       )}
       {!n.counter && n.reason && (
@@ -726,7 +741,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
         <Status msg={msg} err={err} />
         {n.counter && <button type="button" className="cta" aria-disabled={busy || undefined} onClick={() => { if (!busy) openConfirm(); }}>Aceitar contraproposta</button>}
         {n.askedWage && <button type="button" className="cta" aria-disabled={busy || undefined} onClick={() => { if (!busy) acceptWage(); }}>{busy ? "Concluindo…" : `Aceitar salário pedido (${n.askedWage})`}</button>}
-        {!n.agreed && <button type="button" className="link-back" disabled={busy} onClick={() => setQuit(true)}>{n.open ? "Desistir" : "Dispensar"}</button>}
+        {!n.agreed && <button type="button" className="link-back mk-quit" disabled={busy} onClick={() => setQuit(true)}>{n.open ? "Desistir" : "Dispensar"}</button>}
       </div>
       {raise && <RaiseSheet min={n.minRaise} suggested={n.suggestedRaise} onClose={() => setRaise(false)} onSend={async (v) => {
         const r = await MarketGateway.raise(o.id, v);
@@ -734,8 +749,8 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
         setRaise(false); setMsg(`Proposta atualizada para ${moneyShort(v)}.`); await onChanged(); return null;
       }} />}
       {confirm && (
-        <Sheet labelledBy="cc-t" onDismiss={busy ? undefined : () => setConfirm(null)}>
-          <h2 id="cc-t" className="sheet-title">Confirme seu reforço.</h2>
+        <Sheet className="tl" labelledBy="cc-t" onDismiss={busy ? undefined : () => setConfirm(null)}>
+          <h2 id="cc-t" className="sheet-title">Confirmar contratação</h2>
           <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
           <p className="wk-sheet-text">Revise o impacto antes de concluir.</p>
           <PlayerRow name={n.short} position={target ? POSITION[target.group] : n.club} />
@@ -746,7 +761,7 @@ export function Negotiation({ career, id, onChanged }: { career: Career; id: str
         </Sheet>
       )}
       {quit && (
-        <Sheet alert labelledBy="qt-t" describedBy="qt-d" onDismiss={busy ? undefined : () => setQuit(false)}>
+        <Sheet className="tl" alert labelledBy="qt-t" describedBy="qt-d" onDismiss={busy ? undefined : () => setQuit(false)}>
           <h2 id="qt-t" className="sheet-title">{n.open ? "Desistir?" : "Dispensar?"}</h2>
           <p id="qt-d" className="wk-sheet-text">{n.open ? `Sua proposta por ${n.short} será retirada.` : `A proposta por ${n.short} sai da lista.`}</p>
           <button type="button" className="cta" data-autofocus onClick={() => setQuit(false)}>Continuar negociando</button>
@@ -773,15 +788,17 @@ export function MySales({ career, onChanged }: { career: Career; onChanged: () =
     setMsg(`${ask.name} não está mais à venda.`); setAsk(null); await onChanged();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Jogadores no mercado.</h1>
+      <h1 className="screen-title">Minhas vendas</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Gerencie anúncios e ofertas recebidas.</p>
       {list.length ? list.map((l) => (
         <section key={l.id} className="wk-sec" aria-label={l.short}>
-          <PlayerRow name={l.short} position={l.position} to={`${BASE}/elenco/ficha?id=${encodeURIComponent(l.playerId)}`} />
-          <Rows rows={[{ label: "Valor pedido", value: l.asking }, { label: "Valor de mercado", value: l.market }]} />
+          <Link className="row sp-player mk-sale" to={`${BASE}/elenco/ficha?id=${encodeURIComponent(l.playerId)}`}>
+            <Jersey value="" size={44} />
+            <span className="row-body"><span className="row-title">{l.short}</span><span className="row-sub">{l.position} · pedido {l.asking} · mercado {l.market}</span></span>
+            <span className={`mk-sale-n${l.offers.length ? " is-on" : ""}`}>{l.offers.length ? `${l.offers.length} ${l.offers.length === 1 ? "proposta" : "propostas"}` : "Sem propostas"}</span>
+          </Link>
           {l.offers.length
             ? <NavRow to={`${M}/vendas/propostas?id=${encodeURIComponent(l.id)}`} title="Propostas recebidas" value={`${l.offers.length} · Ver`} />
             : <p className="wk-note">Nenhuma proposta ainda: aguardando interessados.</p>}
@@ -793,7 +810,7 @@ export function MySales({ career, onChanged }: { career: Career; onChanged: () =
         <button type="button" className="link-back" onClick={() => goBackTo(M)}>Voltar ao mercado</button>
       </div>
       {ask && (
-        <Sheet alert labelledBy="ul-t" describedBy="ul-d" onDismiss={busy ? undefined : () => setAsk(null)}>
+        <Sheet className="tl" alert labelledBy="ul-t" describedBy="ul-d" onDismiss={busy ? undefined : () => setAsk(null)}>
           <h2 id="ul-t" className="sheet-title">Retirar do mercado?</h2>
           <p id="ul-d" className="wk-sheet-text">{ask.name} deixa de estar à venda, e as propostas recebidas são descartadas.</p>
           <button type="button" className="cta" data-autofocus onClick={() => setAsk(null)}>Manter à venda</button>
@@ -817,7 +834,7 @@ export function SaleOffers({ career, id, onChanged }: { career: Career; id: stri
   const [saleOp] = useState(newOpId);
   useEffect(() => { if (!sold && (!l || !l.offers.length)) navigate(`${M}/vendas`, { replace: true }); }, [l, sold]);
   if (sold) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={`${M}/vendas`} />
       <h1 className="screen-title">Venda concluída.</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -853,11 +870,10 @@ export function SaleOffers({ career, id, onChanged }: { career: Career; id: stri
     setPick(null); setMsg(offerId ? "Proposta recusada. O anúncio continua." : "Propostas recusadas. O anúncio continua."); await onChanged();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={`${M}/vendas`} />
-      <h1 className="screen-title">Escolha a melhor oferta.</h1>
+      <h1 className="screen-title">Ofertas de venda</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Propostas pelo mesmo jogador.</p>
       <section className="wk-sec">
         <PlayerRow name={l.short} position={`${l.position} · pedido ${l.asking}`} />
         <div className="mk-offers" role="radiogroup" aria-label="Propostas">
@@ -876,8 +892,8 @@ export function SaleOffers({ career, id, onChanged }: { career: Career; id: stri
         <button type="button" className="link-back" disabled={busy} onClick={() => setRejectAll(true)}>Recusar todas</button>
       </div>
       {confirm && chosen && (
-        <Sheet labelledBy="cv-t" onDismiss={busy ? undefined : () => setConfirm(null)}>
-          <h2 id="cv-t" className="sheet-title">Confirme a venda.</h2>
+        <Sheet className="tl" labelledBy="cv-t" onDismiss={busy ? undefined : () => setConfirm(null)}>
+          <h2 id="cv-t" className="sheet-title">Confirmar venda</h2>
           <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
           <p className="wk-sheet-text">{l.short} vai para o {chosen.club}.</p>
           <ImpactRows pv={confirm} buy={false} />
@@ -887,7 +903,7 @@ export function SaleOffers({ career, id, onChanged }: { career: Career; id: stri
         </Sheet>
       )}
       {rejectAll && (
-        <Sheet alert labelledBy="ra-t" describedBy="ra-d" onDismiss={busy ? undefined : () => setRejectAll(false)}>
+        <Sheet className="tl" alert labelledBy="ra-t" describedBy="ra-d" onDismiss={busy ? undefined : () => setRejectAll(false)}>
           <h2 id="ra-t" className="sheet-title">Recusar todas?</h2>
           <p id="ra-d" className="wk-sheet-text">As {l.offers.length} propostas por {l.short} serão recusadas. O anúncio continua ativo.</p>
           <button type="button" className="cta" data-autofocus onClick={() => setRejectAll(false)}>Cancelar</button>
@@ -910,8 +926,8 @@ export function ListSheet({ player, onClose, onDone }: { player: Player; onClose
     if (r.ok) onDone(`${shortName(player.name)} à venda por ${moneyShort(r.valor)}. Acompanhe em Minhas vendas.`); else setErr(msgOf(r));
   };
   return (
-    <Sheet labelledBy="ls-t" onDismiss={busy ? undefined : onClose}>
-      <h2 id="ls-t" className="sheet-title">Abra as negociações.</h2>
+    <Sheet className="tl" labelledBy="ls-t" onDismiss={busy ? undefined : onClose}>
+      <h2 id="ls-t" className="sheet-title">Colocar à venda</h2>
       <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
       <p className="wk-sheet-text">Defina o valor pedido pelo jogador.</p>
       <PlayerRow name={shortName(player.name)} position={POSITION[player.group]} />
@@ -962,7 +978,7 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
     return () => { live = false; };
   }, [incoming, id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Empréstimo" back={incoming ? M : `${BASE}/elenco`} />
       <h1 className="screen-title">Empréstimo fechado.</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -996,9 +1012,9 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
   };
   const blocked = !incoming && !prep;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Empréstimo" back={back} />
-      <h1 className="screen-title">Combine o empréstimo.</h1>
+      <h1 className="screen-title">Proposta de empréstimo</h1>
       <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">Condições para {incoming ? "entrada" : "saída"} do jogador.</p>
       <section className="wk-sec">
@@ -1037,21 +1053,19 @@ export function History({ career }: { career: Career }) {
   const [tab, setTab] = useState<HistoryTab>("compras");
   const h = buildHistory(career, tab);
   if (!h.total) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Seu histórico começa.</h1>
+      <h1 className="screen-title">Histórico de transferências</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">As negociações aparecerão aqui.</p>
       <p className="wk-note pr-pad">Ainda não há compras, vendas ou empréstimos.</p>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(M)}>Voltar ao mercado</button></div>
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">O mercado do clube.</h1>
+      <h1 className="screen-title">Histórico de transferências</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Compras, vendas e empréstimos.</p>
       <div className="pr-tabs mk-tabs3" role="tablist" aria-label="Histórico">
         {([["compras", "Compras"], ["vendas", "Vendas"], ["emprestimos", "Empréstimos"]] as const).map(([t, l]) =>
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`pr-tab${tab === t ? " is-on" : ""}`} onClick={() => setTab(t)}>{l}</button>)}
@@ -1074,7 +1088,7 @@ export function PendingOffer({ career, onChanged }: { career: Career; onChanged:
   const [done, setDone] = useState<string | null>(null);
   useEffect(() => { if (!o && !done) navigate(M, { replace: true }); }, [o, done]);
   if (done) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Proposta" back={M} />
       <h1 className="screen-title">{done.startsWith("Venda") ? "Venda concluída." : "Proposta recusada."}</h1>
       <span className="tb-bar" aria-hidden="true" />
@@ -1093,11 +1107,10 @@ export function PendingOffer({ career, onChanged }: { career: Career; onChanged:
     setDone(d === "aceitar" ? `Venda: ${shortName(o.playerName)} foi para o ${o.clubName} por ${moneyShort(o.fee)}.` : `A proposta do ${o.clubName} por ${shortName(o.playerName)} foi recusada.`);
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Proposta" back={M} />
-      <h1 className="screen-title">Uma oferta chegou.</h1>
+      <h1 className="screen-title">Oferta recebida</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Decida o futuro do seu jogador.</p>
       <section className="wk-sec">
         <PlayerRow name={shortName(o.playerName)} position={p ? POSITION[p.group] : ""} to={p ? `${BASE}/elenco/jogador?id=${encodeURIComponent(p.id)}` : undefined} />
         {p?.age != null && <Rows rows={[{ label: "Idade", value: `${p.age} anos` }]} />}
@@ -1138,11 +1151,12 @@ export function LoanListings({ career, onChanged }: { career: Career; onChanged:
     setMsg(ok); await onChanged();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Jogadores para empréstimo.</h1>
+      <h1 className="screen-title">Empréstimos</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Quem precisa de minutos e as propostas recebidas.</p>
+      <p className="screen-sub">Quem sai emprestado e quem chegou emprestado.</p>
+      <h2 className="kicker-caps mk-io">Saída · disponíveis para empréstimo</h2>
       {listed.length ? listed.map((p) => {
         const mine = offers.filter((o) => String(o.playerId) === String(p.id));
         return (
@@ -1159,6 +1173,16 @@ export function LoanListings({ career, onChanged }: { career: Career; onChanged:
           </section>
         );
       }) : <p className="wk-note pr-pad">Nenhum jogador seu está disponível para empréstimo. Para marcar, abra a ficha do jogador, toque em "A temporada em números" e ligue "Disponível para empréstimo".</p>}
+      {(() => {
+        // TL-078: a entrada separada da saída.
+        const inbound = (career.squad || []).filter((p) => p.origin === "loan");
+        return (<>
+          <h2 className="kicker-caps mk-io">Entrada · chegaram emprestados</h2>
+          {inbound.length ? <section className="wk-sec" aria-label="Chegaram emprestados">
+            {inbound.map((p) => <PlayerRow key={p.id} name={shortName(p.name)} position={`${POSITION[p.group]}${p.loanWagePct != null ? ` · você paga ${p.loanWagePct}% do salário` : ""}`} to={`${BASE}/elenco/ficha?id=${encodeURIComponent(p.id)}`} />)}
+          </section> : <p className="wk-note pr-pad">Nenhum jogador emprestado ao seu clube.</p>}
+        </>);
+      })()}
       <div className="cal-foot">
         <Status msg={msg} err={err} />
         <button type="button" className="link-back" onClick={() => goBackTo(M)}>Voltar ao mercado</button>
@@ -1185,23 +1209,23 @@ export function FreeAgents({ onChanged }: { onChanged: () => Promise<void> | voi
     await onChanged(); reload();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={M} />
-      <h1 className="screen-title">Agentes livres.</h1>
+      <h1 className="screen-title">Agentes livres</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Sem clube: contrate sem taxa, só com o salário que ele pede, por 2 temporadas.</p>
+      <p className="screen-sub">Sem taxa de transferência: só o salário, por 2 temporadas.</p>
       <Loading data={info}>{() => {
         const list = ((info as MarketInfo).agentesLivres || []);
         return list.length ? (
-          <ul className="mk-list">
+          <section className="wk-sec" aria-label="Jogadores livres"><ul className="mk-list mk-fa">
             {list.map((a) => (
               <li key={a.id}>
                 <PlayerRow name={shortName(a.nome)} position={`${POSITION[a.grupo]} · overall ${a.overall}${a.idade != null ? ` · ${a.idade} anos` : ""}${a.lesionado ? " · lesionado" : ""}`} />
-                <Rows rows={[{ label: "Último clube", value: a.ultimoClube || "—" }, { label: "Salário pedido", value: moneyShort(a.salario) }]} />
+                <dl className="wk-list"><div className="wk-item"><dt>Último clube</dt><dd>{a.ultimoClube || "—"}</dd></div><div className="wk-item mk-salary"><dt>Salário pedido</dt><dd>{moneyShort(a.salario)}/mês</dd></div></dl>
                 <button type="button" className="row pr-row" disabled={busy} onClick={() => sign(a)}><span className="row-body"><span className="row-title">Contratar sem taxa</span></span><IconChevron className="row-chevron" /></button>
               </li>
             ))}
-          </ul>
+          </ul></section>
         ) : <p className="wk-note pr-pad">Nenhum jogador livre agora. Eles aparecem quando os clubes dispensam alguém ou não renovam um contrato.</p>;
       }}</Loading>
       <div className="cal-foot">
@@ -1243,11 +1267,11 @@ export function WorldMarketScreen({ pais, liga, onChanged }: { pais: string | nu
     navigate(`${BASE}/clube-elenco?id=${encodeURIComponent(id)}`);
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mercado" back={back} />
-      <h1 className="screen-title">Clubes de outros países.</h1>
+      <h1 className="screen-title">Mercado mundial</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Abra um clube para ver o elenco e negociar pelas regras de sempre.</p>
+      <p className="screen-sub">Abra um clube para ver o elenco e negociar.</p>
       <div className="mk-world-chips" role="radiogroup" aria-label="País">
         <button type="button" role="radio" aria-checked={!pc} className={`ac-chip${!pc ? " is-on" : ""}`} onClick={() => go(null, null)}>Todos</button>
         {v.paises.map((p) => <button key={p.codigo} type="button" role="radio" aria-checked={pc?.codigo === p.codigo} className={`ac-chip${pc?.codigo === p.codigo ? " is-on" : ""}`} onClick={() => go(p.codigo, null)}>{p.nome}</button>)}

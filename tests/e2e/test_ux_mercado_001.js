@@ -64,14 +64,14 @@ const { carreiraV2, signup, ensureDailyClaimed, saveNoServidor, base } = require
 
   // 5) Perfil do alvo com as três ações; 5b) propor e continuar no Mercado.
   await page.click(".mk-list a.sp-player >> nth=0");
-  await h1("Conheça seu reforço.");
+  await h1("Alvo de mercado");
   await page.waitForSelector(".pr .cal-foot .cta", { timeout: 20000 });
   const acoes = await page.evaluate(() => [...document.querySelectorAll(".row-title, .cal-foot .cta")].map((e) => e.textContent));
   check("5) O perfil do jogador de outro clube tem Fazer proposta, Pedir empréstimo e Comparar:",
     ["Fazer proposta", "Pedir empréstimo", "Comparar com meu elenco"].every((a) => acoes.includes(a)), JSON.stringify(acoes));
   const alvo = new URL(page.url());
   await page.click(".pr .cal-foot .cta");
-  await h1("Faça sua oferta.");
+  await h1("Proposta de compra");
   await page.waitForFunction(() => Number((document.getElementById("pp-v") || {}).value) > 0, null, { timeout: 20000 });
   await page.click(".pr .cal-foot .cta");
   await h1("Proposta enviada.");

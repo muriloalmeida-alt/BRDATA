@@ -2,7 +2,7 @@
 // aceita (com parcelamento real), recusada ou virar contraproposta.
 // Lote L3c (12/11/2026, plano "testes sem a tela antiga"):
 // - itens 1, 2, 3 e 4 (tela de proposta, "Minhas propostas", retirar): pelas
-//   telas de mercado da v2 ("Faça sua oferta.", Mercado). O resto do fluxo
+//   telas de mercado da v2 ("Proposta de compra", Mercado). O resto do fluxo
 //   de tela (aumentar, contraproposta mostrada e aceita com a confirmação,
 //   desistir com confirmação) já é do test_v2_mercado (itens 2, 3 e 4);
 // - itens 5 a 7c (regras): os mesmos trechos, na página da v2 com as
@@ -40,7 +40,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // 1) "Fazer proposta" abre a oferta com o valor sugerido preenchido.
   const t1 = await alvo();
   await page.goto(base + `/mercado/proposta?clube=${encodeURIComponent(t1.clubId)}&id=${encodeURIComponent(t1.playerId)}`, { waitUntil: "domcontentloaded" });
-  await h1("Faça sua oferta.");
+  await h1("Proposta de compra");
   await page.waitForFunction(() => Number((document.getElementById("pp-v") || {}).value) > 0, null, { timeout: 20000 });
   const sugerido = Number(await page.inputValue("#pp-v"));
   check("1) A proposta abre com o valor sugerido preenchido:", sugerido > 0, sugerido);
@@ -71,7 +71,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // 3) Mercado: "Minhas propostas" com 1 e o jogador marcado.
   const mercado = async () => {
     await page.goto(base + "/mercado", { waitUntil: "domcontentloaded" });
-    await h1("Busque seu reforço.");
+    await h1("Mercado");
     await page.fill("#mk-q", t1.name);
     await page.waitForTimeout(300);
     return page.evaluate(() => ({

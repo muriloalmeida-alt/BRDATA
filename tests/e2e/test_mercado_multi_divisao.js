@@ -8,7 +8,7 @@
 //   funções do motor (globaisDoMotor);
 // - itens 2 e 4 (filtro de divisão): a folha "Refine sua busca." do
 //   Mercado da v2 (grupo "Divisão") e a lista filtrada;
-// - item 5 (comprar de outra divisão): "Faça sua oferta." da v2 para um
+// - item 5 (comprar de outra divisão): "Proposta de compra" da v2 para um
 //   jogador da Série B, e a resposta do clube pelo motor.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
@@ -69,7 +69,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   });
   const before = await saveNoServidor(page);
   await page.goto(base + `/mercado/proposta?clube=${encodeURIComponent(alvoB.clubId)}&id=${encodeURIComponent(alvoB.id)}`, { waitUntil: "domcontentloaded" });
-  await h1("Faça sua oferta.");
+  await h1("Proposta de compra");
   await page.waitForFunction(() => Number((document.getElementById("pp-v") || {}).value) > 0, null, { timeout: 20000 });
   await page.click(".pr .cal-foot .cta");
   await h1("Proposta enviada.");

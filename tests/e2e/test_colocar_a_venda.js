@@ -58,7 +58,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
     acoes2.includes("Ver anúncio de venda") && !acoes2.includes("Colocar à venda"), JSON.stringify(acoes2));
 
   // 3) "Minhas vendas" com o anúncio, sem proposta.
-  const vendas = async () => { await page.goto(base + "/mercado/vendas", { waitUntil: "domcontentloaded" }); await h1("Jogadores no mercado."); };
+  const vendas = async () => { await page.goto(base + "/mercado/vendas", { waitUntil: "domcontentloaded" }); await h1("Minhas vendas"); };
   await vendas();
   const t3 = await page.evaluate(() => document.querySelector(".wk-sec").textContent);
   check("3) \"Minhas vendas\" mostra o anúncio, sem proposta ainda:", t3.includes("Nenhuma proposta ainda"), t3);
@@ -77,7 +77,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // 4b/5) A proposta aparece; recusar só ela mantém o anúncio.
   await vendas();
   await page.locator("a.row", { hasText: "Propostas recebidas" }).click();
-  await h1("Escolha a melhor oferta.");
+  await h1("Ofertas de venda");
   const t4b = await page.evaluate(() => document.querySelector(".mk-offers").textContent);
   check("4b) A proposta recebida aparece em \"Escolha a melhor oferta.\":", t4b.includes(c4.offer.clubName), t4b);
   await page.locator(".mk-offer", { hasText: c4.offer.clubName }).click();

@@ -2,7 +2,7 @@
 // (posição, clube, faixa de overall), busca por nome e o caminho para propor.
 // Lote L3d (12/11/2026, plano "testes sem a tela antiga"): antes pela lista
 // da tela antiga (#marketList, selects de filtro). Agora pelo Mercado da v2
-// ("Busque seu reforço.") e a folha "Refine sua busca."; a regra dos filtros
+// ("Mercado") e a folha "Refine sua busca."; a regra dos filtros
 // também tem teste no domínio da v2 (carreira-v2/src/domain/market.test.ts).
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
@@ -82,7 +82,7 @@ const { newCareer, base } = require("./_v2_carreira");
 
   // 7) Cada jogador leva ao perfil do alvo, com "Fazer proposta".
   await page.click(".mk-list a.sp-player >> nth=0");
-  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Conheça seu reforço.", null, { timeout: 20000 });
+  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Alvo de mercado", null, { timeout: 20000 });
   const cta = await page.textContent(".pr .cal-foot .cta");
   check("7) O jogador da lista leva ao perfil do alvo com \"Fazer proposta\":", /Fazer proposta|Ver negociação/.test(cta), cta);
 

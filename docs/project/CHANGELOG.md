@@ -79,6 +79,20 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.35.0  (AUDITORIA-TELAS-006 ciclo 4, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 4** (aprovado pelo
+  Murilo em 20/12/2026): mercado (17 telas, TL-071 a 083 e 125 a 128).
+  Títulos objetivos ("Mercado", "Proposta de compra", "Minhas propostas",
+  "Negociação", "Minhas vendas", "Empréstimos", "Histórico de
+  transferências", "Mercado mundial"…), sem slogans. Mercado com busca e
+  filtros primeiro, atalhos compactos em duas colunas e proposta recebida
+  como alerta; propostas agrupadas por situação; contraproposta lado a
+  lado com a sua; vendas em uma linha por atleta; empréstimos com saída e
+  entrada separadas; agentes livres sem corte a 390 px e salário em
+  destaque; filtros agrupados com rodapé fixo. Campos de formulário em
+  .tl com rótulo 13 e opções 14. Testes ajustados só nos títulos.
+
 ### 2026-12-20 — v13.34.0  (AUDITORIA-TELAS-006 ciclo 3, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 3** (aprovado pelo
