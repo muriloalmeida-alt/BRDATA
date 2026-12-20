@@ -91,12 +91,13 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
 
   // 3) Responde; a 1ª vez o botão pede a forma; "Agora não" mantém o dia; "Um dia" grava e avança.
   const rotulo = (await v2.locator(".nh-dec .nh-opt").first().textContent()).trim();
-  await v2.locator(".nh-dec .nh-opt").first().click();
-  const efeito = await v2.textContent(".nh-effect");
-  // 7a) Toque duplo no Confirmar.
-  await v2.locator(".nh-confirm .nh-act--main").dblclick();
+  // 7a) Toque duplo na opção (AUDITORIA-TELAS-006: um toque decide).
+  await v2.locator(".nh-dec .nh-opt").first().dblclick();
   await v2.waitForSelector(".nh-done", { timeout: 20000 });
   const feito = (await v2.textContent(".nh-done-row")).trim();
+  await v2.click("button.nh-done-row");
+  const efeito = (await v2.textContent(".nh-done-e")) || "";
+  await v2.click("button.nh-done-row");
   const s3a = await serverCareer(v2);
   const hoje3 = s3a.diario.dias[0];
   await v2.click(".home-main .cta");
@@ -113,7 +114,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   await parou();
   const conta3 = await prefDaConta();
   const h3 = { sub: await sub(), mode: await v2.textContent(".nh-mode").catch(() => "") };
-  check("3) Decisão: efeito antes de confirmar, a linha resolvida com a opção (uma resposta só no toque duplo); 1º Avançar pede a forma, 'Agora não' mantém o dia; 'Um dia' grava na conta e avança:",
+  check("3) Decisão: um toque decide e o efeito fica no detalhe, a linha resolvida com a opção (uma resposta só no toque duplo); 1º Avançar pede a forma, 'Agora não' mantém o dia; 'Um dia' grava na conta e avança:",
     efeito.length > 0 && feito === rotulo && hoje3.decisao.resposta && hoje3.decisao.resposta.por === "tecnico"
       && modos.join("|") === "Um dia|Próxima decisão|Próxima partida|Até uma data" && fechou.sheet === 0 && fechou.sub === d0 && fechou.conta === null
       && conta3 === "dia" && h3.sub !== d0 && /Forma de avançar: Um dia/.test(h3.mode),

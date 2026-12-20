@@ -47,7 +47,7 @@ const { contaNova, ateOInicio, saveNoServidor, base, etapasDaNovaCarreira } = re
   // 4) Recarregar reabre direto no Início, na Série B.
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".home", { timeout: 30000 });
-  const sub = await page.evaluate(() => ({ comp: document.querySelector("#nh-jogo-t")?.textContent || "", path: location.pathname }));
+  const sub = await page.evaluate(() => ({ comp: document.querySelector(".nh-sec-r")?.textContent || "", path: location.pathname }));
   check("4) Recarregar reabre direto no Início, na Série B (sem passar pela escolha):", sub.path === "/" && /Série B/.test(sub.comp), JSON.stringify(sub));
 
   // 5) Reiniciar volta para a escolha de campeonato.

@@ -1,0 +1,85 @@
+/* AUDITORIA-TELAS-006 — padrão transversal do TL Manager (a Home aprovada
+   como referência; docs/carreira-v2/auditoria-telas/00_PADRAO_TRANSVERSAL.md).
+   Migração gradual: uma tela entra no padrão com a classe .tl na raiz (ou
+   na folha, que abre fora da tela). Dentro de .tl, os tokens do DS passam
+   a ser os da Home e as peças compartilhadas (cabeçalho de subtela, título,
+   seção, linha, CTA, folha, barra inferior) ganham a geometria dela. Fora
+   de .tl nada muda. */
+.tl {
+  --bd-bg: #0b111b; --bd-bg-deep: #0b111b; --bd-line: #263445;
+  --bd-text: #f4f6fa; --bd-muted: #98a6b7; --bd-gold: #f0c66a;
+  --bd-accent: #b4e64b; --bd-on-accent: #152004; --bd-danger: #ff9298;
+  --bd-gutter: 16px; --bd-cta-h: 44px;
+  /* Uma fonte só (Inter): a condensada sai do texto. */
+  --bd-font-display: var(--bd-font-text);
+  --tl-surface: #121d2b; --tl-surface-2: #131d29; --tl-ok: #14231a;
+  --tl-tab-h: 57px; /* 1 (borda) + 8 + 44 + 4 */
+  background: var(--bd-bg); color: var(--bd-text); font-family: var(--bd-font-text);
+}
+@media (max-width: 340px) { .tl { --bd-gutter: 12px; } }
+
+/* Cabeçalho de subtela: voltar e contexto, 12 px após a área segura;
+   a marca fica só no cabeçalho central (Home). */
+.tl .sub-head { min-height: 55px; padding: calc(var(--bd-safe-top) + 12px) var(--bd-gutter) 0; }
+.tl .sub-head .wordmark { display: none; }
+.tl .sub-head-ctx { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .back-btn--bare svg { width: 22px; height: 22px; }
+
+/* Título 21/700; subtítulo cinza; sem a barra dourada. */
+.tl .screen-title { margin: 12px var(--bd-gutter) 0; font-weight: 700; font-size: 21px; line-height: 1.18; letter-spacing: 0; }
+.tl .screen-sub { margin: 2px var(--bd-gutter) 0; font-size: 13px; line-height: 1.4; }
+.tl .tb-bar { display: none; }
+
+/* Seção 15/600–650, sem caixa-alta nem dourado; 8 px até o conteúdo. */
+.tl .kicker-caps { font-weight: 650; font-size: 15px; line-height: 1.3; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+
+/* Linha: altura natural (~8 px verticais), alvo ≥ 44 px. */
+.tl .row { gap: 12px; min-height: 44px; padding: 8px 0; }
+.tl .row-icon { width: 18px; height: 18px; color: var(--bd-muted); }
+.tl .row-title { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.tl .row-sub { font-size: 12px; line-height: 1.4; }
+.tl .row-value { font-weight: 600; font-size: 14px; }
+.tl .row-chevron { width: 16px; height: 16px; color: var(--bd-muted); }
+.tl .row-kicker { font-size: 11px; color: var(--bd-muted); }
+
+/* Ações: CTA 44 px, 14/700, raio 9; secundária neutra. */
+.tl .cta { min-height: var(--bd-cta-h); padding: 0 44px; border-radius: 9px; font-weight: 700; font-size: 14px; letter-spacing: 0; }
+.tl .cta-arrow { right: 14px; width: 18px; height: 18px; }
+.tl .cta--inline { padding: 0 16px; }
+.tl .text-btn, .tl .link-back { font-weight: 600; font-size: 14px; }
+.tl .state-btn { font-weight: 600; font-size: 14px; }
+.tl .inline-error { font-size: 13px; }
+.tl .cal-foot { padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); }
+
+/* Folha: 12–16 px no topo, título 21. */
+.sheet.tl { padding-top: 12px; background: #0f1826; border-color: var(--bd-line); }
+.sheet.tl .sheet-grip { margin: 0 auto 12px; }
+.tl .sheet-title { margin: 0 0 4px; font-weight: 700; font-size: 21px; line-height: 1.18; }
+.tl .lv-text, .tl .wk-sheet-text { font-size: 13px; line-height: 1.4; }
+
+/* Listas de leitura (resumo, amistoso, avisos). */
+.tl .wk-sec { margin: 16px var(--bd-gutter) 0; }
+.tl .wk-list { margin: 8px 0 0; }
+.tl .wk-item { min-height: 44px; padding: 10px 0; }
+.tl .wk-item dt { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.tl .wk-item dd { font-size: 13px; }
+.tl .wk-note, .tl .dy-note { font-size: 13px; line-height: 1.45; }
+.tl .dy-kicker { margin: 16px 0 8px; }
+.tl .dy-kicker:first-child { margin-top: 0; }
+
+/* Barra inferior: só a aba ativa verde; ícone 22, rótulo 11. */
+.tl .tabbar { padding: 8px 4px calc(4px + var(--bd-safe-bottom)); background: var(--bd-bg); border-top: 1px solid var(--bd-line); }
+.tl .tab { min-height: 44px; gap: 3px; color: var(--bd-muted); font-size: 11px; }
+.tl .tab svg { width: 22px; height: 22px; }
+.tl .tab[aria-current="page"] { color: var(--bd-accent); }
+
+/* TL-003: sino — título 21, contador lido/não lido, itens 14/12, ícones 18,
+   sem cartão dentro de cartão. */
+.tl .nt-count { margin: 0 0 8px; font-size: 12px; line-height: 1.4; color: var(--bd-muted); }
+.tl .nt-group { margin: 12px 0 0; font-size: 15px; }
+.tl .nt-list { margin: 4px 0 8px; }
+.tl .nt-item { gap: 12px; min-height: 44px; padding: 10px 0; }
+.tl .nt-ico { width: 18px; height: 18px; margin-top: 1px; }
+.tl .nt-text { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.tl .nt-when { font-size: 12px; line-height: 1.4; }
+.tl .nt-item--dec .nt-ico { color: var(--bd-gold); }

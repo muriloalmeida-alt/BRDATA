@@ -108,7 +108,7 @@ const { newCareer, signup, serverCareer, motorNaPagina, continueToHome, sameSave
     JSON.stringify({ round: d3.save.currentRound, servidor: s3.currentRound, score, log: log && [log.gh, log.ga] }));
   mode = "pass";
   const steps3 = await continueToHome(v2);
-  const home3 = await v2.evaluate(() => ({ line: document.querySelector(".home-date")?.textContent || "", frames: document.querySelectorAll("iframe").length }));
+  const home3 = await v2.evaluate(() => ({ line: document.querySelector(".nh-sec-r")?.textContent || "", frames: document.querySelectorAll("iframe").length }));
   // A cópia vai na próxima gravação ou na próxima abertura (o pós-jogo nem
   // sempre grava): reabre o app.
   await v2.reload({ waitUntil: "domcontentloaded" });
@@ -120,7 +120,7 @@ const { newCareer, signup, serverCareer, motorNaPagina, continueToHome, sameSave
     await v2.waitForTimeout(500); s3b = await serverCareer(v2); d3b = await saveNoAparelho(v2);
   }
   check("3b) 'Continuar' segue o pós-jogo até o Início na rodada seguinte; com o servidor de volta, a cópia chega (servidor = aparelho):",
-    steps3.length >= 1 && home3.line.endsWith(`RODADA ${before.currentRound + 1}`) && home3.frames === 0 && sameSave(s3b, d3b.save) && d3b.hash === d3b.sincronizado,
+    steps3.length >= 1 && home3.line.endsWith(`Rodada ${before.currentRound + 1}`) && home3.frames === 0 && sameSave(s3b, d3b.save) && d3b.hash === d3b.sincronizado,
     JSON.stringify({ steps3, home3, servidor: s3b.currentRound, aparelho: d3b.save.currentRound }));
 
   // 4) Resposta perdida da cópia depois de o servidor gravar.

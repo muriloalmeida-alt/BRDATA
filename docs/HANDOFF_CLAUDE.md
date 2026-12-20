@@ -17,9 +17,11 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: REVISÃO DO PM NECESSÁRIA (20/12/2026) — ciclo 1: padrão transversal +
+Status: CICLO 1 APROVADO (Murilo, 20/12/2026, "Aprovar e seguir para o
+ciclo 2"; código commitado e PR aberto) — ciclo 1: padrão transversal +
 Home, decisões e notificações (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Próximo: ciclo 2 (EM IMPLEMENTAÇÃO).
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138

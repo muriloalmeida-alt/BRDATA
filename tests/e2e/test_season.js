@@ -45,8 +45,8 @@ const { newCareer, noMotor, base, skipAutoOpen } = require("./_v2_carreira");
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await skipAutoOpen(page);
   await page.waitForSelector(".home", { timeout: 20000 });
-  const linha = await page.evaluate(() => document.querySelector(".home-date")?.textContent || "");
-  check("3) Depois de recarregar, o Início da v2 está na temporada nova (rodada 1):", /RODADA 1$/.test(linha), linha);
+  const linha = await page.evaluate(() => document.querySelector(".nh-sec-r")?.textContent || "");
+  check("3) Depois de recarregar, o Início da v2 está na temporada nova (rodada 1):", /Rodada 1$/.test(linha), linha);
 
   check("4) Sem erro na página:", erros.length === 0, JSON.stringify(erros.slice(0, 3)));
   await browser.close();

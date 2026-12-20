@@ -56,10 +56,10 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
       }
     }
     const fonte = [...document.styleSheets].map((s) => s.href || "").filter(Boolean);
-    return { keys, privados, fonte, barlow: document.fonts.check('600 16px "Barlow"') && document.fonts.check('700 16px "Barlow Condensed"') };
+    return { keys, privados, fonte, barlow: document.fonts.check('600 16px "Inter"') && [...document.fonts].some((f) => /Barlow/.test(f.family)) }; // AUDITORIA-TELAS-006: Inter local é a fonte de texto; a Barlow segue declarada
   });
   check("1) Service worker sem resposta privada da API em cache (sem o cache v1) e fontes do jogo locais (sem Google Fonts):",
-    sw.privados.length === 0 && !sw.keys.includes("brdata-api-v1") && sw.barlow && sw.fonte.some((h) => h.endsWith("/fonts/barlow.css")) && !externos.some((h) => /fonts\.(googleapis|gstatic)/.test(h)),
+    sw.privados.length === 0 && !sw.keys.includes("brdata-api-v1") && sw.barlow && sw.fonte.some((h) => h.endsWith("/fonts/inter.css")) && !externos.some((h) => /fonts\.(googleapis|gstatic)/.test(h)),
     JSON.stringify({ ...sw, externos: [...new Set(externos)] }));
 
   // 2) Abertura a frio sem rede.
@@ -67,11 +67,11 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
   await ctx.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
   const frio = await page.waitForSelector(".home", { timeout: 30000 }).then(() => true, () => false);
-  const linha = await page.evaluate(() => document.querySelector(".home-date")?.textContent || "");
+  const linha = await page.evaluate(() => document.querySelector(".nh-sec-r")?.textContent || "");
   await page.goto(base + "/elenco", { waitUntil: "domcontentloaded" }).catch(() => {});
   const subrota = await page.waitForSelector("h1", { timeout: 20000 }).then(() => page.evaluate(() => ({ path: location.pathname, h1: document.querySelector("h1").textContent, alerta: document.querySelector('.state[role="alert"]')?.textContent || "" })), () => null);
   check("2) Sem rede: o Início abre a frio com a carreira do aparelho, e uma subrota (/elenco) também:",
-    frio && linha.endsWith(`RODADA ${antes.currentRound}`) && subrota && subrota.path === "/elenco" && !subrota.alerta, JSON.stringify({ linha, subrota }));
+    frio && linha.endsWith(`Rodada ${antes.currentRound}`) && subrota && subrota.path === "/elenco" && !subrota.alerta, JSON.stringify({ linha, subrota }));
 
   // 3) Rodada inteira sem rede.
   const r3 = await jogarRodadaV2(page);

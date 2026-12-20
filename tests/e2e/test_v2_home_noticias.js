@@ -55,7 +55,7 @@ const OUT = process.env.CAP_OUT || null;
       hoje: document.querySelector(".dy-day.is-today span")?.textContent || "", font: getComputedStyle(document.querySelector(".nh-q") || document.body).fontFamily };
   });
   check("2) Cabeçalho só com marca, sino e escudo (sem nome/ano); 'Notícias' 21 px com a contagem; data completa com ano · período; calendário de 7 colunas iguais:",
-    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 60 && topo.t === "Notícias" && topo.tSize === "21px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
+    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 72 && topo.t === "Notícias" && topo.tSize === "21px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
       && /^(Segunda|Terça|Quarta|Quinta|Sexta|Sábado|Domingo), \d{1,2} de [a-zç]+ de \d{4} · (Manhã|Tarde|Noite)$/.test(topo.sub) && topo.dias.length === 7 && new Set(topo.dias).size === 1 && /^[A-ZÁ][a-zá]{2}$/.test(topo.hoje) && !/Condensed/.test(topo.font),
     JSON.stringify(topo));
   const d1 = await p.evaluate(() => {
@@ -68,20 +68,16 @@ const OUT = process.env.CAP_OUT || null;
   });
   await varrer("01_pendente");
   const antes = (await serverCareer(p)).diario.dias[0].decisao.resposta;
-  await p.locator(".nh-hl .nh-opt").first().click();
-  await p.waitForSelector(".nh-confirm .nh-effect");
-  const efeito = await p.textContent(".nh-effect");
-  const botao = (await p.textContent(".nh-confirm .nh-act--main")).trim();
-  await p.waitForTimeout(500);
-  const semGravar = (await serverCareer(p)).diario.dias[0].decisao.resposta;
+  // AUDITORIA-TELAS-006 (TL-120): um toque decide; o toque duplo não grava duas vezes.
+  await p.locator(".nh-hl .nh-opt").first().dblclick();
+  await p.waitForSelector(".nh-done", { timeout: 20000 });
+  const umToque = { confirmar: await p.locator(".nh-confirm, .nh-effect").count(), erro: await p.locator(".nh-hl [role=alert]").count() };
   await varrer("02_escolhida");
   check("2a) Decisão do dia: título, 'Pendente', pergunta e as opções no próprio cartão (sem folha), no layout certo, visíveis na primeira dobra:",
     d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && !d1.folha && d1.opts.length >= 2 && d1.optH >= 44 && d1.dobra
       && (d1.opts.length > 2 || d1.opts.some((o) => o.length > 18) ? /nh-acts--col/.test(d1.layout) && d1.cols === 1 : /nh-acts--2/.test(d1.layout) && d1.cols === 2),
     JSON.stringify(d1));
-  check("2b) Escolher mostra o efeito real e 'Confirmar decisão' sem gravar no save:", efeito.length > 0 && botao === "Confirmar decisão" && antes === null && semGravar === null, JSON.stringify({ efeito, botao, antes, semGravar }));
-  await p.locator(".nh-confirm .nh-act--main").dblclick();
-  await p.waitForSelector(".nh-done", { timeout: 20000 });
+  check("2b) Um toque na opção decide, sem etapa 'Confirmar' (toque duplo, sem erro):", antes === null && umToque.confirmar === 0 && umToque.erro === 0, JSON.stringify({ antes, umToque }));
   const linha = await p.evaluate(() => ({ status: document.querySelector(".nh-hl .nh-status")?.textContent, l: document.querySelector(".nh-done-l")?.textContent,
     h: Math.round(document.querySelector(".nh-done").getBoundingClientRect().height), check: !!document.querySelector(".nh-done-ic svg"),
     aberto: !!document.querySelector(".nh-done-e"), btn: document.querySelector("button.nh-done-row")?.getAttribute("aria-expanded") }));

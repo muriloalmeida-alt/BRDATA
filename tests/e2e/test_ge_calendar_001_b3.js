@@ -26,8 +26,8 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, base } = require
   // 1) Início na pré-temporada.
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".home", { timeout: 30000 });
-  const fase = await page.evaluate(() => document.querySelector(".home-phase")?.textContent || "");
-  check("1) Início na pré-temporada mostra a semana: 'Pré-temporada · semana N de M':", /^Pré-temporada · semana \d+ de \d+$/.test(fase), fase);
+  const fase = await page.evaluate(() => document.querySelector(".nh-game-when")?.textContent || "");
+  check("1) Início na pré-temporada mostra a semana: 'Pré-temporada · semana N de M':", /Pré-temporada · semana \d+ de \d+$/.test(fase), fase);
 
   // 2) O calendário do ano, pelo motor.
   await globaisDoMotor(page);
@@ -58,9 +58,9 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, base } = require
   const pre = await page.evaluate(() => document.body.innerText);
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".home", { timeout: 30000 });
-  const linha = await page.evaluate(() => document.querySelector(".home-date")?.textContent || "");
+  const linha = await page.evaluate(() => document.querySelector(".nh-sec-r")?.textContent || "");
   check("3) Semana de 2 jogos: o Pré-jogo da v2 mostra 'Semana de 2 jogos' (Copa na quarta) e o Início, a data com a rodada:",
-    r3.cup && /Semana de 2 jogos/.test(pre) && /Copa do Brasil na quarta/.test(pre) && new RegExp(`^\\d{2} \\w{3} · RODADA ${r3.round}$`).test(linha), { r3, linha });
+    r3.cup && /Semana de 2 jogos/.test(pre) && /Copa do Brasil na quarta/.test(pre) && new RegExp(`· Rodada ${r3.round}$`).test(linha), { r3, linha });
 
   await browser.close();
   process.exit(ok ? 0 : 1);

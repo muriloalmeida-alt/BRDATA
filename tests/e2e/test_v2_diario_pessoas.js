@@ -1,7 +1,7 @@
 // DIARIO-PESSOAS-001 (18/12/2026) — rotinas de pessoas no diário, pela UI da v2:
 //  1) Atleta com 4 jogos no banco: a decisão do dia no Início é a conversa
 //     (pergunta com o nome e a moral; opções apoiar, prometer, deixar).
-//  2) "Conversar e apoiar" + "Confirmar decisão": a moral sobe no save, a
+//  2) "Conversar e apoiar" (um toque decide): a moral sobe no save, a
 //     conversa da rodada fica gasta e a decisão vira "Resolvida" com a opção.
 //  3) Renovação: com contrato vencendo, a decisão oferece 2/3 anos pelo
 //     salário sugerido; confirmar grava o contrato novo no save.
@@ -62,16 +62,15 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
 
   // 2) Confirmar "Conversar e apoiar".
   await p.locator(".nh-opt", { hasText: "Conversar e apoiar" }).click();
-  await p.waitForSelector(".nh-confirm .nh-effect");
-  const efeito = (await p.textContent(".nh-effect")).trim();
-  await p.click(".nh-confirm .nh-act--main");
   await p.waitForSelector(".nh-done");
+  await p.click("button.nh-done-row");
+  const efeito = ((await p.textContent(".nh-done-e")) || "").trim();
   const feito = (await p.textContent(".nh-hl")).trim();
   const s2 = await serverCareer(p);
   const at = s2.squad.find((x) => String(x.id) === a.id);
   const resp = s2.diario.dias.find((e) => e.decisao.tema === "conversa").decisao.resposta;
-  check("2) Confirmar 'Conversar e apoiar': moral sobe no save (+12), conversa da rodada gasta, resposta do técnico:",
-    /moral de .* sobe \(\+12\)/.test(efeito) && at.morale === a.moral + 12 && at.lastTalkRound === s2.currentRound && resp && resp.por === "tecnico" && resp.opcao === "apoiar" && /Resolvida/.test(feito) && feito.includes("Conversar e apoiar") && !/Decidido por/.test(feito),
+  check("2) Um toque em 'Conversar e apoiar': moral sobe no save (+12) e o detalhe mostra a moral nova, conversa da rodada gasta, resposta do técnico:",
+    new RegExp(`Moral: ${a.moral + 12}\\.`).test(efeito) && at.morale === a.moral + 12 && at.lastTalkRound === s2.currentRound && resp && resp.por === "tecnico" && resp.opcao === "apoiar" && /Resolvida/.test(feito) && feito.includes("Conversar e apoiar") && !/Decidido por/.test(feito),
     JSON.stringify({ efeito, feito, moral: at.morale, antes: a.moral, last: at.lastTalkRound, resp }));
 
   // 3) Renovação.
@@ -82,8 +81,6 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
   const op = d3.find((t) => /^Renovar por \d anos$/.test(t));
   if (op) {
     await p.locator(".nh-opt", { hasText: op }).click();
-    await p.waitForSelector(".nh-confirm .nh-effect");
-    await p.click(".nh-confirm .nh-act--main");
     await p.waitForSelector(".nh-done");
   }
   const s3 = await serverCareer(p);
