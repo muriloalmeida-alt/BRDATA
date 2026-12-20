@@ -53,7 +53,7 @@ const { newCareer, noMotor, jogarRodadaV2, pelaNavegacao, inicioPronto } = requi
   // completo" abre o Extrato da v2 (fase 9) com todos os lançamentos.
   const r2a = r1.tx;
   await v2.click('.fn-ledger ~ a.tb-more[href="/extrato"]');
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Cada movimento conta.", null, { timeout: 15000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Extrato", null, { timeout: 15000 });
   const r2 = await v2.evaluate(() => [...document.querySelectorAll(".wk-item dt")].map((d) => d.textContent.split(" · ").slice(1).join(" · ")));
   const rounds = await v2.locator(".wk-sec .kicker-caps", { hasText: "Rodada" }).count();
   await v2.goBack(); await v2.waitForSelector(".fn-cash", { timeout: 10000 });

@@ -33,7 +33,7 @@ const { carreiraV2, signup, ensureDailyClaimed, globaisDoMotor, saveNoServidor, 
   // Vender e emprestar ficam na tela "A temporada em números" da ficha.
   const ficha = async (id) => {
     await page.goto(base + `/elenco/ficha?id=${encodeURIComponent(id)}&tela=numeros`, { waitUntil: "domcontentloaded" });
-    await h1("A temporada em números.");
+    await h1("Estatísticas do jogador");
   };
   const titulos = () => page.evaluate(() => [...document.querySelectorAll(".row-title")].map((t) => t.textContent));
 

@@ -139,7 +139,7 @@ const base = "http://localhost:8787";
   await v2.waitForSelector("#cc-t");
   const sheet3 = await v2.evaluate(() => [...document.querySelectorAll('[role="dialog"] .wk-item dt')].map((d) => d.textContent));
   await v2.click('[role="dialog"] .sp-sheet-cta');
-  await v2.waitForFunction(() => ["Reforço contratado.", "Sua vez de falar."].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });
+  await v2.waitForFunction(() => ["Reforço contratado.", "Coletiva"].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });
   const s3 = await serverCareer(v2);
   // Economia v5: o primeiro débito é a entrada gravada na proposta; antes, a
   // 1ª de 2 parcelas.
@@ -165,7 +165,7 @@ const base = "http://localhost:8787";
 
   // 5) Colocar à venda pela ficha.
   const sell = s4.squad.filter((p) => p.origin === "principal" && p.id !== prep.a.id)[2];
-  await go(`/elenco/ficha?id=${encodeURIComponent(sell.id)}&tela=numeros`, "A temporada em números.");
+  await go(`/elenco/ficha?id=${encodeURIComponent(sell.id)}&tela=numeros`, "Estatísticas do jogador");
   await v2.locator("button.pr-row", { hasText: "Colocar à venda" }).click();
   await v2.waitForSelector("#ls-t");
   await at360("anunciar");
@@ -193,7 +193,7 @@ const base = "http://localhost:8787";
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForSelector("#cv-t");
   await v2.click('[role="dialog"] .sp-sheet-cta');
-  await v2.waitForFunction(() => ["Venda concluída.", "Sua vez de falar."].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });
+  await v2.waitForFunction(() => ["Venda concluída.", "Coletiva"].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });
   const s6 = await serverCareer(v2);
   check("6) Recusar só uma proposta mantém o anúncio; escolher outra → confirmar → vendido, caixa +1ª parcela:",
     after1.join() === "lo2" && !s6.squad.some((p) => p.id === sell.id) && s6.finances.cash === cash6 + 2000000 && !(s6.pendingListings || []).some((l) => l.id === l5.id),

@@ -3,7 +3,6 @@
 // barra ou percentual), "Ver classificação", outros objetivos e
 // temporadas anteriores (decisões de 01/11). Só leitura.
 import type { BoardModel } from "../domain/board.ts";
-import { Wordmark } from "../ui/components.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack, goBackTo } from "../ui/router.tsx";
 import "./table.css";
@@ -12,15 +11,14 @@ import "./board.css";
 
 export function Board({ m }: { m: BoardModel }) {
   return (
-    <div className="bd">
+    <div className="bd tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
-        <Wordmark />
+        <span className="sub-head-ctx">Clube</span>
         <span />
       </header>
-      <h1 className="cal-title">Diretoria</h1>
-      <span className="tb-bar cal-bar" aria-hidden="true" />
-      <p className="cal-lead">O que o clube espera.</p>
+      <h1 className="screen-title">Diretoria</h1>
+      <p className="screen-sub">Metas e objetivos da diretoria.</p>
 
       <dl className="bd-list">
         <div className="bd-item">

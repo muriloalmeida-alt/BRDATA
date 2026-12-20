@@ -38,7 +38,7 @@ export function Athlete({ m, team, tab, compare }: { m: AthleteModel; team: Team
   const q = `${BASE}/atleta?id=${encodeURIComponent(m.id)}`;
   const sub = tab === "atributos" ? `${m.name} · ${m.own ? "seu elenco" : "outro clube"}` : m.own ? "Seu elenco" : "Jogador de outro clube";
   return (
-    <div className="home dy at">
+    <div className="home dy at tl">
       <Head title={tab === "atributos" ? "Atributos" : tab === "comparar" ? "Comparar" : "Perfil do atleta"} sub={sub} />
       <main className="home-main">
         {tab === "geral" && (<>

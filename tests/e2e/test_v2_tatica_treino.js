@@ -153,7 +153,7 @@ const base = "http://localhost:8787";
   await go("/");
   await v2.waitForSelector(".home", { timeout: 20000 });
   await pelaNavegacao(v2, "/treino");
-  await waitH1("Prepare a semana.");
+  await waitH1("Treino da semana");
   const week = await v2.evaluate(() => [...document.querySelectorAll(".pr-row")].map((r) => [r.querySelector(".row-title").textContent, r.querySelector(".pr-val")?.textContent || "", r.tagName]));
   await at360("treino");
   await v2.locator("button.pr-row", { hasText: "Segunda" }).click();

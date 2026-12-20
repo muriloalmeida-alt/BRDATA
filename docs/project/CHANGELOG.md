@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.39.0  (AUDITORIA-TELAS-006 ciclo 8, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 8** (aprovado pelo
+  Murilo em 20/12/2026): todas as telas P1 e P2 restantes num ciclo só
+  (clube, finanças, olheiros, comissão, CT, parceiros, conquistas,
+  ranking, loja, configurações, ajuda, perfil e histórico do treinador,
+  ficha/atributos/comparação de jogador, treino, evolução, calendário,
+  diretoria, copas, ligas, estatísticas e confronto). Classe .tl em
+  todas as telas e folhas, sem a barrinha dourada, títulos objetivos sem
+  ponto final e sem subtítulos-slogan; Calendário e Diretoria com título
+  e linha de contexto. Com isso, todo o índice (P0, P1 e P2) está no
+  padrão. Sem mudança de regra do jogo nem de save.
+
 ### 2026-12-20 — v13.38.0  (AUDITORIA-TELAS-006 ciclo 7, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 7** (aprovado pelo

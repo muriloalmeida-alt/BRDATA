@@ -25,7 +25,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2
   const writes = [];
   v2.on("request", (r) => { if (r.url().includes("/api/career") && r.method() !== "GET") writes.push(r.method()); });
   const read = () => v2.evaluate(() => ({
-    path: location.pathname, title: document.querySelector(".cal-title").textContent, lead: document.querySelector(".cal-lead").textContent,
+    path: location.pathname, title: document.querySelector(".screen-title").textContent, lead: document.querySelector(".screen-sub").textContent,
     items: [...document.querySelectorAll(".bd-item")].map((i) => [...i.querySelectorAll("dd")].map((d) => d.textContent)),
     objectives: document.querySelectorAll("#bd-obj ~ ul .bd-row").length,
     history: [...document.querySelectorAll("#bd-hist ~ ul .bd-row")].map((r) => r.textContent),
@@ -39,7 +39,7 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2
   await v2.waitForSelector(".bd-list", { timeout: 10000 });
   const pre = await read();
   check("1) Início → Diretoria (pré-temporada): meta igual à da versão atual e 'Temporada ainda não começou', sem barra nem %:",
-    pre.path === "/diretoria" && pre.title === "Diretoria" && pre.lead === "O que o clube espera." && pre.items[0][0] === goal
+    pre.path === "/diretoria" && pre.title === "Diretoria" && pre.lead === "Metas e objetivos da diretoria." && pre.items[0][0] === goal
       && pre.items[1][0] === "Temporada ainda não começou" && pre.items[1].length === 1 && !/%|confian/i.test(pre.text), JSON.stringify(pre.items));
 
   // 2) Depois de 1 rodada: posição e "Dentro da meta" pelo critério da versão atual.

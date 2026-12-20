@@ -40,7 +40,7 @@ function Picker({ id, label, value, options, onPick }: { id: string; label: stri
     <span className="pr-label" id={`${id}-l`}>{label}</span>
     <button type="button" className="pr-select" aria-labelledby={`${id}-l`} aria-haspopup="dialog" onClick={() => setOpen(true)}><span>{cur ? cur.label : "Selecionar"}</span><IconChevron className="pr-select-ico" /></button>
     {open && (
-      <Sheet labelledBy={`${id}-t`} onDismiss={() => setOpen(false)}>
+      <Sheet className="tl" labelledBy={`${id}-t`} onDismiss={() => setOpen(false)}>
         <h2 id={`${id}-t`} className="sheet-title">{label}</h2>
         <div className="sheet-list" role="radiogroup" aria-labelledby={`${id}-t`}>
           {options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={`sheet-opt pr-opt${o.id === value ? " is-on" : ""}`} onClick={() => { setOpen(false); onPick(o.id); }}><span>{o.label}</span>{o.id === value && <IconCheck className="sheet-check" />}</button>)}
@@ -57,10 +57,9 @@ export function CupScreen({ career, teamById, phase }: { career: Career; teamByI
   const eds = buildCupEditions(career, teamById);
   const back = `${BASE}/jogos`;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Jogos" back={back} />
-      <h1 className="screen-title">{m.title}</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">{m.title.replace(/\.$/, "")}</h1>
       <p className="screen-sub">{m.sub}</p>
       {m.phases.length > 0 && <section className="wk-sec pr-pad"><Picker id="cp-f" label="Fase" value={m.phase || ""} options={m.phases} onPick={(id) => navigate(`${BASE}/copa?fase=${id}`, { replace: true })} /></section>}
       {m.tie && (
@@ -94,11 +93,9 @@ export function StatsScreen({ career, teamById, scope, period }: { career: Caree
   const go = (s: StatsScope, p: StatsPeriod) => navigate(`${BASE}/estatisticas?escopo=${s}&periodo=${p}`, { replace: true });
   const back = `${BASE}/jogos`;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Jogos" back={back} />
-      <h1 className="screen-title">O jogo em números.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Consulte os dados da competição.</p>
+      <h1 className="screen-title">Estatísticas</h1>
       <div className="pr-tabs sp-tabs2" role="tablist" aria-label="Escopo">
         {([["time", "Meu time"], ["campeonato", "Campeonato"]] as const).map(([s, l]) => <button key={s} type="button" role="tab" aria-selected={scope === s} className={`pr-tab${scope === s ? " is-on" : ""}`} onClick={() => go(s, period)}>{l}</button>)}
       </div>
@@ -123,10 +120,9 @@ export function StatsScreen({ career, teamById, scope, period }: { career: Caree
 export function H2HScreen({ career, teamById, oppId, back }: { career: Career; teamById: TeamById; oppId: string; back: string }) {
   const m = buildH2H(career, teamById, oppId);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Retrospecto" back={back} />
-      <h1 className="screen-title">O histórico do duelo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Histórico do confronto</h1>
       <p className="screen-sub">{m.me.name} × {m.opp.name}.</p>
       <section className="wk-sec" aria-labelledby="h2-c"><h2 className="kicker-caps" id="h2-c">Confrontos diretos</h2>
         <Rows rows={[{ label: "Vitórias", value: String(m.v) }, { label: "Empates", value: String(m.e) }, { label: "Derrotas", value: String(m.d) }]} />
@@ -148,10 +144,9 @@ export function AwardsScreen({ career, teamById, year }: { career: Career; teamB
   const s = m.season;
   const prize = (p: { name: string; club: string; value: string; mine: boolean } | null) => (p ? `${p.name} (${p.club}) · ${p.value}${p.mine ? " ★" : ""}` : "—");
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={back} />
-      <h1 className="screen-title">{s ? "Quem fez a diferença." : "Premiações vêm aí."}</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Premiações</h1>
       <p className="screen-sub">Prêmios da temporada.</p>
       {s ? (<>
         <section className="wk-sec pr-pad"><Picker id="aw-t" label="Temporada" value={String(m.year)} options={m.years.map((y) => ({ id: String(y), label: String(y) }))} onPick={(id) => navigate(`${BASE}/premiacoes?ano=${id}`, { replace: true })} /></section>
@@ -222,7 +217,7 @@ export function ContinentalScreen({ copa, fase }: { copa: string | null; fase: s
   if (st.kind === "error") return <div className="state" role="alert">Não foi possível carregar as copas.<button className="state-btn" onClick={() => setN((x) => x + 1)}>Tentar novamente</button></div>;
   const v = st.v;
   if (!v) return (
-    <div className="wk pr"><Head ctx="Jogos" back={back} /><h1 className="screen-title">Copas continentais.</h1><span className="tb-bar" aria-hidden="true" />
+    <div className="wk pr tl"><Head ctx="Jogos" back={back} /><h1 className="screen-title">Copas continentais</h1>
       <p className="screen-sub">Nenhuma edição no seu save ainda. As copas começam com a temporada delas no calendário do mundo.</p></div>
   );
   const cups = v.confederacoes.flatMap((c) => c.copas.map((cp) => ({ ...cp, confed: c })));
@@ -230,10 +225,9 @@ export function ContinentalScreen({ copa, fase }: { copa: string | null; fase: s
   const ph = cur ? (cur.fases.find((f) => f.id === fase) || cur.fases.find((f) => f.id === defaultPhase(cur)) || null) : null;
   const go = (c: string, f?: string | null) => navigate(`${BASE}/continental?copa=${encodeURIComponent(c)}${f ? `&fase=${encodeURIComponent(f)}` : ""}`, { replace: true });
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Jogos" back={back} />
-      <h1 className="screen-title">{cur ? cur.nome : "Copas continentais"}{cur && cur.confed.rotuloAno ? ` ${cur.confed.rotuloAno}` : ""}.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">{cur ? cur.nome : "Copas continentais"}{cur && cur.confed.rotuloAno ? ` ${cur.confed.rotuloAno}` : ""}</h1>
       <p className="screen-sub">{cur ? (cur.campeao ? `Campeão: ${cur.campeao.nome}${cur.campeao.meu ? " ★" : ""}` : cur.souParticipante ? "Seu clube está nesta copa." : "Seu clube não está nesta copa.") : "Sem edição em andamento."}</p>
       {cups.length > 0 && (
         <section className="wk-sec pr-pad">
@@ -285,17 +279,16 @@ export function WorldScreen({ pais, liga }: { pais: string | null; liga: string 
   if (st.kind === "error") return <div className="state" role="alert">Não foi possível carregar as ligas.<button className="state-btn" onClick={() => setN((x) => x + 1)}>Tentar novamente</button></div>;
   const v = st.v;
   if (!v || !v.paises.length) return (
-    <div className="wk pr"><Head ctx="Jogos" back={back} /><h1 className="screen-title">Ligas do mundo.</h1><span className="tb-bar" aria-hidden="true" />
+    <div className="wk pr tl"><Head ctx="Jogos" back={back} /><h1 className="screen-title">Ligas do mundo</h1>
       <p className="screen-sub">O mundo não está ligado neste save.</p></div>
   );
   const p = v.paises.find((x) => x.codigo === pais) || v.paises[0];
   const l = p.ligas.find((x) => x.id === liga) || p.ligas[0];
   const go = (c: string, lg?: string) => navigate(`${BASE}/mundo?pais=${encodeURIComponent(c)}${lg ? `&liga=${encodeURIComponent(lg)}` : ""}`, { replace: true });
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Jogos" back={back} />
-      <h1 className="screen-title">{l.nome}.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">{l.nome}</h1>
       <p className="screen-sub">{p.nome} · {l.fase ? `${l.fase} · ` : ""}{l.jogados} jogos disputados</p>
       <section className="wk-sec pr-pad">
         <Picker id="wd-p" label="País" value={p.codigo} options={v.paises.map((x) => ({ id: x.codigo, label: x.nome }))} onPick={(id) => go(id)} />

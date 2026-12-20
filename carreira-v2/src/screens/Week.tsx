@@ -87,7 +87,6 @@ export function WeekDone({ clubName, mode, onAdvanced, onExpired }: {
     <div className="wk tl">
       <SubHead ctx="Semana" />
       <h1 className="screen-title">{m.title}</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">{m.sub}</p>
 
       {m.friendly && (
@@ -153,10 +152,8 @@ export function FriendlyPre({ m, onChanged, onExpired }: { m: FriendlyModel; onC
   const canStart = !!m.chosen && !busy;
   return (
     <div className="wk am tl">
-      <SubHead ctx="Amistoso" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">Entre em campo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Prepare seu time para o amistoso.</p>
+      <SubHead ctx="Início" back={() => goBack(`${BASE}/`)} />
+      <h1 className="screen-title">Amistoso</h1>
 
       <section className="wk-sec" aria-labelledby="am-k">
         <h2 className="kicker-caps" id="am-k">Amistoso</h2>
@@ -227,7 +224,7 @@ export function SkipToMatch({ info }: { info: SkipInfo }) {
   return (<>
     <button type="button" className="text-btn home-skip" onClick={() => (info.friendlies ? setAsk(true) : go())}>Avançar até o próximo jogo</button>
     {ask && (
-      <Sheet alert labelledBy="sk-t" describedBy="sk-d" onDismiss={() => setAsk(false)}>
+      <Sheet className="tl" alert labelledBy="sk-t" describedBy="sk-d" onDismiss={() => setAsk(false)}>
         <h2 id="sk-t" className="sheet-title">Pular {info.friendlies === 1 ? "o amistoso" : "os amistosos"}?</h2>
         <p id="sk-d" className="wk-sheet-text">Avançar até o próximo jogo passa {info.weeks} {info.weeks === 1 ? "semana" : "semanas"} de uma vez. {info.friendlies === 1 ? "O amistoso do caminho não será jogado." : `Os ${info.friendlies} amistosos do caminho não serão jogados.`}</p>
         <button type="button" className="cta" data-autofocus onClick={() => setAsk(false)}>Voltar</button>
@@ -240,10 +237,9 @@ export function SkipToMatch({ info }: { info: SkipInfo }) {
 // ---------- Notícias ----------
 export function News({ m }: { m: NewsModel }) {
   return (
-    <div className="wk nw">
+    <div className="wk nw tl">
       <SubHead ctx="Notícias" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">Nos bastidores.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Bastidores</h1>
       <p className="screen-sub">{m.sub}</p>
 
       <section className="wk-sec" aria-labelledby="nw-sq">

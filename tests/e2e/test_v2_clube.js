@@ -57,7 +57,7 @@ const base = "http://localhost:8787";
     JSON.stringify(hub));
 
   // 2) Comissão.
-  await go("/comissao", "Fortaleça a comissão.");
+  await go("/comissao", "Comissão técnica");
   await v2.waitForSelector(".pr .cal-foot .cta");
   await at360("comissao");
   await v2.click(".pr .cal-foot .cta");
@@ -96,7 +96,7 @@ const base = "http://localhost:8787";
 
   // 4) Patrocínios.
   await put(`c.sponsorship.master = null; c.sponsorProposals.master = null;`);
-  await go("/patrocinios", "Novas parcerias.");
+  await go("/patrocinios", "Propostas de parceria");
   await v2.waitForSelector('[aria-labelledby="sp-master"] button.pr-row', { timeout: 30000 });
   await at360("patrocinios");
   const props = await v2.evaluate(() => [...document.querySelectorAll('[aria-labelledby="sp-master"] button.pr-row .row-title')].map((t) => t.textContent));
@@ -113,7 +113,7 @@ const base = "http://localhost:8787";
   await go("/financas");
   await v2.waitForSelector(".fn-cash", { timeout: 20000 });
   await v2.click('a.tb-more[href="/extrato"]');
-  await waitH1("Cada movimento conta.");
+  await waitH1("Extrato");
   await at360("extrato");
   const filters = await v2.evaluate(() => [...document.querySelectorAll(".cl-filters .pr-seg-btn")].map((b) => b.textContent));
   await v2.locator(".cl-filters .pr-seg-btn", { hasText: "Estádio" }).click();
@@ -122,7 +122,7 @@ const base = "http://localhost:8787";
     filters[0] === "Tudo" && filters.includes("Estádio") && filters.includes("Cota de TV") && est.length >= 1 && est.every((t) => t.startsWith("Estádio · ")), JSON.stringify({ filters, est }));
 
   // 6) Olheiros.
-  await go("/olheiros", "Amplie seu alcance.");
+  await go("/olheiros", "Olheiros");
   await at360("olheiros");
   await v2.locator("a.pr-row", { hasText: "Contratar olheiro" }).click();
   await waitH1("Contratar olheiro");
@@ -131,11 +131,11 @@ const base = "http://localhost:8787";
   await v2.waitForSelector("#oh-t");
   await v2.click('[role="alertdialog"] .sp-sheet-cta');
   await v2.waitForSelector(".pr-ok", { timeout: 30000 });
-  await go("/olheiros/missao", "Planeje a missão.");
+  await go("/olheiros/missao", "Missão de observação");
   await v2.locator('[aria-labelledby="ms-d"] .pr-seg-btn', { hasText: "Curta" }).click();
   await at360("missao");
   await v2.click(".pr .cal-foot .cta");
-  await waitH1("Olheiro em campo.");
+  await waitH1("Missão enviada");
   const s6 = await serverCareer(v2);
   const sc = (s6.scouts || []).find((s) => s.marketId === "r_moura");
   check("6) Olheiros: contratar (com confirmação) e mandar em missão (região do especialista, curta = 2 rodadas):",
@@ -143,12 +143,12 @@ const base = "http://localhost:8787";
 
   // 7) Relatórios → base.
   await put(`c.scoutMissionProspects = [{ id: "pp1", name: "Kauã Souza", group: "F", age: 16, overall: 41, atk: 45, def: 30, phys: 60, potential: 80, potRange: { lo: 76, hi: 82 }, foundRegion: "norte", scoutName: "R. Moura", scoutNote: "Promissor.", wage: 2000, value: 100000, contractUntil: c.seasonYear + 3, report: { recommendation: "Promover já", strength: "físico", weakness: "defesa" } }];`);
-  await go("/olheiros/relatorios", "Veja os prospectos.");
+  await go("/olheiros/relatorios", "Relatórios de observação");
   await at360("relatorios");
   await v2.locator("a.pr-row", { hasText: "Ver jogador" }).click();
-  await waitH1("K. Souza.");
+  await waitH1("K. Souza");
   await v2.click(".pr .cal-foot .cta");
-  await waitH1("Bem-vindo à base.");
+  await waitH1("Promovido à base");
   const s7 = await serverCareer(v2);
   await go("/base", "Categorias de base");
   await v2.locator(".pr-tab", { hasText: "Sub-17" }).click();
@@ -162,7 +162,7 @@ const base = "http://localhost:8787";
     const clubs = Object.keys(c.leagueSquads).filter((id) => id !== String(c.clubId));
     const mk = (i) => { const p = c.leagueSquads[clubs[i]][0]; return { id: "sg" + i, playerId: p.id, playerName: p.name, clubId: clubs[i], clubName: "Clube " + i, subpos: "MEI", overall: p.overall, age: p.age, value: p.value, potLo: 70, potHi: 74 }; };
     c.scoutSuggestions = [mk(0), mk(1)]; return c.scoutSuggestions.map((s) => s.playerId);`);
-  await go("/olheiros/indicacoes", "Indicações dos olheiros.");
+  await go("/olheiros/indicacoes", "Indicações");
   await v2.waitForFunction(() => !document.querySelector(".mk-window.is-closed") && document.querySelectorAll(".cl-actions").length === 2, null, { timeout: 30000 });
   await at360("indicacoes");
   await v2.locator(".cl-actions >> nth=1").locator("button", { hasText: "Recusar" }).click();

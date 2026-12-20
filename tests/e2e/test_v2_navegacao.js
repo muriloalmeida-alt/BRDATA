@@ -70,7 +70,7 @@ const { newCareer } = require("./_v2_carreira");
   await v2.click(".home-head .home-club");
   await v2.waitForURL(/\/clube$/);
   check("3) Clube: aberta pela linha e pelo escudo do Início; Gestão / Elenco e mercado / Estrutura; Diretoria → 'Voltar ao clube' volta para a tela Clube:",
-    clube.h1 === "Seu clube." && clube.secs.join("|") === "Gestão|Elenco e mercado|Estrutura" && clube.rows.includes("Diretoria") && clube.rows.includes("Finanças") && clube.rows.includes("Mercado") && clube.rows.includes("Estádio"),
+    clube.h1 === "Clube" && clube.secs.join("|") === "Gestão|Elenco e mercado|Estrutura" && clube.rows.includes("Diretoria") && clube.rows.includes("Finanças") && clube.rows.includes("Mercado") && clube.rows.includes("Estádio"),
     JSON.stringify(clube));
 
   // 4) Mais.

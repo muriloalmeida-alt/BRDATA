@@ -105,7 +105,7 @@ const { newCareer, noMotor, jogarRodadaV2 } = require("./_v2_carreira");
   const other = v2.locator(".tb-row:not(.is-me)").first();
   const otherName = await other.locator(".tb-name").textContent();
   await other.click();
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Conheça o adversário.", null, { timeout: 15000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Elenco do clube", null, { timeout: 15000 });
   const roster = await v2.evaluate(() => ({ path: location.pathname, name: document.querySelector(".wk-item dt").textContent, players: document.querySelectorAll(".sp-player").length }));
   check("8) Toque no clube abre o elenco dele na v2 (nome, elenco):", roster.path === "/clube-elenco" && roster.name === otherName && roster.players >= 11, JSON.stringify({ roster, otherName }));
 

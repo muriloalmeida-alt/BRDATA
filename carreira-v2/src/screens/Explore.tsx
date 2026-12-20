@@ -129,7 +129,7 @@ export function Explore({ career, teamById, q0 }: { career: Career; teamById: Te
   const home = useMemo(() => exploreHome(career, teamById), [career, teamById]);
   const typing = q.trim().length > 0 && q.trim().length < SEARCH_MIN;
   return (
-    <div className="home dy at">
+    <div className="home dy at tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/mais`)} aria-label="Voltar"><IconBack /></button>
         <span className="sub-head-ctx">Mais</span>
@@ -173,7 +173,7 @@ const ROW_ICON = { elenco: IconUsers, transferencias: IconMail, jogos: IconCalen
 export function ClubPage({ career, teamById, id }: { career: Career; teamById: TeamById; id: string }) {
   const m = buildClubPage(career, teamById, id);
   return (
-    <div className="home dy at">
+    <div className="home dy at tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/explorar`)} aria-label="Voltar"><IconBack /></button>
         <span className="sub-head-ctx">Clube</span>

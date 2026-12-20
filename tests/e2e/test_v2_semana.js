@@ -136,7 +136,7 @@ const base = "http://localhost:8787";
   const s3 = await serverCareer(v2);
   const slot = s3.calendar.friendlies.find((f) => f.wi === w3.wi);
   check("3) Amistoso: 'Avançar' e 'Jogar o amistoso agora'; 3 convites (1º marcado), escolha gravada, partida 'Amistoso' sem 'Ver tabela', Continuar → semana com placar; save: jogado, +1 semana, rodada igual:",
-    /^BUTTON:Avançar/.test(cta3[0]) && cta3[1] === "Jogar o amistoso agora" && cta3[2] === "/amistoso" && am.h1 === "Entre em campo." && am.opts.length === 3 && am.opts[0][1] === "true"
+    /^BUTTON:Avançar/.test(cta3[0]) && cta3[1] === "Jogar o amistoso agora" && cta3[2] === "/amistoso" && am.h1 === "Amistoso" && am.opts.length === 3 && am.opts[0][1] === "true"
       && chosen === w3.friendly.invites[1] && kicker === "Amistoso" && !rs.links.includes("Ver tabela") && wk3.url === "/semana" && wk3.secs[0] === "Amistoso"
       && slot.played === true && slot.result && wk3.score === `Flamengo ${slot.result.gh} × ${slot.result.ga} ${am.opts[1][0]}` && s3.calendar.idx === w3.wi + 1 && s3.currentRound === w3.round,
     JSON.stringify({ cta3, am, chosen, invites: w3.friendly.invites, kicker, rs, wk3, slot, idx: s3.calendar.idx }));

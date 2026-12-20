@@ -2,7 +2,7 @@
 // real do Mercado, em vez de comprar na hora.
 // Lote L3c (12/11/2026, plano "testes sem a tela antiga"): antes pelo menu e
 // pelos diálogos da tela antiga (#btnOpenCommission, ícone "Mercado:",
-// #btnOfferConfirm). Agora pela tela "Fortaleça a comissão." da v2
+// #btnOfferConfirm). Agora pela tela "Comissão técnica" da v2
 // (/comissao): contratar, a sugestão de Mercado com "Fazer proposta", que
 // leva a "Proposta de compra" (a proposta real), e enviar.
 // O diálogo intermediário da tela antiga (item 1b) não existe na v2: o
@@ -24,7 +24,7 @@ const { carreiraV2, signup, ensureDailyClaimed, noMotor, saveNoServidor, base } 
 
   // Contrata a comissão técnica pela tela da v2.
   await page.goto(base + "/comissao", { waitUntil: "domcontentloaded" });
-  await h1("Fortaleça a comissão.");
+  await h1("Comissão técnica");
   await page.locator(".cal-foot .cta, .wk-foot .cta, button.cta", { hasText: "Contratar comissão técnica" }).click();
   await page.locator('[role="alertdialog"] button, [role="dialog"] button', { hasText: "Contratar" }).first().click();
   await page.waitForSelector("#cm-g", { timeout: 20000 });
@@ -40,7 +40,7 @@ const { carreiraV2, signup, ensureDailyClaimed, noMotor, saveNoServidor, base } 
     }
   });
   await page.goto(base + "/comissao", { waitUntil: "domcontentloaded" });
-  await h1("Fortaleça a comissão.");
+  await h1("Comissão técnica");
   await page.waitForSelector("#cm-g", { timeout: 20000 });
   const sug = await page.evaluate(() => {
     const box = [...document.querySelectorAll(".cl-sug")].find((b) => (b.querySelector(".cl-sug-t") || {}).textContent === "Mercado");

@@ -133,11 +133,11 @@ const base = "http://localhost:8787";
   await v2.click('.tabbar .tab[href$="/mais"]');
   await v2.waitForURL(/\/mais$/);
   await v2.click('.hb-row[href$="/perfil"]');
-  await waitH1("Perfil do treinador.");
+  await waitH1("Perfil do treinador");
   const p4 = await v2.evaluate(() => ({ name: document.querySelector(".cp-name").textContent, role: document.querySelector(".cp-role").textContent, rep: document.querySelector(".wk-item dd").textContent }));
   await at360("perfil");
   await v2.click('.row[href$="/historico"]');
-  await waitH1("Sua história no jogo.");
+  await waitH1("Histórico da carreira");
   const h4 = await v2.evaluate(() => [...document.querySelectorAll(".nw-item")].map((i) => i.textContent));
   await at360("historico");
   check("4) Perfil (pelo Mais) e Histórico: nome, 'Treinador do <novo clube>', reputação com status; passagem anterior com o motivo da saída:",

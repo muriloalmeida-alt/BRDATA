@@ -90,7 +90,7 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
   );
   const step = view.step;
   const sheets = leave && (
-    <Sheet alert labelledBy="pj-lv" describedBy="pj-lvd" onDismiss={() => setLeave(null)} className="tl">
+    <Sheet className="tl" alert labelledBy="pj-lv" describedBy="pj-lvd" onDismiss={() => setLeave(null)}>
       <h2 id="pj-lv" className="sheet-title">Sair do pós-jogo?</h2>
       <p id="pj-lvd" className="wk-sheet-text">A rodada já está salva. O que ainda falta (perna da Copa ou proposta pendente) pode não ser mostrado agora.</p>
       {/* AUDITORIA-TELAS-006 (TL-137): folha curta; voltar sem destaque verde indevido. */}

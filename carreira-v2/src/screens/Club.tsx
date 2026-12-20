@@ -41,7 +41,7 @@ function Foot({ back = CLUBE, label = "Voltar ao clube", children }: { back?: st
 // Confirmação (alertdialog), mesmo padrão das fases 7 e 8.
 function Confirm({ id, title, text, ok, cancel = "Cancelar", danger, busy, onOk, onClose, children }: { id: string; title: string; text: string; ok: string; cancel?: string; danger?: boolean; busy: boolean; onOk: () => void; onClose: () => void; children?: React.ReactNode }) {
   return (
-    <Sheet alert labelledBy={`${id}-t`} describedBy={`${id}-d`} onDismiss={busy ? undefined : onClose}>
+    <Sheet className="tl" alert labelledBy={`${id}-t`} describedBy={`${id}-d`} onDismiss={busy ? undefined : onClose}>
       <h2 id={`${id}-t`} className="sheet-title">{title}</h2>
       <p id={`${id}-d`} className="wk-sheet-text">{text}</p>
       {children}
@@ -77,11 +77,9 @@ export function StaffScreen({ onChanged }: { onChanged: () => Promise<void> | vo
   const [ask, setAsk] = useState<null | "hire" | "fire">(null);
   const done = async (t: string) => { setAsk(null); a.setMsg(t); await onChanged(); reload(); };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Clube" back={CLUBE} />
-      <h1 className="screen-title">Fortaleça a comissão.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Profissionais que trabalham com você.</p>
+      <h1 className="screen-title">Comissão técnica</h1>
       <Loading data={data}>{() => {
         const s = data as Staff;
         return (<>
@@ -132,7 +130,6 @@ export function StadiumScreen({ work, onChanged }: { work: string | null; onChan
         const done = s.melhorias.filter((x) => x.estado === "concluida");
         if (u) return (<>
           <h1 className="screen-title">Obra do estádio</h1>
-          <span className="tb-bar" aria-hidden="true" />
           <section className="wk-sec" aria-labelledby="ob-s"><h2 className="kicker-caps" id="ob-s">Melhoria selecionada</h2>
             <p className="wk-note cl-lead">{u.nome}</p>
             <Rows rows={[{ label: "Custo", value: moneyShort(u.custo) }, { label: "Prazo", value: `${u.rodadas} rodadas` }, ...(u.lugares ? [{ label: "Lugares a mais", value: u.lugares.toLocaleString("pt-BR") }] : []), { label: "Situação", value: WORK_STATE[u.estado] }]} />
@@ -154,7 +151,6 @@ export function StadiumScreen({ work, onChanged }: { work: string | null; onChan
         </>);
         return (<>
           <h1 className="screen-title">Estádio</h1>
-          <span className="tb-bar" aria-hidden="true" />
           <section className="wk-sec"><Rows rows={[{ label: "Nome do estádio", value: s.nome || "—" }, { label: "Capacidade", value: `${s.capacidade.toLocaleString("pt-BR")} lugares` }, ...(s.obra ? [{ label: "Em obra", value: `${s.obra.nome} · ${s.obra.rodadasRestantes} rod.` }] : [])]} /></section>
           {s.estadioNovo && !s.estadioNovo.pronto && <section className="wk-sec cl-arena" aria-labelledby="st-n"><h2 className="kicker-caps" id="st-n">Estádio novo</h2>
             <p className="wk-note cl-lead">{s.estadioNovo.nome}: obra paga por {s.estadioNovo.dono}, sem sair do caixa.</p>
@@ -178,14 +174,13 @@ export function TrainingCenterScreen() {
   const load = useCallback(() => ClubGateway.trainingCenter(), []);
   const [data] = useRead<TrainingCenter>(load);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Centro de treinamento" back={CLUBE} />
       <Loading data={data}>{() => {
         const c = data as TrainingCenter;
         const novo = c.nivel >= 2;
         return (<>
-          <h1 className="screen-title">{novo ? "CT novo em uso." : "Onde o elenco treina."}</h1>
-          <span className="tb-bar" aria-hidden="true" />
+          <h1 className="screen-title">Centro de treinamento</h1>
           <p className="screen-sub">{novo ? `Pago por ${c.dono}, dono da SAF.` : c.dono ? `${c.dono} está construindo um CT novo.` : "O CT de sempre do clube."}</p>
           <section className="wk-sec ct-sec"><Rows rows={[
             { label: "Nível", value: `${c.nivel}` },
@@ -219,14 +214,13 @@ export function PartnersScreen({ onChanged }: { onChanged: () => Promise<void> |
   const [ask, setAsk] = useState<{ id: string; nome: string; kind: "sign" | "end" } | null>(null);
   const after = async (msg: string) => { setAsk(null); a.setMsg(msg); await onChanged(); reload(); };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Clubes parceiros" back={CLUBE} />
       <Loading data={data}>{() => {
         const s = data as Partners;
         const groups = s.lista.filter((x) => x.tipo === "grupo"), own = s.lista.filter((x) => x.tipo === "avulsa");
         return (<>
-          <h1 className="screen-title">Parceiros abrem portas.</h1>
-          <span className="tb-bar" aria-hidden="true" />
+          <h1 className="screen-title">Clubes parceiros</h1>
           <p className="screen-sub">Clubes do mesmo dono e parcerias que você firma.</p>
           <section className="wk-sec pc-ben" aria-labelledby="pc-b"><h2 className="kicker-caps" id="pc-b">Benefícios</h2>
             <ul className="pc-list">
@@ -285,11 +279,9 @@ export function SponsorsScreen({ onChanged }: { onChanged: () => Promise<void> |
   const a = useAct();
   const [ask, setAsk] = useState<null | { kind: string; idx: number; empresa: string; valor: number; dur: number }>(null);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Clube" back={CLUBE} />
-      <h1 className="screen-title">Novas parcerias.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Avalie as propostas para o clube.</p>
+      <h1 className="screen-title">Propostas de parceria</h1>
       <Loading data={data}>{() => {
         const s = data as Sponsors;
         return (<>
@@ -325,10 +317,9 @@ export function LedgerScreen({ career }: { career: Career }) {
   const [f, setF] = useState(filters.some((x) => x.id === KEPT_FILTER) ? KEPT_FILTER : "todos");
   const m = buildLedger(career, f);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Finanças" back={`${BASE}/financas`} />
-      <h1 className="screen-title">Cada movimento conta.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Extrato</h1>
       <p className="screen-sub">Entradas, saídas e saldo por rodada.</p>
       <section className="wk-sec" aria-labelledby="ex-s"><h2 className="kicker-caps" id="ex-s">Saldo</h2><p className={`mk-big${m.negative ? " cl-neg" : ""}`}>{m.cash}</p></section>
       <div className="pr-seg cl-filters" role="radiogroup" aria-label="Tipo de lançamento">
@@ -360,11 +351,9 @@ export function ScoutsScreen({ career, onChanged }: { career: Career; onChanged:
   const nProspects = (career.scoutMissionProspects || []).length, nSugg = (career.scoutSuggestions || []).length;
   const base = baseCounts(career);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Clube" back={CLUBE} />
-      <h1 className="screen-title">Amplie seu alcance.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Organize a observação de jogadores.</p>
+      <h1 className="screen-title">Olheiros</h1>
       <Loading data={data}>{() => {
         const s = data as Scouting;
         return (<>
@@ -384,7 +373,7 @@ export function ScoutsScreen({ career, onChanged }: { career: Career; onChanged:
           </nav>
           <Foot><Status msg={a.msg} err={a.err} /></Foot>
           {sc && !ask && (
-            <Sheet labelledBy="os-t" onDismiss={() => setPick(null)}>
+            <Sheet className="tl" labelledBy="os-t" onDismiss={() => setPick(null)}>
               <h2 id="os-t" className="sheet-title">{sc.name}</h2>
               <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
               <p className="wk-sheet-text">{scoutStatus(sc).text}</p>
@@ -412,7 +401,6 @@ export function HireScoutScreen({ career, onChanged }: { career: Career; onChang
     <div className="wk pr tl">
       <Head ctx="Olheiros" back={OL} />
       <h1 className="screen-title">Contratar olheiro</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <Loading data={data}>{() => (
         <section className="wk-sec">
           {(data as Scouting).catalogo.map((c) => (
@@ -441,19 +429,17 @@ export function MissionScreen({ career, type, scoutId, onChanged }: { career: Ca
   const [region, setRegion] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   if (sent) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={OL} />
-      <h1 className="screen-title">Olheiro em campo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Missão enviada</h1>
       <p className="screen-sub">{sent}</p>
       <div className="cal-foot"><button type="button" className="cta" onClick={() => navigate(OL, { replace: true })}>Voltar aos olheiros</button></div>
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={OL} />
-      <h1 className="screen-title">Planeje a missão.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Missão de observação</h1>
       <p className="screen-sub">Escolha o olheiro, o foco e a região.</p>
       <Loading data={data}>{() => {
         const s = data as Scouting;
@@ -490,10 +476,9 @@ export function SuggestionsScreen({ career, onChanged }: { career: Career; onCha
   const list = buildSuggestions(career);
   const open = mk && mk !== "erro" ? mk.janela.aberta : true;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={OL} />
-      <h1 className="screen-title">Indicações dos olheiros.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Indicações</h1>
       <p className="screen-sub">Jogadores de outros clubes, pela leitura dos seus olheiros.</p>
       {!open && <p className="mk-window is-closed">Janela de contratações fechada: dá para propor; se fechar, o jogador chega na abertura da janela.</p>}
       {list.length ? list.map((s) => (
@@ -517,19 +502,17 @@ export function ProspectsScreen({ career, id, onChanged }: { career: Career; id:
   const p = id ? list.find((x) => x.id === id) : null;
   const [done, setDone] = useState<string | null>(null);
   if (done) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={`${OL}/relatorios`} />
-      <h1 className="screen-title">Bem-vindo à base.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Promovido à base</h1>
       <p className="screen-sub">{done}</p>
       <div className="cal-foot"><Link className="cta" to={`${BASE}/base`}>Ver categorias de base</Link><button type="button" className="link-back" onClick={() => navigate(`${OL}/relatorios`, { replace: true })}>Voltar aos relatórios</button></div>
     </div>
   );
   if (p) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={`${OL}/relatorios`} />
-      <h1 className="screen-title">{p.short}.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">{p.short}</h1>
       <p className="screen-sub">{p.position} · {p.age} · achado no {p.region}</p>
       <section className="wk-sec"><Rows rows={[{ label: "Overall", value: p.overall }, { label: "Potencial estimado", value: p.potential }, ...p.attrs]} /></section>
       <section className="wk-sec" aria-labelledby="pp-r"><h2 className="kicker-caps" id="pp-r">Relatório de {p.scout}</h2>
@@ -541,11 +524,9 @@ export function ProspectsScreen({ career, id, onChanged }: { career: Career; id:
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Olheiros" back={OL} />
-      <h1 className="screen-title">Veja os prospectos.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Relatórios das missões de observação.</p>
+      <h1 className="screen-title">Relatórios de observação</h1>
       {list.length ? (
         <section className="wk-sec" aria-labelledby="pr-l"><h2 className="kicker-caps" id="pr-l">Relatórios das missões</h2>
           {list.map((x) => (
@@ -572,7 +553,6 @@ export function BaseScreen({ career }: { career: Career }) {
     <div className="wk pr tl">
       <Head ctx="Base" back={OL} />
       <h1 className="screen-title">Categorias de base</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <div className="pr-tabs mk-tabs3" role="tablist" aria-label="Categorias">
         {(["sub15", "sub17", "sub20"] as BaseCat[]).map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} className={`pr-tab${cat === c ? " is-on" : ""}`} onClick={() => { KEPT_CAT = c; setCat(c); }}>{BASE_CAT_LABEL[c]} ({counts[c]})</button>)}
       </div>
