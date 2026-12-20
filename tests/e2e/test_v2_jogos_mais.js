@@ -167,7 +167,7 @@ const base = "http://localhost:8787";
   await go("/diretoria");
   await v2.waitForSelector(".bd-link", { timeout: 20000 });
   await v2.locator("a.bd-link", { hasText: "Pedir mais orçamento" }).click();
-  await waitH1("Peça reforço.");
+  await waitH1("Orçamento da diretoria");
   await at360("orcamento");
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForFunction(() => ["Pedido aprovado.", "Pedido negado."].includes((document.querySelector("h1") || {}).textContent), null, { timeout: 30000 });

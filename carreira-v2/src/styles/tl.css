@@ -492,3 +492,44 @@
 .tl .pr-input, .tl .pr-seg-btn { border-color: #3a4a5e; background: var(--tl-surface); }
 .tl .pr-seg-btn.is-on { border-color: var(--bd-accent); background: rgba(180, 230, 75, .14); }
 .tl .pr-input:focus { border-color: var(--bd-accent); }
+
+/* ---------- Ciclo 5: operações críticas (TL-084, 086–088, 094, 097, 102, 111–114) ---------- */
+/* TL-084 Finanças: saldo em destaque, números alinhados à direita. */
+.tl.fn .sub-head-ctx { justify-self: end; }
+.tl .bd-list { margin: 12px var(--bd-gutter) 0; }
+.tl .bd-sec .bd-list { margin: 8px 0 0; }
+.tl .bd-item { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 10px 0; }
+.tl .bd-item dt { font-size: 13px; font-weight: 600; color: var(--bd-text); }
+.tl .bd-item dd { margin: 0; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.tl .bd-item dd.bd-note, .tl .fn-over { flex-basis: 100%; text-align: left; font-size: 12px; }
+.tl .fn-cash { display: block; padding: 12px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); }
+.tl .fn-cash dt { font-size: 12px; font-weight: 500; color: var(--bd-muted); }
+.tl .fn-cash dd { margin-top: 2px; font-size: 28px; font-weight: 700; line-height: 1.15; text-align: left; }
+.tl .fn-wage span { font-size: 12px; font-weight: 500; }
+.tl .bd-sec { margin: 16px var(--bd-gutter) 0; }
+.tl .bd-link { margin: 0; min-height: 44px; border-bottom: 1px solid var(--bd-line); }
+.tl .bd-link .row-title { font-size: 14px; }
+.tl .bd-chev { color: var(--bd-muted); }
+.tl .fn-links { margin: 8px var(--bd-gutter) 0; }
+.tl .fn-legacy { margin: 0; border-top: 0; }
+.tl .fn-ledger, .tl .fn-inst { margin-top: 8px; }
+.tl .fn-tx { min-height: 44px; padding: 6px 0; }
+.tl .fn-tx-label { font-family: var(--bd-font-text); font-size: 14px; }
+.tl .fn-tx-round, .tl .fn-round { font-size: 12px; }
+.tl .fn-tx-val { font-family: var(--bd-font-text); font-size: 14px; }
+.tl .fn-saf-lead, .tl .fn-empty { font-size: 13px; }
+/* TL-088: saldo devedor e parcela lado a lado (.mk-vs, ciclo 4). */
+/* TL-094 / 097 / 102: lead e abas no padrão. */
+.tl .cl-lead { font-size: 15px; font-weight: 600; }
+.tl .pr-tab { min-height: 44px; font-family: var(--bd-font-text); font-size: 14px; font-weight: 600; }
+/* TL-111 Fim de temporada: resumo compacto (sai a foto do estádio). */
+.tl .se-sum { min-height: 0; margin: 12px var(--bd-gutter) 0; padding: 12px; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "pos kick" "pos club"; align-items: center; column-gap: 14px; border: 1px solid var(--bd-line); border-radius: 10px; background: var(--tl-surface); }
+.tl .se-sum .se-kicker { grid-area: kick; justify-self: start; margin: 0; text-align: left; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-muted); }
+.tl .se-pos { grid-area: pos; margin: 0; font-size: 40px; font-weight: 700; line-height: 1; text-shadow: none; }
+.tl .se-pos sup { font-size: 18px; }
+.tl .se-club { grid-area: club; margin: 2px 0 0; font-size: 15px; font-weight: 650; text-shadow: none; }
+.tl .se-met, .tl .se-miss { width: 22px; height: 22px; }
+.tl .se-warn { font-size: 13px; }
+/* TL-112 / 113 / 114: texto de meta/motivo em 14–15, sem a fonte condensada. */
+.tl .se-goal-text { font-family: var(--bd-font-text); font-size: 15px; font-weight: 650; line-height: 1.35; }
+.tl .dm-reason { font-size: 14px; font-weight: 400; color: var(--bd-text); }

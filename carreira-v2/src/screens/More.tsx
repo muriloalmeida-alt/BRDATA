@@ -547,11 +547,11 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
     setRes(r); await onChanged(); reload();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Diretoria" back={back} />
-      <h1 className="screen-title">{res ? (res.aprovado ? "Pedido aprovado." : "Pedido negado.") : "Peça reforço."}</h1>
+      <h1 className="screen-title">{res ? (res.aprovado ? "Pedido aprovado." : "Pedido negado.") : "Orçamento da diretoria"}</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">{res ? "A resposta da diretoria." : "A diretoria avalia o momento antes de responder."}</p>
+      <p className="screen-sub">{res ? "A resposta da diretoria." : "Peça mais teto salarial à diretoria."}</p>
       <Loading data={data}>{() => {
         const d = data as { espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number };
         return (<>
@@ -589,11 +589,10 @@ export function WageCapScreen({ onChanged }: { onChanged: () => Promise<void> | 
   const [err, setErr] = useState<string | null>(null);
   const back = `${BASE}/financas`;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Finanças" back={back} />
-      <h1 className="screen-title">Ajuste o teto.</h1>
+      <h1 className="screen-title">Teto salarial</h1>
       <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Use o caixa para pagar salários maiores.</p>
       <Loading data={data}>{() => {
         const d = data as WageCapInfo;
         const p = mil.trim() ? wageCapPreview(d, mode, Number(mil.replace(",", "."))) : null;

@@ -79,6 +79,18 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-20 — v13.36.0  (AUDITORIA-TELAS-006 ciclo 5, branch `claude/new-session-ygru7q`)
+
+- **Padrão da Home nas telas do TL Manager — ciclo 5** (aprovado pelo
+  Murilo em 20/12/2026): operações críticas (TL-084, 086, 087, 088, 094,
+  097, 102, 111, 112, 113, 114). Finanças com título objetivo, seção
+  "Gestão do caixa" (empréstimo, teto e orçamento) e valores alinhados à
+  direita; empréstimo ativo com saldo devedor e parcela lado a lado;
+  "Orçamento da diretoria", "Teto salarial", "Obra do estádio",
+  "Contratar olheiro", "Categorias de base"; fim de temporada, nova
+  temporada, demissão e proposta de clube sem slogans, com resumo
+  compacto. Sem mudança de regra do jogo nem de save.
+
 ### 2026-12-20 — v13.35.0  (AUDITORIA-TELAS-006 ciclo 4, branch `claude/new-session-ygru7q`)
 
 - **Padrão da Home nas telas do TL Manager — ciclo 4** (aprovado pelo

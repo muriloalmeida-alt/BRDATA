@@ -127,7 +127,7 @@ const { base, signup, serverCareer, etapasDaNovaCarreira } = require("./_v2_carr
     c.currentRound = 39;
     c.cup = Object.assign({}, c.cup || {}, { active: true, phase: "done", championIsHuman: true, champion: c.clubId, humanAlive: true });`);
   await v2.goto(base + "/temporada", { waitUntil: "domcontentloaded" });
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Temporada encerrada.", null, { timeout: 30000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Fim de temporada", null, { timeout: 30000 });
   const titles = await v2.evaluate(() => [...document.querySelectorAll(".se-share .row-kicker")].map((k) => k.textContent));
   const [dl] = await Promise.all([v2.waitForEvent("download", { timeout: 20000 }).catch(() => null), v2.locator(".se-share").first().click()]);
   const file = dl ? dl.suggestedFilename() : null;
@@ -137,7 +137,7 @@ const { base, signup, serverCareer, etapasDaNovaCarreira } = require("./_v2_carr
     JSON.stringify({ titles, file, msg }));
   await patch("c.competitionId = 'serie_b'; c.cup = Object.assign({}, c.cup, { championIsHuman: false });");
   await v2.reload({ waitUntil: "domcontentloaded" });
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Temporada encerrada.", null, { timeout: 30000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Fim de temporada", null, { timeout: 30000 });
   const titlesB = await v2.evaluate(() => [...document.querySelectorAll(".se-share .row-kicker")].map((k) => k.textContent));
   check("5b) Campeão da Série B: o botão diz 'Campeão da Série B' (sem Copa):", JSON.stringify(titlesB) === JSON.stringify(["Campeão da Série B"]), JSON.stringify(titlesB));
 

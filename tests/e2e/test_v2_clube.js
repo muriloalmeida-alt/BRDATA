@@ -76,10 +76,10 @@ const base = "http://localhost:8787";
     hired === true && sug.join("|") === "Escalação|Treinos|Tática|Mercado" && fired === false, JSON.stringify({ hired, sug, fired }));
 
   // 3) Estádio.
-  await go("/estadio", "Faça o clube crescer.");
+  await go("/estadio", "Estádio");
   await at360("estadio");
   await v2.locator("a.pr-row", { hasText: "Iluminação LED completa" }).click();
-  await waitH1("O clube em obras.");
+  await waitH1("Obra do estádio");
   const cash3 = (await serverCareer(v2)).finances.cash;
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForSelector("#ow-t");
@@ -88,7 +88,7 @@ const base = "http://localhost:8787";
   await v2.click('[role="alertdialog"] .sp-sheet-cta');
   await v2.waitForSelector(".pr-ok", { timeout: 30000 });
   const s3 = await serverCareer(v2);
-  await go("/estadio/obra?id=setor_norte", "O clube em obras.");
+  await go("/estadio/obra?id=setor_norte", "Obra do estádio");
   const other = await v2.evaluate(() => ({ cta: !!document.querySelector(".pr .cal-foot .cta"), txt: document.body.innerText.includes("Só uma obra por vez") }));
   check("3) Estádio: obra com confirmação (caixa antes → depois) grava e desconta; outra melhoria aguarda:",
     s3.stadium.pendingUpgrade && s3.stadium.pendingUpgrade.id === "iluminacao" && s3.finances.cash === cash3 - 900000 && /→/.test(conf3) && !other.cta && other.txt,
@@ -125,7 +125,7 @@ const base = "http://localhost:8787";
   await go("/olheiros", "Amplie seu alcance.");
   await at360("olheiros");
   await v2.locator("a.pr-row", { hasText: "Contratar olheiro" }).click();
-  await waitH1("Monte sua rede.");
+  await waitH1("Contratar olheiro");
   await at360("olheiros-contratar");
   await v2.locator(".cl-scout", { hasText: "R. Moura" }).locator("button").click();
   await v2.waitForSelector("#oh-t");
@@ -150,7 +150,7 @@ const base = "http://localhost:8787";
   await v2.click(".pr .cal-foot .cta");
   await waitH1("Bem-vindo à base.");
   const s7 = await serverCareer(v2);
-  await go("/base", "O futuro está aqui.");
+  await go("/base", "Categorias de base");
   await v2.locator(".pr-tab", { hasText: "Sub-17" }).click();
   const inBase = await v2.evaluate(() => [...document.querySelectorAll(".sp-player .row-title")].map((t) => t.textContent));
   await at360("base");
