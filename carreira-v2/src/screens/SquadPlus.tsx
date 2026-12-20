@@ -121,20 +121,18 @@ export function Ficha({ career, id, tela, onChanged }: { career: Career; id: str
     await onChanged();
   };
   if (tela === "atributos") return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Elenco" back={FICHA(id)} />
-      <h1 className="screen-title">Atributos.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Atributos</h1>
       <p className="screen-sub">{m.short} · {m.position}</p>
       <section className="wk-sec"><Rows rows={m.attrs} /></section>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(FICHA(id))}>Voltar ao jogador</button></div>
     </div>
   );
   if (tela === "numeros") return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Elenco" back={FICHA(id)} />
-      <h1 className="screen-title">A temporada em números.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Estatísticas do jogador</h1>
       <p className="screen-sub">Estatísticas e histórico de {m.short}.</p>
       <section className="wk-sec" aria-labelledby="fn-s"><h2 className="kicker-caps" id="fn-s">Estatísticas da temporada</h2><Rows rows={m.season} /></section>
       <section className="wk-sec" aria-labelledby="fn-c"><h2 className="kicker-caps" id="fn-c">Histórico de clubes</h2>
@@ -157,10 +155,9 @@ export function Ficha({ career, id, tela, onChanged }: { career: Career; id: str
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Elenco" back={`${BASE}/elenco/jogador?id=${encodeURIComponent(id)}`} />
-      <h1 className="screen-title">Conheça seu jogador.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Ficha do jogador</h1>
       <p className="screen-sub">Dados e trajetória no clube.</p>
       <section className="wk-sec">
         <PlayerRow name={m.short} position={m.position} to={`${BASE}/elenco/jogador?id=${encodeURIComponent(id)}`} />
@@ -196,7 +193,7 @@ export function Ficha({ career, id, tela, onChanged }: { career: Career; id: str
       </div>
       {renew && <RenewSheets player={m.player} back="ficha" onClose={() => setRenew(false)} onDone={() => { onChanged(); }} />}
       {ask && (
-        <Sheet alert labelledBy="fa-t" describedBy="fa-d" onDismiss={busy ? undefined : () => setAsk(null)}>
+        <Sheet className="tl" alert labelledBy="fa-t" describedBy="fa-d" onDismiss={busy ? undefined : () => setAsk(null)}>
           <h2 id="fa-t" className="sheet-title">{ask.label}?</h2>
           <p id="fa-d" className="wk-sheet-text">{ask.confirm}</p>
           <button type="button" className="cta" data-autofocus onClick={() => setAsk(null)}>Cancelar</button>
@@ -316,10 +313,9 @@ export function PressStandalone({ back }: { back: string }) {
     if (l == null) navigate(back, { replace: true }); else setFx(pressEffect(r.reputacao, r.moral) || "Resposta registrada.");
   };
   return (
-    <div className="wk pj">
+    <div className="wk pj tl">
       <Head ctx="Coletiva" back={back} />
-      <h1 className="screen-title">Sua vez de falar.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Coletiva</h1>
       <p className="screen-sub">Uma pergunta. Escolha sua resposta.</p>
       <section className="wk-sec" aria-labelledby="ps-q">
         <h2 className="kicker-caps">Coletiva</h2>
@@ -356,10 +352,9 @@ export function Compare({ career, a, b, ext }: { career: Career; a: string | nul
   const m = other ? buildCompare(cmp(base), cmp(other)) : null;
   const go = (id: string) => navigate(`${BASE}/elenco/comparar?${ext ? `ext=${encodeURIComponent(ext)}` : `a=${encodeURIComponent(base.id)}`}&b=${encodeURIComponent(id)}`, { replace: true });
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Elenco" back={back} />
-      <h1 className="screen-title">Compare lado a lado.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Comparar jogadores</h1>
       <p className="screen-sub">Escolha com os dados do elenco.</p>
       {m ? (<>
         <div className="sp-cmp" aria-label={`${m.a.name} contra ${m.b.name}`}>
@@ -377,7 +372,7 @@ export function Compare({ career, a, b, ext }: { career: Career; a: string | nul
         <button type="button" className="link-back" onClick={() => goBackTo(back)}>{extP ? "Voltar ao clube" : "Voltar ao jogador"}</button>
       </div>
       {pick && (
-        <Sheet labelledBy="cp-t" onDismiss={() => setPick(false)}>
+        <Sheet className="tl" labelledBy="cp-t" onDismiss={() => setPick(false)}>
           <h2 id="cp-t" className="sheet-title">Comparar com</h2>
           <div className="sheet-list" role="radiogroup" aria-labelledby="cp-t">
             {pool.map((p) => <button key={p.id} type="button" role="radio" aria-checked={p.id === b} className={`sheet-opt pr-opt${p.id === b ? " is-on" : ""}`} onClick={() => { setPick(false); go(p.id); }}>
@@ -397,10 +392,9 @@ export function ClubRoster({ career, clubId, clubName, player }: { career: Caree
   const back = `${BASE}/tabela`;
   const p = player ? ((career.leagueSquads || {})[clubId] || []).find((x) => x.id === player) : null;
   if (p) return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Outro clube" back={`${BASE}/clube-elenco?id=${encodeURIComponent(clubId)}`} />
-      <h1 className="screen-title">{shortName(p.name)}.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">{shortName(p.name)}</h1>
       <p className="screen-sub">{POSITION[p.group]} do {clubName}.</p>
       <section className="wk-sec"><Rows rows={[
         { label: "Overall", value: String(p.overall) }, { label: "Idade", value: p.age != null ? `${p.age} anos` : "—" },
@@ -415,10 +409,9 @@ export function ClubRoster({ career, clubId, clubName, player }: { career: Caree
     </div>
   );
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Outro clube" back={back} />
-      <h1 className="screen-title">Conheça o adversário.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Elenco do clube</h1>
       <p className="screen-sub">Consulte os jogadores do clube.</p>
       <section className="wk-sec"><Rows rows={[{ label: m.name, value: m.division || "" }, { label: "Posição na divisão", value: m.position },
         // SAF-001: o clube virou SAF (dono e desde quando).

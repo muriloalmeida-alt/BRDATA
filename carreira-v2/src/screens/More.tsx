@@ -47,10 +47,9 @@ export function AchievementsScreen() {
   const [open, setOpen] = useState<Achievement | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Sua vitrine.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Conquistas</h1>
       <Loading data={data}>{() => {
         const d = data as { categorias: Record<string, string>; lista: Achievement[] };
         const done = d.lista.filter((a) => a.desbloqueadaEm).length;
@@ -72,7 +71,7 @@ export function AchievementsScreen() {
           </div></section>
           <Foot><Status msg={msg} /></Foot>
           {open && (
-            <Sheet labelledBy="ac-t" onDismiss={() => setOpen(null)}>
+            <Sheet className="tl" labelledBy="ac-t" onDismiss={() => setOpen(null)}>
               <h2 id="ac-t" className="sheet-title">{open.icone} {open.titulo}</h2>
               <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
               <p className="wk-sheet-text">{open.descricao}</p>
@@ -115,11 +114,9 @@ export function RankingScreen({ tab }: { tab: "all" | "friends" }) {
     setCode(""); setMsg("Amigo adicionado!"); if (tab === "friends") reload();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Veja sua posição.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Treinadores e pontos no ranking.</p>
+      <h1 className="screen-title">Ranking</h1>
       {!on && <p className="wk-note pr-pad mo-offline" role="status">{OFFLINE_TEXT.ranking}</p>}
       <div className="pr-tabs sp-tabs2" role="tablist" aria-label="Ranking">
         {([["all", "Todos"], ["friends", "Amigos"]] as const).map(([t, l]) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`pr-tab${tab === t ? " is-on" : ""}`} onClick={() => navigate(`${BASE}/ranking${t === "friends" ? "?aba=amigos" : ""}`, { replace: true })}>{l}</button>)}
@@ -199,11 +196,9 @@ export function ShopScreen({ onChanged }: { onChanged: () => Promise<void> | voi
     setMsg(`${ask.item.name}: ${r.efeito}.`); reloadAcc(); reload(); await onChanged();
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Mais opções de jogo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Créditos e itens disponíveis.</p>
+      <h1 className="screen-title">Loja</h1>
       {!on && <p className="wk-note pr-pad mo-offline" role="status">{OFFLINE_TEXT.shop}</p>}
       {payment && <p className={payment === "approved" ? "pr-ok mo-pay" : "wk-note pr-pad mo-pay"} role="status">{(PAY_STATUS[payment] || { text: "Pagamento em processamento: vamos confirmar o status assim que possível." }).text}</p>}
       <Loading data={data}>{() => {
@@ -230,7 +225,7 @@ export function ShopScreen({ onChanged }: { onChanged: () => Promise<void> | voi
       }}</Loading>
       <Foot><Status msg={msg} err={err} /></Foot>
       {ask && (
-        <Sheet labelledBy="lj-t" onDismiss={busy ? undefined : () => setAsk(null)}>
+        <Sheet className="tl" labelledBy="lj-t" onDismiss={busy ? undefined : () => setAsk(null)}>
           <h2 id="lj-t" className="sheet-title">{ask.item.name}</h2>
           <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
           {ask.kind === "package" ? (<>
@@ -254,11 +249,9 @@ export function PurchaseHistoryScreen() {
   const [data] = useRead<{ historico: PurchaseTx[] }>(load);
   const back = `${BASE}/loja`;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Loja" back={back} />
-      <h1 className="screen-title">Suas compras.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Consulte os registros da loja.</p>
+      <h1 className="screen-title">Histórico de compras</h1>
       <Loading data={data}>{() => {
         const list = (data as { historico: PurchaseTx[] }).historico;
         return list.length ? (
@@ -292,10 +285,9 @@ export function SettingsScreen({ career }: { career: Career }) {
   };
   const me = acc && acc !== "erro" ? acc : null;
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Do seu jeito.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Configurações</h1>
       <p className="screen-sub">{me ? `${me.name}${me.createdAt ? ` · treinador desde ${new Date(me.createdAt).getFullYear()}` : ""}` : "Conta e preferências."}</p>
       <Loading data={prefs}>{() => {
         const p = prefs as { notificacoes: Record<string, boolean>; som: boolean; reputacao: number };
@@ -348,11 +340,9 @@ export function EditProfileScreen() {
     setSaved(`Nome salvo como "${r.nome}".`);
   };
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Perfil" back={back} />
-      <h1 className="screen-title">Seu nome no jogo.</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Atualize o nome do treinador.</p>
+      <h1 className="screen-title">Editar perfil</h1>
       <Loading data={acc}>{() => (
         <section className="wk-sec pr-pad">
           <label className="pr-label" htmlFor="ep-n">Nome do treinador</label>
@@ -381,11 +371,9 @@ export function HelpScreen() {
   const [q, setQ] = useState("");
   const list = FAQ.filter(([p, r]) => !q.trim() || fold(p + " " + r).includes(fold(q.trim())));
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Mais" back={MAIS} />
-      <h1 className="screen-title">Como podemos ajudar?</h1>
-      <span className="tb-bar" aria-hidden="true" />
-      <p className="screen-sub">Encontre respostas e entre em contato.</p>
+      <h1 className="screen-title">Ajuda</h1>
       <div className="sq-tools"><label className="sr-only" htmlFor="hp-q">Buscar dúvida</label><input id="hp-q" className="pr-input sq-search" type="search" placeholder="Buscar dúvida ou palavra-chave" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <section className="wk-sec" aria-labelledby="hp-f"><h2 className="kicker-caps" id="hp-f">Perguntas frequentes</h2>
         {list.length ? list.map(([p, r]) => <details key={p} className="mo-faq"><summary>{p}</summary><p>{r}</p></details>) : <p className="wk-note">Nenhuma pergunta com esse termo.</p>}
@@ -550,7 +538,6 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
     <div className="wk pr tl">
       <Head ctx="Diretoria" back={back} />
       <h1 className="screen-title">{res ? (res.aprovado ? "Pedido aprovado." : "Pedido negado.") : "Orçamento da diretoria"}</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">{res ? "A resposta da diretoria." : "Peça mais teto salarial à diretoria."}</p>
       <Loading data={data}>{() => {
         const d = data as { espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number };
@@ -592,7 +579,6 @@ export function WageCapScreen({ onChanged }: { onChanged: () => Promise<void> | 
     <div className="wk pr tl">
       <Head ctx="Finanças" back={back} />
       <h1 className="screen-title">Teto salarial</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <Loading data={data}>{() => {
         const d = data as WageCapInfo;
         const p = mil.trim() ? wageCapPreview(d, mode, Number(mil.replace(",", "."))) : null;

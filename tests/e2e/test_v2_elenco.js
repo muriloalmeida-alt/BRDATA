@@ -111,7 +111,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
 
   // 6) "Contrato e ações do jogador" abre a ficha completa da v2 (fase 7).
   await v2.click(".pf-legacy");
-  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Conheça seu jogador.", null, { timeout: 15000 });
+  await v2.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Ficha do jogador", null, { timeout: 15000 });
   const det = await v2.evaluate(() => ({ path: location.pathname + location.search, name: document.querySelector(".sp-player .row-title")?.textContent }));
   check("6) 'Contrato e ações do jogador' abre a ficha completa da v2 do mesmo jogador:", det.path.startsWith("/elenco/ficha?id=") && !!det.name, JSON.stringify(det));
 

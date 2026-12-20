@@ -90,10 +90,9 @@ export function GamesHub({ home, cup, continental = null, worldSave = false, wor
 // Clube (aberta pelo Início).
 export function ClubHub({ home, board, finance }: { home: HomeModel; board: BoardModel; finance: FinanceModel }) {
   return (
-    <div className="hb">
-      <Head ctx="Clube" back={`${BASE}/`} />
-      <h1 className="screen-title">Seu clube.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+    <div className="hb tl">
+      <Head ctx="Início" back={`${BASE}/`} />
+      <h1 className="screen-title">Clube</h1>
       <p className="screen-sub">{home.club.name} · Temporada {home.club.season}</p>
       <Section title="Gestão" items={[
         { title: "Diretoria", sub: board.goal ? `Meta: ${board.goal}` : "Objetivos da temporada", to: `${BASE}/diretoria` },

@@ -1,6 +1,6 @@
 // Premiações da temporada — lote L4d, sem a tela antiga. As regras pelo motor
 // na página da v2 (o mesmo advanceSeason); a tela é a Premiações da v2
-// (Mais → Premiações, "Quem fez a diferença."), no lugar do overlay da tela
+// (Mais → Premiações, "Premiações"), no lugar do overlay da tela
 // antiga. Cenário controlado: teamA lidera (campeão), teamB é vice, meu
 // jogador vira artilheiro/assistências/melhor (empatado com um rival de mais
 // jogos, para provar o desempate) e a Copa do Brasil tem teamC campeão.
@@ -68,12 +68,12 @@ const { newCareer, globaisDoMotor, base } = require("./_v2_carreira");
 
   // 8) Tela Premiações da v2.
   await page.goto(base + "/premiacoes", { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Quem fez a diferença.", null, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Premiações", null, { timeout: 30000 }).catch(() => {});
   const tela = await page.evaluate(() => ({ h1: (document.querySelector("h1") || {}).textContent, txt: document.querySelector(".wk").innerText }));
   const linha = (rotulo) => (tela.txt.split("\n").map((l, i, a) => (l.trim() === rotulo ? a[i + 1] : null)).find(Boolean) || "");
   const art = tela.txt.split("\n").find((l, i, a) => a[i - 1] && a[i - 1].trim() === "Artilheiro") || "";
   check("8) A Premiações da v2 mostra Campeão (o líder), Artilheiro (o meu, com ★) e a Copa do Brasil (o campeão dela):",
-    tela.h1 === "Quem fez a diferença." && tela.txt.includes(r.nomeA) && /Copa do Brasil/i.test(tela.txt) && tela.txt.includes(r.nomeC)
+    tela.h1 === "Premiações" && tela.txt.includes(r.nomeA) && /Copa do Brasil/i.test(tela.txt) && tela.txt.includes(r.nomeC)
     && art.includes(`(${r.meuClube})`) && art.includes("25 gols") && art.includes("★"), JSON.stringify({ h1: tela.h1, art, campeao: linha("Campeão") }));
 
   check("9) Sem erro na página:", erros.length === 0, JSON.stringify(erros.slice(0, 3)));

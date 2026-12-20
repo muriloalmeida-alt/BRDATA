@@ -81,7 +81,6 @@ export function SeasonEnd({ m, onAdvanced, onExpired }: { m: SeasonEndModel; onA
     <div className="wk se tl">
       <Head ctx="Temporada" back={() => goBack(`${BASE}/`)} />
       <h1 className="screen-title">Fim de temporada</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">{m.line}</p>
       <section className="se-band se-sum" aria-label={m.position ? `${m.position}º lugar, ${m.club.name}` : m.club.name}>
         <p className="mt-kicker se-kicker">{m.kicker}</p>
@@ -127,7 +126,6 @@ export function NewSeason() {
     <div className="wk ns tl">
       <Head ctx="Temporada" />
       <h1 className="screen-title">{m.title.replace(/\.$/, "")}</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <section className="wk-sec" aria-labelledby="ns-v"><h2 className="kicker-caps" id="ns-v">Virada de temporada</h2><Rows rows={m.turn} />{m.leaving && <p className="wk-note">{m.leaving}</p>}</section>
       <section className="wk-sec" aria-labelledby="ns-g"><h2 className="kicker-caps" id="ns-g">Objetivo da diretoria</h2><p className="se-goal-text">{m.goal || "Não definido"}</p></section>
       <section className="wk-sec" aria-labelledby="ns-a"><h2 className="kicker-caps" id="ns-a">Temporada {r.anoAnterior}</h2><Rows rows={m.last} /></section>
@@ -155,7 +153,6 @@ export function Dismissal({ career, onConfirmed, onExpired }: { career: Career; 
     <div className="wk dm tl">
       <Head ctx="Carreira" />
       <h1 className="screen-title">Demissão</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <p className="screen-sub">A diretoria do {career.clubName} encerrou seu contrato.</p>
       <section className="wk-sec" aria-labelledby="dm-m"><h2 className="kicker-caps" id="dm-m">Motivo</h2><p className="se-goal-text dm-reason">{m.reason}</p></section>
       <section className="wk-sec" aria-labelledby="dm-p"><h2 className="kicker-caps" id="dm-p">Sua passagem</h2><Rows rows={m.rows} /></section>
@@ -182,7 +179,6 @@ export function ClubOffer({ m, onDone, onExpired }: { m: ClubOfferModel; onDone:
     <div className="wk co tl">
       <Head ctx="Carreira" back={() => goBack(`${BASE}/`)} />
       <h1 className="screen-title">Proposta de clube</h1>
-      <span className="tb-bar" aria-hidden="true" />
       <section className="wk-sec" aria-labelledby="co-i">
         <h2 className="kicker-caps" id="co-i">Clube interessado</h2>
         <dl className="wk-list">
@@ -230,10 +226,9 @@ export function CoachProfile({ career, userName }: { career: Career; userName: s
   if (h === "erro") return <div className="state" role="alert">Não foi possível carregar.<button className="state-btn" onClick={() => location.reload()}>Tentar novamente</button></div>;
   const m = buildCoach(h, userName, career);
   return (
-    <div className="wk cp">
+    <div className="wk cp tl">
       <Head ctx="Perfil" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">Perfil do treinador.</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Perfil do treinador</h1>
       <div className="cp-hero">
         <span className="cp-avatar" aria-hidden="true">{m.initial}</span>
         <b className="cp-name">{m.name}</b>
@@ -256,10 +251,9 @@ export function History() {
   const m = buildHistory(h);
   const first = m.empty && !m.titles.length && m.clubs.length === 1;
   return (
-    <div className="wk hs">
+    <div className="wk hs tl">
       <Head ctx="Histórico" back={() => goBack(`${BASE}/`)} />
-      <h1 className="screen-title">{first ? "Sua história começa." : "Sua história no jogo."}</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Histórico da carreira</h1>
       <p className="screen-sub">{first ? "As conquistas aparecem conforme você joga." : "Clubes, títulos e conquistas."}</p>
       <section className="wk-sec" aria-labelledby="hs-c">
         <h2 className="kicker-caps" id="hs-c">Passagens por clubes</h2>

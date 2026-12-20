@@ -1,6 +1,6 @@
 // Retrospecto H2H (confronto direto) — lote L4d, sem a tela antiga. Junta o
 // test_h2h e o test_h2h2 (os dois abriam o H2H da tela antiga pelo card do
-// próximo jogo). Na v2 o H2H é "O histórico do duelo." (Clube do adversário
+// próximo jogo). Na v2 o H2H é "Histórico do confronto" (Clube do adversário
 // → "Histórico do duelo"), montado do mesmo CAREER.matchLog:
 //  1) Sem histórico: 0 V, 0 E, 0 D e nenhum jogo listado.
 //  2) Depois de 3 rodadas jogadas, o registro de partidas tem as 3.
@@ -25,9 +25,9 @@ const { newCareer, noMotor, jogarRodadaV2, base } = require("./_v2_carreira");
   });
   const duelo = async (id) => {
     await page.goto(base + `/clube-elenco?id=${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Conheça o adversário.", null, { timeout: 30000 });
+    await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Elenco do clube", null, { timeout: 30000 });
     await page.locator("a.pr-row", { hasText: "Histórico do duelo" }).click();
-    await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "O histórico do duelo.", null, { timeout: 30000 });
+    await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Histórico do confronto", null, { timeout: 30000 });
     return page.evaluate(() => ({ ved: [...document.querySelectorAll(".wk-item dd")].slice(0, 3).map((d) => d.textContent).join(","), jogos: document.querySelectorAll(".gm-game").length }));
   };
 

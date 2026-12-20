@@ -35,9 +35,9 @@ const { signup, carreiraV2, ensureDailyClaimed, pularPreTemporada, jogarRodadaV2
   await pelaNavegacao(v2, "/calendario");
   await v2.waitForSelector(".cal-list", { timeout: 10000 });
   const pre = await items();
-  const pre1 = await v2.evaluate(() => ({ path: location.pathname, title: document.querySelector(".cal-title").textContent, lead: document.querySelector(".cal-lead").textContent, past: !!document.querySelector(".cal-more"), cta: document.querySelector(".cal-foot .cta").textContent }));
+  const pre1 = await v2.evaluate(() => ({ path: location.pathname, title: document.querySelector(".screen-title").textContent, lead: document.querySelector(".screen-sub").textContent, past: !!document.querySelector(".cal-more"), cta: document.querySelector(".cal-foot .cta").textContent }));
   check("1) Início → Calendário (pré-temporada): 38 rodadas do Brasileirão, próximo destacado, sem 'anteriores', CTA da semana:",
-    pre1.path === "/calendario" && pre1.title === "Calendário" && pre1.lead === "Seu próximo compromisso." && !pre1.past
+    pre1.path === "/calendario" && pre1.title === "Calendário" && pre1.lead === "Próximos jogos e resultados da temporada." && !pre1.past
       && pre.filter((i) => i.comp.startsWith("Brasileirão Série A · Rodada")).length === 38 && pre[0].next && pre.filter((i) => i.next).length === 1
       && pre1.cta === "Ir às notícias para avançar", JSON.stringify({ pre1, first: pre[0] }));
 

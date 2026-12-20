@@ -3,7 +3,7 @@
 // potencial exato); o catálogo de olheiros é só nacional.
 // Lote L3d (12/11/2026, plano "testes sem a tela antiga"): antes pela tela
 // antiga (#scoutSuggestionsOverlay, #scoutMarketOverlay). Agora:
-// - 1) sem indicação: "Indicações dos olheiros." da v2 explica o que fazer,
+// - 1) sem indicação: "Indicações" da v2 explica o que fazer,
 //   e "Olheiros" oferece "Contratar olheiro";
 // - 2) contratar o olheiro-chefe e mandá-lo em missão Profissional longa
 //   pelos comandos do motor que as telas de olheiros da v2 usam
@@ -26,10 +26,10 @@ const { newCareer, noMotor, base } = require("./_v2_carreira");
 
   // 1) Sem olheiro: nenhuma indicação, e a tela explica; "Olheiros" oferece contratar.
   await page.goto(base + "/olheiros/indicacoes", { waitUntil: "domcontentloaded" });
-  await h1("Indicações dos olheiros.");
+  await h1("Indicações");
   const vazio = await page.evaluate(() => ({ nota: (document.querySelector(".wk-note.pr-pad") || {}).textContent || "", linhas: document.querySelectorAll(".cl-actions").length }));
   await page.goto(base + "/olheiros", { waitUntil: "domcontentloaded" });
-  await h1("Amplie seu alcance.");
+  await h1("Olheiros");
   const contratar = await page.locator("a.pr-row", { hasText: "Contratar olheiro" }).waitFor({ timeout: 20000 }).then(() => 1, () => 0);
   check("1) Sem olheiro contratado: nenhuma indicação, a tela explica e \"Olheiros\" oferece contratar:",
     vazio.linhas === 0 && /missão Profissional/.test(vazio.nota) && contratar === 1, JSON.stringify({ ...vazio, contratar }));
@@ -51,7 +51,7 @@ const { newCareer, noMotor, base } = require("./_v2_carreira");
     };
   });
   await page.goto(base + "/olheiros/indicacoes", { waitUntil: "domcontentloaded" });
-  await h1("Indicações dos olheiros.");
+  await h1("Indicações");
   const tela2 = await page.evaluate(() => [...document.querySelectorAll(".wk-sec[aria-label]")].filter((s) => s.querySelector(".cl-actions")).map((s) => ({
     pos: (s.querySelector(".row-sub") || {}).textContent || "",
     potencial: ([...s.querySelectorAll(".wk-item")].find((d) => (d.querySelector("dt") || {}).textContent === "Potencial estimado") || { querySelector: () => ({}) }).querySelector("dd").textContent || "",

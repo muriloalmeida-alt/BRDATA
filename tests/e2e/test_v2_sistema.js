@@ -41,7 +41,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
       // de 16 px (12 px até 360 px), mais compacta que a das outras telas.
       // HOME-REDESIGN-005: 16 px no Início (12 px só abaixo de 340 px).
       // AUDITORIA-TELAS-006: telas no padrão TL (ciclo 2: Escalação) usam a margem da Home.
-      const esperado = name === "Início" || name === "Escalação" || name === "Finanças" || name === "Elenco" || name === "Perfil" || name === "Tabela" ? (w < 340 ? 12 : 16) : expected;
+      const esperado = name === "Início" || name === "Escalação" || name === "Finanças" || name === "Elenco" || name === "Perfil" || name === "Tabela" || name === "Calendário" || name === "Diretoria" ? (w < 340 ? 12 : 16) : expected;
       m.ok = m.left === esperado && m.overflow <= 0;
     }
   }

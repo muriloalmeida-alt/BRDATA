@@ -54,18 +54,18 @@ const { newCareer, noMotor, jogarRodadaV2, base } = require("./_v2_carreira");
     return page.evaluate(() => ({ h1: document.querySelector("h1.screen-title").textContent, sub: document.querySelector(".screen-sub")?.textContent || "" }));
   };
   const t3 = await copa();
-  const esperado3 = e2.vivo ? ["A caminho da taça.", "Copa do Brasil · Em disputa"] : ["Sua campanha terminou.", "Copa do Brasil · Eliminado"];
+  const esperado3 = e2.vivo ? ["A caminho da taça", "Copa do Brasil · Em disputa"] : ["Sua campanha terminou", "Copa do Brasil · Eliminado"];
   check("3) A Copa da v2 mostra o estado certo (título e situação):", t3.h1 === esperado3[0] && t3.sub === esperado3[1], JSON.stringify({ t3, esperado3 }));
 
   // 4) Campeão.
   await noMotor(page, ({ CAREER, persistir }) => { Object.assign(CAREER.cup, { phase: "done", champion: CAREER.clubId, championIsHuman: true, humanAlive: true }); return persistir(); });
   const t4 = await copa();
-  check("4) Campeão: 'A Copa é sua.' e 'Copa do Brasil · Campeão':", t4.h1 === "A Copa é sua." && t4.sub === "Copa do Brasil · Campeão", JSON.stringify(t4));
+  check("4) Campeão: 'A Copa é sua.' e 'Copa do Brasil · Campeão':", t4.h1 === "A Copa é sua" && t4.sub === "Copa do Brasil · Campeão", JSON.stringify(t4));
 
   // 5) Não classificado.
   await noMotor(page, ({ CAREER, persistir }) => { CAREER.cup.active = false; return persistir(); });
   const t5 = await copa();
-  check("5) Não classificado: 'Fora desta Copa.' e 'Copa do Brasil · Não classificado':", t5.h1 === "Fora desta Copa." && t5.sub === "Copa do Brasil · Não classificado", JSON.stringify(t5));
+  check("5) Não classificado: 'Fora desta Copa.' e 'Copa do Brasil · Não classificado':", t5.h1 === "Fora desta Copa" && t5.sub === "Copa do Brasil · Não classificado", JSON.stringify(t5));
 
   // 6) Migração: sem Copa, rodada 20; ao abrir, a Copa é montada e as fases
   // passadas fecham por trás.

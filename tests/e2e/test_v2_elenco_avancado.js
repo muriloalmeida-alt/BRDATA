@@ -77,14 +77,14 @@ const base = "http://localhost:8787";
   await go(`/elenco/jogador?id=${encodeURIComponent(prep.other)}`);
   await v2.waitForSelector(".pf-legacy", { timeout: 20000 });
   await v2.click(".pf-legacy");
-  await waitH1("Conheça seu jogador.");
+  await waitH1("Ficha do jogador");
   const f2 = await v2.evaluate(() => ({ facts: [...document.querySelectorAll(".wk-item dt")].map((d) => d.textContent), renew: document.querySelector(".pr .cal-foot .cta").getAttribute("aria-disabled"), why: document.querySelector(".sp-why")?.textContent || "" }));
   await at360("ficha");
   check("2) Perfil → Ficha completa: idade, potencial, moral, contrato; renovar inativo com o motivo:",
     ["Idade", "Potencial", "Moral", "Salário mensal", "Término", "Valor de mercado"].every((l) => f2.facts.includes(l)) && f2.renew === "true" && /último ano de contrato/.test(f2.why), JSON.stringify(f2));
 
   // 3) Renovar (aceita).
-  await go(`/elenco/ficha?id=${encodeURIComponent(prep.r)}`, "Conheça seu jogador.");
+  await go(`/elenco/ficha?id=${encodeURIComponent(prep.r)}`, "Ficha do jogador");
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForSelector("#rn-t");
   const sug = await v2.inputValue("#rn-w");
@@ -109,7 +109,7 @@ const base = "http://localhost:8787";
   await v2.waitForSelector("#rn-r");
   const r4 = await v2.evaluate(() => ({ t: document.querySelector("#rn-r").textContent, why: document.querySelector(".sp-reason")?.textContent }));
   await v2.click('[role="dialog"] .cta'); // Continuar → coletiva
-  await waitH1("Sua vez de falar.");
+  await waitH1("Coletiva");
   await v2.click(".pj-answer");
   await v2.waitForSelector(".pj-effect");
   await v2.click(".pj .cal-foot .cta");
@@ -121,7 +121,7 @@ const base = "http://localhost:8787";
     JSON.stringify({ venc, r4, press: [prep.pressLog, (s4.pressLog || []).length], until: m4.contractUntil }));
 
   // 5) Conversa.
-  await go(`/elenco/ficha?id=${encodeURIComponent(prep.t)}`, "Conheça seu jogador.");
+  await go(`/elenco/ficha?id=${encodeURIComponent(prep.t)}`, "Ficha do jogador");
   await v2.click('.pr .cal-foot a.link-back');
   await waitH1("Conversa");
   await at360("conversa");
@@ -136,12 +136,12 @@ const base = "http://localhost:8787";
   // 6) Mais ações: banco e dispensa.
   // (o banco costuma estar cheio — 11 — então o teste tira um reserva do banco)
   const benchId = s5.lineup.bench[0];
-  await go(`/elenco/ficha?id=${encodeURIComponent(benchId)}`, "Conheça seu jogador.");
+  await go(`/elenco/ficha?id=${encodeURIComponent(benchId)}`, "Ficha do jogador");
   await v2.locator("button.pr-row", { hasText: "Tirar do banco" }).click();
   await v2.waitForSelector(".pr-ok", { timeout: 30000 });
   const benchOk = !(await serverCareer(v2)).lineup.bench.includes(benchId);
   const rel = s5.squad.filter((p) => p.origin === "base")[0];
-  await go(`/elenco/ficha?id=${encodeURIComponent(rel.id)}`, "Conheça seu jogador.");
+  await go(`/elenco/ficha?id=${encodeURIComponent(rel.id)}`, "Ficha do jogador");
   await v2.locator("button.pr-row", { hasText: "Dispensar" }).click();
   await v2.waitForSelector("#fa-t");
   const ask6 = await v2.textContent("#fa-t");
@@ -152,7 +152,7 @@ const base = "http://localhost:8787";
     benchOk === true && ask6 === "Dispensar?" && !s6.squad.some((p) => p.id === rel.id), JSON.stringify({ benchOk, ask6 }));
 
   // 7) Comparar.
-  await go(`/elenco/comparar?a=${encodeURIComponent(prep.r)}`, "Compare lado a lado.");
+  await go(`/elenco/comparar?a=${encodeURIComponent(prep.r)}`, "Comparar jogadores");
   await v2.click(".pr .cal-foot .cta");
   await v2.click('[role="dialog"] .pr-opt >> nth=0');
   await v2.waitForSelector(".sp-cmp");
@@ -165,12 +165,12 @@ const base = "http://localhost:8787";
   await go("/tabela");
   await v2.waitForSelector(".tb-row", { timeout: 15000 });
   await v2.locator(".tb-row:not(.is-me)").first().click();
-  await waitH1("Conheça o adversário.");
+  await waitH1("Elenco do clube");
   await at360("outro-clube");
   await v2.click(".sp-player >> nth=0");
   await v2.waitForFunction(() => location.pathname === "/clube-elenco/jogador");
   await v2.locator(".row", { hasText: "Comparar com o meu" }).click();
-  await waitH1("Compare lado a lado.");
+  await waitH1("Comparar jogadores");
   await v2.click(".pr .cal-foot .cta");
   const pool = await v2.locator('[role="dialog"] .pr-opt').count();
   if (pool) { await v2.click('[role="dialog"] .pr-opt >> nth=0'); await v2.waitForSelector(".sp-cmp"); }

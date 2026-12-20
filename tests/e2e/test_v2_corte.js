@@ -163,7 +163,7 @@ const PROD = { "x-brdata-producao": "1" };
   await v2.goto(`${base}/loja?collection_status=pending&status=pending&payment_id=123&external_reference=credits:x:bronze`, { waitUntil: "domcontentloaded" });
   await v2.waitForSelector(".mo-pay", { timeout: 15000 }).catch(() => {});
   const pay = await v2.evaluate(() => ({ text: document.querySelector(".mo-pay")?.textContent || "", url: location.pathname + location.search, h1: document.querySelector("h1")?.textContent }));
-  check("6) Volta do pagamento (/loja?status=…) mostra a situação na Loja da v2 e limpa a URL:", /pendente/i.test(pay.text) && pay.url === "/loja" && pay.h1 === "Mais opções de jogo.", JSON.stringify(pay));
+  check("6) Volta do pagamento (/loja?status=…) mostra a situação na Loja da v2 e limpa a URL:", /pendente/i.test(pay.text) && pay.url === "/loja" && pay.h1 === "Loja", JSON.stringify(pay));
 
   // 7) Site em /brasileirao.
   const sp = await ctx.newPage();

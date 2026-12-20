@@ -6,7 +6,7 @@
 import { useState } from "react";
 import type { CalendarItem, CalendarModel } from "../domain/calendar.ts";
 import type { HomeModel } from "../domain/home.ts";
-import { CtaLink, Wordmark } from "../ui/components.tsx";
+import { CtaLink } from "../ui/components.tsx";
 import { IconBack, IconDown } from "../ui/icons.tsx";
 import { BASE, goBack } from "../ui/router.tsx";
 import "./table.css";
@@ -39,16 +39,15 @@ export function Calendar({ m, cta }: { m: CalendarModel; cta: HomeModel["cta"] }
   const [showPast, setShowPast] = useState(false);
   const past = m.past.slice().reverse(); // mais antigo primeiro, emendando nos próximos
   return (
-    <div className="cal">
+    <div className="cal tl">
       <header className="sub-head">
         <button type="button" className="back-btn back-btn--bare" onClick={() => goBack(`${BASE}/`)} aria-label="Voltar"><IconBack /></button>
-        <Wordmark />
+        <span className="sub-head-ctx">Início</span>
         <span />
       </header>
 
-      <h1 className="cal-title">Calendário</h1>
-      <span className="tb-bar cal-bar" aria-hidden="true" />
-      <p className="cal-lead">Seu próximo compromisso.</p>
+      <h1 className="screen-title">Calendário</h1>
+      <p className="screen-sub">Próximos jogos e resultados da temporada.</p>
 
       {m.past.length > 0 && (
         <button type="button" className="tb-more cal-more" aria-expanded={showPast} aria-controls="cal-past" onClick={() => setShowPast(!showPast)}>

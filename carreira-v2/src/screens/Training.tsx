@@ -79,7 +79,7 @@ function DaySheet({ day, data, onClose, onSaved }: { day: TrainingDay; data: Tra
     if (r.ok) onSaved(); else setErr(errText(r));
   };
   return (
-    <Sheet labelledBy="dy-t" onDismiss={busy ? undefined : onClose}>
+    <Sheet className="tl" labelledBy="dy-t" onDismiss={busy ? undefined : onClose}>
       <h2 id="dy-t" className="sheet-title">Treino de {day.nome.toLowerCase()}.</h2>
       <span className="tb-bar pr-sheet-bar" aria-hidden="true" />
       <p className="wk-sheet-text">Escolha como o grupo vai treinar.</p>
@@ -185,11 +185,9 @@ export function TrainingWeek({ onChanged }: { onChanged: () => void }) {
     const model = d.modelos.find((m) => m.id === d.modelo);
     const done = (m: string | null) => { setMsg(m); reload(); onChanged(); };
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Treino" back={`${BASE}/`} />
-        <h1 className="screen-title">Prepare a semana.</h1>
-        <span className="tb-bar" aria-hidden="true" />
-        <p className="screen-sub">Defina foco, intensidade e grupo.</p>
+        <h1 className="screen-title">Treino da semana</h1>
         <Commission d={d} onDone={done} />
         <section className="wk-sec" aria-labelledby="tr-k">
           <h2 className="kicker-caps" id="tr-k">Esquema da semana</h2>
@@ -223,7 +221,7 @@ export function TrainingWeek({ onChanged }: { onChanged: () => void }) {
         </div>
         {day && <DaySheet key={day.dia} day={day} data={d} onClose={() => setDay(null)} onSaved={() => { setDay(null); done(`Treino de ${day.nome.toLowerCase()} salvo.`); }} />}
         {models && (
-          <Sheet labelledBy="md-t" onDismiss={busy ? undefined : () => setModels(false)}>
+          <Sheet className="tl" labelledBy="md-t" onDismiss={busy ? undefined : () => setModels(false)}>
             <h2 id="md-t" className="sheet-title">Modelo da semana</h2>
             <p className="wk-sheet-text">Troca o plano dos dias de treino. Sábado (jogo) e as folgas de sexta e domingo continuam.</p>
             <div className="sheet-list" role="radiogroup" aria-labelledby="md-t">
@@ -291,10 +289,9 @@ export function TrainingCondition({ onChanged }: { onChanged: () => void }) {
 export function Evolution({ player }: { player: Player }) {
   const m = buildEvolution(player);
   return (
-    <div className="wk pr">
+    <div className="wk pr tl">
       <Head ctx="Evolução" back={`${TR}/condicao`} />
-      <h1 className="screen-title">{m.empty ? "O histórico vem aí." : "Veja a evolução."}</h1>
-      <span className="tb-bar" aria-hidden="true" />
+      <h1 className="screen-title">Evolução</h1>
       <p className="screen-sub">{m.empty ? "A evolução aparece conforme você joga." : "Acompanhe fadiga e desenvolvimento."}</p>
       <section className="wk-sec">
         <Link className="row pr-prow" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(player.id)}`}>
@@ -351,10 +348,9 @@ export function IndividualList({ squad }: { squad: Player[] }) {
       </Link>
     );
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Treino" back={TR} />
-        <h1 className="screen-title">Plano individual.</h1>
-        <span className="tb-bar" aria-hidden="true" />
+        <h1 className="screen-title">Plano individual</h1>
         <p className="screen-sub">Um plano por atleta, aplicado na semana de treino.</p>
         {withPlan.length > 0 && <section className="wk-sec" aria-labelledby="ti-w"><h2 className="kicker-caps" id="ti-w">Com plano</h2>{withPlan.map(row)}</section>}
         <section className="wk-sec" aria-labelledby="ti-a"><h2 className="kicker-caps" id="ti-a">Elenco</h2>{list.filter((p) => !planos[String(p.id)]).map(row)}</section>
@@ -404,10 +400,9 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
       </button>
     );
     return (
-      <div className="wk pr">
+      <div className="wk pr tl">
         <Head ctx="Treino" back={`${TR}/individual`} />
-        <h1 className="screen-title">Plano individual.</h1>
-        <span className="tb-bar" aria-hidden="true" />
+        <h1 className="screen-title">Plano individual</h1>
         <p className="screen-sub">{shortName(player.name)} · {POSITION_NAME[player.group]}{(player as { camisa?: number | null }).camisa ? ` · Camisa ${(player as { camisa?: number | null }).camisa}` : ""}</p>
         <dl className="at-stats ti-stats">
           <div><dt>Condição</dt><dd>{Math.round(player.condition ?? 100)}%</dd></div>
@@ -436,7 +431,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
           <button type="button" className="cta" aria-disabled={busy || undefined} onClick={save}>{busy ? "Salvando…" : "Salvar plano"}</button>
         </div>
         {sheet === "atributo" && (
-          <Sheet labelledBy="ti-at" onDismiss={() => setSheet(null)}>
+          <Sheet className="tl" labelledBy="ti-at" onDismiss={() => setSheet(null)}>
             <h2 id="ti-at" className="sheet-title">Treino específico</h2>
             <p className="wk-sheet-text">Atributos que pesam na posição dele. O ganho respeita o potencial e o limite de evolução da temporada.</p>
             <div className="sheet-list" role="radiogroup" aria-labelledby="ti-at">
@@ -449,7 +444,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
           </Sheet>
         )}
         {sheet === "posicao" && (
-          <Sheet labelledBy="ti-ps" onDismiss={() => setSheet(null)}>
+          <Sheet className="tl" labelledBy="ti-ps" onDismiss={() => setSheet(null)}>
             <h2 id="ti-ps" className="sheet-title">Aprender posição</h2>
             <p className="wk-sheet-text">{LEARN_WEEKS} semanas de adaptação. Depois a posição aparece no perfil dele e na escolha da escalação.</p>
             <div className="sheet-list" role="radiogroup" aria-labelledby="ti-ps">

@@ -86,7 +86,7 @@ const { carreiraV2, signup, ensureDailyClaimed, noMotor, saveNoServidor, base } 
     motivo: (document.querySelector(".sp-why") || {}).textContent || "",
   }));
   await page.goto(base + `/elenco/ficha?id=${encodeURIComponent(inn.id)}&tela=numeros`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "A temporada em números.", null, { timeout: 20000 });
+  await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Estatísticas do jogador", null, { timeout: 20000 });
   perfil.acoes.push(...(await page.evaluate(() => [...document.querySelectorAll(".row-title")].map((t) => t.textContent))));
   const proibidas = ["Colocar à venda", "Emprestar", "Dispensar", "Promover ao elenco principal", "Enviar para a base"];
   check("5) Perfil do emprestado sem vender/emprestar/dispensar/promover/enviar para a base; renovar desativado com o motivo:",

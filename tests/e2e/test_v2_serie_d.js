@@ -37,7 +37,7 @@ const { carreiraV2, signup, ensureDailyClaimed, noMotor, jogarRodadaV2, saveNoSe
 
   // 1) Copa e calendário antes da rodada 1.
   await page.goto(base + "/copa", { waitUntil: "domcontentloaded" });
-  await h1("A caminho da taça.");
+  await h1("A caminho da taça");
   await page.waitForFunction(() => [...document.querySelectorAll(".crest img")].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {});
   const c1 = await page.evaluate(() => ({
     fase: (document.getElementById("cp-f") ? [...document.querySelectorAll('[aria-labelledby="cp-f"] [role="radio"], #cp-f option')].map((o) => o.textContent) : []),

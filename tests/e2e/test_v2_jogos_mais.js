@@ -71,7 +71,7 @@ const base = "http://localhost:8787";
     && ![...jogos, ...mais].some((h) => h.startsWith("/carreira-old")), JSON.stringify({ jogos, mais }));
 
   // 2) Copa.
-  await go("/copa", "A caminho da taça.");
+  await go("/copa", "A caminho da taça");
   await at360("copa");
   const c2a = await v2.evaluate(() => document.querySelector(".pr-select").textContent);
   await v2.click(".pr-select");
@@ -82,7 +82,7 @@ const base = "http://localhost:8787";
     /Quartas/.test(c2a) && c2.Ida === "2 × 1" && c2.Volta === "0 × 0" && c2.Agregado === "2 × 1", JSON.stringify({ c2a, c2 }));
 
   // 3) Estatísticas.
-  await go("/estatisticas", "O jogo em números.");
+  await go("/estatisticas", "Estatísticas");
   await at360("estatisticas");
   const s3a = await v2.evaluate(() => [...document.querySelectorAll(".wk-sec .kicker-caps")].map((h) => h.textContent));
   await v2.locator(".pr-tab", { hasText: "Campeonato" }).click();
@@ -93,19 +93,19 @@ const base = "http://localhost:8787";
     s3a.slice(0, 4).join("|") === "Retrospecto|Gols|Disciplina e defesa|Mandante × visitante" && s3b[0] === "Campeões", JSON.stringify({ s3a, s3b }));
 
   // 4) Retrospecto e Premiações.
-  await go(`/clube-elenco?id=${encodeURIComponent(ids.a)}`, "Conheça o adversário.");
+  await go(`/clube-elenco?id=${encodeURIComponent(ids.a)}`, "Elenco do clube");
   await v2.locator("a.pr-row", { hasText: "Histórico do duelo" }).click();
-  await waitH1("O histórico do duelo.");
+  await waitH1("Histórico do confronto");
   await at360("retrospecto");
   const h4 = await v2.evaluate(() => ({ rows: [...document.querySelectorAll(".wk-item dd")].map((d) => d.textContent), games: document.querySelectorAll(".gm-game").length }));
-  await go("/premiacoes", "Quem fez a diferença.");
+  await go("/premiacoes", "Premiações");
   await at360("premiacoes");
   const p4 = await v2.evaluate(() => document.body.innerText);
   check("4) Retrospecto pelo elenco do adversário (1V 1E 0D, 2 jogos); Premiações com o artilheiro e o seu título:",
     h4.rows.slice(0, 3).join(",") === "1,1,0" && h4.games === 2 && /Teste Artilheiro|T\. Artilheiro/.test(p4) && /19 gols/.test(p4) && /1× Brasileirão/.test(p4), JSON.stringify({ h4 }));
 
   // 5) Conquistas e Ranking.
-  await go("/conquistas", "Sua vitrine.");
+  await go("/conquistas", "Conquistas");
   await v2.waitForSelector(".mo-badge", { timeout: 30000 });
   const n5 = await v2.locator(".mo-badge").count();
   await v2.click(".mo-badge >> nth=0");
@@ -113,7 +113,7 @@ const base = "http://localhost:8787";
   const det = await v2.textContent('[role="dialog"]');
   await v2.click('[role="dialog"] .text-btn');
   await at360("conquistas");
-  await go("/ranking", "Veja sua posição.");
+  await go("/ranking", "Ranking");
   await v2.waitForSelector(".mo-rank, .wk-sec[role=tabpanel] .wk-note", { timeout: 30000 });
   await at360("ranking");
   const code = await v2.evaluate(() => { const i = [...document.querySelectorAll(".wk-item")].find((x) => x.querySelector("dt").textContent === "Seu código"); return i ? i.querySelector("dd").textContent : null; });
@@ -125,7 +125,7 @@ const base = "http://localhost:8787";
     n5 === 7 && /Progresso|Desbloqueada/.test(det) && !!code && me5 === 1, JSON.stringify({ n5, code, me5 }));
 
   // 6) Loja.
-  await go("/loja", "Mais opções de jogo.");
+  await go("/loja", "Loja");
   await v2.waitForSelector(".mo-item", { timeout: 30000 });
   await at360("loja");
   const shop = await v2.evaluate(() => ({ items: document.querySelectorAll(".mo-item").length, saldo: document.querySelector(".mk-big").textContent }));
@@ -133,14 +133,14 @@ const base = "http://localhost:8787";
   await v2.waitForSelector("#lj-t");
   const blocked = await v2.evaluate(() => document.querySelector('[role="dialog"] .sp-sheet-cta').getAttribute("aria-disabled"));
   await v2.click('[role="dialog"] .text-btn');
-  await go("/loja/historico", "Suas compras.");
+  await go("/loja/historico", "Histórico de compras");
   await v2.waitForFunction(() => !document.querySelector(".state"), null, { timeout: 30000 });
   const hist = await v2.evaluate(() => document.body.innerText.includes("Recompensa diária"));
   check("6) Loja: 5 pacotes + 6 itens, saldo 0 bloqueia a compra de item; histórico de compras:",
     shop.items === 11 && /^0 créditos/.test(shop.saldo) && blocked === "true" && hist, JSON.stringify({ shop, blocked, hist }));
 
   // 7) Configurações, perfil e ajuda.
-  await go("/configuracoes", "Do seu jeito.");
+  await go("/configuracoes", "Configurações");
   await v2.waitForSelector(".mo-toggle", { timeout: 30000 });
   await at360("configuracoes");
   const before = (await serverCareer(v2)).notificationSettings || { partida: true, loja: false, lesao: true };
@@ -150,13 +150,13 @@ const base = "http://localhost:8787";
   await v2.locator(".mo-toggle", { hasText: "Efeitos sonoros" }).click();
   await v2.waitForFunction(() => document.querySelector(".pr-ok") && /Efeitos sonoros/.test(document.querySelector(".pr-ok").textContent), null, { timeout: 30000 });
   const sfx = await v2.evaluate(() => localStorage.getItem("mt_sfx_enabled"));
-  await go("/configuracoes/perfil", "Seu nome no jogo.");
+  await go("/configuracoes/perfil", "Editar perfil");
   await v2.waitForSelector("#ep-n");
   await v2.fill("#ep-n", "Treinador Teste V2");
   await v2.click(".pr .cal-foot .cta");
   await v2.waitForSelector(".pr-ok", { timeout: 30000 });
   const name = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).user.name);
-  await go("/ajuda", "Como podemos ajudar?");
+  await go("/ajuda", "Ajuda");
   await v2.fill("#hp-q", "fadiga");
   const faq = await v2.locator(".mo-faq").count();
   await at360("ajuda");
