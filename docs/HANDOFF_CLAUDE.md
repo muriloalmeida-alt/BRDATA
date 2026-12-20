@@ -17,11 +17,9 @@ novas entram aqui, acima das do TL Player.
 
 AUDITORIA-TELAS-006 — Padrão da Home em todas as telas do TL Manager
 
-Status: CICLO 8 — EM IMPLEMENTAÇÃO (20/12/2026) — todas as telas
-restantes num ciclo só (pedido do Murilo, 20/12/2026, "Siga com todas as
-telas faltantes em um único ciclo"): os P1 (57) e P2 (6) do índice que
-ainda não estão no padrão; os que já entraram de carona em ciclos
-anteriores são só conferidos.
+Status: CICLO 8 — REVISÃO DO PM NECESSÁRIA (20/12/2026) — todas as
+telas restantes (P1 e P2) num ciclo só, pedido do Murilo ("Siga com todas
+as telas faltantes em um único ciclo"). Relatório abaixo.
 Ciclo 7 APROVADO e mesclado (Murilo, 20/12/2026, "Aprova"; PR #223) —
 centrais e classificação (TL-016, 018, 037); com ele, os 75 P0 no padrão.
 Ciclo 6 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #222) —
@@ -39,7 +37,7 @@ escalação, partida e pós-jogo (seção 04_partida, 24 telas).
 Ciclo 1 APROVADO e mesclado (Murilo, 20/12/2026, "Aprovar e seguir para o
 ciclo 2"; PR #217) — padrão transversal + Home, decisões e notificações
 (TL-001, 002, 003, 004, 117, 118, 120, 121, 122).
-Antes: ciclo 7 APROVADO (20/12/2026); ciclo 7 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 7 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
+Antes: ciclo 8 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 7 APROVADO (20/12/2026); ciclo 7 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 7 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 6 APROVADO (20/12/2026); ciclo 6 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 6 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 5 APROVADO (20/12/2026); ciclo 5 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 5 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 4 APROVADO (20/12/2026); ciclo 4 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 4 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 3 APROVADO (20/12/2026); ciclo 3 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 3 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 2 APROVADO (20/12/2026); ciclo 2 REVISÃO DO PM NECESSÁRIA (20/12/2026); ciclo 2 EM IMPLEMENTAÇÃO (20/12/2026); ciclo 1 APROVADO (20/12/2026); REVISÃO DO PM NECESSÁRIA (20/12/2026); EM IMPLEMENTAÇÃO (20/12/2026); PRONTO PARA IMPLEMENTAÇÃO (20/12/2026).
 Pedido (Murilo, 20/12/2026): pacote "Touchline — TL Manager | Auditoria e
 handoff por tela" (19/12/2026), guardado em docs/carreira-v2/auditoria-telas/
 (00_INDICE.md, 00_PADRAO_TRANSVERSAL.md, referências Home e Pré-jogo, 138
@@ -68,6 +66,63 @@ Respostas do Murilo (20/12/2026):
   de texto única em todas as telas, inclusive na Home aprovada.
 - Cadência: "Um ciclo por vez" — implemento, entrego, espero aprovação,
   faço o merge e sigo para o próximo.
+
+Relatório do ciclo 8 (chapéu implementador)
+
+Escopo: as telas P1 e P2 que ainda não estavam no padrão, de 13 arquivos
+de tela (Club, More, Games, Season, SquadPlus, Training, Week, Hubs,
+Explore, Athlete, Board, Calendar, PostMatch). Os P1/P2 que já tinham
+entrado de carona em ciclos anteriores foram só conferidos. Sem mudança
+de regra, motor ou save.
+
+O que muda em todas:
+- a raiz de cada tela (e cada folha inferior) liga a classe .tl: Inter,
+  título 21, margem lateral da Home (16 px), cabeçalho sem a marca;
+- sai a barrinha dourada abaixo do título (tb-bar);
+- títulos objetivos no lugar de slogans, sem ponto final. Exemplos:
+  "Fortaleça a comissão." → Comissão técnica; "Parceiros abrem portas."
+  → Clubes parceiros; "Cada movimento conta." → Extrato; "Amplie seu
+  alcance." → Olheiros; "Sua vitrine." → Conquistas; "Veja sua posição."
+  → Ranking; "Mais opções de jogo." → Loja; "Do seu jeito." →
+  Configurações; "Como podemos ajudar?" → Ajuda; "O jogo em números." →
+  Estatísticas; "O histórico do duelo." → Histórico do confronto;
+  "Conheça seu jogador." → Ficha do jogador; "Compare lado a lado." →
+  Comparar jogadores; "Conheça o adversário." → Elenco do clube;
+  "Prepare a semana." → Treino da semana; "Entre em campo." → Amistoso;
+  "Nos bastidores." → Bastidores; "Seu clube." → Clube. Títulos de copa
+  e liga perdem o ponto final ("A caminho da taça", "A Copa é sua",
+  "Fora desta Copa", "Premier League");
+- saem os subtítulos que só repetiam o slogan ("Profissionais que
+  trabalham com você.", "Créditos e itens disponíveis." etc.); ficam os
+  que dão contexto real (temporada, clube, saldo, competição);
+- Calendário e Diretoria trocam o cabeçalho em caixa alta ("CALENDÁRIO /
+  Seu próximo compromisso.", "DIRETORIA / O que o clube espera.") por
+  título + linha de contexto ("Próximos jogos e resultados da
+  temporada.", "Metas e objetivos da diretoria."); contexto do cabeçalho
+  Início e Clube.
+
+Testes:
+- v2: tsc ok, 231 unitários ok, build ok.
+- Atualizados os textos/seletores esperados em 24 testes e2e (títulos
+  novos; .screen-title/.screen-sub no Calendário e na Diretoria; margem
+  da Home em Calendário e Diretoria no test_v2_sistema).
+- Suíte completa: 249/249 (a primeira rodada achou 8 testes com o texto
+  antigo; corrigidos e a suíte inteira rodou de novo).
+
+Evidência: docs/carreira-v2/auditoria-telas/evidencias/ciclo8/{antes,
+depois}, 42 telas em 390 px cada.
+
+Limites conhecidos:
+- /clube-ver não abriu no roteiro de captura (precisa de outro
+  parâmetro); a tela recebeu as mesmas mudanças e passa nos testes.
+- No save de captura, /semana e /amistoso redirecionam para o Início
+  (estado do calendário); as telas foram conferidas pelos testes
+  test_v2_semana e test_v2_tatica_treino.
+- A cor e o espaçamento internos de listas e cartões seguem os tokens
+  já existentes; não houve redesenho de layout além do cabeçalho.
+
+Recomendação: aprovar. Com o ciclo 8, todas as telas do índice (P0, P1
+e P2) ficam no padrão da Home.
 
 Relatório do ciclo 7 (chapéu implementador)
 
