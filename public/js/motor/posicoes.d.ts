@@ -18,6 +18,8 @@ export function rotulo(pos: string | null | undefined): string;
 export function garantir(p: any): boolean;
 export function garantirElenco(squad: any[] | null | undefined): number;
 export function fatorNaVaga(p: any, vaga: [string, string | null]): number;
+export const BONUS: { natural: number; secundaria: number };
+export function notaNaVaga(p: any, vaga: [string, string | null]): number;
 export function encaixe(p: any, vaga: [string, string | null]): Encaixe;
 export function podeAprender(p: any, pos: string): boolean;
 export function aprender(p: any, pos: string): boolean;

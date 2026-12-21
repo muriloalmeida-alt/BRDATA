@@ -18,7 +18,7 @@ export function trocarComRecomposicao<L extends LineupLike>(lineup: L, elenco: P
   | { bloqueio: string; mensagem: string }
   | { conflito: string };
 export function bloqueioInicio(lineup: LineupLike, elenco: PlayerLike[], rodada: number): null | { motivo: "escalacao"; pendencias: Pendencia[] };
-export function completarEscalacao<L extends LineupLike>(lineup: L, elenco: PlayerLike[], rodada: number, grupos?: string[]): { lineup: L; mudou: boolean; valida: boolean; pendencias: Pendencia[] };
+export function completarEscalacao<L extends LineupLike>(lineup: L, elenco: PlayerLike[], rodada: number, grupos?: (string | [string, string])[], posicoes?: { notaNaVaga(p: any, v: [string, string]): number; fatorNaVaga(p: any, v: [string, string]): number; FATOR: { setor: number } } | null): { lineup: L; mudou: boolean; valida: boolean; pendencias: Pendencia[] };
 // LACUNAS-001 (G7d): estrangeiros.
 export const LIMITE_ESTRANGEIROS: number;
 export function marcarOrigem<T>(p: T, clube: any): T;

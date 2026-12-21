@@ -265,6 +265,12 @@ export function comissaoEscalacao() {
   if (!slots || !CAREER.squad.length) return { estado: "sem-dados" };
   const reservas = comissaoReservasDisponiveis();
   const melhor = (lista) => lista.slice().sort((a, b) => b.overall - a.overall)[0] || null;
+  // POSICOES-002: com as posições, a comissão compara quem rende mais na
+  // vaga (posicoes.notaNaVaga), não o overall do grupo.
+  const pos = estado.LACUNAS.foraDePosicao;
+  const nota = (p, i) => (p ? (pos ? posicoes.notaNaVaga(p, slots[i]) : p.overall) : 0);
+  const serve = (p, i) => (pos ? posicoes.fatorNaVaga(p, slots[i]) >= posicoes.FATOR.setor : p.group === slots[i][0]);
+  const melhorNaVaga = (lista, i) => lista.filter((p) => serve(p, i)).sort((a, b) => nota(b, i) - nota(a, i))[0] || null;
   // FASE1-ESC: a orientação usa a mesma troca da escalação manual
   // (motor/escalacao.js). Se a troca tirar o goleiro do banco, a sugestão
   // já traz a recomposição (aplicada junto, num toque só); sem goleiro
@@ -283,7 +289,7 @@ export function comissaoEscalacao() {
   for (let i = 0; i < slots.length; i++) {
     const p = comissaoJogador(CAREER.lineup.starters[i]);
     if (p && p.status === "ok") continue;
-    const cand = melhor(reservas.filter((r) => r.group === slots[i][0]));
+    const cand = pos ? melhorNaVaga(reservas, i) : melhor(reservas.filter((r) => r.group === slots[i][0]));
     if (!cand) continue;
     const why = !p ? "A vaga está sem titular." : p.status === "contundido" ? `${comissaoNome(p)} está lesionado.` : p.status === "suspenso" ? `${comissaoNome(p)} está suspenso.` : `${comissaoNome(p)} não está disponível.`;
     return troca(i, p, cand, why, "Melhor reserva disponível na posição");
@@ -296,7 +302,9 @@ export function comissaoEscalacao() {
     if (p && cond(p) < COMISSAO_COND_DESGASTE && (!pior || cond(p) < cond(pior.p))) pior = { i, p };
   });
   if (pior) {
-    const cand = melhor(reservas.filter((r) => r.group === slots[pior.i][0] && cond(r) >= COMISSAO_COND_DESCANSADO && r.overall >= pior.p.overall - COMISSAO_OVR_TOLERANCIA));
+    const cand = pos
+      ? melhorNaVaga(reservas.filter((r) => cond(r) >= COMISSAO_COND_DESCANSADO && nota(r, pior.i) >= nota(pior.p, pior.i) - COMISSAO_OVR_TOLERANCIA), pior.i)
+      : melhor(reservas.filter((r) => r.group === slots[pior.i][0] && cond(r) >= COMISSAO_COND_DESCANSADO && r.overall >= pior.p.overall - COMISSAO_OVR_TOLERANCIA));
     if (cand) return troca(pior.i, pior.p, cand, `${comissaoNome(pior.p)} está desgastado para começar (condição ${Math.round(cond(pior.p))}%).`, "Mais energia desde o início");
   }
   // 3) Maior ganho de overall da escalação automática.
@@ -306,10 +314,15 @@ export function comissaoEscalacao() {
   auto.starters.forEach((id, i) => {
     if (!id || id === CAREER.lineup.starters[i] || titulares.has(id)) return;
     const entra = comissaoJogador(id), sai = comissaoJogador(CAREER.lineup.starters[i]);
-    if (!entra || entra.group !== slots[i][0]) return;
-    const ganho = entra.overall - (sai ? sai.overall : 0);
+    if (!entra || !serve(entra, i)) return;
+    const ganho = Math.round(nota(entra, i) - nota(sai, i));
     if (ganho > 0 && (!best || ganho > best.ganho)) best = { i, entra, sai, ganho };
   });
+  if (best && pos) {
+    const como = (p) => (p ? `${posicoes.posicoesDe(p).natural}, ${p.overall}` : "—");
+    const vaga = posicoes.rotulo(posicoes.posicaoDaVaga(slots[best.i])).toLowerCase();
+    return troca(best.i, best.sai, best.entra, `${comissaoNome(best.entra)} (${como(best.entra)}) rende mais que ${comissaoNome(best.sai)} (${como(best.sai)}) como ${vaga}.`, `+${best.ganho} de rendimento na posição`);
+  }
   if (best) return troca(best.i, best.sai, best.entra, `${comissaoNome(best.entra)} (${best.entra.overall}) rende mais que ${comissaoNome(best.sai)} (${best.sai ? best.sai.overall : "—"}) nesta posição.`, `+${best.ganho} de overall na posição`);
   return { estado: "manter", resumo: "Manter escalação atual", motivo: "Os titulares estão disponíveis e descansados para esta formação." };
 }
@@ -1341,9 +1354,10 @@ export const comandosGestao = {
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
       if (partidaAtual() && !partidaAtual().finished) return { ok: false, motivo: "partida" };
       const l = CAREER.lineup;
-      const grupos = (FORMATIONS[l.formation] || []).map((s) => s[0]);
+      // POSICOES-002: com as posições, a vaga inteira (posição da vaga).
+      const grupos = (FORMATIONS[l.formation] || []).map((s) => (estado.LACUNAS.foraDePosicao ? s : s[0]));
       const subiram = promoverGoleirosDeEmergencia(CAREER);
-      const r = escalacao.completarEscalacao(l, CAREER.squad, CAREER.currentRound, grupos);
+      const r = escalacao.completarEscalacao(l, CAREER.squad, CAREER.currentRound, grupos, estado.LACUNAS.foraDePosicao ? posicoes : null);
       if (r.mudou || subiram.length) {
         const antes = { starters: [...l.starters], bench: [...(l.bench || [])] };
         l.starters = r.lineup.starters; l.bench = r.lineup.bench;

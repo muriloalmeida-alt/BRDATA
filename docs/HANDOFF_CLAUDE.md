@@ -77,7 +77,8 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 POSICOES-002 — Escalação ideal pela posição de cada jogador
 
-Status: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.43.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026).
 Antes: EM IMPLEMENTAÇÃO (21/12/2026). Pedido do Murilo: "A escalação
 ideal deve considerar a posição ideal de cada jogador. Se eu tenho 1 PE
 com overall de 67 e dois Centroavantes com overall de 70 um centroavante

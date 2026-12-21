@@ -79,6 +79,17 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-21 — v13.43.0  (POSICOES-002, branch `claude/new-session-ygru7q`)
+
+- **Escalação ideal pela posição** (aprovado pelo Murilo em 21/12/2026):
+  montar, "Completar automaticamente" e a orientação da comissão usam a
+  mesma nota na vaga (`posicoes.notaNaVaga`: overall × rendimento na vaga,
+  +2 na natural, +1 na secundária). Com 1 PE (67) e 2 CA (70), o PE joga na
+  ponta e um CA vai para o banco; a comissão explica pela posição.
+- `escalacao.completarEscalacao` aceita a vaga inteira e o módulo de
+  posições (injetado pela ponte).
+- Teste: `test_motor_posicoes.js` caso 7; suíte completa 252/252.
+
 ### 2026-12-21 — v13.42.0  (POSICOES-001, branch `claude/new-session-ygru7q`)
 
 - **Posições específicas, natural + secundárias** (aprovado pelo Murilo em

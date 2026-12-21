@@ -98,9 +98,12 @@ export function bloqueioInicio(lineup, elenco, rodada) {
 // - completa o banco até 11, com goleiro, com os melhores de fora.
 // Prefere o elenco principal (e emprestados) à base, como a escalação
 // automática. Nunca inventa atleta: com elenco curto, sobra pendência.
-// `grupos`: o grupo de cada vaga da formação ("G", "D", "M", "F").
+// `grupos`: o grupo de cada vaga da formação ("G", "D", "M", "F") ou a vaga
+// inteira (["D", "LAT D"]) com `posicoes` (o módulo motor/posicoes.js, que
+// este arquivo não importa: ele também roda como script nos testes): aí a
+// vaga vazia vai para quem rende mais nela pela posição (POSICOES-002).
 // Devolve { lineup, mudou, valida, pendencias }.
-export function completarEscalacao(lineup, elenco, rodada, grupos) {
+export function completarEscalacao(lineup, elenco, rodada, grupos, posicoes) {
   const l = copia(lineup || {});
   const porId = new Map((elenco || []).map((p) => [p.id, p]));
   const ok = (id) => porId.has(id) && disponivel(porId.get(id), rodada);
@@ -113,7 +116,8 @@ export function completarEscalacao(lineup, elenco, rodada, grupos) {
   const ordem = (a, b) => base(a) - base(b) || (b.overall || 0) - (a.overall || 0);
   const livres = (grp) => (elenco || []).filter((p) => disponivel(p, rodada) && !l.starters.includes(p.id) && (!grp || p.group === grp)).sort(ordem);
   const tirarDoBanco = (id) => { l.bench = l.bench.filter((x) => x !== id); };
-  const vagaDoGol = Math.max(0, (grupos || []).indexOf("G"));
+  const grupoDa = (g) => (Array.isArray(g) ? g[0] : g);
+  const vagaDoGol = Math.max(0, (grupos || []).map(grupoDa).indexOf("G"));
   // Goleiro titular.
   if (!l.starters.some((id) => id && ehGoleiro(porId.get(id)))) {
     const g = livres("G")[0];
@@ -129,8 +133,18 @@ export function completarEscalacao(lineup, elenco, rodada, grupos) {
   // Vagas titulares vazias.
   l.starters.forEach((id, i) => {
     if (id) return;
-    const grp = (grupos || [])[i];
-    const p = (grp && livres(grp)[0]) || livres(null).filter((x) => !ehGoleiro(x))[0] || livres(null)[0];
+    const vaga = (grupos || [])[i];
+    const grp = grupoDa(vaga);
+    let p = null;
+    if (posicoes && Array.isArray(vaga) && grp !== "G") {
+      // Pela posição, como antes pelo grupo: quem encaixa no setor antes de
+      // quem vem de fora dele; principal antes da base; a maior nota na vaga.
+      const cand = livres(null).filter((x) => !ehGoleiro(x));
+      const nota = (x) => posicoes.notaNaVaga(x, vaga);
+      const setor = (x) => (posicoes.fatorNaVaga(x, vaga) >= posicoes.FATOR.setor ? 1 : 0);
+      p = cand.sort((a, b) => setor(b) - setor(a) || base(a) - base(b) || nota(b) - nota(a))[0] || null;
+    }
+    p = p || (grp && livres(grp)[0]) || livres(null).filter((x) => !ehGoleiro(x))[0] || livres(null)[0];
     if (p) { tirarDoBanco(p.id); l.starters[i] = p.id; }
   });
   // Banco: goleiro e depois até 11.
