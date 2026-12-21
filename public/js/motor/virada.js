@@ -1041,7 +1041,7 @@ export function autoLineup(squad, formation, includeBase = true) {
     // rende claramente mais improvisado.
     const rodada = (pool, minimo, vagaOk = () => true) => {
       const pares = [];
-      slots.forEach((v, i) => { if (out[i] == null && vagaOk(v)) for (const p of pool) if (!used.has(p.id)) { const f = posicoes.fatorNaVaga(p, v); if (f >= minimo) pares.push([p.overall * f + (f >= posicoes.FATOR.natural ? 2 : f >= posicoes.FATOR.secundaria ? 1 : 0), f, i, p]); } });
+      slots.forEach((v, i) => { if (out[i] == null && vagaOk(v)) for (const p of pool) if (!used.has(p.id)) { const f = posicoes.fatorNaVaga(p, v); if (f >= minimo) pares.push([posicoes.notaNaVaga(p, v), f, i, p]); } });
       pares.sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]);
       for (const [, , i, p] of pares) if (out[i] == null && !used.has(p.id)) { out[i] = p.id; used.add(p.id); }
     };

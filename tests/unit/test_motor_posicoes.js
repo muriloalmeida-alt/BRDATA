@@ -119,6 +119,35 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     } finally { E.LACUNAS.foraDePosicao = antes; }
   });
 
+  await check("POSICOES-002: 1 PE (67) e 2 CA (70): o PE joga na ponta e um CA vai para o banco (escalação, completar e comissão usam a mesma nota)", async () => {
+    const Esc = await imp("escalacao.js");
+    const base = ["GOL", "GOL", "LD", "LE", "ZAG", "ZAG", "ZAG", "VOL", "MC", "MC", "MD", "ME", "PD"];
+    const mk = (sec) => [...base.map((x, i) => atleta("b" + i, P.SETOR[x], { posicao: x, posicoesSec: [], overall: 68 })),
+      atleta("pe", "F", { posicao: "PE", posicoesSec: [], overall: 67 }),
+      atleta("ca1", "F", { posicao: "CA", posicoesSec: [], overall: 70 }),
+      atleta("ca2", "F", { posicao: "CA", posicoesSec: sec, overall: 70 })];
+    const vagas = FORMATIONS["4-3-3"];
+    const iPE = vagas.findIndex((v) => v[1] === "PONTA E");
+    const antes = E.LACUNAS.foraDePosicao;
+    E.LACUNAS.foraDePosicao = true;
+    try {
+      for (const sec of [[], ["PE"]]) {
+        const { starters, bench } = V.autoLineup(mk(sec), "4-3-3");
+        assert.strictEqual(starters[iPE], "pe", `secundárias do CA: ${sec}`);
+        assert.strictEqual(starters.filter((x) => x === "ca1" || x === "ca2").length, 1);
+        assert.ok(bench.includes("ca1") || bench.includes("ca2"));
+      }
+      // Completar: a vaga da ponta esquerda vazia vai para o ponta, não para o CA de overall maior.
+      const sq = mk(["PE"]);
+      const l = V.autoLineup(sq, "4-3-3");
+      const lineup = { formation: "4-3-3", starters: l.starters.map((x, i) => (i === iPE ? null : x)), bench: l.bench.filter((x) => x !== "pe") };
+      const r = Esc.completarEscalacao(lineup, sq, 1, vagas, P);
+      assert.strictEqual(r.lineup.starters[iPE], "pe");
+      // Nota: natural 67 + 2 > CA com PE secundária 70 x 0,95 + 1.
+      assert.ok(P.notaNaVaga(sq.find((p) => p.id === "pe"), vagas[iPE]) > P.notaNaVaga(sq.find((p) => p.id === "ca2"), vagas[iPE]));
+    } finally { E.LACUNAS.foraDePosicao = antes; }
+  });
+
   console.log(`${n - failed}/${n} ok`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -163,6 +163,14 @@ export function fatorNaVaga(p, vaga) {
   if ([x.natural, ...x.secundarias].some((q) => SETOR[q] === setorDaVaga)) return FATOR.setor;
   return FATOR.fora;
 }
+// Nota do atleta na vaga (escalação automática, completar e comissão):
+// overall x rendimento, com +2 para a natural e +1 para a secundária — o
+// titular da posição só perde a vaga para quem rende claramente mais.
+export const BONUS = { natural: 2, secundaria: 1 };
+export function notaNaVaga(p, vaga) {
+  const f = fatorNaVaga(p, vaga);
+  return (p.overall || 0) * f + (f >= FATOR.natural ? BONUS.natural : f >= FATOR.secundaria ? BONUS.secundaria : 0);
+}
 // Como a tela descreve o encaixe: "natural" | "secundaria" | "improvisado" | "fora".
 export function encaixe(p, vaga) {
   const f = fatorNaVaga(p, vaga);

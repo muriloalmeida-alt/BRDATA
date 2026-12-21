@@ -75,6 +75,47 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 ⸻
 
+POSICOES-002 — Escalação ideal pela posição de cada jogador
+
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.43.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Antes: EM IMPLEMENTAÇÃO (21/12/2026). Pedido do Murilo: "A escalação
+ideal deve considerar a posição ideal de cada jogador. Se eu tenho 1 PE
+com overall de 67 e dois Centroavantes com overall de 70 um centroavante
+deve ser colocado no banco". Correção sobre o POSICOES-001.
+
+Diagnóstico: a escalação automática (montar) já escalava pela posição,
+mas dois caminhos ainda usavam só o grupo e o overall:
+- "Completar automaticamente" (vaga vazia, lesão, suspensão): punha o
+  melhor overall do setor (o CA de 70) na vaga do ponta;
+- a orientação da comissão (titular indisponível, desgastado e "maior
+  ganho"): comparava overall dentro do grupo; trocar o CA (70) pelo PE
+  (67) na ponta dava "−3" e nunca era sugerido; e podia sugerir o CA para
+  a vaga do ponta.
+
+Relatório da implementação:
+- Uma nota só para as três decisões: `posicoes.notaNaVaga` = overall ×
+  rendimento na vaga, +2 na posição natural, +1 na secundária. Com PE 67 e
+  CA 70: PE na ponta esquerda = 69; CA na ponta = 61,6 (sem a posição) ou
+  67,5 (com a ponta como secundária). O PE joga e um CA vai para o banco.
+- escalacao.js: `completarEscalacao` recebe a vaga inteira e o módulo de
+  posições (injetado pela ponte; o arquivo também roda como script nos
+  testes): a vaga vazia vai para quem encaixa no setor, principal antes da
+  base, maior nota.
+- ponte.js: a comissão usa a mesma nota nos três casos e explica pela
+  posição ("A. Silva (PE, 67) rende mais que B. Souza (CA, 70) como ponta
+  esquerda", "+N de rendimento na posição").
+- virada.js: a escalação automática usa `notaNaVaga` (mesma conta de antes).
+- Tudo sob `LACUNAS.foraDePosicao` (equivalências inalteradas).
+- Testes: test_motor_posicoes.js caso 7 (o cenário do pedido em 4-3-3,
+  com e sem a ponta como secundária do CA; completar; nota). Todos os
+  testes de motor, v2 234/234 e a suíte completa 252/252 passam.
+- Fora do escopo: a escolha da formação pela comissão continua pela força
+  (num 4-4-2 há duas vagas de centroavante, então os dois CA jogam).
+- Recomendação: aprovar.
+
+⸻
+
 POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
 
 Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.42.0).
