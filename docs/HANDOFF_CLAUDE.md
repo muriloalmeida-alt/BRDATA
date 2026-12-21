@@ -77,7 +77,7 @@ Relatório da implementação (v7; detalhes, tabelas e riscos no 08_Relatorio):
   o razão fecha em todas as rodadas e o caixa total da CPU não muda.
 - Testes: novos test_economia_v7.js (13 fixtures), test_economia_v7_ponte.js,
   test_v2_verba.js, verba.test.ts; 16 testes ajustados à regra nova; v2 236
-  testes + tsc + build; suíte completa (ver resultado no relatório ao Murilo).
+  testes + tsc + build; suíte completa 256/256 verde.
 - Riscos/decisões: (1) "Pedir orçamento à diretoria" ainda põe 3× o aumento
   no caixa (cria dinheiro) — decidir se vira verba; (2) save longo segue
   perto de 768 KB (762 KB; já era 765 KB antes); (3) CPU fechou menos
