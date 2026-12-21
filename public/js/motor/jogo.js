@@ -35,6 +35,7 @@ import { advanceSeason, promoverAtleta } from "./virada.js";
 import * as financas from "./financas.js";
 import * as mercado from "./mercado.js";
 import * as treino from "./treino.js";
+import * as treinoInd from "./treinoindividual.js";
 import * as temporada from "./temporada.js";
 import * as partida from "./partida.js";
 import * as tabela from "./tabela.js";
@@ -799,6 +800,24 @@ function execDoDiario(CAREER) {
       if (!item || item.chave !== chave || !aplicarItemDaComissao(item)) return nao;
       return { ok: true, efeito: categoria === "escalacao" ? `Escalação: ${item.resumo}.` : `Formação: ${item.detalhe.para} para o próximo jogo.` };
     },
+    // DIARIO-TREINO-005: o treino da semana pelo diário. esquema = o da
+    // sugestão (troca o plano) ou null (mantém o atual). A escolha vale
+    // nesta semana mesmo com o treino delegado à comissão.
+    treinoSemana({ esquema }) {
+      if (String(CAREER.trainingAppliedForRound) === semana.calendarTurnKey()) return nao;
+      if (esquema) {
+        if (!treino.TRAINING_SCHEMES.some((x) => x.id === esquema)) return nao;
+        CAREER.trainingSchemeId = esquema;
+        CAREER.trainingPlan = treino.defaultTrainingPlan(esquema);
+      }
+      const delegado = CAREER.treinoDelegado;
+      CAREER.treinoDelegado = false;
+      let gains = null;
+      try { gains = applyWeeklyTraining(); } finally { CAREER.treinoDelegado = delegado; }
+      if (!gains) return nao;
+      const nome = nomeDoEsquema(CAREER.trainingSchemeId) || "plano atual";
+      return { ok: true, efeito: `Treino da semana aplicado: ${nome}.${gains.size ? ` ${gains.size} atleta${gains.size === 1 ? " evoluiu" : "s evoluíram"}.` : ""}` };
+    },
     renovar({ id, salario, anos }) {
       const p = achar(id);
       if (!p || !clube.isContractExpiring(p) || clube.renewalVerdict(p, salario, anos)) return nao;
@@ -868,6 +887,19 @@ export function contextoDoDia(CAREER) {
     // de escalação e formação da comissão para o próximo jogo.
     semana: { chave: `${cal.year || CAREER.seasonYear}:${cal.idx}`, dia: rel.dia, jogo: !!w.r },
     ...comissaoDoDia(),
+    treinoSemana: treinoDaSemana(CAREER, w),
+  };
+}
+const nomeDoEsquema = (id) => (treino.TRAINING_SCHEMES.find((x) => x.id === id) || {}).name || null;
+// DIARIO-TREINO-005: a sugestão da comissão para o treino da semana e o
+// plano atual, enquanto o treino desta semana não foi aplicado.
+function treinoDaSemana(CAREER, w) {
+  if ((w || {}).p === "ferias" || String(CAREER.trainingAppliedForRound) === semana.calendarTurnKey()) return null;
+  const s = treinoInd.planoDaComissao({ squad: CAREER.squad, preseason: (w || {}).p === "pre" });
+  const id = CAREER.trainingSchemeId || null;
+  return {
+    sugestao: { id: s.id, nome: nomeDoEsquema(s.id) || s.id, motivo: s.motivo },
+    atual: { id, nome: id ? nomeDoEsquema(id) || id : "plano atual" },
   };
 }
 function comissaoDoDia() {
@@ -903,6 +935,12 @@ export function fecharDecisoesResolvidas(CAREER) {
   if (!rel || !diario.entradaDe(CAREER, rel.data)) return false;
   const antes = diario.fechado(CAREER, rel.data);
   const n = ocorrencias.marcarResolvidas(CAREER, dia.decisoesAbertas(CAREER, { coletiva: !!coletivaPendente() }), rel);
+  // DIARIO-TREINO-005: o treino da semana aplicado na tela do Treino
+  // responde a decisão de treino que estiver aberta hoje.
+  const e = diario.entradaDe(CAREER, rel.data);
+  if (e && e.decisao && e.decisao.tema === "treino" && !e.decisao.resposta && String(CAREER.trainingAppliedForRound) === semana.calendarTurnKey()) {
+    e.decisao.resposta = { opcao: "treino", rotulo: "Aplicado no Treino", por: "tecnico", efeito: `Treino da semana aplicado: ${nomeDoEsquema(CAREER.trainingSchemeId) || "plano próprio"}.`, dt: rel.data, pe: rel.per | 0 };
+  }
   diario.atualizar(CAREER, rel.data, rel.per);
   return n > 0 || antes !== diario.fechado(CAREER, rel.data);
 }

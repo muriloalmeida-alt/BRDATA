@@ -136,6 +136,27 @@ function decisaoComissao(ctx, tema) {
     padrao: "manter",
   };
 }
+// DIARIO-TREINO-005 (20/12/2026): o treino da semana como decisão do dia,
+// uma vez por semana (na segunda; se uma decisão real ocupar a segunda, no
+// próximo dia de decisão). ctx.treinoSemana: { sugestao: {id, nome, motivo},
+// atual: {id, nome} } — só vem quando o treino da semana ainda não foi
+// aplicado. A opção aplica o esquema escolhido e roda a semana de treino
+// (ctx.exec.treinoSemana); "Ajustar no Treino" abre a tela (rota) e o dia
+// fecha quando o treino é aplicado lá.
+function decisaoTreino(ctx) {
+  const t = ctx.treinoSemana;
+  if (!t || !t.sugestao) return null;
+  const opcoes = [{ id: "sugestao", rotulo: `Aplicar ${t.sugestao.nome}`, efeito: `Treino da semana: ${t.sugestao.nome}, sugerido pela comissão.`, acao: { tipo: "treinoSemana", esquema: t.sugestao.id } }];
+  if (t.atual && t.atual.id !== t.sugestao.id) opcoes.push({ id: "atual", rotulo: `Manter ${t.atual.nome}`, efeito: `Treino da semana: ${t.atual.nome}, o plano atual.`, acao: { tipo: "treinoSemana", esquema: null } });
+  return {
+    tema: "treino",
+    noticia: "Treino da semana",
+    pergunta: `A comissão sugere ${t.sugestao.nome}. ${t.sugestao.motivo}.`,
+    opcoes,
+    padrao: "sugestao",
+    rota: "/treino",
+  };
+}
 const ROTINAS = { escalacao: (ctx) => decisaoComissao(ctx, "escalacao"), formacao: (ctx) => decisaoComissao(ctx, "formacao"), conversa: decisaoConversa, renovacao: decisaoRenovacao };
 
 // Cota da semana: dias (0 = segunda) com decisão, determinísticos pela chave
@@ -194,7 +215,8 @@ export function garantir(CAREER, ctx) {
   if (!dec && !ctx.jogoHoje) {
     const devidas = sem ? diasDeDecisao(sem.chave, sem.jogo).filter((x) => x <= sem.dia).length : Infinity;
     const feitas = sem ? d.dias.filter((e) => e.semana === sem.chave && !e.livre).length : 0;
-    if (feitas < devidas) dec = escolherRotina(d, ctx) || null;
+    const treinoFeito = !!sem && d.dias.some((e) => e.semana === sem.chave && e.decisao && e.decisao.tema === "treino");
+    if (feitas < devidas) dec = (!treinoFeito && decisaoTreino(ctx)) || escolherRotina(d, ctx) || null;
   }
   // A notícia: relatório pedido ontem → fato real do clube → a do tema.
   if (!dec) return livre(CAREER, d, ctx, sem);
@@ -280,7 +302,7 @@ function aplicar(CAREER, acao, ctx) {
       CAREER.trainingPlan = defaultTrainingPlan(acao.esquema);
       return { ok: true, efeito: `Próxima semana de treino: ${ESQUEMA(acao.esquema).name}.` };
     }
-    case "conversa": case "promover": case "renovar": case "comissao": {
+    case "conversa": case "promover": case "renovar": case "comissao": case "treinoSemana": {
       const fx = ctx.exec && ctx.exec[acao.tipo];
       if (!fx) return { ok: false, motivo: "indisponivel" };
       return fx(acao);

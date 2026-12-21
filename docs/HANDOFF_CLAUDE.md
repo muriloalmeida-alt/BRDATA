@@ -106,9 +106,10 @@ de save, penalidade por vaga, escalação automática da CPU), telas
 
 DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
 
-Status: REVISÃO DO PM NECESSÁRIA (20/12/2026).
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.41.0).
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
 
-Relatório da implementação (código ainda não commitado, aguardando aprovação):
+Relatório da implementação:
 - O que mudou para o técnico: na segunda, a decisão do dia é "Treino da
   semana" — "A comissão sugere <esquema>. <motivo>." com "Aplicar
   <sugestão>", "Manter <plano atual>" (só quando o plano atual é outro) e o

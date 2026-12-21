@@ -79,6 +79,18 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-21 — v13.41.0  (DIARIO-TREINO-005, branch `claude/new-session-ygru7q`)
+
+- **Treino da semana como decisão do dia** (aprovado pelo Murilo em
+  21/12/2026): na segunda, "Treino da semana" com "Aplicar <sugestão da
+  comissão>", "Manter <plano atual>" (quando é outro) e "Ajustar no
+  Treino". Uma vez por semana, dentro da cota de 3–4 decisões; delegável
+  (a comissão aplica a sugestão). Proposta real na segunda empurra o
+  treino ao próximo dia de decisão. Aplicar na tela do Treino responde o
+  dia. Com o diário, a etapa de segunda não aplica mais o treino sozinha;
+  o fechamento da semana garante o treino se a decisão não aconteceu.
+  Sem campo novo no save.
+
 ### 2026-12-20 — v13.40.0  (MENU-MAIS-002, branch `claude/new-session-ygru7q`)
 
 - **Mais com o grupo "Gestão" no topo** (aprovado pelo Murilo em

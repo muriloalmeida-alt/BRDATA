@@ -63,6 +63,8 @@
 .nh-act--main { border-color: var(--nh-lime); background: var(--nh-lime); color: var(--nh-on-lime); font-weight: 700; }
 .nh .nh-act--main { color: var(--nh-on-lime); }
 .nh-act:disabled, .nh-act[aria-disabled="true"] { opacity: .55; cursor: default; }
+.nh .nh-adj { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: -2px; font-size: 13px; font-weight: 600; color: var(--nh-lime); text-decoration: none; }
+.nh-adj:focus-visible { outline: 2px solid var(--nh-lime); outline-offset: 2px; border-radius: 6px; }
 .nh-act:focus-visible, .nh-done-row:focus-visible, .nh-item-head:focus-visible, .nh-filter select:focus-visible,
 .nh-game-main:focus-visible, .nh-al-main:focus-visible, .nh-all:focus-visible { outline: 2px solid var(--nh-lime); outline-offset: 2px; }
 .nh-done { display: flex; flex-direction: column; border: 1px solid #2c4a2c; border-radius: 10px; background: var(--nh-ok); }

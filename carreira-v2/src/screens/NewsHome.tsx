@@ -150,6 +150,9 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
             }}>{busy && pick === o.id ? "Decidindo…" : o.label}</button>
         ))}
       </div>
+      {/* DIARIO-TREINO-005: a decisão com opções e tela própria (o treino da
+          semana) também deixa ajustar lá; aplicar na tela responde o dia. */}
+      {d.route && <Link className="nh-adj" to={`${BASE}${d.route}`}>{d.route === "/treino" ? "Ajustar no Treino" : "Abrir"}</Link>}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
   );

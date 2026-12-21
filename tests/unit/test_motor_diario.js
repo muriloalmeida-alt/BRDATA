@@ -121,7 +121,7 @@ function semear(seed) {
       if (e.livre) { assert.ok(diario.fechado(C, e.data) && e.decisao.resposta.por === "auto"); continue; }
       porSemana[e.semana] = (porSemana[e.semana] || 0) + (e.decisao.origem === "boletim" ? 1 : 0);
       temas.add(e.decisao.tema);
-      assert.ok(diario.TEMAS_DE_ROTINA.includes(e.decisao.tema) || e.decisao.tema === "evento", e.decisao.tema);
+      assert.ok(diario.TEMAS_DE_ROTINA.includes(e.decisao.tema) || e.decisao.tema === "evento" || e.decisao.tema === "treino", e.decisao.tema);
       if (e.data < hoje) {
         assert.ok(e.decisao.resposta || e.decisao.outra, `dia ${e.data} fechou sem resposta`);
         if (e.decisao.resposta) assert.strictEqual(e.decisao.resposta.por, "tecnico");
@@ -134,6 +134,11 @@ function semear(seed) {
     const completas = Object.keys(porSemana).filter((k) => d.dias.filter((e) => e.semana === k).length === 7);
     assert.ok(completas.length >= 2, JSON.stringify(porSemana));
     for (const k of completas) assert.ok(porSemana[k] >= 1 && porSemana[k] <= diario.COTA_SEMANAL.max, `${k}: ${porSemana[k]}`);
+    // DIARIO-TREINO-005: no máximo uma decisão de treino por semana; nas
+    // semanas completas com treino (não férias), exatamente uma.
+    const treinos = (k) => d.dias.filter((e) => e.semana === k && e.decisao && e.decisao.tema === "treino").length;
+    for (const k of Object.keys(porSemana)) assert.ok(treinos(k) <= 1, `${k}: ${treinos(k)} decisões de treino`);
+    assert.ok(completas.some((k) => treinos(k) === 1), "nenhuma semana com a decisão de treino");
     // "Um dia" nunca para num dia livre (exceto jogo/amistoso/pausa).
     const paradasDiario = log.filter((x) => x === "diario").length;
     const decididos = d.dias.filter((e) => !e.livre && e.decisao.origem === "boletim").length;
@@ -207,7 +212,7 @@ function semear(seed) {
     assert.ok(passados.filter((e) => e.decisao.origem === "boletim" && e.decisao.resposta && e.decisao.resposta.por === "comissao").length >= 1, JSON.stringify(passados.map((e) => e.decisao.resposta)));
     assert.ok(passados.every((e) => e.decisao.resposta && ["comissao", "auto", "tecnico"].includes(e.decisao.resposta.por)));
     // Os ajustes manuais ficam: a comissão escolhe a opção conservadora.
-    assert.ok(passados.filter((e) => e.decisao.resposta && e.decisao.resposta.por === "comissao").every((e) => ["manter", "apoiar", "depois"].includes(e.decisao.resposta.opcao)));
+    assert.ok(passados.filter((e) => e.decisao.resposta && e.decisao.resposta.por === "comissao").every((e) => ["manter", "apoiar", "depois", "sugestao"].includes(e.decisao.resposta.opcao)));
     // Proposta nascida hoje: decisão real, não delegável.
     const { C: C2, P: P2 } = await nova(19);
     await P2.definirDelegacao(true);
@@ -241,6 +246,8 @@ function semear(seed) {
       if (r.pausa) pausas++;
       const e = diario.entradaDe(C, dia.relogio(C).data);
       if (e && !diario.fechado(C, e.data) && e.decisao.opcoes.length) await P.responderDia(e.decisao.opcoes[0].id);
+      // Decisão real (proposta): o técnico responde no módulo dela (aqui: some).
+      else if (e && !diario.fechado(C, e.data) && e.decisao.chave) { C.pendingOffer = null; C.clubProposals = []; C.pendingListings = []; C.loanOffersIn = []; C.pendingOffersOut = []; }
       if (r.pausa && r.pausa.tipo === "partida" || r.motivo === "partida") break;
       r = await P.avancarAte("data"); // retoma sem informar a data de novo
     }
@@ -406,7 +413,8 @@ function semear(seed) {
   await check("Rotinas (carreira real): conversa, escalação, formação e renovação mudam o save com as regras de sempre", async () => {
     const { C, P } = await nova(43);
     const hoje = dia.relogio(C).data;
-    const forcar = (tema) => { C.diario = C.diario || { desde: hoje, temas: {}, dias: [] }; C.diario.dias = C.diario.dias.filter((e) => e.data !== hoje); C.diario.temas = Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== tema).map((t) => [t, "2000-01-01"])); };
+    // DIARIO-TREINO-005: o treino da semana já aplicado (senão a segunda é o treino).
+    const forcar = (tema) => { C.trainingAppliedForRound = semana.calendarTurnKey(); C.diario = C.diario || { desde: hoje, temas: {}, dias: [] }; C.diario.dias = C.diario.dias.filter((e) => e.data !== hoje); C.diario.temas = Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== tema).map((t) => [t, "2000-01-01"])); };
     const principal = C.squad.filter((p) => p.origin === "principal");
     // Conversa: 4 jogos no banco, moral 40.
     const banco = principal[5]; banco.benchStreak = 4; banco.morale = 40; delete banco.lastTalkRound; delete banco.promessaMinutos;
@@ -473,6 +481,44 @@ function semear(seed) {
     const w0 = ren.wage;
     r = await P.responderDia(op.id);
     assert.ok(r.ok && ren.contractUntil === C.seasonYear + op.acao.anos && ren.wage === Math.max(w0, op.acao.salario), JSON.stringify({ r, ate: ren.contractUntil, w: ren.wage }));
+  });
+
+  await check("Treino da semana (DIARIO-TREINO-005): na segunda; com proposta na segunda, no próximo dia de decisão; uma vez por semana; delegável", async () => {
+    const setores = [{ grupo: "D", qtd: 7, media: 70, melhor: "Zé" }];
+    const treinoSemana = { sugestao: { id: "recuperacao", nome: "Recuperação", motivo: "5 atletas abaixo de 60% de condição" }, atual: { id: "equilibrio", nome: "Equilíbrio Semanal" } };
+    const plan = diario.diasDeDecisao("2026:9", false);
+    const base = (d, extra = {}) => ({ data: dia.somarDias("2026-03-02", d), per: 0, setores, contratos: [], treinoSemana, semana: { chave: "2026:9", dia: d, jogo: false }, ...extra });
+    // Segunda: o treino, com aplicar / manter, padrão = sugestão, tela do Treino.
+    const C = { diario: null };
+    const e0 = diario.garantir(C, base(0)).entrada;
+    assert.strictEqual(e0.decisao.tema, "treino");
+    assert.deepStrictEqual(e0.decisao.opcoes.map((o) => [o.id, o.rotulo]), [["sugestao", "Aplicar Recuperação"], ["atual", "Manter Equilíbrio Semanal"]]);
+    assert.ok(e0.decisao.padrao === "sugestao" && e0.decisao.delegavel && e0.decisao.rota === "/treino");
+    assert.strictEqual(e0.decisao.pergunta, "A comissão sugere Recuperação. 5 atletas abaixo de 60% de condição.");
+    // A ação vai ao motor por exec (esquema da sugestão; manter = null).
+    const visto = [];
+    assert.ok(diario.responder(C, e0.data, "atual", "tecnico", { exec: { treinoSemana: (a) => { visto.push(a); return { ok: true, efeito: "ok" }; } } }).ok);
+    assert.deepStrictEqual(visto, [{ tipo: "treinoSemana", esquema: null }]);
+    // O resto da semana não repete o treino, mesmo com o treino pendente.
+    for (const d of plan.slice(1)) { const e = diario.garantir(C, base(d)).entrada; assert.notStrictEqual(e.decisao.tema, "treino", `dia ${d}`); }
+    // Sem plano igual ao sugerido: só "Aplicar".
+    const igual = diario.garantir({ diario: null }, base(0, { treinoSemana: { ...treinoSemana, atual: { id: "recuperacao", nome: "Recuperação" } } })).entrada;
+    assert.deepStrictEqual(igual.decisao.opcoes.map((o) => o.id), ["sugestao"]);
+    // Proposta na segunda: o treino vai ao próximo dia de decisão.
+    const C2 = { diario: null };
+    const r0 = diario.garantir(C2, base(0, { decisaoReal: { chave: "oferta:1", titulo: "Proposta por Zé", sub: "R$ 2 mi", rota: "/mercado" } })).entrada;
+    assert.strictEqual(r0.decisao.tema, "evento");
+    const e1 = diario.garantir(C2, base(plan[1])).entrada;
+    assert.strictEqual(e1.decisao.tema, "treino", JSON.stringify(e1.decisao));
+    // Treino já aplicado na semana (sem treinoSemana): a rotina de sempre.
+    const sem = diario.garantir({ diario: null }, base(0, { treinoSemana: null })).entrada;
+    assert.notStrictEqual(sem.decisao && sem.decisao.tema, "treino");
+    // Delegada: a comissão aplica a sugestão.
+    const Cd = { diario: { delegar: true, temas: {}, dias: [] } };
+    diario.garantir(Cd, base(0));
+    const vd = [];
+    assert.ok(diario.delegarSePuder(Cd, "2026-03-02", 0, { treinoSemana: (a) => { vd.push(a); return { ok: true, efeito: "ok" }; } }));
+    assert.deepStrictEqual([vd[0].esquema, diario.entradaDe(Cd, "2026-03-02").decisao.resposta.por], ["recuperacao", "comissao"]);
   });
 
   console.log(`\n${n - failed}/${n} ok`);
