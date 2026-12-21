@@ -77,7 +77,86 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
 
-Status: EM IMPLEMENTAÇÃO (21/12/2026).
+Status: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Antes: EM IMPLEMENTAÇÃO (21/12/2026).
+
+Relatório da implementação:
+- O que mudou para o técnico: cada atleta tem uma posição natural (GOL,
+  ZAG, LD, LE, VOL, MC, MD, ME, PD, PE, CA) e de 0 a 2 secundárias. O
+  Elenco mostra a sigla em cada linha e filtra por setor ou por posição
+  (natural ou secundária); o perfil e a ficha mostram "Posição" e "Também
+  joga como"; na Escalação, "Trocar atleta" lista primeiro quem joga na
+  posição da vaga e marca cada um ("Na posição", "Secundária −5%",
+  "Improvisado −12%", "Fora de posição −25%"); o aviso "Fora de posição"
+  passa a comparar a vaga (LAT D, PONTA E...) com a posição; o Mercado
+  filtra por posição; no Treino individual, "Aprender posição" escolhe a
+  posição específica (6 semanas até 23 anos, 10 depois; máximo de 3
+  secundárias) e a notificação diz "aprendeu a jogar como lateral direito".
+- Motor (public/js/motor):
+  - posicoes.js (novo, puro): nomes, setores, `posicaoDaVaga` (ALA D é
+    lateral numa vaga de defesa e meia numa de meio; "MEIA D/E" na linha de
+    ataque do 3-4-2-1 é ponta), `derivar` (determinístico pelo id: sorteio
+    fixo com viés pelos atributos — velocidade/cruzamento puxam para lateral
+    e ponta, força/cabeceio/marcação para zagueiro e centroavante;
+    secundárias pelas vizinhas da natural), `fatorNaVaga` (100/95/88/75,
+    goleiro 40 como antes), `encaixe`, `garantir`/`garantirElenco`
+    (migração), `podeAprender`/`aprender`.
+  - taticafases.js: `fatorDePosicao` usa a vaga (grupo + rótulo); aceita o
+    grupo sozinho (legado).
+  - fechamento.js: a força da CPU aplica o mesmo rendimento por vaga
+    (paridade com o humano); a força dos dois lados devolve os atletas de
+    verdade como titulares (antes, quem jogava fora da posição recebia os
+    jogos/gols numa cópia — defeito latente do LACUNAS G3 que as posições
+    por lado deixaram visível).
+  - virada.js: escalação automática por posição (nota = overall × encaixe,
+    +2 para a natural e +1 para a secundária); a base só entra quando o
+    principal não tem mais ninguém daquele setor (como antes); banco igual.
+  - treinoindividual.js / ponte.js / semana.js: plano "posicao" com a
+    posição específica (o plano antigo por grupo vale a típica: D→ZAG,
+    M→MC, F→CA); semanas pela idade.
+  - carga.js / jogo.js: backfill ao carregar e ao gravar.
+  - Tudo sob a chave já existente `LACUNAS.foraDePosicao` (os testes de
+    equivalência com as cópias congeladas a desligam).
+- Save: campos opcionais `posicao` e `posicoesSec` só nos atletas do seu
+  elenco (gravados uma vez, não mudam quando os atributos mudam); o
+  `posicoesExtras` antigo (por grupo) vira secundária típica e sai. Sem
+  troca de schemaVersion (backfill idempotente). CPU e mercado derivam na
+  hora (memória por sessão), sem crescer o save.
+- Distribuição no Brasileirão (655 atletas): ZAG 131, LD 48, LE 41, VOL 49,
+  MC 59, MD 33, ME 42, CA 110, PD 34, PE 37, GOL 71; 42% sem secundária,
+  40% com uma, 19% com duas.
+- Telas (carreira-v2): domain/positions.ts (novo); athlete.ts, squad.ts,
+  squadplus.ts, club.ts, prep.ts, market.ts, lineup.ts, types.ts;
+  Squad.tsx, Market.tsx, Substitute.tsx, Training.tsx; CSS de elenco e
+  escalação.
+- Testes:
+  - Motor: tests/unit/test_motor_posicoes.js (novo, 6/6: derivação,
+    distribuição, rendimento por vaga em todas as 14 formações, migração,
+    aprendizado, escalação automática); lacunas, treino_tatica e expulsao
+    atualizados; jogo, ponte e virada desligam a regra (cópias congeladas);
+    _motor_vm.js inclui o módulo. 91/91 arquivos passam.
+  - v2: 234/234 (novo positions.test.ts; lineup, prep e squad
+    atualizados); tsc e build ok.
+  - e2e: test_v2_elenco e test_v2_escalacao atualizados (sigla na linha,
+    posição no perfil, ordem do "Trocar atleta"); test_paridade_forca
+    compara as duas forças com o rendimento na vaga; atleta, elenco_avancado,
+    favoritos, mercado, subst_obrigatoria, treino_semana e treino_tatica
+    passam sem mudança. Suíte completa (npm run test:full): 252/252.
+- Evidência: docs/carreira-v2/posicoes/evidencias/ (390 px): elenco com
+  siglas, filtro por posição, elenco filtrado (LD), perfil com "Também joga
+  como", trocar lateral, escalação, aprender posição, filtro do Mercado.
+  Sem rolagem horizontal e sem erros de página.
+- Riscos e gaps:
+  - Balanceamento: lado trocado no mesmo setor agora custa 12% (antes 0);
+    vale para a CPU também, então a média de força cai um pouco para todos.
+  - Elencos reais com poucos laterais naturais (ex.: só da base) escalam um
+    zagueiro improvisado na lateral quando ele rende mais (é o que a nota
+    manda; o aviso "Fora de posição" mostra).
+  - A posição derivada de um atleta da CPU pode mudar se os atributos dele
+    mudarem muito (só ao entrar no seu elenco ela fica gravada).
+  - A tela de substituição durante a partida ainda mostra o setor (a ponte
+    da partida não manda a posição); fica para um próximo ajuste.
+- Recomendação: aprovar.
 Antes: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
 "Natural + secundárias". Regras: posições GOL, ZAG, LD, LE, VOL, MC
 (meia central), MD, ME, PD, PE, CA (centroavante); cada atleta tem 1
