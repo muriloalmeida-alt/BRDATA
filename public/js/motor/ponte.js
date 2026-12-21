@@ -26,7 +26,7 @@ import * as taticafases from "./taticafases.js";
 import { carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, coletivaPendente } from "./estado.js";
 import { stadiumUpgradeBonusFor, MAX_SUBS_PER_MATCH } from "./aovivo.js";
 import { garantirCamisas, trocarCamisa } from "./camisas.js";
-import { BOARD_REQUEST_COOLDOWN, OFFER_WAIT_ROUNDS, SCOUT_GROUP_LABEL, SCOUT_MARKET, STADIUM_UPGRADES, acceptCounterOffer, acceptListingOffer, acceptLoanOfferIn, acceptOffer, aplicarRenovacao, applyTalkEffect, boardRequest, canTalkTo, cancelListing, computeLeaderboardScore, createListing, declineOffer, finalizeLoanIn, finalizeLoanOut, findInterestedBuyer, fireTechnicalStaff, hireScout, hireTechnicalStaff, increaseOffer, isContractExpiring, isLoanOutRefused, listingFor, markLineupDirty, recruitProspectToBase, rejectListingOffer, rejectLoanOfferIn, releaseScout, renewalVerdict, scoutAllowedRegions, scoutingAvailableRegions, setLoanListed, signSponsorProposal, startScoutMission, startStadiumUpgrade, submitOfferOut, withdrawOffer, contratarAgenteLivre, salarioDoAgenteLivre, mesesAteORetorno } from "./clube.js";
+import { BOARD_REQUEST_COOLDOWN, OFFER_WAIT_ROUNDS, SCOUT_GROUP_LABEL, SCOUT_MARKET, STADIUM_UPGRADES, acceptCounterOffer, acceptListingOffer, acceptLoanOfferIn, acceptOffer, aplicarRenovacao, applyTalkEffect, boardRequest, canTalkTo, podeLiberar, cancelListing, computeLeaderboardScore, createListing, declineOffer, finalizeLoanIn, finalizeLoanOut, findInterestedBuyer, fireTechnicalStaff, hireScout, hireTechnicalStaff, increaseOffer, isContractExpiring, isLoanOutRefused, listingFor, markLineupDirty, recruitProspectToBase, rejectListingOffer, rejectLoanOfferIn, releaseScout, renewalVerdict, scoutAllowedRegions, scoutingAvailableRegions, setLoanListed, signSponsorProposal, startScoutMission, startStadiumUpgrade, submitOfferOut, withdrawOffer, contratarAgenteLivre, salarioDoAgenteLivre, mesesAteORetorno } from "./clube.js";
 import { FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, TACTIC_AXES, computeHumanStrength, posturaDaCpu } from "./fechamento.js";
 import { firePressConference } from "./posjogo.js";
 import { noticiaDoBanco, calendarOn, calendarWeek, MAX_PRINCIPAL, revendaLiberadaDe, REGION_LABEL, SCOUT_MISSION_DURATIONS, SCOUT_MISSION_TYPES, SUBPOS_LABEL, ambiente, applyWeeklyTraining, avisar, calendarTurnKey, leagueSquadFor, marketTeamsPool, pendingOfferOutFor, capacidadeDoTecnico, estadoFinanceiroDoTecnico, pushLedger, subPositionOf, transferWindowStatus } from "./semana.js";
@@ -604,7 +604,8 @@ export const comandosGestao = {
       const p = CAREER && CAREER.squad.find((x) => x.id === id);
       if (!p) return { ok: false, motivo: "jogador-invalido" };
       if (!canTalkTo(p)) return { ok: false, motivo: "sem-conversa" };
-      if (!["apoiar", "prometer", "cobrar"].includes(opcao)) return { ok: false, motivo: "opcao-invalida" };
+      if (!["apoiar", "prometer", "cobrar", "liberar"].includes(opcao)) return { ok: false, motivo: "opcao-invalida" };
+      if (opcao === "liberar" && !podeLiberar(p)) return { ok: false, motivo: "sem-liberar" };
       const fx = applyTalkEffect(p, opcao);
       // SEMANA-001 (R09): a promessa de mais chances ganha prazo (3 de 5 jogos).
       if (opcao === "prometer") promessas.prometerMinutos(p, { rodada: CAREER.currentRound, temporada: CAREER.seasonYear });

@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 CONVERSA-SAIDA-001 — Na conversa, liberar o atleta para procurar outro clube
 
-Status: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.44.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026).
 Antes: EM IMPLEMENTAÇÃO (21/12/2026). Pedido do Murilo: "Quando o jogador
 pede para conversar uma das alternativas tem que ser que ele pode procurar
 outro clube".

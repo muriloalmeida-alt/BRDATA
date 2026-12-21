@@ -67,6 +67,14 @@ export function canTalkTo(p) {
   return eligible && p.lastTalkRound !== CAREER.currentRound;
 }
 
+// CONVERSA-SAIDA-001 (21/12/2026, pedido do Murilo): numa conversa, o técnico
+// pode liberar o atleta para procurar outro clube. Só quem é do clube (não
+// emprestado de outro) e ainda não está anunciado.
+export function podeLiberar(p) {
+  const CAREER = carreiraAtual();
+  return !!p && (p.origin === "principal" || p.origin === "base") && !(CAREER.pendingListings || []).some((l) => String(l.playerId) === String(p.id));
+}
+
 export function applyTalkEffect(p, option) {
   const CAREER = carreiraAtual();
   const morale = p.morale == null ? 70 : p.morale;
@@ -74,6 +82,12 @@ export function applyTalkEffect(p, option) {
   if (option === "apoiar") {
     delta = 12;
     resultText = `${abbreviateName(p.name)} se sentiu ouvido e ficou mais tranquilo.`;
+  } else if (option === "liberar") {
+    // Aliviado por ser ouvido; vai ao mercado pelo valor dele (as propostas
+    // chegam como as de qualquer anúncio e a decisão de vender é do técnico).
+    delta = 8;
+    if (podeLiberar(p)) createListing(p, p.value);
+    resultText = `${abbreviateName(p.name)} agradeceu a franqueza e vai procurar outro clube. Ele foi anunciado no mercado pelo valor dele.`;
   } else if (option === "prometer") {
     delta = 10;
     p.benchStreak = 0; // esperançoso com a promessa — reinicia a contagem de insatisfação
@@ -89,6 +103,7 @@ export function applyTalkEffect(p, option) {
   p.morale = newMorale;
   p.moraleReason = "Conversou recentemente com o técnico";
   p.wantsTransfer = p.benchStreak >= WANTS_TRANSFER_BENCH_STREAK && p.morale <= WANTS_TRANSFER_MORALE_MAX;
+  if (option === "liberar") { p.wantsTransfer = true; p.liberadoNaRodada = CAREER.currentRound; }
   p.lastTalkRound = CAREER.currentRound;
   return { delta, resultText, applied: newMorale - morale };
 }

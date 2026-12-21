@@ -100,5 +100,24 @@ const base = "http://localhost:8787";
   check("7) Promessa de minutos: prazo no save, na conversa, no perfil e o histórico:",
     !!pm && pm.jogos === 3 && pm.ate === pm.desde + 5 && /0 de 3 jogos · até a rodada \d+/.test(t7 || "") && /Quebrada/.test(h7 || "") && /0 de 3 jogos/.test(g7 || ""), JSON.stringify({ pm, t7, h7, g7 }));
 
+  // 8) CONVERSA-SAIDA-001: a conversa oferece "Liberar para procurar outro
+  //    clube"; o atleta vai ao mercado pelo valor dele e a opção some.
+  const outro = await noMotor(aux, async (M, id) => { const p = M.CAREER.squad.find((x) => String(x.id) !== id && x.origin === "principal" && x.group !== "GOL"); p.morale = 25; p.benchStreak = 6; p.lastTalkRound = null; M.persistir(); return String(p.id); }, ids.own);
+  await v2.goto(base + `/elenco/conversa?id=${encodeURIComponent(outro)}`, { waitUntil: "domcontentloaded" });
+  await v2.waitForSelector(".pj-answer", { timeout: 15000 });
+  const o8 = await v2.$$eval(".pj-answer", (b) => b.map((x) => x.textContent.trim()));
+  await v2.click('.pj-answer:has-text("Liberar para procurar outro clube")');
+  await v2.waitForSelector("#cv-r", { timeout: 15000 });
+  await v2.waitForFunction(() => /procurar outro clube/.test(document.body.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const s8 = await serverCareer(v2);
+  const l8 = (s8.squad || []).find((p) => String(p.id) === outro) || {};
+  const an8 = (s8.pendingListings || []).find((l) => String(l.playerId) === outro);
+  await noMotor(aux, async (M, id) => { const p = M.CAREER.squad.find((x) => String(x.id) === id); p.lastTalkRound = null; M.persistir(); }, outro);
+  await v2.goto(base + `/elenco/conversa?id=${encodeURIComponent(outro)}`, { waitUntil: "domcontentloaded" });
+  await v2.waitForSelector(".pj-answer", { timeout: 15000 });
+  const d8 = await v2.evaluate(() => ({ ops: [...document.querySelectorAll(".pj-answer")].map((x) => x.textContent.trim()), nota: /anunciado no mercado/.test(document.body.textContent || "") }));
+  check("8) Liberar para procurar outro clube: opção na conversa, anúncio no save e a opção some depois:",
+    o8.includes("Liberar para procurar outro clube") && !!an8 && l8.wantsTransfer === true && !d8.ops.some((x) => /Liberar/.test(x)) && d8.nota, JSON.stringify({ o8, an8: !!an8, quer: l8.wantsTransfer, d8 }));
+
   await browser.close();
 })();

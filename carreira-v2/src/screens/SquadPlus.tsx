@@ -12,7 +12,7 @@ import { SquadGateway, type PlayerAction, type RenewResult } from "../adapters/s
 import { ListSheet } from "./Market.tsx";
 import { MarketGateway } from "../adapters/market.ts";
 import { pressEffect } from "../domain/postmatch.ts";
-import { buildClubRoster, buildCompare, buildContracts, buildFicha, comparePool, suggestedWage, POSITION, type CmpPlayer } from "../domain/squadplus.ts";
+import { buildClubRoster, buildCompare, buildContracts, buildFicha, comparePool, listed, suggestedWage, POSITION, type CmpPlayer } from "../domain/squadplus.ts";
 import { moneyShort } from "../domain/home.ts";
 import { shortName } from "../domain/lineup.ts";
 import { promiseText } from "../domain/athlete.ts";
@@ -205,7 +205,9 @@ export function Ficha({ career, id, tela, onChanged }: { career: Career; id: str
 }
 
 // ---------- Conversa ----------
-const TALK: [string, "apoiar" | "prometer" | "cobrar"][] = [["Ouvir e apoiar", "apoiar"], ["Prometer mais chances", "prometer"], ["Cobrar postura", "cobrar"]];
+type TalkOption = "apoiar" | "prometer" | "cobrar" | "liberar";
+// CONVERSA-SAIDA-001: liberar para procurar outro clube (só quem é do clube e não está à venda).
+const TALK: [string, TalkOption][] = [["Ouvir e apoiar", "apoiar"], ["Prometer mais chances", "prometer"], ["Cobrar postura", "cobrar"], ["Liberar para procurar outro clube", "liberar"]];
 export function Talk({ career, id, onChanged }: { career: Career; id: string; onChanged: () => void }) {
   const p = (career.squad || []).find((x) => x.id === id);
   const [res, setRes] = useState<{ efeito: number; texto: string } | null>(null);
@@ -214,12 +216,13 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
   useEffect(() => { if (!p) navigate(`${BASE}/elenco`, { replace: true }); }, [p]);
   if (!p) return null;
   const hist = (career.promessasHistorico || []).filter((h) => h.id === String(id)).slice(0, 3);
-  const say = async (o: "apoiar" | "prometer" | "cobrar") => {
+  const canRelease = (p.origin === "principal" || p.origin === "base") && !listed(career, p.id);
+  const say = async (o: TalkOption) => {
     if (busy) return;
     setBusy(o); setErr(null);
     const r = await SquadGateway.talk(id, o);
     setBusy(null);
-    if (r.ok) { setRes(r); onChanged(); } else setErr(r.motivo === "sem-conversa" ? "Não dá para conversar com ele agora." : errText(r));
+    if (r.ok) { setRes(r); onChanged(); } else setErr(r.motivo === "sem-conversa" ? "Não dá para conversar com ele agora." : r.motivo === "sem-liberar" ? "Ele já está à venda ou não é do clube." : errText(r));
   };
   if (res) return (
     <div className="wk pr tl">
@@ -231,6 +234,7 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
         <Rows rows={[{ label: "Efeito na moral", value: res.efeito > 0 ? `+${res.efeito}` : res.efeito < 0 ? `−${Math.abs(res.efeito)}` : "0", tone: res.efeito > 0 ? "pos" : res.efeito < 0 ? "neg" : undefined },
           ...(promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : [])]} />
         {promiseText(p) && <p className="wk-note">Ele espera entrar em campo. Cumprida, a moral sobe; quebrada, cai bastante.</p>}
+        {listed(career, p.id) && <p className="wk-note">Ele está anunciado no mercado. As propostas chegam em Minhas vendas; aceitar ou recusar é com você.</p>}
       </section>
       <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(FICHA(id))}>Voltar ao jogador</button></div>
     </div>
@@ -243,9 +247,10 @@ export function Talk({ career, id, onChanged }: { career: Career; id: string; on
         <PlayerRow name={shortName(p.name)} position={POSITION[p.group]} to={FICHA(id)} />
         <Rows rows={[{ label: "Moral atual", value: String(p.morale ?? 70) }, ...(promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : [])]} />
         <p className="wk-note">Situação: {p.moraleReason || "Precisa de uma conversa."}</p>
+        {listed(career, p.id) && <p className="wk-note">Ele já está anunciado no mercado. As propostas chegam em Minhas vendas.</p>}
         <h2 className="kicker-caps cv-ask" id="cv-a">Como falar com ele</h2>
         <div className="pj-answers" role="radiogroup" aria-labelledby="cv-a">
-          {TALK.map(([label, o]) => (
+          {TALK.filter(([, o]) => o !== "liberar" || canRelease).map(([label, o]) => (
             <button key={o} type="button" role="radio" aria-checked={busy === o} className="pj-answer" disabled={!!busy} onClick={() => say(o)}>
               {busy === o ? <IconCheck className="am-check" /> : <span className="am-dot" aria-hidden="true" />}<span className="pj-answer-t">{label}</span>
             </button>
