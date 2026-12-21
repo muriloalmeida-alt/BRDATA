@@ -15,6 +15,42 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+ECON-002 — Revisão estrutural do motor econômico (mercado acessível a todos os perfis)
+
+Status: AGUARDANDO DEFINIÇÃO (21/12/2026) — E0 (diagnóstico) entregue.
+Pedido do Murilo: briefing "TL Manager — Revisão estrutural do motor
+econômico" (P0), copiado em docs/economia/06_Briefing_ECON002_Motor_Economico.md.
+Objetivo: clubes pequenos com alternativas reais de contratação (agente
+livre, empréstimo, parcelado), sem inflar a economia; CPU e humano no
+mesmo motor.
+
+E0 — diagnóstico (docs/economia/07_Diagnostico_ECON002_E0.md):
+- Medido em carreiras novas (economia v6) de Série A, B e C, com 1.096
+  candidatos cada, uma temporada inteira do menor clube da Série C e os
+  fixtures A–E do briefing contra `economia.avaliarOperacao`.
+- Na criação, caixa, orçamento e projeção não bloqueiam; as recusas vêm de:
+  C1 teto da folha preso em folha × 1,1 (o clube da Série C dobra o caixa
+  na temporada e segue com R$ 59 mil/mês de espaço); C2 quem o clube põe
+  "disponível para empréstimo" é recusado se não for jogar (34 de 40 na
+  Série C); C3 0% e desenvolvimento estreitos (0%: 1 a 3 de 1.096
+  candidatos); C4 luvas e comissão do agente livre gastam o orçamento de
+  transferências (com orçamento zero, recusa); C5 nenhum agente livre na
+  criação; C6 reserva operacional não pesa em quem só aumenta a folha
+  (falta a trava do briefing); C7 duas checagens de teto no código.
+- Não apareceram (nas carreiras v6): salário anual como mensal, folha
+  contada duas vezes, orçamento confundido com caixa, problema de câmbio.
+  Saves antigos (economia v1–v4) usam outra regra e não foram medidos.
+- Fixtures: A1, A2, B1, B2, B3, B4, C1, D1 passam; B2' (luvas) e D2
+  (reserva) falham; E (redistribuição pela diretoria) não existe.
+- Proposta: evoluir a v6 para a v7 (sem reconstruir), em 3 ciclos: (1)
+  destravar C1–C7 com os fixtures como teste; (2) razão reconciliável,
+  redistribuição pela diretoria, tela de Finanças, venda que devolve parte
+  ao orçamento; (3) cenário adverso, recalibração, simulação de 10
+  temporadas e saves antigos. Centavos com código ISO só se o Murilo pedir.
+- Aguardando: decisão do Murilo sobre a proposta e onde viu as recusas.
+
+⸻
+
 CONVERSA-SAIDA-001 — Na conversa, liberar o atleta para procurar outro clube
 
 Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.44.0).
