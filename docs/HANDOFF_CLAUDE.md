@@ -77,7 +77,8 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+Status: EM IMPLEMENTAÇÃO (21/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
 "Natural + secundárias". Regras: posições GOL, ZAG, LD, LE, VOL, MC
 (meia central), MD, ME, PD, PE, CA (centroavante); cada atleta tem 1
 posição natural e 0–2 secundárias (derivadas do grupo e dos 32 atributos,
@@ -106,7 +107,7 @@ de save, penalidade por vaga, escalação automática da CPU), telas
 
 DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
 
-Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.41.0).
+Status: APROVADO e mesclado (Murilo, 21/12/2026, "Aprovado"; PR #227, v13.41.0).
 Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
 
 Relatório da implementação:
