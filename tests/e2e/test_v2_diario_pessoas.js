@@ -29,6 +29,9 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
     C.diario = C.diario || { desde: hoje, temas: {}, dias: [] };
     C.diario.dias = C.diario.dias.filter((e) => e.data !== hoje);
     C.diario.temas = Object.fromEntries(TEMAS_DE_ROTINA.filter((t) => t !== tema).map((t) => [t, "2000-01-01"]));
+    // DIARIO-TREINO-005: o treino da semana já aplicado (senão a decisão de
+    // segunda é o treino).
+    C.trainingAppliedForRound = M.semana.calendarTurnKey();
     const principal = C.squad.filter((x) => x.origin === "principal");
     let alvo = null;
     if (preparo === "conversa") {

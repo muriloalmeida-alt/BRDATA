@@ -62,7 +62,7 @@ const OUT = process.env.CAP_OUT || null;
     const sec = document.querySelector(".nh-hl");
     const acts = sec.querySelector(".nh-acts");
     return { titulo: sec.querySelector(".nh-sec-t")?.textContent, status: sec.querySelector(".nh-status")?.textContent, q: sec.querySelector(".nh-q")?.textContent || "",
-      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), folha: !!document.querySelector(".nh-dec-sheet, .nh-dec-open"), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent),
+      foto: !!sec.querySelector(".home-match-photo, .nh-match-photo"), folha: !!document.querySelector(".nh-dec-sheet, .nh-dec-open"), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent), adj: sec.querySelector(".nh-adj")?.textContent || "",
       cols: acts ? getComputedStyle(acts).gridTemplateColumns.split(" ").length : 0, layout: acts ? acts.className : "", optH: Math.round(sec.querySelector(".nh-opt")?.getBoundingClientRect().height || 0),
       dobra: Math.round(sec.querySelector(".nh-opt")?.getBoundingClientRect().bottom || 9999) <= Math.round(document.querySelector(".nh-ctabar").getBoundingClientRect().top) };
   });
@@ -73,8 +73,10 @@ const OUT = process.env.CAP_OUT || null;
   await p.waitForSelector(".nh-done", { timeout: 20000 });
   const umToque = { confirmar: await p.locator(".nh-confirm, .nh-effect").count(), erro: await p.locator(".nh-hl [role=alert]").count() };
   await varrer("02_escolhida");
+  // DIARIO-TREINO-005: a segunda é o treino da semana (a sugestão da
+  // comissão; "Manter" só quando o plano atual é outro) e "Ajustar no Treino".
   check("2a) Decisão do dia: título, 'Pendente', pergunta e as opções no próprio cartão (sem folha), no layout certo, visíveis na primeira dobra:",
-    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && !d1.folha && d1.opts.length >= 2 && d1.optH >= 44 && d1.dobra
+    d1.titulo === "Decisão do dia" && d1.status === "Pendente" && d1.q.length > 0 && !d1.foto && !d1.folha && (d1.opts.length >= 2 || (d1.opts.length === 1 && d1.adj === "Ajustar no Treino")) && d1.optH >= 44 && d1.dobra
       && (d1.opts.length > 2 || d1.opts.some((o) => o.length > 18) ? /nh-acts--col/.test(d1.layout) && d1.cols === 1 : /nh-acts--2/.test(d1.layout) && d1.cols === 2),
     JSON.stringify(d1));
   check("2b) Um toque na opção decide, sem etapa 'Confirmar' (toque duplo, sem erro):", antes === null && umToque.confirmar === 0 && umToque.erro === 0, JSON.stringify({ antes, umToque }));

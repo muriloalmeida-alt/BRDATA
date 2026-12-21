@@ -50,7 +50,7 @@ fecha decisões).
 
 MENU-MAIS-002 — Mais com o que não está na tela principal (Mercado acessível)
 
-Status: APROVADO (Murilo, 20/12/2026, "Aprovado").
+Status: APROVADO e mesclado (Murilo, 20/12/2026, "Aprovado"; PR #226, v13.40.0).
 Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
 Relatório: o Mais ganhou o grupo "Gestão" no topo — Mercado, Treino,
 Finanças, Contratos, Base e olheiros, Clube — acima de Carreira, Conta,
@@ -106,7 +106,59 @@ de save, penalidade por vaga, escalação automática da CPU), telas
 
 DIARIO-TREINO-005 — Aplicar o treino como decisão do dia (1× por semana)
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.41.0).
+Antes: REVISÃO DO PM NECESSÁRIA (20/12/2026).
+
+Relatório da implementação:
+- O que mudou para o técnico: na segunda, a decisão do dia é "Treino da
+  semana" — "A comissão sugere <esquema>. <motivo>." com "Aplicar
+  <sugestão>", "Manter <plano atual>" (só quando o plano atual é outro) e o
+  link "Ajustar no Treino" (abre o Treino; aplicar lá responde o dia como
+  "Aplicado no Treino"). Com a delegação ligada, a comissão aplica a
+  sugestão ao avançar. Se uma decisão real (proposta etc.) chega na
+  segunda, ela tem prioridade e o treino vai para o próximo dia de decisão
+  da semana. Uma única decisão de treino por semana; conta na cota de 3–4.
+- Motor (public/js/motor):
+  - diario.js: rotina nova `decisaoTreino` (tema "treino", padrão
+    "sugestao", rota /treino); `garantir` escolhe o treino antes das outras
+    rotinas enquanto a semana não teve decisão de treino; ação
+    "treinoSemana" vai ao motor por `exec`.
+  - jogo.js: `contextoDoDia.treinoSemana` (sugestão da comissão =
+    `planoDaComissao`, plano atual; nulo em férias ou com o treino da
+    semana já aplicado); `execDoDiario.treinoSemana` troca o esquema (se
+    for a sugestão) e aplica a semana de treino (a escolha do técnico vale
+    nesta semana mesmo com o treino delegado à comissão);
+    `fecharDecisoesResolvidas` responde a decisão de treino aberta quando o
+    treino foi aplicado na tela do Treino.
+  - semana.js: com o diário, a etapa de segunda de manhã não aplica mais o
+    treino sozinha (era isso que impedia a decisão: o treino já estava
+    aplicado antes da resposta); o fechamento da semana aplica o treino se
+    a decisão não aconteceu (rede de segurança). Sem diário (ponte antiga,
+    testes de equivalência), a ordem de sempre.
+- Tela (carreira-v2): NewsHome — link "Ajustar no Treino" sob as opções da
+  decisão quando ela tem tela própria (newshome.css, alvo de 44 px).
+- Testes: novo tests/e2e/test_v2_treino_semana.js (7 verificações:
+  segunda com o treino, aplicar grava o esquema, uma decisão por semana,
+  proposta na segunda empurra o treino, Ajustar no Treino fecha o dia,
+  delegação, 360 px). tests/unit/test_motor_diario.js: verificação nova do
+  treino (14/14) e as existentes aceitam o tema "treino" (no máximo 1 por
+  semana). Ajustados por a segunda agora ser o treino:
+  test_v2_home_noticias (1 opção + "Ajustar no Treino" vale) e
+  test_v2_diario_pessoas (treino já aplicado ao forçar outra rotina).
+  v2: tsc, 231 testes e build ok. Suíte completa: 250/251; a falha
+  (test_v2_subst_obrigatoria, partida ao vivo) passou 2/2 isolada —
+  intermitente, sem relação com o diário.
+- Evidência: docs/carreira-v2/treino-semana/evidencias/
+  (treino_segunda_pendente.png, treino_segunda_resolvida.png, 390 px).
+- Riscos/observações: (1) se decisões reais ocuparem todos os dias de
+  decisão da semana, não há decisão de treino; o fechamento da semana
+  aplica o plano atual. (2) "Aplicar a sugestão" troca o esquema salvo
+  (fica para as semanas seguintes). (3) Com o diário, a ordem do sorteio
+  da semana mudou (treino aplicado na resposta, não na etapa de segunda):
+  resultados não são idênticos aos de antes para a mesma semente.
+
+Antes: EM IMPLEMENTAÇÃO (20/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (20/12/2026) — definição do Murilo:
 "Segunda, dentro da cota". Escopo: toda segunda-feira (que já é sempre dia
 de decisão) a decisão do dia é "Treino da semana": aplicar a sugestão da
 comissão, manter o plano atual ou ajustar (abre o Treino). Conta como uma

@@ -361,7 +361,10 @@ function etapaDaSemana(i, week) {
       CAREER.squad.forEach((p) => { p.condition = 100; });
       elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = 100; }));
     } else {
-      applyWeeklyTraining();
+      // DIARIO-TREINO-005: com o diário, o treino da semana é a decisão do
+      // dia (a resposta aplica); o fechamento da semana garante o treino se
+      // a decisão não aconteceu. Sem diário (ponte antiga), como sempre.
+      if (!CAREER.diario) applyWeeklyTraining();
       CAREER.squad.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); });
       elencosCpu.forEach((sq) => sq.forEach((p) => { p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100); }));
     }
@@ -385,6 +388,7 @@ function etapaDaSemana(i, week) {
     resolvePendingListingsRound();
     resolveLoanListingsRound(); // EMPRESTIMO-DISPONIVEL
   } else {
+    if (week.p !== "ferias") applyWeeklyTraining();
     const installmentsPaid = processPendingInstallments();
     if (installmentsPaid) pushLedger("parcela", "Parcela de contratação", -installmentsPaid, round);
     const installmentsReceived = processPendingReceivables();
