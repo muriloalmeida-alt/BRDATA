@@ -10,6 +10,8 @@ import type { Career, Lineup, Player, PlayerGroup } from "./types.ts";
 // técnica usa na orientação.
 import { LIMITE_ESTRANGEIROS, RESERVAS, trocarComRecomposicao, validarEscalacao, type Recomposicao } from "../../../public/js/motor/escalacao.js";
 import * as taticafases from "../../../public/js/motor/taticafases.js";
+import { posicoes } from "./positions.ts";
+import type { Encaixe, Posicao } from "../../../public/js/motor/posicoes.js";
 
 // Espelho EXATO de FORMATIONS do legado (grupo real + rótulo da vaga).
 // Paridade verificada em lineup.test.ts lendo o próprio carreira.js.
@@ -97,8 +99,9 @@ export function buildLineup(career: Career): LineupModel {
   return {
     clubName: career.clubName, formation, rows, bench: benchPlayers.map((player) => ({ player, out: unavailableReason(player, round) })),
     emptyBench: Math.max(0, RESERVAS - bench.length), issues: v.pendencias.map((x) => x.mensagem),
-    outOfPosition: slots.filter((sl) => sl.player && taticafases.fatorDePosicao(sl.player, sl.group) < 1)
-      .map((sl) => ({ name: shortName(sl.player!.name), slot: sl.label, pct: Math.round((1 - taticafases.fatorDePosicao(sl.player, sl.group)) * 100) })),
+    // POSICOES-001: vaga (grupo + rótulo) contra a posição do atleta.
+    outOfPosition: slots.filter((sl) => sl.player && taticafases.fatorDePosicao(sl.player, [sl.group, sl.label]) < 1)
+      .map((sl) => ({ name: shortName(sl.player!.name), slot: sl.label, pct: Math.round((1 - taticafases.fatorDePosicao(sl.player, [sl.group, sl.label])) * 100) })),
     foreigners: { count: [...starters, ...bench].filter((id) => id && byId.get(id)?.estrangeiro).length, max: LIMITE_ESTRANGEIROS },
   };
 }
@@ -110,7 +113,7 @@ export interface SubstituteModel {
   target: SwapTarget;
   outgoing: Player | null; // null = vaga vazia
   slotLabel: string | null;
-  options: { player: Player; where: "titular" | "banco" | null }[];
+  options: { player: Player; where: "titular" | "banco" | null; fit?: { kind: Encaixe; pct: number } | null }[];
 }
 
 // Lista do "Quem entra?" — mesmo universo do seletor do legado
@@ -139,16 +142,25 @@ export function buildSubstitute(career: Career, target: SwapTarget): SubstituteM
   }
   const outgoing = (outgoingId && byId.get(outgoingId)) || null;
   const outGroup = outgoing?.group || (target.kind === "starter" ? FORMATIONS[formation][target.index][0] : null);
+  // POSICOES-001: na vaga de titular, quem encaixa melhor na posição vem antes.
+  const vaga = target.kind === "starter" ? FORMATIONS[formation][target.index] as [string, string] : null;
+  const fator = (p: Player) => (vaga ? posicoes.fatorNaVaga(p, vaga) : 1);
   const options = squad
     .filter((p) => p.id !== outgoingId && isAvailable(p, career.currentRound))
     .filter((p) => target.kind !== "bench-empty" || (!starters.includes(p.id) && !bench.includes(p.id)))
     .sort((a, b) => {
-      // SEMANA-001 (R05): quem aprendeu a posição entra junto com os da posição.
-      const fits = (p: Player) => p.group === outGroup || (p.posicoesExtras || []).includes(outGroup as "D" | "M" | "F");
+      // Empate: quem tem a natural no setor da vaga, depois o maior overall.
+      const noSetor = (p: Player) => Number(posicoes.SETOR[posicoes.posicoesDe(p).natural as Posicao] === vaga?.[0]);
+      if (vaga) return fator(b) - fator(a) || noSetor(b) - noSetor(a) || b.overall - a.overall || sortKey(a) - sortKey(b);
+      // Banco: quem joga no setor de quem sai (natural ou secundária) vem antes.
+      const fits = (p: Player) => p.group === outGroup || posicoes.todasDe(p).some((x) => posicoes.SETOR[x] === outGroup);
       const g = outGroup ? Number(fits(b)) - Number(fits(a)) : 0;
       return g || sortKey(a) - sortKey(b);
     })
-    .map((player) => ({ player, where: starters.includes(player.id) ? "titular" as const : bench.includes(player.id) ? "banco" as const : null }));
+    .map((player) => ({
+      player, where: starters.includes(player.id) ? "titular" as const : bench.includes(player.id) ? "banco" as const : null,
+      fit: vaga ? { kind: posicoes.encaixe(player, vaga), pct: Math.round((1 - fator(player)) * 100) } : null,
+    }));
   return { target, outgoing, slotLabel, options };
 }
 

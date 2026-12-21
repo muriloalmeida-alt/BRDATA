@@ -1,0 +1,23 @@
+// Tipos de public/js/motor/posicoes.js (POSICOES-001): posição natural + secundárias.
+export type Posicao = "GOL" | "ZAG" | "LD" | "LE" | "VOL" | "MC" | "MD" | "ME" | "PD" | "PE" | "CA";
+export type Encaixe = "natural" | "secundaria" | "improvisado" | "fora";
+export const POSICOES: Posicao[];
+export const NOMES: Record<Posicao, string>;
+export const SETOR: Record<Posicao, "G" | "D" | "M" | "F">;
+export const POSICOES_DO_SETOR: Record<"G" | "D" | "M" | "F", Posicao[]>;
+export const TIPICA: Record<"G" | "D" | "M" | "F", Posicao>;
+export const FATOR: { natural: number; secundaria: number; setor: number; fora: number; gol: number };
+export const MAX_SECUNDARIAS: number;
+export const SEMANAS_APRENDER: { jovem: number; outro: number };
+export function semanasParaAprender(idade: number | null | undefined): number;
+export function posicaoDaVaga(vaga: [string, string | null] | null | undefined): Posicao;
+export function derivar(p: any): { natural: Posicao; secundarias: Posicao[] };
+export function posicoesDe(p: any): { natural: Posicao; secundarias: Posicao[] };
+export function todasDe(p: any): Posicao[];
+export function rotulo(pos: string | null | undefined): string;
+export function garantir(p: any): boolean;
+export function garantirElenco(squad: any[] | null | undefined): number;
+export function fatorNaVaga(p: any, vaga: [string, string | null]): number;
+export function encaixe(p: any, vaga: [string, string | null]): Encaixe;
+export function podeAprender(p: any, pos: string): boolean;
+export function aprender(p: any, pos: string): boolean;

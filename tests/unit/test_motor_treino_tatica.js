@@ -53,16 +53,28 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     assert.ok(teto.atk <= 70, `atk ${teto.atk}`);
   });
 
-  await check("recuperação dá condição; posição aprendida em 10 semanas", async () => {
+  await check("recuperação dá condição; posição aprendida em 10 semanas (6 até 23 anos)", async () => {
     const p = { id: "r", group: "D", condition: 60 };
     TI.semanaIndividual({ squad: [p], planos: { r: { tipo: "recuperacao" } } }, Math.random);
     assert.strictEqual(p.condition, 75);
-    const q = { id: "q", group: "D" };
+    // POSICOES-001: posição específica; o plano antigo por grupo vale a típica (M → MC).
+    const q = { id: "q", group: "D", age: 27, posicao: "ZAG", posicoesSec: [] };
     const planos = { q: { tipo: "posicao", grupo: "M", semanas: 0 } };
     let r;
-    for (let k = 0; k < 10; k++) r = TI.semanaIndividual({ squad: [q], planos }, Math.random);
-    assert.strictEqual(r[0].aprendeu, "M");
-    assert.deepStrictEqual(q.posicoesExtras, ["M"]);
+    for (let k = 0; k < 9; k++) r = TI.semanaIndividual({ squad: [q], planos }, Math.random);
+    assert.ok(!r[0].aprendeu && r[0].total === 10, JSON.stringify(r));
+    r = TI.semanaIndividual({ squad: [q], planos }, Math.random);
+    assert.strictEqual(r[0].aprendeu, "MC");
+    assert.deepStrictEqual(q.posicoesSec, ["MC"]);
+    const jovem = { id: "j", group: "D", age: 21, posicao: "LD", posicoesSec: [] };
+    const pj = { j: { tipo: "posicao", posicao: "MD", semanas: 0 } };
+    for (let k = 0; k < 6; k++) r = TI.semanaIndividual({ squad: [jovem], planos: pj }, Math.random);
+    assert.strictEqual(r[0].aprendeu, "MD");
+    assert.deepStrictEqual(jovem.posicoesSec, ["MD"]);
+    // Já joga nela, no gol, ou com 3 secundárias: não serve.
+    assert.strictEqual(TI.validarPlano(jovem, { tipo: "posicao", posicao: "MD" }), false);
+    assert.strictEqual(TI.validarPlano(jovem, { tipo: "posicao", posicao: "GOL" }), false);
+    assert.strictEqual(TI.validarPlano({ id: "c", group: "D", posicao: "ZAG", posicoesSec: ["VOL", "LD", "LE"] }, { tipo: "posicao", posicao: "MC" }), false);
     assert.strictEqual(TI.validarPlano({ group: "G" }, { tipo: "posicao", grupo: "D" }), false);
     assert.strictEqual(TI.validarPlano({ group: "D" }, { tipo: "atributo", atributo: "inexistente" }), false);
   });

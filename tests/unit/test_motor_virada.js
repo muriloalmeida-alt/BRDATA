@@ -118,6 +118,8 @@ const ROTEIRO = (seed) => `(async () => {
     rodar("window.BRDATA_MOTOR.temporada.RENOVACAO_CPU.ativa = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.contratos = false; window.BRDATA_MOTOR.estado.PARIDADE_CPU.evolucao = false;", "a14");
     // ECON-001b: a cópia congelada não tem a economia v2 (teste próprio: test_economia_mercado).
     rodar("window.BRDATA_MOTOR.economia.ECONOMIA_V2.ativa = false;", "economia");
+    // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
+    rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_virada_antes.js");

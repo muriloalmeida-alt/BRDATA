@@ -36,7 +36,8 @@
 .sq-search { flex: 1; min-width: 0; }
 .sq-filter { flex: none; }
 .sq-count { margin: 4px 0 6px; font-size: 14px; color: var(--bd-muted); }
-.sq-pot, .sq-ovr { color: var(--bd-muted); }
+.sq-pot, .sq-ovr, .sq-pos { color: var(--bd-muted); }
+.sq-pos { font-weight: 600; }
 /* NEGOCIAR-001: marcações de mercado na linha do Elenco e folha "Negociar com o jogador". */
 .sq-tag { display: inline-block; margin-left: 8px; padding: 1px 6px; border: 1px solid var(--bd-gold); border-radius: 4px; color: var(--bd-gold); font-family: var(--bd-font-text); font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: .02em; vertical-align: 3px; }
 .sq-tag--emprestimo { border-color: var(--bd-muted); color: #d7d9dd; }

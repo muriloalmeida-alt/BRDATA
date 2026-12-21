@@ -52,7 +52,10 @@ test("ausência já cumprida conta como disponível (sem gravar nada)", () => {
 });
 
 test("Quem entra?: elenco disponível, sem o que sai, com titular/banco marcados", () => {
-  const s = buildSubstitute(career(), { kind: "starter", index: 6 })!; // m2 (MEI)
+  // POSICOES-001: posições explícitas (meias MC, defensores ZAG).
+  const c = career();
+  for (const p of c.squad!) Object.assign(p, { posicao: { G: "GOL", D: "ZAG", M: "MC", F: "CA" }[p.group], posicoesSec: [] });
+  const s = buildSubstitute(c, { kind: "starter", index: 6 })!; // m2 (MEI)
   assert.equal(s.outgoing?.id, "m2");
   assert.equal(s.slotLabel, "MEI");
   const ids = s.options.map((o) => o.player.id);
@@ -60,9 +63,13 @@ test("Quem entra?: elenco disponível, sem o que sai, com titular/banco marcados
   assert.equal(s.options.find((o) => o.player.id === "m4")?.where, "banco");
   assert.equal(s.options.find((o) => o.player.id === "m1")?.where, "titular");
   assert.equal(s.options.find((o) => o.player.id === "x1")?.where, null);
-  // mesma posição de quem sai primeiro (maior overall antes), depois a ordem do legado
+  // POSICOES-001: quem joga na posição da vaga primeiro (maior overall antes),
+  // depois outro setor (−25%, maior overall antes) e o goleiro por último (−60%).
   assert.deepEqual(ids.slice(0, 4), ["m1", "m3", "m4", "x1"]);
-  assert.equal(ids[4], "g1");
+  assert.equal(ids[4], "f1"); // empate em −25%: maior overall
+  assert.deepEqual(ids.slice(-2), ["g1", "g2"]);
+  assert.deepEqual(s.options[0].fit, { kind: "natural", pct: 0 });
+  assert.deepEqual(s.options[4].fit, { kind: "fora", pct: 25 });
 });
 
 test("troca titular ↔ reserva: reserva entra na vaga, titular vai para a vaga do banco", () => {

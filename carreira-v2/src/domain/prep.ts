@@ -12,6 +12,7 @@
 import { potentialText } from "./potential.ts";
 import type { Player } from "./types.ts";
 import { shortName } from "./lineup.ts";
+import { positionName } from "./positions.ts";
 
 export interface Axis { id: string; nome: string; baixo: string; alto: string; nivel: number }
 export interface TacticsData { formacao: string; eixos: Axis[]; setores: { id: string; nome: string; instrucoes: Axis[] }[] }
@@ -32,7 +33,7 @@ export interface TrainingData {
   atencao?: { id: string; name: string; condicao: number }[];
   planos?: Record<string, IndividualPlan>;
 }
-export interface IndividualPlan { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; semanas?: number; teto?: number }
+export interface IndividualPlan { tipo: "atributo" | "recuperacao" | "posicao"; atributo?: string; grupo?: "D" | "M" | "F"; posicao?: string; semanas?: number; teto?: number }
 export interface TrainingDayInput { foco: string; intensidade?: string; grupo?: string; duracao?: number; jogador?: string | null }
 
 export const FOCUS_LABEL: Record<string, string> = { tecnico: "Técnico", fisico: "Físico", tatico: "Tático", descanso: "Descanso", jogo: "Jogo" };
@@ -71,7 +72,6 @@ export interface EvolutionModel {
   injuries: { label: string; value: string }[];
   empty: boolean;
 }
-const POSITION: Record<string, string> = { G: "Goleiro", D: "Defensor", M: "Meio-campo", F: "Atacante" };
 const SEVERITY: Record<string, string> = { leve: "leve", moderada: "moderada", grave: "grave" };
 export function buildEvolution(p: Player): EvolutionModel {
   // O motor guarda 1 registro por semana; na pré-temporada (e em semanas sem
@@ -91,7 +91,7 @@ export function buildEvolution(p: Player): EvolutionModel {
     value: `Rodada ${i.round} · ${i.durationRounds} ${i.durationRounds === 1 ? "rodada" : "rodadas"}`,
   }));
   return {
-    name: shortName(p.name), position: POSITION[p.group] || "",
+    name: shortName(p.name), position: positionName(p),
     condition: `${Math.round(p.condition == null ? 100 : p.condition)}%`,
     fatigue, seasons, injuries,
     potential: potentialText(p) ? `${p.overall} · teto estimado ${potentialText(p)}` : String(p.overall),

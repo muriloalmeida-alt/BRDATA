@@ -17,6 +17,7 @@ import { empresarioDoAtleta } from "../../../public/js/motor/bastidores.js";
 import { isAvailable, shortName, sortKey } from "./lineup.ts";
 import { marketTags, potOf, situationOf, type SquadRow } from "./squad.ts";
 import { potentialText } from "./potential.ts";
+import { matchesPosition, positionName, type Posicao } from "./positions.ts";
 
 export const POSITION: Record<PlayerGroup, string> = { G: "Goleiro", D: "Defensor", M: "Meio-campo", F: "Atacante" };
 const DIVISION: Record<string, string> = { brasileirao: "Série A", serie_b: "Série B", serie_c: "Série C" };
@@ -31,7 +32,8 @@ export function canTalk(career: Career, p: Player): boolean {
 export function listed(career: Career, id: string): boolean { return (career.pendingListings || []).some((l) => String(l.playerId) === String(id)); }
 
 // ---------- Filtros e busca ----------
-export type PosFilter = "todas" | PlayerGroup;
+// POSICOES-001: setor (G/D/M/F) ou posição específica (LD, VOL, PE...).
+export type PosFilter = "todas" | PlayerGroup | Posicao;
 export type SitFilter = "todas" | "titular" | "banco" | "lesionado" | "suspenso" | "venda" | "favoritos";
 export type CatFilter = "todas" | "base" | "profissional";
 export type SortBy = "posicao" | "overall" | "idade" | "condicao" | "contrato";
@@ -54,7 +56,7 @@ export function filterSquad(career: Career, f: SquadFilters): SquadRow[] {
   };
   return (career.squad || [])
     .filter((p) => !q || norm(p.name).includes(q))
-    .filter((p) => f.pos === "todas" || p.group === f.pos)
+    .filter((p) => matchesPosition(p, f.pos))
     .filter((p) => f.cat === "todas" || (f.cat === "base" ? p.origin === "base" : p.origin !== "base"))
     .filter((p) => {
       switch (f.sit) {
@@ -106,7 +108,7 @@ export function buildFicha(career: Career, id: string): FichaModel | null {
       : "O jogador deixa o clube agora. Não dá para desfazer." });
   }
   return {
-    player: p, short: shortName(p.name), position: POSITION[p.group],
+    player: p, short: shortName(p.name), position: positionName(p),
     facts: [
       { label: "Idade", value: p.age != null ? `${p.age} anos` : "—" },
       { label: "Overall", value: String(p.overall) },
@@ -147,7 +149,7 @@ export function buildFicha(career: Career, id: string): FichaModel | null {
 export function buildContracts(career: Career, onlyExpiring: boolean) {
   return (career.squad || []).filter((p) => p.origin !== "loan" && (!onlyExpiring || canRenew(career, p)))
     .sort((a, b) => (a.contractUntil ?? 9999) - (b.contractUntil ?? 9999) || sortKey(a) - sortKey(b))
-    .map((p) => ({ id: p.id, short: shortName(p.name), position: POSITION[p.group], wage: p.wage != null ? moneyShort(p.wage) : "—", until: p.contractUntil != null ? String(p.contractUntil) : "—", canRenew: canRenew(career, p) }));
+    .map((p) => ({ id: p.id, short: shortName(p.name), position: positionName(p), wage: p.wage != null ? moneyShort(p.wage) : "—", until: p.contractUntil != null ? String(p.contractUntil) : "—", canRenew: canRenew(career, p) }));
 }
 // Mesma fórmula de suggestedRenewalWage (carreira.js), só para a sugestão.
 export function suggestedWage(p: Player): number {
@@ -176,7 +178,7 @@ export function buildCompare(a: CmpPlayer, b: CmpPlayer) {
     verdict = Math.abs(ca - cb) < 1 ? `Custo-benefício empatado: os dois custam cerca de ${moneyShort(Math.round(ca))}/mês por ponto de overall.`
       : `Melhor custo-benefício: ${shortName((ca < cb ? a : b).name)}, ${moneyShort(Math.round(Math.min(ca, cb)))}/mês por ponto de overall (contra ${moneyShort(Math.round(Math.max(ca, cb)))}).`;
   }
-  const side = (p: CmpPlayer) => ({ name: shortName(p.name), overall: `Overall ${p.overall}`, age: p.age != null ? `Idade ${p.age}` : "Idade —", position: POSITION[p.group] });
+  const side = (p: CmpPlayer) => ({ name: shortName(p.name), overall: `Overall ${p.overall}`, age: p.age != null ? `Idade ${p.age}` : "Idade —", position: positionName(p) });
   return { a: side(a), b: side(b), rows, verdict };
 }
 
@@ -193,7 +195,7 @@ export function buildClubRoster(career: Career, clubId: string, clubName: string
   return {
     name: clubName, division,
     position: position ? `${position}º lugar` : "—",
-    players: squad.slice().sort((a, b) => sortKey(a) - sortKey(b)).map((p) => ({ id: p.id, short: shortName(p.name), position: POSITION[p.group], overall: p.overall, age: p.age ?? null })),
+    players: squad.slice().sort((a, b) => sortKey(a) - sortKey(b)).map((p) => ({ id: p.id, short: shortName(p.name), position: positionName(p), overall: p.overall, age: p.age ?? null })),
   };
 }
 

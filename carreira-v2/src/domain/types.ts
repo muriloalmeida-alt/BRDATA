@@ -39,7 +39,9 @@ export interface Player {
   group: PlayerGroup;
   overall: number;
   status?: "ok" | "contundido" | "suspenso" | string;
-  posicoesExtras?: ("D" | "M" | "F")[]; // SEMANA-001 (R05): posições aprendidas
+  posicoesExtras?: ("D" | "M" | "F")[]; // SEMANA-001 (R05): legado; vira posicoesSec (POSICOES-001)
+  posicao?: string; // POSICOES-001: posição natural (ZAG, LD, VOL, MC, PD, CA...)
+  posicoesSec?: string[]; // POSICOES-001: até 3 secundárias
   promessaMinutos?: { jogos: number; desde: number; ate: number; apps0: number; temporada?: number }; // SEMANA-001 (R09)
   outUntilRound?: number | null;
   condition?: number | null;

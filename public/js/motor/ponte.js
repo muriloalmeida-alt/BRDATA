@@ -21,6 +21,7 @@
 =================================================================== */
 import * as promessas from "./promessas.js";
 import * as treinoInd from "./treinoindividual.js";
+import * as posicoes from "./posicoes.js";
 import * as taticafases from "./taticafases.js";
 import { carreiraAtual, ligaAtual, todosTimes, competicaoAtual, partidaAtual, coletivaPendente } from "./estado.js";
 import { stadiumUpgradeBonusFor, MAX_SUBS_PER_MATCH } from "./aovivo.js";
@@ -1442,7 +1443,7 @@ export const comandosGestao = {
           moral: relevant.length ? Math.round(relevant.reduce((t, p) => t + (p.morale == null ? 70 : p.morale), 0) / relevant.length) : 0,
           folgas,
         },
-        elenco: relevant.map((p) => ({ id: p.id, nome: p.name, posicao: SUBPOS_LABEL[subPositionOf(p)] || null, condicao: Math.round(cond(p)), fadigaProjetada: Math.round(100 - (projected.get(p.id) ?? cond(p))) })),
+        elenco: relevant.map((p) => ({ id: p.id, nome: p.name, posicao: (estado.LACUNAS.foraDePosicao && posicoes.rotulo(posicoes.posicoesDe(p).natural)) || SUBPOS_LABEL[subPositionOf(p)] || null, condicao: Math.round(cond(p)), fadigaProjetada: Math.round(100 - (projected.get(p.id) ?? cond(p))) })),
         // SEMANA-001 (R05): treino delegado, sugestão da comissão e planos individuais.
         delegado: !!CAREER.treinoDelegado,
         comissao: (() => { const wk = calendarOn() ? calendarWeek() || {} : {}; const e = treinoInd.planoDaComissao({ squad: CAREER.squad, preseason: wk.p === "pre" }); return { ...e, nome: (treino.TRAINING_SCHEMES.find((x) => x.id === e.id) || {}).name || e.id }; })(),
@@ -1457,7 +1458,8 @@ export const comandosGestao = {
       if (sim) CAREER.treinoDelegado = true; else { delete CAREER.treinoDelegado; delete CAREER.treinoDaComissao; }
       return ambiente.gravar();
     },
-    // plano: { tipo: "atributo", atributo } | { tipo: "recuperacao" } | { tipo: "posicao", grupo } | null (tira).
+    // plano: { tipo: "atributo", atributo } | { tipo: "recuperacao" } | { tipo: "posicao", posicao } | null (tira).
+    // POSICOES-001: a posição específica (LD, VOL…); { grupo } antigo vale a típica.
     async salvarPlanoIndividual(id, plano) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
@@ -1466,11 +1468,11 @@ export const comandosGestao = {
       const planos = { ...(CAREER.planosIndividuais || {}) };
       if (!plano) delete planos[String(p.id)];
       else {
-        const novo = plano.tipo === "atributo" ? { tipo: "atributo", atributo: String(plano.atributo) } : plano.tipo === "posicao" ? { tipo: "posicao", grupo: String(plano.grupo), semanas: 0 } : { tipo: plano.tipo };
+        const novo = plano.tipo === "atributo" ? { tipo: "atributo", atributo: String(plano.atributo) } : plano.tipo === "posicao" ? { tipo: "posicao", posicao: String(treinoInd.posicaoDoPlano(plano)), semanas: 0 } : { tipo: plano.tipo };
         if (!treinoInd.validarPlano(p, novo)) return { ok: false, motivo: "plano-invalido", mensagem: "Esse plano não serve para esse atleta." };
         const atual = planos[String(p.id)];
         // Continuar aprendendo a mesma posição não zera as semanas.
-        if (atual && atual.tipo === "posicao" && novo.tipo === "posicao" && atual.grupo === novo.grupo) novo.semanas = atual.semanas || 0;
+        if (atual && atual.tipo === "posicao" && novo.tipo === "posicao" && treinoInd.posicaoDoPlano(atual) === novo.posicao) novo.semanas = atual.semanas || 0;
         planos[String(p.id)] = novo;
       }
       if (Object.keys(planos).length) CAREER.planosIndividuais = planos; else delete CAREER.planosIndividuais;

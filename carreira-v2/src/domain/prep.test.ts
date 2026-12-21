@@ -24,13 +24,13 @@ test("Esquema salvo: eixos em duas linhas e o resumo de quando foi salvo/usado",
 });
 
 test("Evolução: fadiga das últimas 8 rodadas (mais recente primeiro), overall por temporada só onde há, potencial e lesões", () => {
-  const p: Player = { id: "p1", name: "Bruno Santos", group: "F", overall: 74, potential: 80, condition: 83,
+  const p: Player = { id: "p1", name: "Bruno Santos", group: "F", posicao: "CA", overall: 74, potential: 80, condition: 83,
     fatigueHistory: Array.from({ length: 10 }, (_, i) => ({ round: i + 1, fadiga: 10 + i })),
     seasonHistory: [{ year: 2025, overall: 72 }, { year: 2024 }],
     injuryHistory: [{ round: 6, severity: "moderada", durationRounds: 2 }] };
   const m = buildEvolution(p);
   assert.equal(m.name, "B. Santos");
-  assert.equal(m.position, "Atacante");
+  assert.equal(m.position, "Centroavante"); // POSICOES-001
   assert.equal(m.condition, "83%");
   assert.equal(m.fatigue.length, 8);
   assert.deepEqual(m.fatigue[0], { label: "Rodada 10", value: "19% de fadiga" });

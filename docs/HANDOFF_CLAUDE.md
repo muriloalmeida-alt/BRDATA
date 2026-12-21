@@ -77,7 +77,8 @@ Elenco); o Mais só tem Carreira, Conta, Configurações e Suporte.
 
 POSICOES-001 — Posições específicas por atleta, mais de uma, e treino para novas
 
-Status: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.42.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026).
 Antes: EM IMPLEMENTAÇÃO (21/12/2026).
 
 Relatório da implementação:

@@ -16,7 +16,8 @@ import type { Player } from "../domain/types.ts";
 import { Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconAlert, IconCheck, IconChevron, IconList, IconMail, IconPitch, IconTraining } from "../ui/icons.tsx";
-import { LEARN_WEEKS, POSITION_NAME, attributeName, moraleWord, planLabel, trainableAttributes } from "../domain/athlete.ts";
+import { attributeName, learnWeeks, moraleWord, planLabel, planPosition, trainableAttributes } from "../domain/athlete.ts";
+import { POSICOES_LINHA, positionName, posicoes } from "../domain/positions.ts";
 import { BASE, Link, goBackTo } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
 import "./home.css";
@@ -343,7 +344,7 @@ export function IndividualList({ squad }: { squad: Player[] }) {
     const row = (p: Player) => (
       <Link key={p.id} className="row pr-row" to={`${TR}/individual?id=${encodeURIComponent(p.id)}`}>
         <span className="row-body"><span className="row-title">{shortName(p.name)}</span>
-          <span className="row-sub">{planLabel(planos[String(p.id)])}{attention.has(String(p.id)) && !planos[String(p.id)] ? " · comissão sugere poupar" : ""}</span></span>
+          <span className="row-sub">{planLabel(planos[String(p.id)], p.age)}{attention.has(String(p.id)) && !planos[String(p.id)] ? " · comissão sugere poupar" : ""}</span></span>
         <span className="row-sub pr-val">{Math.round(p.condition ?? 100)}%</span><IconChevron className="row-chevron" />
       </Link>
     );
@@ -364,7 +365,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
   const [data, reload] = useRead(PrepGateway.training);
   const [pick, setPick] = useState<PlanPick | null>(null);
   const [attr, setAttr] = useState<string | null>(null);
-  const [pos, setPos] = useState<"D" | "M" | "F" | null>(null);
+  const [pos, setPos] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"atributo" | "posicao" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -374,17 +375,19 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
     const cur = (d.planos || {})[String(player.id)];
     const kind: PlanPick = pick ?? (cur ? cur.tipo : "nenhum");
     const at = attr ?? (cur && cur.tipo === "atributo" ? cur.atributo! : null);
-    const gp = pos ?? (cur && cur.tipo === "posicao" ? cur.grupo! : null);
+    const gp = pos ?? (cur && cur.tipo === "posicao" ? planPosition(cur) || null : null);
     const recommended = (d.atencao || []).some((a) => a.id === String(player.id));
     const attrs = trainableAttributes(player);
-    const groups = (["D", "M", "F"] as const).filter((g) => g !== player.group && !(player.posicoesExtras || []).includes(g));
-    const canLearn = player.group !== "G" && groups.length > 0;
+    // POSICOES-001: as posições que ele ainda pode aprender (até 3 secundárias).
+    const learnable = POSICOES_LINHA.filter((x) => posicoes.podeAprender(player, x));
+    const weeks = learnWeeks(player.age);
+    const canLearn = learnable.length > 0;
     const save = async () => {
       if (busy) return;
       if (kind === "atributo" && !at) { setSheet("atributo"); return; }
       if (kind === "posicao" && !gp) { setSheet("posicao"); return; }
       setBusy(true); setErr(null);
-      const r = await PrepGateway.savePlan(player.id, kind === "nenhum" ? null : kind === "atributo" ? { tipo: "atributo", atributo: at! } : kind === "posicao" ? { tipo: "posicao", grupo: gp! } : { tipo: "recuperacao" });
+      const r = await PrepGateway.savePlan(player.id, kind === "nenhum" ? null : kind === "atributo" ? { tipo: "atributo", atributo: at! } : kind === "posicao" ? { tipo: "posicao", posicao: gp! } : { tipo: "recuperacao" });
       setBusy(false);
       if (!r.ok) { setErr(errText(r)); return; }
       setPick(null); setAttr(null); setPos(null);
@@ -403,7 +406,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
       <div className="wk pr tl">
         <Head ctx="Treino" back={`${TR}/individual`} />
         <h1 className="screen-title">Plano individual</h1>
-        <p className="screen-sub">{shortName(player.name)} · {POSITION_NAME[player.group]}{(player as { camisa?: number | null }).camisa ? ` · Camisa ${(player as { camisa?: number | null }).camisa}` : ""}</p>
+        <p className="screen-sub">{shortName(player.name)} · {positionName(player)}{(player as { camisa?: number | null }).camisa ? ` · Camisa ${(player as { camisa?: number | null }).camisa}` : ""}</p>
         <dl className="at-stats ti-stats">
           <div><dt>Condição</dt><dd>{Math.round(player.condition ?? 100)}%</dd></div>
           <div><dt>Moral</dt><dd>{moraleWord(player.morale ?? 70)}</dd></div>
@@ -414,7 +417,7 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
           <div role="radiogroup" aria-labelledby="ti-p">
             {opt("recuperacao", "Recuperação", recommended ? "Recomendado pela comissão" : "+15% de condição por semana", IconCheck)}
             {opt("atributo", "Treino específico", at ? `${attributeName(at)} · uma tentativa por semana` : "Escolha um atributo", IconTraining)}
-            {canLearn || (cur && cur.tipo === "posicao") ? opt("posicao", "Aprender posição", gp ? `${POSITION_NAME[gp]} · adaptação gradual${cur && cur.tipo === "posicao" && cur.grupo === gp ? ` (${cur.semanas || 0}/${LEARN_WEEKS})` : ` (${LEARN_WEEKS} semanas)`}` : "Adaptação gradual", IconPitch) : null}
+            {canLearn || (cur && cur.tipo === "posicao") ? opt("posicao", "Aprender posição", gp ? `${posicoes.rotulo(gp)} · adaptação gradual${cur && cur.tipo === "posicao" && planPosition(cur) === gp ? ` (${cur.semanas || 0}/${weeks})` : ` (${weeks} semanas)`}` : "Adaptação gradual", IconPitch) : null}
             {opt("nenhum", "Sem plano", "Treina com o grupo", IconList)}
           </div>
           {cur && cur.tipo === "atributo" && cur.teto != null && <p className="wk-note">Limite de evolução da temporada atingido: o treino específico só volta a render na próxima temporada.</p>}
@@ -446,11 +449,11 @@ export function IndividualPlan({ player, onChanged }: { player: Player; onChange
         {sheet === "posicao" && (
           <Sheet className="tl" labelledBy="ti-ps" onDismiss={() => setSheet(null)}>
             <h2 id="ti-ps" className="sheet-title">Aprender posição</h2>
-            <p className="wk-sheet-text">{LEARN_WEEKS} semanas de adaptação. Depois a posição aparece no perfil dele e na escolha da escalação.</p>
+            <p className="wk-sheet-text">{weeks} semanas de adaptação{(player.age ?? 99) <= 23 ? " (jovem aprende mais rápido)" : ""}. Depois ele rende 95% nessa posição, no perfil e na escalação. Máximo de 3 posições secundárias.</p>
             <div className="sheet-list" role="radiogroup" aria-labelledby="ti-ps">
-              {groups.map((g) => (
+              {learnable.map((g) => (
                 <button key={g} type="button" role="radio" aria-checked={gp === g} className={`sheet-opt pr-opt${gp === g ? " is-on" : ""}`} onClick={() => { setPos(g); setPick("posicao"); setSheet(null); }}>
-                  <span>{POSITION_NAME[g]}</span>{gp === g && <IconCheck className="sheet-check" />}
+                  <span>{posicoes.rotulo(g)}<small>{g}</small></span>{gp === g && <IconCheck className="sheet-check" />}
                 </button>
               ))}
             </div>

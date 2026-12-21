@@ -41,6 +41,7 @@ import * as partida from "./partida.js";
 import * as tabela from "./tabela.js";
 import * as registro from "./registro.js";
 import * as estado from "./estado.js";
+import * as posicoes from "./posicoes.js";
 import * as calendario from "./calendario.js";
 import * as rodada from "./rodada.js";
 import * as semana from "./semana.js";
@@ -1129,6 +1130,7 @@ export function avancarRelogio(destino, opcoes = {}) {
   avaliarPromessas(); // SEMANA-001 (R09)
   // SEMANA-001 (D2): os atributos do elenco acompanham o treino e a evolução.
   atributos.sincronizarElenco(CAREER);
+  if (estado.LACUNAS.foraDePosicao) posicoes.garantirElenco(CAREER.squad); // POSICOES-001
   const resumo = giros.length ? ponteResumoSemana(antes, giros, { amistososPerdidos: 0, amistoso: null }) : null;
   return { pausa, resumo, etapas };
 }

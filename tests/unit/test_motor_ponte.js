@@ -165,6 +165,8 @@ const ROTEIRO = (seed) => `(async () => {
     rodar(SEMEAR(seed), "semente");
     rodar(REDE, "rede");
     rodar("window.BRDATA_MOTOR = {};\n" + motor, "motor");
+    // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
+    rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_ponte_antes.js");

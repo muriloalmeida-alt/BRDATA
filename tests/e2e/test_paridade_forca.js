@@ -28,9 +28,11 @@ const { abrirPagina, jogarRodada } = require("./_sem_tela");
   const r1 = ler(`${CLUBE}
     const xi = F.xiDaCpu(id, r);
     const cpu = F.forcaDaCpu(id, club, xi);
-    const comum = F.forcaDoLado({ club, elenco: sq, titulares: xi, formation: "4-4-2", tacticMod: { atk: 1, def: 1 } });
+    // POSICOES-001: os dois lados com o rendimento de cada um na vaga.
+    const naVaga = (t, f) => M.taticafases.titularesNaVaga(t, F.FORMATIONS[f]);
+    const comum = F.forcaDoLado({ club, elenco: sq, titulares: naVaga(xi, "4-4-2"), formation: "4-4-2", tacticMod: { atk: 1, def: 1 } });
     const meu = F.computeHumanStrength(E.timePorId(C.clubId));
-    const meuComum = F.forcaDoLado({ club: E.timePorId(C.clubId), elenco: C.squad, titulares: C.lineup.starters.map((x) => C.squad.find((p) => p.id === x)), formation: C.lineup.formation, tacticMod: F.combinedTacticMod() });
+    const meuComum = F.forcaDoLado({ club: E.timePorId(C.clubId), elenco: C.squad, titulares: naVaga(C.lineup.starters.map((x) => C.squad.find((p) => p.id === x)), C.lineup.formation), formation: C.lineup.formation, tacticMod: F.combinedTacticMod() });
     return { cpu: [cpu.atk, cpu.def], comum: [comum.atk, comum.def], meu: [meu.atk, meu.def], meuComum: [meuComum.atk, meuComum.def], clube: [E.forcaDeJogo(club).atk, E.forcaDeJogo(club).def] };`);
   check("1) A força da CPU e a sua saem da mesma regra (forcaDoLado) com as mesmas entradas; a da CPU já não é só a do clube:",
     JSON.stringify(r1.cpu) === JSON.stringify(r1.comum) && JSON.stringify(r1.meu) === JSON.stringify(r1.meuComum) && JSON.stringify(r1.cpu) !== JSON.stringify(r1.clube), JSON.stringify(r1));

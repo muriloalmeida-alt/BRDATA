@@ -7,6 +7,7 @@
 import { useRef, useState } from "react";
 import { GROUP_WORD, shortName, type Recomposicao, type SubstituteModel } from "../domain/lineup.ts";
 import { Sheet } from "../ui/dialog.tsx";
+import { positionCode, positionName } from "../domain/positions.ts";
 import type { SaveOutcome } from "../App.tsx";
 import { Jersey, Wordmark, camisaAria, shirtValue } from "../ui/components.tsx";
 import { IconArrow, IconBack, IconCheck } from "../ui/icons.tsx";
@@ -14,6 +15,9 @@ import { BASE, goBackTo } from "../ui/router.tsx";
 import "./lineup.css";
 
 const WHERE = { titular: "Titular", banco: "No banco" } as const;
+// POSICOES-001: como ele encaixa na vaga (natural, secundária, improvisado).
+const FIT = { natural: "Na posição", secundaria: "Secundária", improvisado: "Improvisado", fora: "Fora de posição" } as const;
+const fitText = (f: { kind: keyof typeof FIT; pct: number }) => `${FIT[f.kind]}${f.pct > 0 ? ` −${f.pct}%` : ""}`;
 
 export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConfirm: (playerId: string, recompose?: Recomposicao) => Promise<SaveOutcome>; names: Record<string, string> }) {
   const [sel, setSel] = useState<string | null>(null);
@@ -60,7 +64,7 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
           {out ? (
             <>
               <Jersey value={shirtValue(out)} gk={out.group === "G"} size={52} />
-              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{GROUP_WORD[out.group]} · O-{out.overall}</span></span>
+              <span className="qs-body"><span className="qs-name">{outName}</span><span className="qs-pos">{positionName(out)} · O-{out.overall}</span></span>
             </>
           ) : (
             <>
@@ -76,15 +80,15 @@ export function Substitute({ m, onConfirm, names }: { m: SubstituteModel; onConf
         <p className="qs-hint" id="qs-hint">Selecione um jogador do elenco.</p>
         {m.options.length ? (
           <div role="radiogroup" aria-labelledby="qs-list-title" aria-describedby="qs-hint">
-            {m.options.map(({ player, where }) => {
+            {m.options.map(({ player, where, fit }) => {
               const on = player.id === sel;
               return (
                 <button key={player.id} type="button" role="radio" aria-checked={on} className={`qs-opt${on ? " is-on" : ""}`} onClick={() => setSel(player.id)}
-                  aria-label={`${player.name}${camisaAria(player)}, ${GROUP_WORD[player.group]}, overall ${player.overall}${player.condition == null ? "" : `, condição ${Math.round(player.condition)}%`}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
+                  aria-label={`${player.name}${camisaAria(player)}, ${positionName(player)}${fit ? `, ${fitText(fit)}` : ""}, overall ${player.overall}${player.condition == null ? "" : `, condição ${Math.round(player.condition)}%`}${where ? `, ${WHERE[where].toLowerCase()}` : ""}`}>
                   <Jersey value={shirtValue(player)} gk={player.group === "G"} size={46} />
                   <span className="qs-body">
                     <span className="qs-name">{shortName(player.name)}</span>
-                    <span className="qs-pos">{GROUP_WORD[player.group]}{where ? ` · ${WHERE[where]}` : ""}</span>
+                    <span className="qs-pos">{positionCode(player) || GROUP_WORD[player.group]}{fit && <span className={`qs-fit qs-fit--${fit.kind}`}> · {fitText(fit)}</span>}{where ? ` · ${WHERE[where]}` : ""}</span>
                   </span>
                   <span className="qs-stats" aria-hidden="true"><b>O-{player.overall}</b><small>{player.condition == null ? "—" : `${Math.round(player.condition)}%`}</small></span>
                   <span className="qs-radio" aria-hidden="true">{on && <IconCheck />}</span>

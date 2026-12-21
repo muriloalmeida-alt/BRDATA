@@ -6,6 +6,7 @@
 import type { Career, Player, PlayerGroup } from "./types.ts";
 import { isAvailable, shortName, sortKey } from "./lineup.ts";
 import { potentialText } from "./potential.ts";
+import { positionCode, positionName, secondaryNames } from "./positions.ts";
 
 export const SECTION_TITLE: Record<PlayerGroup, string> = { G: "Goleiros", D: "Defesa", M: "Meio-campo", F: "Ataque" };
 // Posição por extenso como na prancha do Perfil ("Ataque").
@@ -37,7 +38,7 @@ export function situationOf(career: Career, p: Player): Situation {
 // 12/11/2026, como a lista antiga); null para os demais.
 // NEGOCIAR-001 (06/12): marcações de mercado na linha do Elenco.
 export type MarketTag = "venda" | "emprestimo";
-export interface SquadRow { player: Player; short: string; situation: Situation; pot: string | null; tags: MarketTag[]; fav?: boolean }
+export interface SquadRow { player: Player; short: string; situation: Situation; pot: string | null; tags: MarketTag[]; fav?: boolean; pos?: string; posName?: string }
 export function marketTags(career: Career, p: Player): MarketTag[] {
   const t: MarketTag[] = [];
   if ((career.pendingListings || []).some((l) => String(l.playerId) === String(p.id))) t.push("venda");
@@ -54,7 +55,7 @@ export interface SquadModel {
 export function buildSquad(career: Career): SquadModel {
   const squad = career.squad || [];
   const favs = new Set(career.favoritos || []);
-  const row = (p: Player): SquadRow => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p), fav: favs.has(String(p.id)) });
+  const row = (p: Player): SquadRow => ({ player: p, short: shortName(p.name), situation: situationOf(career, p), pot: potOf(p), tags: marketTags(career, p), fav: favs.has(String(p.id)), pos: positionCode(p), posName: positionName(p) });
   // legado: principal = origin "principal" ou "loan" (emprestado entra no elenco principal)
   const main = squad.filter((p) => p.origin !== "base").sort((a, b) => sortKey(a) - sortKey(b));
   const base = squad.filter((p) => p.origin === "base").sort((a, b) => sortKey(a) - sortKey(b));
@@ -82,10 +83,11 @@ export function buildProfile(career: Career, id: string): ProfileModel | null {
   return {
     player: p,
     short: shortName(p.name),
-    position: POSITION_WORD[p.group],
+    position: positionName(p),
     clubName: career.clubName,
     facts: [
-      { label: "Posição", value: POSITION_WORD[p.group] },
+      { label: "Posição", value: positionName(p) },
+      ...(secondaryNames(p) ? [{ label: "Também joga como", value: secondaryNames(p) }] : []),
       { label: "Situação", value: sit.text, tone: sit.tone },
       { label: "Overall", value: n(p.overall) },
       { label: "Ataque", value: n(p.atk) },
