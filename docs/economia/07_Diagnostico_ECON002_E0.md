@@ -100,6 +100,7 @@ Conferi o caixa contra os lançamentos rodada a rodada.
 | C5 | **Nenhum agente livre na criação da carreira.** A lista começa vazia; aparecem 4 na 1ª rodada e 11 ou 12 na metade da temporada. Todos seriam reserva ou rotação. | §2.1, `livres: 0` | No começo, não há a alternativa "agente livre". |
 | C6 | **Reserva operacional não pesa em operação sem desembolso.** Abaixo do piso, um agente livre que aumenta a folha é aprovado, porque a reserva só entra no pagamento imediato. | Fixture D2 | É o contrário do bloqueio: falta a trava do briefing (§5, passo 6). |
 | C7 | **Duas checagens de teto no código.** O pedido de empréstimo e o agente livre checam o teto antigo (`finances.wageCap`) e depois a avaliação v6 (teto menos folha menos compromissos). Hoje dão o mesmo resultado, mas são duas regras para manter. | `ponte.pegarEmprestadoAgora`, `clube.contratarAgenteLivre` | Risco de divergência; não bloqueia hoje. |
+| C8 | **Salário cobrado duas vezes (achado depois do E0).** "Ajustar teto com o caixa" (TETO-CAIXA) tira do caixa 12× o aumento do teto como "reserva", e os salários continuam saindo do caixa todo mês. Quem sobe o teto em R$ 10 mil/mês paga R$ 120 mil na hora e mais R$ 10 mil por mês por jogador contratado. | `financas.wageCapTrade`, ponte `ajustarTeto`, v2 `/financas/teto` | Dupla contagem salarial: o clube pequeno que usa o recurso fica sem caixa para contratar. |
 
 Também procurei as causas que o briefing levantou como hipótese. Nenhuma
 apareceu nas carreiras v6 medidas:
