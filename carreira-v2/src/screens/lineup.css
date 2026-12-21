@@ -42,6 +42,8 @@
 .qs-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .qs-name { font-family: var(--bd-font-display); font-weight: 600; font-size: 19px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qs-pos { font-size: 14px; color: var(--bd-muted); }
+.qs-fit--natural { color: var(--bd-accent); }
+.qs-fit--fora { color: var(--bd-danger); }
 .qs-out .qs-name { font-size: 21px; }
 
 .qs-list { flex: 1; margin: 22px var(--bd-gutter) 0; }

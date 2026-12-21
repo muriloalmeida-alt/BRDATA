@@ -14,11 +14,14 @@
      derivado não passa do potencial (o ganho volta atrás se passar).
    - Recuperação: +15 de condição na semana (até 100); o atleta não
      ganha atributo pelo plano individual.
-   - Aprender posição: 10 semanas de adaptação; depois a posição entra
-     em `posicoesExtras` do atleta (o plano sai sozinho).
+   - Aprender posição (POSICOES-001): uma posição específica (LD, VOL,
+     PE…); 6 semanas até 23 anos, 10 depois; aí ela entra nas secundárias
+     do atleta (motor/posicoes.js, até 3) e o plano sai sozinho. Plano
+     antigo, por grupo, vale a posição típica do grupo.
 =================================================================== */
 import * as atributos from "./atributos.js";
 import { seasonGainRoom } from "./treino.js";
+import * as posicoes from "./posicoes.js";
 
 export const PLANOS = ["atributo", "recuperacao", "posicao"];
 export const SEMANAS_PARA_POSICAO = 10;
@@ -51,11 +54,13 @@ export function atencaoDaComissao({ squad, titulares = [] }) {
 
 const chanceDaIdade = (age) => (age <= 23 ? 0.6 : age <= 29 ? 0.45 : 0.25);
 
+// A posição que o plano ensina (o plano antigo tinha só o grupo).
+export const posicaoDoPlano = (plano) => (plano && (plano.posicao || posicoes.TIPICA[plano.grupo])) || null;
 export function validarPlano(p, plano) {
   if (!plano) return true;
   if (!PLANOS.includes(plano.tipo)) return false;
   if (plano.tipo === "atributo") return atributos.ATRIBUTOS.some((a) => a.id === plano.atributo);
-  if (plano.tipo === "posicao") return !!GRUPOS_POSICAO[plano.grupo] && plano.grupo !== p.group && plano.grupo !== "G" && p.group !== "G";
+  if (plano.tipo === "posicao") return posicoes.podeAprender(p, posicaoDoPlano(plano));
   return true;
 }
 
@@ -89,11 +94,12 @@ export function semanaIndividual({ squad, planos, rodadas = null }, rng) {
       }
       out.push({ id: String(p.id), tipo: "atributo", atributo: plano.atributo, ganho, ...(bloqueado ? { bloqueado: true } : {}) });
     } else if (plano.tipo === "posicao") {
+      const pos = posicaoDoPlano(plano);
       plano.semanas = (plano.semanas || 0) + 1;
-      if (plano.semanas >= SEMANAS_PARA_POSICAO) {
-        p.posicoesExtras = [...new Set([...(p.posicoesExtras || []), plano.grupo])];
-        out.push({ id: String(p.id), tipo: "posicao", aprendeu: plano.grupo, semanas: plano.semanas });
-      } else out.push({ id: String(p.id), tipo: "posicao", semanas: plano.semanas });
+      if (plano.semanas >= posicoes.semanasParaAprender(p.age)) {
+        posicoes.aprender(p, pos);
+        out.push({ id: String(p.id), tipo: "posicao", aprendeu: pos, semanas: plano.semanas });
+      } else out.push({ id: String(p.id), tipo: "posicao", semanas: plano.semanas, total: posicoes.semanasParaAprender(p.age) });
     }
   }
   return out;

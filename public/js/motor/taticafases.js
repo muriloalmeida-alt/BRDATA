@@ -19,6 +19,7 @@
    O total fica entre 0,92 e 1,08 por eixo. Sem desenhos nem instruções
    no save, o multiplicador é 1 (nada muda para saves antigos).
 =================================================================== */
+import * as posicoes from "./posicoes.js";
 
 export const DESENHOS_COM_BOLA = ["2-3-5", "3-2-5", "3-4-3", "4-3-3", "4-4-2", "4-2-4"];
 export const DESENHOS_SEM_BOLA = ["4-4-2", "4-5-1", "5-4-1", "5-3-2", "4-1-4-1", "3-5-2"];
@@ -99,20 +100,20 @@ export function sugestaoDaComissao({ postura, razao = 1, adversario = "O advers�
   return { titulo: "Compacte o time", texto: `Jogo parelho. Sem a bola, um volante entre as linhas protege a defesa.`, fases: { semBola: "4-1-4-1" } };
 }
 
-// LACUNAS-001 (G3, 17/12/2026): atleta fora da posição natural rende menos.
-// Na linha (D/M/F) em outra faixa: 90% do que ele soma; goleiro na linha
-// ou atleta de linha no gol: 40%. Posição aprendida (posicoesExtras) conta
-// como natural. Puro.
-export const FORA_DE_POSICAO = { linha: 0.9, gol: 0.4 };
-export function fatorDePosicao(p, grupoDaVaga) {
-  if (!p || !grupoDaVaga || p.group === grupoDaVaga) return 1;
-  if ((p.posicoesExtras || []).includes(grupoDaVaga)) return 1;
-  return p.group === "G" || grupoDaVaga === "G" ? FORA_DE_POSICAO.gol : FORA_DE_POSICAO.linha;
+// LACUNAS-001 (G3, 17/12/2026): atleta fora da posição rende menos.
+// POSICOES-001 (21/12/2026): pela posição da vaga (motor/posicoes.js):
+// natural 100%, secundária 95%, mesmo setor 88%, outro setor 75%; goleiro
+// na linha ou atleta de linha no gol, 40%. `vaga`: [grupo, rótulo] da
+// formação (ou só o grupo: a posição típica dele). Puro.
+export const FORA_DE_POSICAO = { linha: posicoes.FATOR.setor, gol: posicoes.FATOR.gol };
+export function fatorDePosicao(p, vaga) {
+  if (!p || !vaga) return 1;
+  return posicoes.fatorNaVaga(p, Array.isArray(vaga) ? vaga : [vaga, null]);
 }
 // Os titulares com ataque e defesa ajustados pela vaga (cópias; o save não muda).
 export function titularesNaVaga(titulares, vagas) {
   return titulares.map((p, i) => {
-    const f = fatorDePosicao(p, vagas && vagas[i] && vagas[i][0]);
+    const f = fatorDePosicao(p, vagas && vagas[i]);
     return p && f !== 1 ? { ...p, atk: (p.atk || 0) * f, def: (p.def || 0) * f } : p;
   });
 }

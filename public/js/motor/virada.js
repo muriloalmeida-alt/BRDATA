@@ -33,6 +33,7 @@ import * as temporada from "./temporada.js";
 import * as treino from "./treino.js";
 import * as calendario from "./calendario.js";
 import * as registro from "./registro.js";
+import * as posicoes from "./posicoes.js";
 import { fmtBRL } from "./texto.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -1028,7 +1029,31 @@ export function autoLineup(squad, formation, includeBase = true) {
     if (pick) used.add(pick.id);
     return pick ? pick.id : null;
   }
-  const starters = slots.map(([grp]) => pickForGroup(grp));
+  // POSICOES-001 (21/12/2026): os titulares pela posição da vaga — o par
+  // (vaga, atleta) de maior overall × rendimento na vaga primeiro; primeiro
+  // o elenco principal no setor certo, depois a base, depois qualquer um.
+  // Desligado (testes de equivalência): pelo grupo, como antes.
+  const starters = estado.LACUNAS.foraDePosicao ? porPosicao() : slots.map(([grp]) => pickForGroup(grp));
+  function porPosicao() {
+    const out = slots.map(() => null);
+    // Nota = overall x rendimento na vaga, com +2 para a posição natural e
+    // +1 para a secundária: o titular da posição só perde a vaga para quem
+    // rende claramente mais improvisado.
+    const rodada = (pool, minimo, vagaOk = () => true) => {
+      const pares = [];
+      slots.forEach((v, i) => { if (out[i] == null && vagaOk(v)) for (const p of pool) if (!used.has(p.id)) { const f = posicoes.fatorNaVaga(p, v); if (f >= minimo) pares.push([p.overall * f + (f >= posicoes.FATOR.natural ? 2 : f >= posicoes.FATOR.secundaria ? 1 : 0), f, i, p]); } });
+      pares.sort((a, b) => b[0] - a[0] || b[1] - a[1] || a[2] - b[2]);
+      for (const [, , i, p] of pares) if (out[i] == null && !used.has(p.id)) { out[i] = p.id; used.add(p.id); }
+    };
+    // Base só entra (como no pickForGroup) quando o principal não tem mais
+    // ninguém daquele grupo; senão o principal completa, mesmo improvisado.
+    const semPrincipal = ([grp]) => !principalPool.some((p) => p.group === grp && !used.has(p.id));
+    rodada(principalPool, posicoes.FATOR.setor);
+    rodada(fullPool, posicoes.FATOR.setor, semPrincipal);
+    rodada(principalPool, 0);
+    rodada(fullPool, 0);
+    return out;
+  }
   // AJUSTE (pedido do usuário: "a escalação automática deve sempre
   // conter 1 goleiro, 4 defensores, 3 meias e 3 atacantes [no banco].
   // Se não tiver atletas liberados para essas posições deve-se chamar

@@ -36,6 +36,7 @@ import * as partida from "./partida.js";
 import * as tabela from "./tabela.js";
 import * as registro from "./registro.js";
 import * as estado from "./estado.js";
+import * as posicoes from "./posicoes.js";
 import * as calendario from "./calendario.js";
 import * as rodada from "./rodada.js";
 import * as semana from "./semana.js";
@@ -1106,6 +1107,8 @@ export function ponteEstado() {
 
 export async function ponteGravar() {
   try { jogo.fecharDecisoesResolvidas(carreiraAtual()); } catch { /* o registro nunca impede gravar */ }
+  // POSICOES-001: quem chegou ao elenco (compra, base, empréstimo) ganha a posição guardada.
+  if (estado.LACUNAS.foraDePosicao && carreiraAtual()) posicoes.garantirElenco(carreiraAtual().squad);
   const salvo = await persistCareer();
   if (salvo) desenharTudo();
   return salvo ? { ok: true } : { ok: false, motivo: ponte.erroGravacao || "falha" };
@@ -1197,6 +1200,9 @@ export async function enterAfterAuth() {
     // CAMPO-001: numera quem ainda não tem camisa e marca em que clube cada
     // atleta está (base para perceber trocas de clube nesta sessão).
     garantirCamisas(CAREER);
+    // POSICOES-001: o seu elenco guarda a posição natural e as secundárias
+    // (save antigo: derivadas agora; o posicoesExtras por grupo vira posição).
+    if (estado.LACUNAS.foraDePosicao) posicoes.garantirElenco(CAREER.squad);
     // GOLS-REAIS: campeonato que voltou a ter dado real ganha o nível
     // (o que já está gravado não muda).
     estado.completarNivelGols(CAREER);

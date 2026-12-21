@@ -72,12 +72,12 @@ const strip = (c) => { const x = JSON.parse(JSON.stringify(c)); delete x.lineup;
   await v2.click(".qs-foot .text-btn");
   await v2.waitForSelector(".lu-pitch", { timeout: 10000 });
   check("2) Quem entra?: quem sai, mesma posição primeiro, CTA só após escolher; Cancelar volta sem gravar:",
-    qs.title === "Trocar atleta" && qs.sub.includes(outP.name.split(" ").pop()) && qs.firstPos.startsWith("Meio-campo") && qs.ctaDisabled && qs.n > 10 && writes.length === 0, JSON.stringify({ qs, writes }));
+    qs.title === "Trocar atleta" && qs.sub.includes(outP.name.split(" ").pop()) && /^(VOL|MC|MD|ME) · /.test(qs.firstPos) /* POSICOES-001: sigla da posição */ && qs.ctaDisabled && qs.n > 10 && writes.length === 0, JSON.stringify({ qs, writes }));
 
   // 3) Troca com um reserva do meio-campo: grava, versão atual lê.
   await v2.click(`.lu-slot[href$="vaga=${idx}"]`);
   await v2.waitForSelector(".qs-opt", { timeout: 10000 });
-  const benchMid = v2.locator(".qs-opt", { hasText: /Meio-campo · No banco/ }).first();
+  const benchMid = v2.locator(".qs-opt", { hasText: /(VOL|MC|MD|ME) · .*No banco/ }).first();
   const inName = await benchMid.locator(".qs-name").textContent();
   await benchMid.click();
   const summary = await v2.locator(".qs-summary").textContent();

@@ -204,6 +204,8 @@ const ROTEIRO = (seed) => `(async () => {
     rodar("window.BRDATA_MOTOR.partida.GOLS.ativa = false;", "gols");
     // SUBST-001 (06/12): a cópia congelada não tem a substituição obrigatória.
     rodar("window.BRDATA_MOTOR.partida.SUBST.ativa = false;", "subst");
+    // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
+    rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_jogo_antes.js");

@@ -11,17 +11,22 @@ async function check(name, fn) { n++; try { await fn(); console.log(`${n}) ${nam
   const ti = await import("../../public/js/motor/treinoindividual.js");
   const treino = await import("../../public/js/motor/treino.js");
 
-  await check("G3: fator de posição (natural 1; linha 0,9; gol 0,4; aprendida conta como natural)", () => {
-    assert.strictEqual(tf.fatorDePosicao({ group: "D" }, "D"), 1);
-    assert.strictEqual(tf.fatorDePosicao({ group: "D" }, "M"), 0.9);
-    assert.strictEqual(tf.fatorDePosicao({ group: "G" }, "F"), 0.4);
-    assert.strictEqual(tf.fatorDePosicao({ group: "F" }, "G"), 0.4);
-    assert.strictEqual(tf.fatorDePosicao({ group: "D", posicoesExtras: ["M"] }, "M"), 1);
+  // POSICOES-001 (21/12/2026): pela posição da vaga — natural 1; secundária
+  // 0,95; mesmo setor 0,88; outro setor 0,75; gol 0,4.
+  await check("G3: fator de posição (natural 1; secundária 0,95; setor 0,88; fora 0,75; gol 0,4; aprendida antiga conta como secundária)", () => {
+    const ld = { id: "ld", group: "D", posicao: "LD", posicoesSec: ["MD"] };
+    assert.strictEqual(tf.fatorDePosicao(ld, ["D", "LAT D"]), 1);
+    assert.strictEqual(tf.fatorDePosicao(ld, ["M", "MEI D"]), 0.95);
+    assert.strictEqual(tf.fatorDePosicao(ld, ["D", "ZAG"]), 0.88);
+    assert.strictEqual(tf.fatorDePosicao(ld, ["F", "ATA"]), 0.75);
+    assert.strictEqual(tf.fatorDePosicao({ group: "G", posicao: "GOL", posicoesSec: [] }, ["F", "ATA"]), 0.4);
+    assert.strictEqual(tf.fatorDePosicao(ld, ["G", "GOL"]), 0.4);
+    assert.strictEqual(tf.fatorDePosicao({ id: "z", group: "D", posicao: "ZAG", posicoesSec: [], posicoesExtras: ["M"] }, ["M", "MEI"]), 0.95);
     const vagas = [["G", "GOL"], ["D", "ZAG"], ["M", "MEI"]];
-    const xi = [{ id: 1, group: "G", atk: 10, def: 80 }, { id: 2, group: "M", atk: 70, def: 60 }, { id: 3, group: "M", atk: 70, def: 60 }];
+    const xi = [{ id: 1, group: "G", atk: 10, def: 80 }, { id: 2, group: "M", posicao: "MC", posicoesSec: [], atk: 70, def: 60 }, { id: 3, group: "M", posicao: "MC", posicoesSec: [], atk: 70, def: 60 }];
     const adj = tf.titularesNaVaga(xi, vagas);
     assert.strictEqual(adj[0], xi[0]); assert.strictEqual(adj[2], xi[2]);
-    assert.deepStrictEqual([adj[1].atk, adj[1].def], [63, 54]);
+    assert.deepStrictEqual([adj[1].atk, adj[1].def], [52.5, 45]);
     assert.strictEqual(xi[1].atk, 70, "o save não muda");
   });
 

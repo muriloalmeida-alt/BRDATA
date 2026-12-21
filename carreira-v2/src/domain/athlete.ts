@@ -6,6 +6,7 @@ import type { Career, Player, PlayerGroup } from "./types.ts";
 import * as atributos from "../../../public/js/motor/atributos.js";
 import { potentialText } from "./potential.ts";
 import { moneyShort } from "./home.ts";
+import { positionCode, positionName, posicoes, secondaryNames } from "./positions.ts";
 
 const SIGLA: Record<PlayerGroup, string> = { G: "GOL", D: "DEF", M: "MEI", F: "ATA" };
 export interface Found { p: Player; clubId: string; own: boolean }
@@ -48,15 +49,15 @@ export function buildAthlete(career: Career, id: string, clubName: (id: string) 
   const clubs = new Set((p.seasonHistory || []).map((h) => h.clubName).filter(Boolean)).size;
   return {
     id: String(p.id), name: p.name, clubId: f.clubId, own, group: p.group,
-    line: [clubName(f.clubId), SIGLA[p.group], p.age != null ? `${p.age} anos` : null].filter(Boolean).join(" · "),
+    line: [clubName(f.clubId), positionCode(p) || SIGLA[p.group], p.age != null ? `${p.age} anos` : null].filter(Boolean).join(" · "),
     stats: [
       { label: "Geral", value: String(p.overall) },
       { label: "Potencial", value: pot || (own ? "—" : "Observar") },
       { label: "Valor", value: p.value != null ? moneyShort(p.value) : "—" },
     ],
     general: [
-      { label: "Posição", value: { G: "Goleiro", D: "Defensor", M: "Meio-campo", F: "Atacante" }[p.group] },
-      ...((p.posicoesExtras || []).length ? [{ label: "Também joga como", value: (p.posicoesExtras || []).map((g) => ({ D: "Defensor", M: "Meio-campo", F: "Atacante" }[g])).join(", ") }] : []),
+      { label: "Posição", value: positionName(p) },
+      ...(secondaryNames(p) ? [{ label: "Também joga como", value: secondaryNames(p) }] : []),
       ...(own || p.condition != null ? [{ label: "Condição física", value: `${Math.round(p.condition ?? 100)}%` }] : []),
       ...(p.morale != null ? [{ label: "Moral", value: moraleWord(p.morale) }] : []),
       ...(own && promiseText(p) ? [{ label: "Promessa", value: promiseText(p) as string }] : []),
@@ -127,7 +128,11 @@ export function athleteActions(career: Career, id: string): { own: boolean; list
 
 // ---------- Plano individual (SEMANA-001, R05) ----------
 export const POSITION_NAME: Record<string, string> = { G: "Goleiro", D: "Defensor", M: "Meio-campista", F: "Atacante" };
-export const LEARN_WEEKS = 10;
+// POSICOES-001: aprender posição leva 6 semanas até 23 anos, 10 depois.
+export const learnWeeks = (age: number | null | undefined): number => posicoes.semanasParaAprender(age ?? null);
+/** Posição do plano (a específica; o plano antigo por setor vale a típica). */
+export const planPosition = (plan: { posicao?: string; grupo?: string } | undefined): string =>
+  (plan && (plan.posicao || (plan.grupo ? posicoes.TIPICA[plan.grupo as "D" | "M" | "F"] : ""))) || "";
 export function attributeName(id: string): string {
   return (atributos.ATRIBUTOS.find((a) => a.id === id) || { nome: id }).nome;
 }
@@ -135,9 +140,9 @@ export function attributeName(id: string): string {
 export function trainableAttributes(p: Player): { id: string; nome: string; valor: number }[] {
   return atributos.ficha(p).flatMap((g) => g.itens.filter((i) => i.pesa).map((i) => ({ id: i.id, nome: i.nome, valor: i.valor })));
 }
-export function planLabel(plan: { tipo: string; atributo?: string; grupo?: string; semanas?: number } | undefined): string {
+export function planLabel(plan: { tipo: string; atributo?: string; grupo?: string; posicao?: string; semanas?: number } | undefined, age?: number | null): string {
   if (!plan) return "Sem plano";
   if (plan.tipo === "recuperacao") return "Recuperação";
   if (plan.tipo === "atributo") return `Treino específico · ${attributeName(plan.atributo || "")}`;
-  return `Aprender posição · ${POSITION_NAME[plan.grupo || ""] || ""} (${plan.semanas || 0}/${LEARN_WEEKS})`;
+  return `Aprender posição · ${posicoes.rotulo(planPosition(plan))} (${plan.semanas || 0}/${learnWeeks(age)})`;
 }

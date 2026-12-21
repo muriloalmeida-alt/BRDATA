@@ -28,6 +28,7 @@ import { FavStar } from "../ui/favstar.tsx";
 import { isPartner, zeroLoansUsed, ZERO_LOAN_AGE, ZERO_LOAN_MAX } from "../domain/partners.ts";
 import { BASE, Link, goBackTo, navigate } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
+import { POSICOES_LINHA, positionLabel } from "../domain/positions.ts";
 import "./home.css";
 import "./calendar.css";
 import "./match.css";
@@ -101,10 +102,17 @@ function FiltersSheet({ f, info, extra, onApply, onClose }: { f: MarketFilters; 
       <div className="sheet-list">
         <h3 className="mk-fgroup">Perfil</h3>
         <div className="pr-field">
-          <span className="pr-label" id="mf-pos">Posição</span>
+          <span className="pr-label" id="mf-pos">Setor</span>
           <div className="pr-seg" role="radiogroup" aria-labelledby="mf-pos">
             {([["todas", "Todas"], ["G", "Goleiro"], ["D", "Defensor"], ["M", "Meio"], ["F", "Atacante"]] as const).map(([v, l]) =>
               <button key={v} type="button" role="radio" aria-checked={d.pos === v} className={`pr-seg-btn${d.pos === v ? " is-on" : ""}`} onClick={() => setD({ ...d, pos: v })}>{l}</button>)}
+          </div>
+        </div>
+        <div className="pr-field">
+          <span className="pr-label" id="mf-func">Posição</span>
+          <div className="pr-seg" role="radiogroup" aria-labelledby="mf-func">
+            {POSICOES_LINHA.map((v) =>
+              <button key={v} type="button" role="radio" aria-checked={d.pos === v} aria-label={positionLabel(v)} className={`pr-seg-btn${d.pos === v ? " is-on" : ""}`} onClick={() => setD({ ...d, pos: v })}>{v}</button>)}
           </div>
         </div>
         {range("ovr", "Faixa de overall")}

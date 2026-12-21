@@ -11,5 +11,5 @@ export function modificador(a: { vagas: [string, string][]; fases?: { comBola?: 
 export function distribuir(vagas: [string, string][], desenho: string | null | undefined): number[][];
 export function sugestaoDaComissao(a: { postura?: { nivel?: number } | null; razao?: number; adversario?: string }): { titulo: string; texto: string; fases: { comBola?: string; semBola?: string } };
 export const FORA_DE_POSICAO: { linha: number; gol: number };
-export function fatorDePosicao(p: { group: string; posicoesExtras?: string[] } | null | undefined, grupoDaVaga: string | null | undefined): number;
+export function fatorDePosicao(p: { group: string; posicao?: string; posicoesSec?: string[]; posicoesExtras?: string[] } | null | undefined, vaga: string | [string, string | null] | null | undefined): number;
 export function titularesNaVaga<T>(titulares: T[], vagas: [string, string][] | undefined): T[];

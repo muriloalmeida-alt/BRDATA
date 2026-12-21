@@ -79,6 +79,27 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-21 — v13.42.0  (POSICOES-001, branch `claude/new-session-ygru7q`)
+
+- **Posições específicas, natural + secundárias** (aprovado pelo Murilo em
+  21/12/2026): cada atleta tem uma posição natural (GOL, ZAG, LD, LE, VOL,
+  MC, MD, ME, PD, PE, CA) e 0–2 secundárias, derivadas do id e dos 32
+  atributos (CPU também). Rendimento na vaga da formação: natural 100%,
+  secundária 95%, mesmo setor 88%, outro setor 75% (goleiro 40%).
+- Motor: `posicoes.js` novo; `fatorDePosicao` pela vaga (grupo + rótulo);
+  força da CPU com o mesmo rendimento; escalação automática por posição;
+  "Aprender posição" com a posição específica (6 semanas até 23 anos, 10
+  depois; máximo de 3 secundárias); backfill no save (`posicao`,
+  `posicoesSec`; `posicoesExtras` antigo vira secundária).
+- Correção: jogos/gols de quem jogava fora da posição caíam numa cópia do
+  atleta; agora caem no atleta.
+- Telas: sigla no Elenco e filtro por posição; "Também joga como" no
+  perfil e na ficha; "Trocar atleta" ordenado e marcado pelo encaixe na
+  vaga; filtro por posição no Mercado; escolha da posição no plano
+  individual.
+- Testes: `test_motor_posicoes.js` e `positions.test.ts` novos; suíte
+  completa 252/252.
+
 ### 2026-12-21 — v13.41.0  (DIARIO-TREINO-005, branch `claude/new-session-ygru7q`)
 
 - **Treino da semana como decisão do dia** (aprovado pelo Murilo em

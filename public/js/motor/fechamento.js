@@ -904,7 +904,7 @@ export function computeHumanStrength(club) {
   const lm = partidaAtual();
   const expulsosEmCampo = partida.EXPULSAO.ativa && lm && !lm.finished && Array.isArray(lm.expulsos)
     ? [...lm.expulsos, ...(lm.foraSemTroca || [])].filter((id) => CAREER.lineup.starters.includes(id)).length : 0; // SUBST-001: e quem saiu sem troca
-  return forcaDoLado({
+  const r = forcaDoLado({
     club, elenco: CAREER.squad,
     // LACUNAS-001 (G3): quem joga fora da posição natural rende menos.
     titulares: (() => {
@@ -913,6 +913,10 @@ export function computeHumanStrength(club) {
     })(),
     formation: CAREER.lineup.formation, tacticMod: comFases(CAREER, combinedTacticMod()), expulsosEmCampo,
   });
+  // POSICOES-001: os titulares devolvidos são os atletas do elenco (jogos,
+  // gols e cansaço caem neles), não as cópias com o rendimento da vaga.
+  if (LACUNAS.foraDePosicao) r.starters = r.starters.map((p) => CAREER.squad.find((q) => q.id === p.id) || p);
+  return r;
 }
 
 // SEMANA-001 (R06): os desenhos com bola / sem bola e as instruções
@@ -937,7 +941,15 @@ export function forcaDaCpu(clubId, club, titulares, expulsosEmCampo = 0, formati
     const d = (carreiraAtual().serieDPool || []).find((t) => String(t.id) === String(clubId));
     elenco = d && ganchosMundo.elencoGerado ? ganchosMundo.elencoGerado(d) : titulares;
   }
-  return forcaDoLado({ club, elenco, titulares, formation, tacticMod, expulsosEmCampo });
+  // POSICOES-001: a CPU também rende menos fora da posição (mesma regra do
+  // seu time); só com o XI completo e na ordem das vagas.
+  const vagas = FORMATIONS[formation];
+  const xi = LACUNAS.foraDePosicao && vagas && Array.isArray(titulares) && titulares.length === vagas.length ? taticafases.titularesNaVaga(titulares, vagas) : titulares;
+  const r = forcaDoLado({ club, elenco, titulares: xi, formation, tacticMod, expulsosEmCampo });
+  // Os titulares devolvidos são os atletas de verdade (jogos, gols, cartões
+  // e cansaço caem neles), não as cópias com o rendimento da vaga.
+  if (xi !== titulares) { const orig = new Map(titulares.filter(Boolean).map((p) => [p.id, p])); r.starters = r.starters.map((p) => orig.get(p.id) || p); }
+  return r;
 }
 
 export const INJURY_HISTORY_MAX = 10;

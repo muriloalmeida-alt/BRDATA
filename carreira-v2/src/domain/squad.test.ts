@@ -43,11 +43,11 @@ test("situação: lesão com retorno, pede transferência, fim de contrato, empr
 
 test("perfil: dados esportivos sem idade/salário; padrões do legado para condição e moral", () => {
   const c = career();
-  Object.assign(c.squad![1], { atk: 40, def: 78, phys: 70, condition: 83.6, apps: 12, goalsSeason: 1, goalsCareer: 4 });
+  Object.assign(c.squad![1], { posicao: "ZAG", posicoesSec: ["LD"], atk: 40, def: 78, phys: 70, condition: 83.6, apps: 12, goalsSeason: 1, goalsCareer: 4 });
   const pr = buildProfile(c, "d1")!;
-  assert.equal(pr.position, "Defesa");
+  assert.equal(pr.position, "Zagueiro"); // POSICOES-001
   const f = Object.fromEntries(pr.facts.map((x) => [x.label, x.value]));
-  assert.deepEqual(f, { "Posição": "Defesa", "Situação": "Titular", "Overall": "72", "Ataque": "40", "Defesa": "78", "Físico": "70", "Condição": "84%", "Moral": "70", "Jogos": "12", "Gols na temporada": "1", "Gols na carreira": "4" });
+  assert.deepEqual(f, { "Posição": "Zagueiro", "Também joga como": "Lateral direito", "Situação": "Titular", "Overall": "72", "Ataque": "40", "Defesa": "78", "Físico": "70", "Condição": "84%", "Moral": "70", "Jogos": "12", "Gols na temporada": "1", "Gols na carreira": "4" });
   assert.equal(pr.facts.some((x) => /idade|salário|contrato|valor/i.test(x.label)), false);
   assert.equal(buildProfile(c, "zz"), null);
   assert.equal(Object.fromEntries(buildProfile(c, "g1")!.facts.map((x) => [x.label, x.value]))["Condição"], "100%");

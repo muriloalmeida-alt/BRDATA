@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { Career } from "../domain/types.ts";
 import { NO_FILTERS, filterSquad, filtersActive, type SquadFilters } from "../domain/squadplus.ts";
 import { Sheet } from "../ui/dialog.tsx";
+import { POSICOES_LINHA, type Posicao } from "../domain/positions.ts";
 import "./week.css";
 import "./prep.css";
 import "./calendar.css";
@@ -20,11 +21,11 @@ const TAG_ARIA = { venda: "à venda", emprestimo: "disponível para empréstimo"
 function Row({ r }: { r: SquadRow }) {
   return (
     <Link className="sq-row" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(r.player.id)}`}
-      aria-label={`${r.player.name}${camisaAria(r.player)}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}${r.tags.map((t) => `, ${TAG_ARIA[t]}`).join("")}${r.fav ? ", favorito" : ""}. Ver perfil`}>
+      aria-label={`${r.player.name}${camisaAria(r.player)}${r.posName ? `, ${r.posName.toLowerCase()}` : ""}, overall ${r.player.overall}, ${r.situation.text}${r.pot ? `, potencial estimado ${r.pot}` : ""}${r.tags.map((t) => `, ${TAG_ARIA[t]}`).join("")}${r.fav ? ", favorito" : ""}. Ver perfil`}>
       <Jersey value={shirtValue(r.player)} gk={r.player.group === "G"} size={44} />
       <span className="sq-body">
         <span className="sq-name">{r.short}{r.fav && <IconStar className="sq-fav" />}{r.tags.map((t) => <span key={t} className={`sq-tag sq-tag--${t}`}>{TAG[t]}</span>)}</span>
-        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.situation.text}<span className="sq-ovr"> · O-{r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
+        <span className={`sq-sit${r.situation.tone ? ` sq-sit--${r.situation.tone}` : ""}`}>{r.pos && <span className="sq-pos">{r.pos} · </span>}{r.situation.text}<span className="sq-ovr"> · O-{r.player.overall}</span>{r.pot && <span className="sq-pot"> · pot. {r.pot}</span>}</span>
       </span>
       <IconChevron className="row-chevron" />
     </Link>
@@ -36,10 +37,10 @@ function Row({ r }: { r: SquadRow }) {
 let lastFilters: SquadFilters = NO_FILTERS;
 function FiltersSheet({ f, onApply, onClose }: { f: SquadFilters; onApply: (f: SquadFilters) => void; onClose: () => void }) {
   const [d, setD] = useState(f);
-  const seg = <K extends "pos" | "sit" | "cat" | "sort">(k: K, label: string, opts: [SquadFilters[K], string][]) => (
+  const seg = <K extends "pos" | "sit" | "cat" | "sort">(k: K, label: string, opts: [SquadFilters[K], string][], idk: string = k) => (
     <div className="pr-field">
-      <span className="pr-label" id={`ft-${k}`}>{label}</span>
-      <div className="pr-seg" role="radiogroup" aria-labelledby={`ft-${k}`}>
+      <span className="pr-label" id={`ft-${idk}`}>{label}</span>
+      <div className="pr-seg" role="radiogroup" aria-labelledby={`ft-${idk}`}>
         {opts.map(([v, l]) => <button key={String(v)} type="button" role="radio" aria-checked={d[k] === v} className={`pr-seg-btn${d[k] === v ? " is-on" : ""}`} onClick={() => setD({ ...d, [k]: v })}>{l}</button>)}
       </div>
     </div>
@@ -49,7 +50,8 @@ function FiltersSheet({ f, onApply, onClose }: { f: SquadFilters; onApply: (f: S
       <h2 id="ft-t" className="sheet-title">Encontre seu jogador.</h2>
       <p className="wk-sheet-text">Filtre e organize o elenco.</p>
       <div className="sheet-list">
-        {seg("pos", "Posição", [["todas", "Todas"], ["G", "Goleiro"], ["D", "Defensor"], ["M", "Meio"], ["F", "Atacante"]])}
+        {seg("pos", "Setor", [["todas", "Todas"], ["G", "Goleiro"], ["D", "Defensor"], ["M", "Meio"], ["F", "Atacante"]])}
+        {seg("pos", "Posição", POSICOES_LINHA.map((x) => [x, x] as [Posicao, string]), "funcao")}
         {seg("sit", "Situação", [["todas", "Todas"], ["titular", "Titular"], ["banco", "Banco"], ["lesionado", "Lesionado"], ["suspenso", "Suspenso"], ["venda", "À venda"], ["favoritos", "Favoritos"]])}
         {seg("cat", "Categoria", [["todas", "Todas"], ["profissional", "Profissional"], ["base", "Base"]])}
         {seg("sort", "Ordenar por", [["posicao", "Posição"], ["overall", "Overall"], ["idade", "Idade"], ["condicao", "Condição"], ["contrato", "Contrato"]])}

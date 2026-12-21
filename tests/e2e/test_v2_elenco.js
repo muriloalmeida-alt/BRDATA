@@ -60,7 +60,7 @@ const { newCareer, noMotor } = require("./_v2_carreira");
   // Desde 04/12/2026 a camisa mostra o número do atleta e o overall vai
   // para a linha da situação.
   check("2) Situação sob o nome: 'Lesionado · volta na rodada N' em vermelho; titular como 'Titular'; número na camisa e overall na linha:",
-    sit.hurt.startsWith(`Lesionado · volta na rodada ${fx.back} · O-`) && sit.danger && sit.striker === `Titular · O-${fx.striker.overall}` && sit.ovr === String(fx.striker.camisa), JSON.stringify(sit));
+    /* POSICOES-001: a sigla da posição abre a linha */ /^(GOL|ZAG|LD|LE|VOL|MC|MD|ME|PD|PE|CA) · /.test(sit.hurt) && sit.hurt.includes(`Lesionado · volta na rodada ${fx.back} · O-`) && sit.danger && /^(CA|PD|PE) · Titular · O-/.test(sit.striker) && sit.striker.endsWith(`Titular · O-${fx.striker.overall}`) && sit.ovr === String(fx.striker.camisa), JSON.stringify(sit));
 
   // 3) Perfil: dados esportivos, sem idade/salário.
   await v2.click(`.sq-row[href$="id=${encodeURIComponent(fx.striker.id)}"]`);
@@ -72,8 +72,8 @@ const { newCareer, noMotor } = require("./_v2_carreira");
   }));
   const parts = fx.striker.name.trim().split(/\s+/);
   const short = parts.length > 1 ? `${parts[0][0].toUpperCase()}. ${parts[parts.length - 1]}` : fx.striker.name;
-  check("3) Perfil: nome, 'Ataque', 'No elenco do Flamengo', overall/atributos/jogos iguais ao save, sem idade nem salário:",
-    pf.name === short && pf.pos === "Ataque" && pf.club === "No elenco do Flamengo" && pf.facts["Overall"] === String(fx.striker.overall) && pf.facts["Ataque"] === String(fx.striker.atk)
+  check("3) Perfil: nome, posição de ataque (POSICOES-001), 'No elenco do Flamengo', overall/atributos/jogos iguais ao save, sem idade nem salário:",
+    pf.name === short && ["Centroavante", "Ponta direita", "Ponta esquerda"].includes(pf.pos) && pf.facts["Posição"] === pf.pos && pf.club === "No elenco do Flamengo" && pf.facts["Overall"] === String(fx.striker.overall) && pf.facts["Ataque"] === String(fx.striker.atk)
       && pf.facts["Situação"] === "Titular" && pf.facts["Jogos"] === String(fx.striker.apps || 0) && !/anos|Salário|R\$/.test(pf.text) && pf.legacy === `/elenco/ficha?id=${encodeURIComponent(fx.striker.id)}`, JSON.stringify(pf.facts));
 
   // 4) Navegação: Negociar com o jogador (NEGOCIAR-001) abre a folha com as

@@ -13,7 +13,7 @@ import type { Career, OfferOut, OfferRole, Player, PlayerGroup } from "./types.t
 import { offerEffectiveValue as effective, creditoDaTroca, motivoSemTroca } from "../../../public/js/motor/mercado.js";
 import { moneyShort, roundsOf } from "./home.ts";
 import { shortName, sortKey } from "./lineup.ts";
-import { POSITION } from "./squadplus.ts";
+import { matchesPosition, positionName, type Posicao } from "./positions.ts";
 import { potentialText } from "./potential.ts";
 import { partnerIds } from "./partners.ts";
 
@@ -49,7 +49,7 @@ const norm = (s: string) => {
 // ---------- Lista e filtros (CAP05-T01) ----------
 export type MarketSort = "valor" | "overall" | "idade";
 export interface Range { min: number | null; max: number | null }
-export interface MarketFilters { q: string; pos: "todas" | PlayerGroup; country?: string; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean; fav?: boolean }
+export interface MarketFilters { q: string; pos: "todas" | PlayerGroup | Posicao; country?: string; div: string; club: string; ovr: Range; age: Range; val: Range; sort: MarketSort; loan: boolean; sale?: boolean; fav?: boolean }
 export const NO_MARKET_FILTERS: MarketFilters = { q: "", pos: "todas", country: "", div: "", club: "", ovr: { min: null, max: null }, age: { min: null, max: null }, val: { min: null, max: null }, sort: "valor", loan: false, sale: false, fav: false };
 const rangeOn = (r: Range) => r.min != null || r.max != null;
 const inRange = (v: number | undefined, r: Range) => (r.min == null || (v ?? -Infinity) >= r.min) && (r.max == null || (v ?? Infinity) <= r.max);
@@ -126,7 +126,7 @@ export function marketList(career: Career, info: MarketInfo, f: MarketFilters, x
       if (f.sale && !sale) continue;
       const fav = favs.has(String(p.id));
       if (f.fav && !fav) continue;
-      if (f.pos !== "todas" && p.group !== f.pos) continue;
+      if (f.pos !== "todas" && !matchesPosition(p, f.pos)) continue; // POSICOES-001: setor ou posição
       if (!inRange(p.overall, f.ovr) || !inRange(p.age, f.age) || !inRange(p.value, f.val)) continue;
       if (q && !clubHit && !norm(p.name).includes(q)) continue;
       rows.push({ player: p, clubId: c.id, clubName: c.nome, clubShort: c.sigla, division: DIVISION[c.divisao] || L[c.divisao]?.nome || null, showcase,
@@ -156,7 +156,7 @@ export function buildTarget(career: Career, info: MarketInfo, clubId: string, p:
   const semVaga = !open && (info.janela.vagasAcordo ?? 0) <= 0;
   const loanRefused = info.recusaEmprestimo.includes(String(p.id));
   return {
-    short: shortName(p.name), position: POSITION[p.group],
+    short: shortName(p.name), position: positionName(p),
     facts: [
       { label: "Idade", value: p.age != null ? `${p.age} anos` : "—" },
       { label: "Overall", value: String(p.overall) },
@@ -285,7 +285,7 @@ export function buildSales(career: Career) {
   return (career.pendingListings || []).filter((l) => l.id).map((l) => {
     const p = (career.squad || []).find((x) => String(x.id) === String(l.playerId));
     return {
-      id: l.id!, playerId: String(l.playerId), short: shortName(l.playerName || p?.name || ""), position: p ? POSITION[p.group] : "",
+      id: l.id!, playerId: String(l.playerId), short: shortName(l.playerName || p?.name || ""), position: p ? positionName(p) : "",
       asking: moneyShort(l.askingValue || 0), market: moneyShort(l.marketValue ?? p?.value ?? 0),
       offers: saleOffers(l.offers || []),
     };

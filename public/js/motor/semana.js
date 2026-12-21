@@ -21,6 +21,7 @@
 =================================================================== */
 import { marcarOrigem } from "./escalacao.js";
 import * as treinoInd from "./treinoindividual.js";
+import * as posicoes from "./posicoes.js";
 import { LACUNAS, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, PARIDADE_CPU, rodadasDaTemporada, ganchosMundo } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { pushNotification, ensureObjectivesFresh, bumpObjective } from "./registro.js";
@@ -757,7 +758,7 @@ export function aplicarPlanosIndividuais(CAREER = carreiraAtual()) {
     if (!x.aprendeu) continue;
     const p = CAREER.squad.find((q) => String(q.id) === x.id);
     delete CAREER.planosIndividuais[x.id];
-    pushNotification("treino", `${abbreviateName(p.name)} aprendeu a jogar como ${treinoInd.GRUPOS_POSICAO[x.aprendeu].toLowerCase()}.`);
+    pushNotification("treino", `${abbreviateName(p.name)} aprendeu a jogar como ${posicoes.rotulo(x.aprendeu).toLowerCase()}.`);
   }
   if (!Object.keys(CAREER.planosIndividuais).length) delete CAREER.planosIndividuais;
   return r;
