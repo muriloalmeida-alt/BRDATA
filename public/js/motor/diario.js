@@ -83,7 +83,7 @@ export function definirDelegacao(CAREER, sim) {
 const manter = (efeito) => ({ id: "manter", rotulo: "Manter o plano", efeito, acao: { tipo: "nenhum" } });
 
 // ---------- rotinas de pessoas (DIARIO-PESSOAS-001) ----------
-// ctx.conversa: { id, nome, moral, banco, prometer } — conversa liberada.
+// ctx.conversa: { id, nome, moral, banco, prometer, liberar } — conversa liberada.
 function decisaoConversa(ctx) {
   const c = ctx.conversa;
   if (!c) return null;
@@ -93,6 +93,8 @@ function decisaoConversa(ctx) {
     { id: "apoiar", rotulo: "Conversar e apoiar", efeito: `Conversa de apoio: a moral de ${n} sobe (+12).`, acao: { tipo: "conversa", id: c.id, opcao: "apoiar" } },
   ];
   if (c.prometer) opcoes.push({ id: "prometer", rotulo: "Prometer minutos", efeito: `A moral de ${n} sobe (+10), com a expectativa de jogar 3 dos próximos 5 jogos da liga. Cumprida, mais moral; quebrada, a moral cai.`, acao: { tipo: "conversa", id: c.id, opcao: "prometer" } });
+  // CONVERSA-SAIDA-001: liberar para procurar outro clube (vai ao mercado).
+  if (c.liberar) opcoes.push({ id: "liberar", rotulo: "Liberar para procurar outro clube", efeito: `${n} é anunciado no mercado pelo valor dele; as propostas chegam e a decisão de vender é sua. A moral sobe (+8).`, acao: { tipo: "conversa", id: c.id, opcao: "liberar" } });
   opcoes.push({ id: "depois", rotulo: "Deixar para depois", efeito: `${n} segue sem conversa por enquanto.`, acao: { tipo: "nenhum" } });
   return {
     tema: "conversa",

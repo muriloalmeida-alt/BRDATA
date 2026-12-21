@@ -384,6 +384,11 @@ function semear(seed) {
     assert.ok(/Contrato até 2028, salário de R\$ 95 mil\/mês \(\+R\$ 5 mil na folha\)/.test(dr.opcoes[0].efeito), dr.opcoes[0].efeito);
     const semProm = diario.garantir({ diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } }, { data: "2026-03-02", per: 0, setores, contratos: [], conversa: { ...pessoas.conversa, prometer: false } }).entrada.decisao;
     assert.deepStrictEqual(semProm.opcoes.map((o) => o.id), ["apoiar", "depois"]);
+    // CONVERSA-SAIDA-001: com o atleta liberável, a opção de procurar outro clube.
+    const comSaida = diario.garantir({ diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } }, { data: "2026-03-02", per: 0, setores, contratos: [], conversa: { ...pessoas.conversa, liberar: true } }).entrada.decisao;
+    assert.deepStrictEqual(comSaida.opcoes.map((o) => o.id), ["apoiar", "prometer", "liberar", "depois"]);
+    assert.strictEqual(comSaida.opcoes[2].rotulo, "Liberar para procurar outro clube");
+    assert.deepStrictEqual(comSaida.opcoes[2].acao, { tipo: "conversa", id: "c1", opcao: "liberar" });
     // Ação do motor chega por exec; sem exec, a opção fica indisponível.
     const Ce = { diario: { temas: Object.fromEntries(diario.TEMAS_DE_ROTINA.filter((t) => t !== "conversa").map((t) => [t, "2026-01-01"])), dias: [] } };
     diario.garantir(Ce, { data: "2026-03-02", per: 0, setores, contratos: [], ...pessoas });

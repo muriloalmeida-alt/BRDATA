@@ -79,6 +79,18 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-21 — v13.44.0  (CONVERSA-SAIDA-001, branch `claude/new-session-ygru7q`)
+
+- **Na conversa, liberar o atleta para procurar outro clube** (aprovado
+  pelo Murilo em 21/12/2026): 4ª resposta na Conversa e na decisão do dia.
+  O atleta é anunciado no mercado pelo valor dele, a moral sobe 8 e ele
+  fica querendo sair; vender continua sendo decisão do técnico. Só para
+  quem é do clube e ainda não está anunciado.
+- Motor: `clube.podeLiberar`, opção "liberar" em `applyTalkEffect`,
+  `conversar(id, "liberar")` na ponte (recusa "sem-liberar").
+- Testes: novo `test_conversa_saida.js`, `test_motor_diario.js`,
+  `test_v2_atleta.js` (passo 8), `test_v2_diario_pessoas.js`.
+
 ### 2026-12-21 — v13.43.0  (POSICOES-002, branch `claude/new-session-ygru7q`)
 
 - **Escalação ideal pela posição** (aprovado pelo Murilo em 21/12/2026):

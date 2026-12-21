@@ -772,7 +772,7 @@ function pessoasDoDia(CAREER, principal) {
     if (anos.length) { renovacao = { id: String(p.id), nome: p.name, overall: p.overall, idade: p.age, salario: p.wage, sugerido, anos, ate: CAREER.seasonYear }; break; }
   }
   return {
-    conversa: conv ? { id: String(conv.id), nome: conv.name, moral: Math.round(moralDe(conv)), banco: conv.benchStreak || 0, prometer: !conv.promessaMinutos && CAREER.currentRound + promessas.PROMESSA.jogos - 1 <= rodadas } : null,
+    conversa: conv ? { id: String(conv.id), nome: conv.name, moral: Math.round(moralDe(conv)), banco: conv.benchStreak || 0, prometer: !conv.promessaMinutos && CAREER.currentRound + promessas.PROMESSA.jogos - 1 <= rodadas, liberar: clube.podeLiberar(conv) } : null,
     renovacao,
   };
 }
@@ -784,7 +784,7 @@ function execDoDiario(CAREER) {
     conversa({ id, opcao }) {
       const p = achar(id);
       const titulares = new Set(((CAREER.lineup && CAREER.lineup.starters) || []).filter(Boolean));
-      if (!p || !conversavelNoDiario(CAREER, p, titulares) || (opcao === "prometer" && p.promessaMinutos)) return nao;
+      if (!p || !conversavelNoDiario(CAREER, p, titulares) || (opcao === "prometer" && p.promessaMinutos) || (opcao === "liberar" && !clube.podeLiberar(p))) return nao;
       const fx = clube.applyTalkEffect(p, opcao);
       if (opcao === "prometer") promessas.prometerMinutos(p, { rodada: CAREER.currentRound, temporada: CAREER.seasonYear });
       return { ok: true, efeito: `${fx.resultText} Moral: ${p.morale}.` };

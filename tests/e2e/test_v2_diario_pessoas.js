@@ -54,9 +54,9 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, base, inicioPronto, ser
     return { q: [...sec.querySelectorAll(".nh-q, .nh-ctx")].map((x) => x.textContent).join(" "), opts: [...sec.querySelectorAll(".nh-opt")].map((o) => o.textContent.trim()), status: sec.querySelector(".nh-status")?.textContent };
   });
   const primeiro = a.nome.split(" ").slice(-1)[0];
-  check("1) Atleta com 4 jogos no banco: a decisão do dia é a conversa (nome, moral, apoiar / prometer / deixar):",
+  check("1) Atleta com 4 jogos no banco: a decisão do dia é a conversa (nome, moral, apoiar / prometer / liberar / deixar):",
     d1.status === "Pendente" && d1.q.includes(primeiro) && d1.q.includes("4 jogos no banco") && d1.q.includes("moral 45")
-      && JSON.stringify(d1.opts) === JSON.stringify(["Conversar e apoiar", "Prometer minutos", "Deixar para depois"]), JSON.stringify({ a, d1 }));
+      && JSON.stringify(d1.opts) === JSON.stringify(["Conversar e apoiar", "Prometer minutos", "Liberar para procurar outro clube", "Deixar para depois"]), JSON.stringify({ a, d1 }));
 
   // 4) 360 px.
   await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(150);

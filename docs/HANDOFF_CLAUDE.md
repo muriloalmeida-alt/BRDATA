@@ -15,6 +15,52 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+CONVERSA-SAIDA-001 — Na conversa, liberar o atleta para procurar outro clube
+
+Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.44.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026).
+Antes: EM IMPLEMENTAÇÃO (21/12/2026). Pedido do Murilo: "Quando o jogador
+pede para conversar uma das alternativas tem que ser que ele pode procurar
+outro clube".
+
+Especificação (chapéu PM):
+- A conversa com o atleta (Elenco → jogador → Conversa, e a decisão do dia
+  "conversa") ganha a 4ª resposta "Liberar para procurar outro clube".
+- Efeito: o atleta é anunciado no mercado pelo valor dele (o mesmo anúncio
+  de "Colocar à venda"), a moral sobe 8 (alívio de ter a saída aberta) e
+  ele fica marcado como querendo sair. As propostas chegam em Minhas
+  vendas; aceitar ou recusar continua com o técnico (nada é vendido
+  sozinho).
+- Só para quem é do clube (principal ou base); não aparece para atleta
+  emprestado de outro clube nem para quem já está anunciado.
+- Anti-exploit: a conversa continua limitada a uma por rodada e só com
+  quem está na reserva seguida ou com moral baixa; liberar não pode ser
+  repetido (já anunciado = opção some); o +8 é menor que "Ouvir e apoiar"
+  (+12), então não vira atalho de moral.
+
+Relatório da implementação:
+- Motor: clube.js — `podeLiberar(p)` (do clube e não anunciado) e a opção
+  "liberar" em `applyTalkEffect` (anúncio pelo valor, +8, `wantsTransfer`,
+  `liberadoNaRodada`). ponte.js — `conversar(id, "liberar")`, recusa com
+  "sem-liberar". diario.js/jogo.js — a decisão do dia "conversa" oferece a
+  opção quando o atleta pode ser liberado (antes de "Deixar para depois").
+- v2: SquadPlus.tsx (Conversa) — a 4ª resposta aparece só quando cabe; o
+  resultado explica que ele foi anunciado e onde chegam as propostas; se
+  já está anunciado, a conversa avisa.
+- Saves antigos: nada novo obrigatório (`liberadoNaRodada` é opcional).
+- Testes: test_motor_diario.js (opção na decisão do dia), novo
+  tests/e2e/test_conversa_saida.js (sem navegador: anúncio pelo valor,
+  moral +8, querendo sair; recusa quando já anunciado ou emprestado; as
+  outras respostas iguais), test_v2_atleta.js passo 8 (tela: opção,
+  anúncio no save, a opção some depois e o aviso aparece),
+  test_v2_diario_pessoas.js (a decisão do dia passa a ter 4 respostas).
+  Todos os testes de motor, v2 234/234 e a suíte completa 252/253 — a
+  única falha era essa expectativa antiga de 3 respostas, ajustada e
+  passando na nova rodada.
+- Recomendação: aprovar.
+
+⸻
+
 BUG-DIA-PROPOSTA — Jogo trava depois de aceitar a proposta da decisão do dia
 
 Status: APROVADO (Murilo, 20/12/2026, "Aprovado").

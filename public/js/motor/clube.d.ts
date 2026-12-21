@@ -32,6 +32,7 @@ export function isContractExpiring(...args: any[]): any;
 export function isLoanOutRefused(...args: any[]): any;
 export function listingFor(...args: any[]): any;
 export function markLineupDirty(...args: any[]): any;
+export function podeLiberar(...args: any[]): any;
 export function pushPurchaseHistory(...args: any[]): any;
 export function recordDecline(...args: any[]): any;
 export function recruitProspectToBase(...args: any[]): any;
