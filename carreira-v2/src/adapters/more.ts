@@ -8,6 +8,7 @@ import { engine } from "./engine.ts";
 import { CareerGateway } from "./gateways.ts";
 import type { Res } from "./prep.ts";
 import type { WageCapInfo } from "../domain/wagecap.ts";
+import type { VerbaInfo, VerbaSplit } from "../domain/verba.ts";
 import type { BankInfo } from "../domain/bank.ts";
 
 const SAFE = new Set(["espera", "item-invalido", "compra-recusada", "opcao-invalida", "nome-vazio", "nome-recusado", "caixa", "reservado", "folha", "valor", "valor-invalido", "prazo-invalido", "ja-tem", "caixa-saudavel", "sem-limite", "sem-calendario", "sem-emprestimo"]);
@@ -46,9 +47,12 @@ export const MoreGateway = {
     return r.ok && r.authenticated && r.user ? { ...r.user, id: String(r.user.id) } : null;
   },
   // Diretoria: pedido de orçamento (boardRequest).
-  budget: () => run<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number }>("orcamento"),
+  budget: () => run<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number; v7?: boolean }>("orcamento"),
+  // ECON-002 (v7): verba da diretoria (recursos livres entre compras e folha).
+  verba: () => run<VerbaInfo>("verbaDaDiretoria"),
+  splitVerba: (pctFolha: number) => run<VerbaSplit & { teto: number; autorizado: { compras: number; folhaMensal: number } }>("redistribuirVerba", pctFolha),
   // TETO-CAIXA (15/11): teto salarial com o caixa (12×).
-  wageCap: () => run<WageCapInfo>("tetoSalarial"),
+  wageCap: () => run<WageCapInfo & { v7?: boolean }>("tetoSalarial"),
   // BANCO-001 (06/12): empréstimo bancário (motor/banco.js).
   bank: () => run<BankInfo>("emprestimoBancario"),
   takeBankLoan: (valor: number, meses: number) => run<{ valor: number; parcela: number; meses: number; taxa: number; total: number; juros: number; caixa: number }>("contratarEmprestimoBancario", valor, meses),

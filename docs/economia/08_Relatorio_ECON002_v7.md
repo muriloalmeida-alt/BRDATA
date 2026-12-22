@@ -1,6 +1,6 @@
 # ECON-002 · Relatório da economia v7 (E1–E6)
 
-**Data:** 21/12/2026 · **Status:** REVISÃO DO PM NECESSÁRIA
+**Data:** 21/12/2026 · **Status:** APROVADO (Murilo, 22/12/2026; v13.45.0)
 **Base:** briefing em `06_Briefing_ECON002_Motor_Economico.md`, diagnóstico
 em `07_Diagnostico_ECON002_E0.md` (causas C1–C8).
 **Escolhas do Murilo:** tudo num ciclo só; recusas vistas em carreira nova

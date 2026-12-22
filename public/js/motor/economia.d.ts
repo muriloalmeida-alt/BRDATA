@@ -83,10 +83,15 @@ export const FOLHA_BASE_DO_CUSTO: number;
 export function alvoDaFolha(liga: string): number;
 export function tetoDaFolha(liga: string, receitaAnual: number, folhaAtual: number): number;
 export function custoDoElenco(folha: number, liga: string): number;
-export interface EstadoDoClube { caixa: number; folha: number; teto: number; receitaMensal: number; despesasMensais: number; margem?: number; parcelasMensais?: { valor: number; meses: number }[]; recebiveis?: { mes: number; valor: number }[]; entradasPrometidas?: number; folhaPrometida?: number; orcamentoRestante?: number | null; mesesNaTemporada?: number }
+export interface EstadoDoClube { caixa: number; folha: number; teto: number; receitaMensal: number; despesasMensais: number; margem?: number; parcelasMensais?: { valor: number; meses: number }[]; recebiveis?: { mes: number; valor: number }[]; entradasPrometidas?: number; folhaPrometida?: number; orcamentoRestante?: number | null; mesesNaTemporada?: number; compromissos?: { mes: number; valor: number }[]; v7?: boolean }
 export interface Envelopes { reserva: number; entrada: number; parcelas: number; folha: number; orcamento: number }
 export function envelopes(e: EstadoDoClube): Envelopes;
-export function avaliarOperacao(e: EstadoDoClube, op: { taxa: number; entrada?: number; meses?: number; salario?: number }): { ok: boolean; motivo: null | "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo"; faltam: number; paga: { agora: number; porMes: number; meses: number; total: number; salario: number }; antes: Envelopes; depois: Envelopes; piorCaixa: number };
+export function avaliarOperacao(e: EstadoDoClube, op: { taxa: number; entrada?: number; meses?: number; salario?: number; custos?: number; compromissos?: { mes: number; valor: number; salarioExtra?: number }[] }): { ok: boolean; motivo: null | "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo" | "reserva"; faltam: number; paga: { agora: number; porMes: number; meses: number; total: number; salario: number; custos: number }; antes: Envelopes; depois: Envelopes; piorCaixa: number; piorAdverso?: number | null; risco?: boolean };
+export const ADVERSO: number;
+export function economiaV7(CAREER: unknown): boolean;
+export const POLITICA: { retornoVenda: number; horizonte: number; partesFolha: number[] };
+export function recursosLivres(e: EstadoDoClube): number;
+export function redistribuicao(e: EstadoDoClube, pctFolha: number): { livres: number; pctFolha: number; compras: number; folhaMensal: number };
 export function economiaV5(CAREER: unknown): boolean;
 // Mercado, etapa 3 (economia v6).
 export function economiaV6(CAREER: unknown): boolean;

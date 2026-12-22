@@ -26,6 +26,8 @@ export interface MarketInfo {
   parcelas: number[];
   esperaRodadas: number;
   recusaEmprestimo: string[];
+  // ECON-002 (v7): o motivo da recusa por jogador (ausente = "peça importante").
+  motivoRecusaEmprestimo?: Record<string, string>;
   // EMPRESTIMO-DISPONIVEL: jogadores da CPU disponíveis para empréstimo.
   disponiveisEmprestimo?: string[];
   // VENDA-DISPONIVEL: jogadores que a CPU pôs à venda, com os motivos, a
@@ -174,7 +176,7 @@ export function buildTarget(career: Career, info: MarketInfo, clubId: string, p:
     refused: refused ? { id: refused.id, motivo: refused.motivo || null } : null,
     propose: pending ? { ok: false as const, why: pending.status === "acordada" ? `Acordo fechado: ele chega ${pending.chegaEm || "na abertura da janela"}.` : "Você já tem uma proposta por esse jogador." }
       : semVaga ? { ok: false as const, why: LIMITE_ACORDOS } : { ok: true as const, why: null },
-    loan: loanRefused ? { ok: false as const, why: "O clube não empresta: é peça importante demais." } : semVaga ? { ok: false as const, why: LIMITE_ACORDOS } : { ok: true as const, why: null },
+    loan: loanRefused ? { ok: false as const, why: info.motivoRecusaEmprestimo?.[String(p.id)] || "O clube não empresta: é peça importante demais." } : semVaga ? { ok: false as const, why: LIMITE_ACORDOS } : { ok: true as const, why: null },
     // JANELA-001 (J10): fora da janela dá para negociar; o jogador chega na abertura.
     aviso: open ? null : foraDaJanelaTexto(info),
     clubId,
@@ -326,7 +328,10 @@ export function mySellable(career: Career): Player[] {
 export interface Envelopes { reserva: number; entrada: number; parcelas: number; folha: number; orcamento: number | null }
 export interface Capacity {
   ok: boolean;
-  motivo: "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo" | null;
+  motivo: "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo" | "reserva" | null;
+  // ECON-002 (v7): cabe, mas com a receita 10% menor o caixa ficaria negativo.
+  risco?: boolean;
+  piorAdverso?: number | null;
   faltam?: number;
   mensagem: string | null;
   paga?: { agora: number; porMes: number; meses: number; total: number; salario: number };
@@ -366,6 +371,7 @@ export function offerCost(c: Capacity | undefined | null, years: number) {
     ],
     detalheMensal, detalheTotal,
     bloqueio: c.ok ? null : { motivo: c.motivo, texto: c.mensagem || "A operação não cabe nas finanças do clube.", faltam: c.faltam || 0 },
+    risco: c.ok && c.risco ? `Cabe, mas é arriscado: se as receitas caírem 10%, o caixa chega a ${moneyShort(c.piorAdverso || 0)} nos próximos 12 meses.` : null,
     espacos: c.antes && c.depois ? [
       { label: "Caixa livre para entradas", antes: c.antes.entrada, depois: c.depois.entrada },
       { label: "Espaço para parcelas (mês)", antes: c.antes.parcelas, depois: c.depois.parcelas },

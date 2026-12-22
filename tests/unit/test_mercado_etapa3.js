@@ -98,7 +98,7 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     // Sem caixa para luvas e comissão: bloqueia com o motivo.
     C.finances.cash = 1000;
     const b = clube.contratarAgenteLivre("l2");
-    assert.strictEqual(b.ok, false); assert.ok(["caixa", "fluxo"].includes(b.motivo), JSON.stringify(b));
+    assert.strictEqual(b.ok, false); assert.ok(["caixa", "fluxo", "reserva"].includes(b.motivo), JSON.stringify(b));
   });
 
   await check("empréstimos: desenvolvimento sem taxa (jovem que vai jogar), fora dos planos com taxa ao clube de origem, obrigação como compromisso, opção revalidada", async () => {
@@ -138,7 +138,7 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     assert.strictEqual(p.origin, "principal");
     assert.strictEqual((C.compromissos || []).filter((c) => c.playerId === alvo.p.id).length, 0);
     // Opção sem caixa: não compra (revalidada), o atleta volta ao clube de origem.
-    const outro = ch.flatMap((id) => C.leagueSquads[id].filter((q) => mercado.papelNoElenco(q, C.leagueSquads[id]) === "reserva" && q.age >= 24 && q.id !== alvo.p.id && vaiJogar(q)).map((q) => ({ id, p: q })))[3];
+    const outro = ch.flatMap((id) => C.leagueSquads[id].filter((q) => mercado.papelNoElenco(q, C.leagueSquads[id]) === "reserva" && q.age >= 24 && q.id !== alvo.p.id && vaiJogar(q)).map((q) => ({ id, p: q }))).slice(0, 4).pop(); // ECON-002: com os agentes livres semeados há menos reservas
     const r4 = await P.pegarEmprestado(outro.id, outro.p.id, "temporada", 100, "opcional", outro.p.value, "op-emp-2");
     if (!r4.ok) throw new Error(`empréstimo 2 não fechou: ${JSON.stringify(r4)}`);
     assert.strictEqual(r4.taxa, 0, "com 100% do salário, sem taxa");

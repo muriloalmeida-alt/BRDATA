@@ -55,7 +55,7 @@ import { Evolution, IndividualList, IndividualPlan, TrainingCondition, TrainingW
 import { PrepGateway } from "./adapters/prep.ts";
 import { ClubRoster, Compare, Contracts, Ficha, PressStandalone, Talk } from "./screens/SquadPlus.tsx";
 import { AwardsScreen, CupScreen, ContinentalScreen, WorldScreen, H2HScreen, StatsScreen } from "./screens/Games.tsx";
-import { AchievementsScreen, BudgetScreen, WageCapScreen, EditProfileScreen, HelpScreen, PurchaseHistoryScreen, RankingScreen, SavesScreen, SettingsScreen, ShopScreen } from "./screens/More.tsx";
+import { AchievementsScreen, BudgetScreen, WageCapScreen, VerbaScreen, EditProfileScreen, HelpScreen, PurchaseHistoryScreen, RankingScreen, SavesScreen, SettingsScreen, ShopScreen } from "./screens/More.tsx";
 import { BaseScreen, HireScoutScreen, LedgerScreen, MissionScreen, ProspectsScreen, ScoutsScreen, SponsorsScreen, StadiumScreen, StaffScreen, SuggestionsScreen, TrainingCenterScreen, PartnersScreen } from "./screens/Club.tsx";
 import { FreeAgents, WorldMarketScreen, LoanListings, History as MarketHistory, Loan, Market, MyOffers, MySales, Negotiation, PendingOffer, Propose, SaleOffers, Target } from "./screens/Market.tsx";
 
@@ -339,6 +339,7 @@ export function App() {
     if (loc.path === `${BASE}/saves`) return <SavesScreen career={c} local={!!data.user.local} />;
     if (loc.path === `${BASE}/diretoria/orcamento`) return <BudgetScreen onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/financas/teto`) return <WageCapScreen onChanged={reloadCareer} />;
+    if (loc.path === `${BASE}/financas/verba`) return <VerbaScreen onChanged={reloadCareer} />;
     if (loc.path === `${BASE}/financas/banco`) return <BankScreen onChanged={reloadCareer} />;
   }
   // Fase 9 — clube.

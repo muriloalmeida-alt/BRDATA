@@ -9,7 +9,7 @@
 .fn-round { padding: 12px 0 4px; font-size: 13px; color: var(--bd-muted); }
 .fn-tx { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--bd-line); }
 .fn-tx-body { display: flex; flex-direction: column; min-width: 0; }
-.fn-tx-label { font-family: var(--bd-font-display); font-weight: 600; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-tx-label, .fn-book-label { font-family: var(--bd-font-display); font-weight: 600; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fn-tx-round { font-size: 13px; color: var(--bd-muted); }
 .fn-tx-val { flex-shrink: 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 18px; color: var(--bd-accent); font-variant-numeric: tabular-nums; }
 .fn-tx-val.is-neg { color: var(--bd-danger); }

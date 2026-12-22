@@ -142,7 +142,7 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     C.finances.cash = Math.round(alvo.value / 2);
     const r = await P.fazerProposta(alvoClube, alvo.id, alvo.value, 1, null, "op-econ-1");
     assert.strictEqual(r.ok, false);
-    assert.ok(["caixa", "parcelas", "fluxo", "teto", "janela-fechada"].includes(r.motivo), JSON.stringify(r));
+    assert.ok(["caixa", "reserva", "parcelas", "fluxo", "teto", "janela-fechada"].includes(r.motivo), JSON.stringify(r));
     if (r.motivo === "caixa") assert.ok(r.mensagem && /caixa/i.test(r.mensagem), r.mensagem);
     // A prévia traz a capacidade.
     const pv = P.previaProposta(alvoClube, alvo.id, alvo.value, 1, alvo.wage);

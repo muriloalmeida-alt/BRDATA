@@ -140,9 +140,10 @@ const EVID = path.resolve(__dirname, "../../docs/carreira-v2/onboarding-mundo/ev
   let depois = null;
   for (let i = 0; i < 20 && !(depois && (depois.leagueSquads || {})[clubeAlvo]); i++) { depois = await saveNoServidor(page); if (!(depois.leagueSquads || {})[clubeAlvo]) await page.waitForTimeout(300); }
   check("4) Mercado: a busca inicial tem os atletas da revisão; filtro de país (Argentina, Brasil) e Brasil só com a Série A; atleta da vitrine abre a ficha e o clube entra no save:",
-    total === contagem && paisesFiltro.join("|") === "Todos os países|Brasil|Argentina" && ligasFiltro.join("|") === "Todas as ligas|Série A (Brasil)"
+    // ECON-002 (v7): os agentes livres semeados na criação saem dos elencos (vão para "Agentes livres").
+    contagem - total >= 0 && contagem - total <= ((depois && depois.agentesLivres) || []).length && paisesFiltro.join("|") === "Todos os países|Brasil|Argentina" && ligasFiltro.join("|") === "Todas as ligas|Série A (Brasil)"
       && linhasBR.length > 0 && linhasBR.every((t) => /Série A/.test(t)) && !estavaNoSave && titulo === "Alvo de mercado" && !!(depois.leagueSquads || {})[clubeAlvo],
-    JSON.stringify({ total, contagem, paisesFiltro, ligasFiltro, linhasBR: linhasBR.slice(0, 3), estavaNoSave, titulo }));
+    JSON.stringify({ total, contagem, livres: ((depois && depois.agentesLivres) || []).length, paisesFiltro, ligasFiltro, linhasBR: linhasBR.slice(0, 3), estavaNoSave, titulo }));
 
   const ruins = Object.entries(medidas).filter(([, m]) => m.over > 0 || m.pequenos.length);
   check("5) 360 px sem rolagem horizontal e alvos ≥ 44 px em cada etapa e no Mercado; sem erro na página:",

@@ -11,6 +11,7 @@ import type { Res } from "../adapters/prep.ts";
 import { moneyShort, roundsOf } from "../domain/home.ts";
 import type { Career } from "../domain/types.ts";
 import { wageCapPreview, type WageCapInfo, type WageCapMode } from "../domain/wagecap.ts";
+import { verbaOptions, verbaWhy, type VerbaInfo } from "../domain/verba.ts";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconChevron } from "../ui/icons.tsx";
 import { BASE, goBackTo, navigate } from "../ui/router.tsx";
@@ -521,7 +522,7 @@ export function SavesScreen({ career, local = false }: { career: Career; local?:
 // ---------- Pedido de orçamento à diretoria (boardRequest) ----------
 export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | void }) {
   const load = useCallback(() => MoreGateway.budget(), []);
-  const [data, reload] = useRead<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number }>(load);
+  const [data, reload] = useRead<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number; v7?: boolean }>(load);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<null | { aprovado: boolean; aumentoTeto: number; aporte: number; motivoTexto: string }>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -540,7 +541,7 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
       <h1 className="screen-title">{res ? (res.aprovado ? "Pedido aprovado." : "Pedido negado.") : "Orçamento da diretoria"}</h1>
       <p className="screen-sub">{res ? "A resposta da diretoria." : "Peça mais teto salarial à diretoria."}</p>
       <Loading data={data}>{() => {
-        const d = data as { espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number };
+        const d = data as { espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number; v7?: boolean };
         return (<>
           {res && (
             <section className="wk-sec" aria-labelledby="or-r"><h2 className="kicker-caps" id="or-r">Resposta</h2>
@@ -553,7 +554,9 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
             {!res && d.decisao && <p className="wk-note">Última resposta: {d.decisao.replace(/^[✅❌]\s*/, "")}</p>}
             <p className="wk-note">Na briga pelo título (G4) ou perto do rebaixamento, a diretoria costuma liberar mais. No meio da tabela, quase sempre nega. Depois de cada resposta, é preciso esperar {d.intervalo} rodadas para pedir de novo.</p>
           </section>
-          <nav className="wk-sec" aria-label="Teto salarial"><NavRow to={`${BASE}/financas/teto`} title="Ajustar teto com o caixa" sub="Sem esperar a diretoria: cada R$ 1 a mais por mês sai 12× do caixa" /></nav>
+          {d.v7
+            ? <nav className="wk-sec" aria-label="Verba da diretoria"><NavRow to={`${BASE}/financas/verba`} title="Verba da diretoria" sub="Dividir os recursos livres entre contratações e folha, sem tirar do caixa" /></nav>
+            : <nav className="wk-sec" aria-label="Teto salarial"><NavRow to={`${BASE}/financas/teto`} title="Ajustar teto com o caixa" sub="Sem esperar a diretoria: cada R$ 1 a mais por mês sai 12× do caixa" /></nav>}
           <div className="cal-foot"><Status err={err} />
             {d.espera > 0 && <p className="sp-why">Você pode pedir de novo em {d.espera} {d.espera === 1 ? "rodada" : "rodadas"}.</p>}
             <button type="button" className="cta" aria-disabled={busy || d.espera > 0 || undefined} onClick={() => { if (d.espera <= 0) ask(); }}>{busy ? "Aguardando…" : "Pedir mais orçamento"}</button>
@@ -580,7 +583,14 @@ export function WageCapScreen({ onChanged }: { onChanged: () => Promise<void> | 
       <Head ctx="Finanças" back={back} />
       <h1 className="screen-title">Teto salarial</h1>
       <Loading data={data}>{() => {
-        const d = data as WageCapInfo;
+        const d = data as WageCapInfo & { v7?: boolean };
+        if (d.v7) return (<>
+          <section className="wk-sec" aria-labelledby="tc-v7"><h2 className="kicker-caps" id="tc-v7">Mudou</h2>
+            <p className="wk-note cl-lead">O teto não sobe mais com o caixa: a reserva de 12× cobrava os salários duas vezes (eles já saem do caixa todo mês). Agora o teto sobe pela verba da diretoria, sem tirar dinheiro do caixa.</p>
+          </section>
+          <nav className="wk-sec" aria-label="Verba da diretoria"><NavRow to={`${BASE}/financas/verba`} title="Verba da diretoria" sub="Dividir os recursos livres entre contratações e folha" /></nav>
+          <div className="cal-foot"><button type="button" className="link-back" onClick={() => goBackTo(back)}>Voltar às finanças</button></div>
+        </>);
         const p = mil.trim() ? wageCapPreview(d, mode, Number(mil.replace(",", "."))) : null;
         const confirm = async () => {
           if (!p || !p.ok || busy) return;
@@ -615,6 +625,65 @@ export function WageCapScreen({ onChanged }: { onChanged: () => Promise<void> | 
           <div className="cal-foot"><Status msg={msg} err={err} />
             {p && !p.ok && <p className="sp-why">{p.why}</p>}
             <button type="button" className="cta" aria-disabled={busy || !p || !p.ok || undefined} onClick={confirm}>{busy ? "Aguardando…" : mode === "up" ? "Aumentar teto" : "Devolver ao caixa"}</button>
+            <button type="button" className="link-back" onClick={() => goBackTo(back)}>Voltar às finanças</button>
+          </div>
+        </>);
+      }}</Loading>
+    </div>
+  );
+}
+
+// ---------- Verba da diretoria (ECON-002, economia v7) ----------
+export function VerbaScreen({ onChanged }: { onChanged: () => Promise<void> | void }) {
+  const load = useCallback(() => MoreGateway.verba(), []);
+  const [data, reload] = useRead<VerbaInfo>(load);
+  const [pct, setPct] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const back = `${BASE}/financas`;
+  return (
+    <div className="wk pr tl vb">
+      <Head ctx="Finanças" back={back} />
+      <h1 className="screen-title">Verba da diretoria</h1>
+      <p className="screen-sub">A diretoria divide o que sobra entre contratações e folha. O caixa não muda agora.</p>
+      <Loading data={data}>{() => {
+        const d = data as VerbaInfo;
+        const opts = verbaOptions(d);
+        const why = verbaWhy(d);
+        const sel = opts.find((o) => o.pct === pct) || null;
+        const confirm = async () => {
+          if (!sel || sel.empty || busy) return;
+          setBusy(true); setErr(null); setMsg(null);
+          const r = await MoreGateway.splitVerba(sel.pct);
+          setBusy(false);
+          if (!r.ok) { setErr(msgOf(r)); reload(); return; }
+          setMsg(`Autorizado: ${moneyShort(r.compras)} para contratações e ${moneyShort(r.folhaMensal)}/mês a mais na folha até o fim da temporada. O caixa não mudou.`);
+          setPct(null); reload(); await onChanged();
+        };
+        return (<>
+          <section className="wk-sec" aria-labelledby="vb-h"><h2 className="kicker-caps" id="vb-h">Hoje</h2>
+            <Rows rows={[{ label: "Caixa", value: moneyShort(d.caixa) }, { label: "Reserva (folha + despesas)", value: moneyShort(d.reserva) },
+              { label: "Folha salarial", value: `${moneyShort(d.folha)} de ${moneyShort(d.teto)}/mês` },
+              ...(d.orcamento != null ? [{ label: "Orçamento de transferências", value: moneyShort(d.orcamento) }] : []),
+              { label: "Recursos livres", value: moneyShort(d.livres), tone: d.livres > 0 ? "pos" as const : undefined }]} />
+            {(d.autorizado.compras > 0 || d.autorizado.folhaMensal > 0) && <p className="wk-note">Já autorizado nesta temporada: {moneyShort(d.autorizado.compras)} para contratações e {moneyShort(d.autorizado.folhaMensal)}/mês na folha.</p>}
+            <p className="wk-note">Recursos livres: o menor caixa projetado nos próximos {d.horizonte} meses, com a folha no teto e o orçamento todo gasto, menos a reserva. A parte da folha vira teto mensal (o valor dividido por {d.horizonte}) até a virada.</p>
+          </section>
+          {!why && (
+            <section className="wk-sec pr-pad" aria-labelledby="vb-d"><h2 className="kicker-caps" id="vb-d">Divisão</h2>
+              <div className="vb-opts" role="radiogroup" aria-label="Divisão da verba">
+                {opts.map((o) => (
+                  <button key={o.pct} type="button" role="radio" aria-checked={pct === o.pct} aria-disabled={o.empty || undefined} className={`row bd-link vb-opt${pct === o.pct ? " is-on" : ""}`} onClick={() => { if (!o.empty) { setPct(o.pct); setErr(null); } }}>
+                    <span className="row-body"><span className="row-title">{o.label}</span><span className="row-sub">{o.compras} para contratações · {o.folha} na folha</span></span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <div className="cal-foot"><Status msg={msg} err={err} />
+            {why && <p className="sp-why">{why}</p>}
+            {!why && <button type="button" className="cta" aria-disabled={busy || !sel || sel.empty || undefined} onClick={confirm}>{busy ? "Aguardando…" : "Autorizar divisão"}</button>}
             <button type="button" className="link-back" onClick={() => goBackTo(back)}>Voltar às finanças</button>
           </div>
         </>);

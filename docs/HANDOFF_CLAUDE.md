@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 ECON-002 — Revisão estrutural do motor econômico (mercado acessível a todos os perfis)
 
-Status: REVISÃO DO PM NECESSÁRIA (21/12/2026) — economia v7 (E1–E6)
+Status: APROVADO (Murilo, 22/12/2026, "Aprovado"; v13.45.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026) — economia v7 (E1–E6)
 implementada; relatório em docs/economia/08_Relatorio_ECON002_v7.md.
 Antes: EM IMPLEMENTAÇÃO (21/12/2026). Murilo: "Tudo de uma vez"; recusas
 vistas em "Carreira nova (Brasil)"; centavos/ISO "Não por agora".

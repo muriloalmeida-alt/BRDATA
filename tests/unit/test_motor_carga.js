@@ -142,7 +142,7 @@ const ROTEIRO = (seed) => `(async () => {
     // aceitar outro clube (a troca sem recomeçar tem teste próprio).
     rodar("window.BRDATA_MOTOR.estado.PARIDADE_CPU.troca = false;", "troca");
     // LACUNAS-001: a rescisão paga e o resto das regras novas ficam fora da comparação.
-    rodar("Object.assign(window.BRDATA_MOTOR.estado.LACUNAS, { foraDePosicao: false, rescisao: false, confronto: false, janela: false });", "lacunas");
+    rodar("Object.assign(window.BRDATA_MOTOR.estado.LACUNAS, { foraDePosicao: false, rescisao: false, confronto: false, janela: false, economiaV7: false });", "lacunas");
     // ECON-001b: a cópia congelada não tem a economia v2 (teste próprio: test_economia_mercado).
     rodar("window.BRDATA_MOTOR.economia.ECONOMIA_V2.ativa = false;", "economia");
     rodar(dataSrc, "data.js");

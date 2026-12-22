@@ -57,7 +57,7 @@ const { abrirPagina } = require("./_sem_tela");
     const r = M.clube.contratarAgenteLivre("livre_caro");
     C.finances.wageCap = teto;
     return { ok: r.ok, motivo: r.motivo, livre: C.agentesLivres.some((a) => a.id === "livre_caro") };`);
-  check("4) Salário acima do teto: não contrata e o jogador continua livre:", !r4.ok && r4.motivo === "teto" && r4.livre, JSON.stringify(r4));
+  check("4) Salário acima do teto: não contrata e o jogador continua livre:", !r4.ok && ["teto", "folha"].includes(r4.motivo) /* ECON-002 (v7): uma checagem só, a da avaliação ("folha") */ && r4.livre, JSON.stringify(r4));
 
   // 5) Cláusula de compra.
   const r5 = ler(`const id = ids[4], sq = S.leagueSquadFor(id);

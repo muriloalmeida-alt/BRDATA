@@ -81,7 +81,9 @@ export function Finance({ m }: { m: FinanceModel }) {
             <div className="bd-item"><dt>Espaço na folha</dt><dd className={m.budget.wageRoomNeg ? "is-neg" : undefined}>{m.budget.wageRoom}<span className="fn-wage"><span> por mês</span></span></dd></div>
             {m.budget.transfer != null && <div className="bd-item"><dt>Orçamento de transferências</dt><dd>{m.budget.transfer}<span className="fn-wage"><span> na temporada</span></span></dd></div>}
             <div className="bd-item"><dt>Parcelas a pagar</dt><dd>{m.budget.monthly || "Nenhuma"}</dd></div>
+            {m.budget.authorized && <div className="bd-item fn-auth"><dt>Verba da diretoria</dt><dd>{m.budget.authorized}</dd></div>}
           </dl>
+          {m.budget.v7 && <p className="bd-note">Das vendas, R$ 6 de cada R$ 10 voltam ao orçamento de transferências; o resto fica no caixa.</p>}
           {m.budget.installments.length > 0 && (
             <ul className="fn-inst">
               {m.budget.installments.map((p, i) => <li key={i} className="fn-tx"><span className="fn-tx-body"><span className="fn-tx-label">{p.label}</span></span><span className="fn-tx-val is-neg">{p.text}</span></li>)}
@@ -98,15 +100,39 @@ export function Finance({ m }: { m: FinanceModel }) {
             <IconChevron className="row-chevron bd-chev" />
           </Link>
         )}
-        <Link className="row bd-link" to={`${BASE}/financas/teto`}>
-          <span className="row-body"><span className="row-title">Ajustar teto com o caixa</span></span>
-          <IconChevron className="row-chevron bd-chev" />
-        </Link>
+        {m.budget?.v7 ? (
+          <Link className="row bd-link fn-verba" to={`${BASE}/financas/verba`}>
+            <span className="row-body"><span className="row-title">Verba da diretoria</span><span className="row-sub">Dividir os recursos livres entre contratações e folha, sem tirar do caixa</span></span>
+            <IconChevron className="row-chevron bd-chev" />
+          </Link>
+        ) : (
+          <Link className="row bd-link" to={`${BASE}/financas/teto`}>
+            <span className="row-body"><span className="row-title">Ajustar teto com o caixa</span></span>
+            <IconChevron className="row-chevron bd-chev" />
+          </Link>
+        )}
         <Link className="row bd-link fn-legacy" to={`${BASE}/diretoria/orcamento`}>
           <span className="row-body"><span className="row-title">Pedido de orçamento à diretoria</span></span>
           <IconChevron className="row-chevron" />
         </Link>
       </nav>
+
+      {m.books && (
+        <section className="bd-sec fn-books" aria-labelledby="fn-raz">
+          <h2 className="kicker-caps" id="fn-raz">Contas da temporada {m.books.season}</h2>
+          <dl className="bd-list">
+            <div className="bd-item"><dt>Caixa na abertura</dt><dd>{m.books.opening}</dd></div>
+            <div className="bd-item"><dt>Entradas</dt><dd>+{m.books.inflow}</dd></div>
+            <div className="bd-item"><dt>Saídas</dt><dd className="is-neg">−{m.books.outflow}</dd></div>
+          </dl>
+          {m.books.top.length > 0 && (
+            <ul className="fn-inst">
+              {m.books.top.map((t, i) => <li key={i} className="fn-tx fn-book"><span className="fn-tx-body"><span className="fn-book-label">{t.label}</span></span><span className={`fn-tx-val${t.neg ? " is-neg" : ""}`}>{t.text}</span></li>)}
+            </ul>
+          )}
+          <p className="bd-note fn-books-ok">{m.books.balanced ? "As contas fecham com o caixa." : `Diferença de ${m.books.diff} entre as contas e o caixa.`}</p>
+        </section>
+      )}
 
       <section className="bd-sec" aria-labelledby="fn-mov">
         <h2 className="kicker-caps" id="fn-mov">Últimas movimentações</h2>

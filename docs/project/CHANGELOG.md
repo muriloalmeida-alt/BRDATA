@@ -79,6 +79,32 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-22 — v13.45.0  (ECON-002, branch `claude/new-session-ygru7q`)
+
+- **Economia v7: mercado acessível a todos os perfis sem inflar a
+  economia** (aprovado pelo Murilo em 22/12/2026). Mesmo motor para técnico
+  e CPU (`economia.avaliarOperacao`):
+  - luvas e comissão saem do caixa, não do orçamento;
+  - trava da reserva (motivo "reserva");
+  - cenário adverso só avisa;
+  - 60% das vendas voltam ao orçamento.
+- **Verba da diretoria** (`recursosLivres`/`redistribuicao`): o caixa
+  livre projetado em 12 meses é dividido entre contratações e folha. Tela
+  nova `/financas/verba`. "Ajustar teto com o caixa" saiu na v7, porque
+  cobrava o salário duas vezes; a migração v6→v7 devolve o valor ao caixa.
+- **Agentes livres:** 16 semeados na criação, com a lista limitada a 32.
+- **Empréstimo:** "disponível" só lista quem jogaria, e a recusa mostra o
+  motivo real. O 0% vale até 23 anos, para titular ou rotação.
+- **Razão da temporada** reconciliável com o caixa (`financas.conciliar`);
+  a seção "Contas da temporada" mostra o resultado em Finanças.
+- `LACUNAS.economiaV7` desliga a v7 só nos testes de equivalência com
+  cópias congeladas.
+- **Testes:** novos `test_economia_v7.js`, `test_economia_v7_ponte.js`,
+  `test_v2_verba.js` e `verba.test.ts`; suíte completa 256/256. Relatório
+  em `docs/economia/08_Relatorio_ECON002_v7.md`.
+- **Pendente de decisão:** o "Pedir mais orçamento" à diretoria ainda põe
+  no caixa 3× o aumento pedido.
+
 ### 2026-12-21 — v13.44.0  (CONVERSA-SAIDA-001, branch `claude/new-session-ygru7q`)
 
 - **Na conversa, liberar o atleta para procurar outro clube** (aprovado
