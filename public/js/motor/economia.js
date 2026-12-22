@@ -31,7 +31,7 @@
 =================================================================== */
 import { CAMBIO } from "./texto.js";
 
-export const VERSAO_ECONOMIA = 6;
+export const VERSAO_ECONOMIA = 7; // ECON-002 (v7): mercado acessível, razão e diretoria
 export const PERIODO_REFERENCIA = "2024/25–2025/26";
 
 // Fonte de um número: { valor, moeda, periodo, item, tipo, fonte, confianca }.
@@ -808,20 +808,45 @@ export function envelopes(e) {
     orcamento: e.orcamentoRestante == null ? Infinity : Math.max(0, e.orcamentoRestante),
   };
 }
-// op = { taxa, entrada, meses, salario } (meses 0: à vista; a entrada é a
-// taxa). Devolve { ok, motivo, faltam, paga: { agora, porMes, total }, antes,
-// depois, piorCaixa }. motivo: "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo".
+// op = { taxa, entrada, meses, salario, custos } (meses 0: à vista; a entrada
+// é a taxa). Devolve { ok, motivo, faltam, paga: { agora, porMes, total },
+// antes, depois, piorCaixa, piorAdverso, risco }.
+// motivo: "orcamento" | "caixa" | "parcelas" | "folha" | "fluxo" | "reserva".
+// ECON-002 (v7, com e.v7):
+// - `custos` (luvas, comissão do agente) saem do caixa no ato e entram na
+//   projeção, mas não gastam o orçamento de transferências (taxa zero consome
+//   zero desse orçamento);
+// - reserva operacional: com o caixa abaixo do piso (1 mês de despesas
+//   essenciais), só passa a operação que não aumenta a folha nem tira caixa;
+// - cenário adverso (receita recorrente × (1 − ADVERSO)): informa o risco
+//   (`risco`), sem barrar.
+export const ADVERSO = 0.1;
 export function avaliarOperacao(e, op) {
   const meses = Math.max(0, Math.min(MESES_MAXIMO, Math.round(op.meses || 0)));
   const taxa = Math.max(0, Math.round(op.taxa || 0));
   const entrada = meses ? Math.min(taxa, Math.max(0, Math.round(op.entrada != null ? op.entrada : taxa))) : taxa;
   const porMes = meses ? Math.round((taxa - entrada) / meses) : 0;
   const salario = Math.max(0, Math.round(op.salario || 0));
+  const custos = e.v7 ? Math.max(0, Math.round(op.custos || 0)) : 0;
   const antes = envelopes(e);
   const naTemporada = entrada + porMes * Math.min(meses, e.mesesNaTemporada == null ? meses : e.mesesNaTemporada);
   // Projeção do caixa ao longo do compromisso (pelo menos 12 meses).
   const horizonte = Math.max(12, meses, ...(e.parcelasMensais || []).map((p) => p.meses || 0));
-  let caixa = (e.caixa || 0) - entrada, pior = caixa;
+  const projetar = (fatorReceita) => {
+    let caixa = (e.caixa || 0) - entrada - custos, pior = caixa;
+    for (let m = 1; m <= horizonte; m++) {
+      caixa += (e.receitaMensal || 0) * fatorReceita - (e.despesasMensais || 0) - (e.folha || 0) - salario;
+      for (const p of e.parcelasMensais || []) if (m <= (p.meses || 0)) caixa -= p.valor;
+      if (m <= meses) caixa -= porMes;
+      for (const r of e.recebiveis || []) if (r.mes === m) caixa += r.valor;
+      for (const c of e.compromissos || []) if (c.mes === m) caixa -= c.valor;
+      for (const c of op.compromissos || []) { if (c.mes === m) caixa -= c.valor; if (c.salarioExtra && m >= c.mes) caixa -= c.salarioExtra; }
+      pior = Math.min(pior, caixa);
+    }
+    return pior;
+  };
+  const piorAdverso = e.v7 ? Math.round(projetar(1 - ADVERSO)) : null;
+  let caixa = (e.caixa || 0) - entrada - custos, pior = caixa;
   for (let m = 1; m <= horizonte; m++) {
     caixa += (e.receitaMensal || 0) - (e.despesasMensais || 0) - (e.folha || 0) - salario;
     for (const p of e.parcelasMensais || []) if (m <= (p.meses || 0)) caixa -= p.valor;
@@ -835,13 +860,39 @@ export function avaliarOperacao(e, op) {
     pior = Math.min(pior, caixa);
   }
   let motivo = null, faltam = 0;
+  const abaixoDoPiso = e.v7 && (e.caixa || 0) < antes.reserva;
   if (naTemporada > antes.orcamento) { motivo = "orcamento"; faltam = naTemporada - antes.orcamento; }
-  else if (entrada > antes.entrada) { motivo = "caixa"; faltam = entrada - antes.entrada; }
+  else if (abaixoDoPiso && (salario > 0 || entrada + custos > 0)) { motivo = "reserva"; faltam = Math.round(antes.reserva - (e.caixa || 0)); }
+  else if (entrada + custos > antes.entrada) { motivo = "caixa"; faltam = entrada + custos - antes.entrada; }
   else if (porMes > antes.parcelas) { motivo = "parcelas"; faltam = porMes - antes.parcelas; }
   else if (salario > antes.folha) { motivo = "folha"; faltam = salario - antes.folha; }
   else if (pior < 0) { motivo = "fluxo"; faltam = -pior; }
-  const depois = { ...antes, entrada: antes.entrada - entrada, parcelas: antes.parcelas - porMes, folha: antes.folha - salario, orcamento: antes.orcamento - naTemporada };
-  return { ok: !motivo, motivo, faltam: Math.round(faltam), paga: { agora: entrada, porMes, meses, total: taxa, salario }, antes, depois, piorCaixa: Math.round(pior) };
+  const depois = { ...antes, entrada: antes.entrada - entrada - custos, parcelas: antes.parcelas - porMes, folha: antes.folha - salario, orcamento: antes.orcamento - naTemporada };
+  return { ok: !motivo, motivo, faltam: Math.round(faltam), paga: { agora: entrada + custos, porMes, meses, total: taxa, salario, ...(e.v7 ? { custos } : {}) }, antes, depois, piorCaixa: Math.round(pior),
+    ...(e.v7 ? { piorAdverso, risco: !motivo && piorAdverso < 0 } : {}) };
+}
+export function economiaV7(CAREER) { return !!(CAREER && CAREER.economia && CAREER.economia.versao >= 7); }
+
+/* ---------- ECON-002 (v7): política financeira da diretoria ----------
+   - venda: só RETORNO_VENDA do recebido (liquidado) volta ao orçamento de
+     transferências da temporada;
+   - redistribuição: a diretoria autoriza os recursos livres dos próximos 12
+     meses (o pior caixa projetado com a folha no teto e o orçamento todo
+     gasto, menos a reserva) entre compras e folha. O caixa não muda; a parte
+     da folha vira teto mensal (÷ 12) até a virada. */
+export const POLITICA = { retornoVenda: 0.6, horizonte: 12, partesFolha: [0, 25, 50, 75, 100] };
+export function recursosLivres(e) {
+  const env = envelopes(e);
+  const gastoOrcamento = Number.isFinite(env.orcamento) ? env.orcamento : 0;
+  // Pior caixa com a folha no teto (espaço todo usado) e o orçamento gasto à vista.
+  const r = avaliarOperacao({ ...e, v7: false, orcamentoRestante: null }, { taxa: gastoOrcamento, salario: Math.max(0, (e.teto || 0) - (e.folha || 0)) });
+  return Math.max(0, Math.round((Math.min(r.piorCaixa, (e.caixa || 0) - gastoOrcamento) - env.reserva) / 1000) * 1000);
+}
+export function redistribuicao(e, pctFolha) {
+  const livres = recursosLivres(e);
+  const p = Math.max(0, Math.min(100, Math.round(Number(pctFolha) || 0)));
+  const folhaTotal = Math.round((livres * p) / 100);
+  return { livres, pctFolha: p, compras: livres - folhaTotal, folhaMensal: Math.floor(folhaTotal / POLITICA.horizonte / 100) * 100 };
 }
 export function economiaV5(CAREER) { return !!(CAREER && CAREER.economia && CAREER.economia.versao >= 5); }
 export function economiaV6(CAREER) { return !!(CAREER && CAREER.economia && CAREER.economia.versao >= 6); }
@@ -922,7 +973,7 @@ export function capacidadeNoJogo(CAREER, { caixa, folha, teto, parcelasPorRodada
   // contam como entrada.
   if (economiaV5(CAREER)) {
     const e = estado || { caixa, folha, teto, receitaMensal: fluxos ? fluxos.receitaAnual / 12 : 0, despesasMensais: fluxos ? fluxos.despesasMensais : 0 };
-    const r = avaliarOperacao(e, { taxa: op.taxa, entrada: op.entrada, meses: op.meses || 0, salario: op.salarioMensal });
+    const r = avaliarOperacao(e, { taxa: op.taxa, entrada: op.entrada, meses: op.meses || 0, salario: op.salarioMensal, custos: op.custos });
     return { ...r, limites: r.antes, primeiraParcela: r.paga.agora };
   }
   const porRodada = (v) => (v || 0) / 4;

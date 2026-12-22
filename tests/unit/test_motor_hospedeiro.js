@@ -159,6 +159,9 @@ const ROTEIRO = (seed) => `(async () => {
     rodar(SEMEAR(seed), "semente");
     rodar(BASE, "base");
     rodar("window.BRDATA_MOTOR = {};\n" + motor, "motor");
+    // ECON-002: a página antiga (congelada) não acompanha a economia v7 (diverge do
+    // hospedeiro num dos 40 mundos); a comparação fica na v6 e a v7 tem teste próprio.
+    rodar("window.BRDATA_MOTOR.estado.LACUNAS.economiaV7 = false;", "economia-v7");
     rodar(dataSrc, "data.js");
     if (comPagina) {
       rodar(pagina, "carreira.js");

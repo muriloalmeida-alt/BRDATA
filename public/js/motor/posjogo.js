@@ -20,6 +20,7 @@ import { pushNotification } from "./registro.js";
 import { ambiente, calendarTurnKey, leagueSquadFor, pushLedger } from "./semana.js";
 import { applyConditionRecovery, decidirPrelimDoTecnico, escalacaoDaCpu, finalizeCupPhaseExpanded, finalizePrelim, pickCpuXI, posturaDaCpu, recuperarCpu, settleCupTieOutcome, xiDaCpu, fecharSuspensoesCpu } from "./fechamento.js";
 import { pressLibraryEntry, computeTicketRevenue, applyNaturalAgingEvolution } from "./aovivo.js";
+import * as economia from "./economia.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const teamById = (id) => timePorId(id);
@@ -113,6 +114,8 @@ export function encerrarPernaCopa() {
   if (lm.isHome) {
     ticketRevenue = computeTicketRevenue(lm.home);
     CAREER.finances.cash += ticketRevenue.revenue;
+    // ECON-002: a bilheteria da copa no extrato e no razão (antes entrava só no caixa).
+    if (ticketRevenue.revenue && economia.economiaV7(CAREER)) pushLedger("bilheteria", "Renda de bilheteria (copa, em casa)", ticketRevenue.revenue, CAREER.currentRound);
   }
   applyNaturalAgingEvolution(lm.isHome ? lm.lastHsStarters : lm.lastAsStarters);
   CAREER.cup.pendingLiveLeg = null;
@@ -164,6 +167,7 @@ export function encerrarJogoContinental() {
   if (lm.isHome && !lm.continentalContext.neutro) {
     ticketRevenue = computeTicketRevenue(lm.home);
     CAREER.finances.cash += ticketRevenue.revenue;
+    if (ticketRevenue.revenue && economia.economiaV7(CAREER)) pushLedger("bilheteria", "Renda de bilheteria (continental, em casa)", ticketRevenue.revenue, CAREER.currentRound);
   }
   applyNaturalAgingEvolution(lm.isHome ? lm.lastHsStarters : lm.lastAsStarters);
   return { placar: { gh: lm.gh, ga: lm.ga }, summaryEvents, ticketRevenue };

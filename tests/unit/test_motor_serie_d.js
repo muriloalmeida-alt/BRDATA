@@ -83,7 +83,12 @@ const ROTEIRO = (seed, temporadas) => String.raw`(async () => {
   out.d = C().serieDPool.map((t) => String(t.id));
   out.c = (C().divisionTeams.serie_c || []).map((t) => String(t.id));
   out.divisoes = Object.fromEntries(Object.entries(C().divisionTeams).map(([k, v]) => [k, v.map((t) => String(t.id))]));
-  out.forcas = Object.fromEntries([...Object.values(C().divisionTeams).flat(), ...C().serieDPool].map((t) => [String(t.id), M.estado.forcaMediaDoElenco(t.id)]));
+  // ECON-002 (v7): a Copa é sorteada antes dos agentes livres serem semeados
+  // (um reserva de cada elenco cheio); a força é medida com eles de volta.
+  const sem = {};
+  (C().agentesLivres || []).forEach((p) => { if (p.livreDesde && p.livreDesde.temporada === C().seasonYear && p.livreDesde.rodada === C().currentRound) (sem[p.ultimoClube] = sem[p.ultimoClube] || []).push(p); });
+  const forca = (id) => { const sq = C().leagueSquads[String(id)]; return sq && sem[String(id)] ? M.estado.mediaOverall([...sq, ...sem[String(id)]]) : M.estado.forcaMediaDoElenco(id); };
+  out.forcas = Object.fromEntries([...Object.values(C().divisionTeams).flat(), ...C().serieDPool].map((t) => [String(t.id), forca(t.id)]));
   const cup = C().cup;
   out.copa = { participantes: cup.participantes, fase: cup.phase, seeds: cup.seeds, direct: cup.prelim && cup.prelim.direct, prelim: cup.ties.prelim.map((t) => [String(t.home), String(t.away)]) };
   out.semana1 = C().calendar.weeks.find((w) => w.r === 1);

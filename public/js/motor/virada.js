@@ -20,7 +20,7 @@
 =================================================================== */
 import { carreiraAtual, definirCarreira, ligaAtual, definirLigaAtual, todosTimes, definirTodosTimes, competicaoAtual, definirCompeticaoAtual, timePorId, forcaMediaDoElenco, PARIDADE_CPU, divisoesDoPais, DIVISOES_BRASIL, rodadasDaTemporada } from "./estado.js";
 import * as estado from "./estado.js";
-import { ambiente, applyCalendarMonthlyFinances, avisar, CALENDAR_PHASE_BY_MONTH, leagueSquadFor, marketTeamsPool, MAX_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD_OTHER_DIVISION, MAX_PRINCIPAL, MIN_LEAGUE_SQUAD, MIN_LEAGUE_SQUAD_OTHER_DIVISION, minSquadSizeFor, pushTransferLog, viradaDoCaixaCpu, AGENTES_LIVRES_MAX, entrarNoElencoCpu, caixaDaCpu, maxSquadSizeFor } from "./semana.js";
+import { ambiente, abrirRazao, applyCalendarMonthlyFinances, avisar, CALENDAR_PHASE_BY_MONTH, leagueSquadFor, marketTeamsPool, MAX_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD_OTHER_DIVISION, MAX_PRINCIPAL, MIN_LEAGUE_SQUAD, MIN_LEAGUE_SQUAD_OTHER_DIVISION, minSquadSizeFor, pushTransferLog, viradaDoCaixaCpu, AGENTES_LIVRES_MAX, limiteDeAgentesLivres, entrarNoElencoCpu, caixaDaCpu, maxSquadSizeFor } from "./semana.js";
 import { CUP_PRELIM_ROUND, CUP_ROUNDS, CUP_ROUNDS_EXPANDED, FORMATIONS, SECTOR_IDS, SECTOR_INSTRUCTIONS, freshCareerTotals, freshCupTie, materializarAdversarioDaCopa, resolveCupPhase, settleLoanIn, settleLoanOut, shuffleWithRng } from "./fechamento.js";
 import { ensureObjectivesFresh, evaluateSeasonEndAchievements, freshAchievementsState, freshObjectiveList, freshObjectivesState, pushNotification } from "./registro.js";
 import { freshTeamStats } from "./aovivo.js";
@@ -485,7 +485,7 @@ export function renovarElencoDaCpu(club, squad) {
   // mostra para a CPU): na virada ele recomeça, para o save não crescer
   // temporada a temporada (a lesão em curso segue pelo status).
   if (PARIDADE_CPU.evolucao) comBase.forEach((p) => { delete p.injuryHistory; });
-  while (CAREER.agentesLivres.length > AGENTES_LIVRES_MAX) CAREER.agentesLivres.shift();
+  while (CAREER.agentesLivres.length > limiteDeAgentesLivres(CAREER)) CAREER.agentesLivres.shift();
   return comBase;
 }
 // PARIDADE-CPU · E4 (decisão do Murilo 23/11, "Base da CPU"): na virada, cada
@@ -665,6 +665,8 @@ export async function advanceSeason() {
   const saf = estado.ganchosMundo.saf ? estado.ganchosMundo.saf.virada(CAREER, CAREER.seasonYear + 1) : null;
   advanceSponsorshipSeason();
   CAREER.seasonYear += 1;
+  // ECON-002 (v7): fecha o razão da temporada e abre o da nova (o caixa segue).
+  if (CAREER.razao) abrirRazao(CAREER);
   // FASE 2 (c) — empréstimos (nos dois sentidos) sempre voltam pro dono
   // de origem na virada de temporada — ANTES da renovação normal, pra
   // quem voltou também envelhecer/ter o contrato checado como qualquer
@@ -1409,6 +1411,8 @@ export function trocarDeClube(clubId) {
   if (caixaNovo != null) CAREER.finances.cash = caixaNovo;
   // ECON-001b: os fluxos do clube novo (economia v2).
   if (estado.ganchosMundo.economiaDaTemporada) estado.ganchosMundo.economiaDaTemporada(CAREER, { troca: true });
+  // ECON-002 (v7): clube novo, caixa novo — o razão recomeça com ele.
+  if (CAREER.economia && CAREER.economia.versao >= 7) { delete CAREER.razao; abrirRazao(CAREER); }
   CAREER.clubProposals = [];
   pushTransferLog(`Você deixou o ${prev.clubName} e assumiu o ${club.name}.`, CAREER.currentRound);
   return true;

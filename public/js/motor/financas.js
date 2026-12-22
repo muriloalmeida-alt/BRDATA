@@ -195,6 +195,32 @@ export function addLedgerEntry(ledger, entry, max = LEDGER_MAX) {
   return out;
 }
 
+// ECON-002 (v7): razão da temporada, reconciliável. Cada lançamento soma na
+// categoria (entradas e saídas separadas); saldo final = saldo inicial +
+// entradas − saídas. O extrato (financeLedger) continua com os 60 últimos
+// para a tela; o razão guarda a temporada inteira em poucas linhas.
+export function novoRazao(temporada, saldoInicial) {
+  return { temporada, saldoInicial: Math.round(saldoInicial || 0), entradas: {}, saidas: {}, n: 0 };
+}
+export function lancarNoRazao(razao, type, amount) {
+  if (!razao || !Number.isFinite(amount) || amount === 0) return razao;
+  const lado = amount > 0 ? razao.entradas : razao.saidas;
+  const k = type || "outros";
+  lado[k] = Math.round((lado[k] || 0) + Math.abs(amount));
+  razao.n = (razao.n || 0) + 1;
+  return razao;
+}
+export function saldoDoRazao(razao) {
+  if (!razao) return null;
+  const soma = (o) => Object.values(o || {}).reduce((t, v) => t + v, 0);
+  return razao.saldoInicial + soma(razao.entradas) - soma(razao.saidas);
+}
+// Diferença entre o caixa e o razão (0 = fecha).
+export function conciliar(razao, caixa) {
+  const s = saldoDoRazao(razao);
+  return s == null ? null : Math.round(caixa - s);
+}
+
 // LACUNAS-001 (G7b, 17/12/2026): rescisão. Dispensar um atleta custa metade
 // dos salários que faltam até o fim do contrato (mínimo de 1 mês), em
 // R$ mil. mesesNestaTemporada: os meses que faltam na temporada atual.

@@ -127,7 +127,28 @@ export function temVagaCpu(clubId) {
   return !!PARIDADE_CPU.mercado && !!excedenteDoElenco(clubId);
 }
 export const AGENTES_LIVRES_MAX = 40;
-export function dispensarParaAgentesLivres(clubId, p) {
+// ECON-002 (v7): a lista já nasce com 16; o teto menor segura o tamanho do
+// save (limite de 768 KB), que numa carreira longa já anda perto do limite.
+export const AGENTES_LIVRES_MAX_V7 = 32;
+export function limiteDeAgentesLivres(CAREER) { return CAREER && CAREER.economia && CAREER.economia.versao >= 7 ? AGENTES_LIVRES_MAX_V7 : AGENTES_LIVRES_MAX; }
+// ECON-002 (v7, C5): a lista de agentes livres nasce com o excedente dos
+// elencos cheios da CPU (o reserva com a posição coberta sem ele), um por
+// clube, até AGENTES_LIVRES_INICIAIS, na ordem dos ids (determinístico). Sem
+// isso a lista começava vazia e o clube pequeno não tinha a alternativa
+// "agente livre" na primeira janela.
+export const AGENTES_LIVRES_INICIAIS = 16;
+export function semearAgentesLivres(CAREER, ids) {
+  const antes = (CAREER.agentesLivres || []).length;
+  for (const id of [...ids].map(String).sort()) {
+    if ((CAREER.agentesLivres || []).length - antes >= AGENTES_LIVRES_INICIAIS) break;
+    if (id === String(CAREER.clubId) || !CAREER.leagueSquads || !CAREER.leagueSquads[id]) continue;
+    if (leagueSquadFor(id).length < maxSquadSizeFor(id)) continue;
+    const p = excedenteDoElenco(id);
+    if (p) dispensarParaAgentesLivres(id, p, { silencioso: true });
+  }
+  return (CAREER.agentesLivres || []).length - antes;
+}
+export function dispensarParaAgentesLivres(clubId, p, { silencioso = false } = {}) {
   const CAREER = carreiraAtual();
   const sq = leagueSquadFor(clubId);
   const i = sq.indexOf(p);
@@ -135,8 +156,8 @@ export function dispensarParaAgentesLivres(clubId, p) {
   sq.splice(i, 1);
   CAREER.agentesLivres = CAREER.agentesLivres || [];
   CAREER.agentesLivres.push({ ...p, status: p.status === "suspenso" ? "ok" : p.status, livreDesde: { temporada: CAREER.seasonYear, rodada: CAREER.currentRound }, ultimoClube: String(clubId) });
-  while (CAREER.agentesLivres.length > AGENTES_LIVRES_MAX) CAREER.agentesLivres.shift();
-  pushTransferLog(`${teamById(clubId).name} dispensou ${p.name}, que está livre no mercado.`, CAREER.currentRound);
+  while (CAREER.agentesLivres.length > limiteDeAgentesLivres(CAREER)) CAREER.agentesLivres.shift();
+  if (!silencioso) pushTransferLog(`${teamById(clubId).name} dispensou ${p.name}, que está livre no mercado.`, CAREER.currentRound);
   return true;
 }
 // Todo jogador que chega a um elenco da CPU passa por aqui.
@@ -228,6 +249,46 @@ export function pushLedger(type, label, amount, round) {
   const CAREER = carreiraAtual();
   // Mais recente primeiro, até 60 lançamentos (motor/financas.js, LEDGER_MAX).
   CAREER.financeLedger = financas.addLedgerEntry(CAREER.financeLedger, { round, type, label, amount });
+  // ECON-002 (v7): o razão da temporada (reconciliável).
+  if (CAREER.razao) financas.lancarNoRazao(CAREER.razao, type, amount);
+}
+// ECON-002 (v7): migração v6 → v7 (idempotente: só roda com versao 6).
+// - abre o razão com o caixa de hoje (sem reescrever saldo nem contratos);
+// - TETO-CAIXA cobrava duas vezes: tirava 12× o aumento do caixa ("reserva")
+//   e os salários também saíam do caixa todo mês. O reservado da temporada
+//   em curso volta ao caixa num ajuste único, rastreável no extrato, e o
+//   aumento do teto vira verba de folha autorizada até a virada (das
+//   temporadas anteriores não há registro para reconstruir: fica como está).
+export function migrarEconomiaV7(CAREER = carreiraAtual()) {
+  if (!LACUNAS.economiaV7 || !CAREER || !CAREER.economia || CAREER.economia.versao !== 6) return null;
+  CAREER.economia.versao = 7;
+  abrirRazao(CAREER);
+  const reservado = Math.max(0, (CAREER.finances && CAREER.finances.wageCapBought) || 0);
+  let ajuste = 0;
+  if (reservado > 0) {
+    ajuste = reservado * financas.WAGE_CAP_CASH_MULT;
+    CAREER.finances.cash += ajuste;
+    pushLedger("ajuste", "Ajuste da economia nova: devolução da reserva para salários (era cobrada em dobro)", ajuste, CAREER.currentRound);
+    CAREER.economia.autorizacao = { temporada: CAREER.seasonYear, compras: 0, folhaMensal: reservado, origem: "migracao" };
+    CAREER.finances.wageCapBought = 0;
+  }
+  CAREER.economia.migracoes = [...(CAREER.economia.migracoes || []), { de: 6, para: 7, ajuste, temporada: CAREER.seasonYear, rodada: CAREER.currentRound }];
+  return { ajuste };
+}
+// ECON-002 (v7): abre o razão da temporada (criação, migração e virada).
+export function abrirRazao(CAREER = carreiraAtual()) {
+  const anterior = CAREER.razao && CAREER.razao.temporada !== CAREER.seasonYear
+    ? { temporada: CAREER.razao.temporada, saldoInicial: CAREER.razao.saldoInicial, saldoFinal: financas.saldoDoRazao(CAREER.razao), caixaNoFechamento: CAREER.finances.cash }
+    : (CAREER.razao && CAREER.razao.anterior) || null; // só os totais (o save tem limite de tamanho)
+  CAREER.razao = { ...financas.novoRazao(CAREER.seasonYear, CAREER.finances.cash), anterior };
+  // A folha de abertura de cada clube da CPU (em R$ mil): a base do teto dela
+  // na temporada (estadoFinanceiroDaCpu), sem subir a cada contratação.
+  if (CAREER.economia) {
+    const folhas = {};
+    Object.keys(CAREER.leagueSquads || {}).sort().forEach((id) => { if (id !== String(CAREER.clubId)) folhas[id] = Math.round(financas.wageBill(CAREER.leagueSquads[id]) / 1000); });
+    CAREER.economia.folhaAbertura = { temporada: CAREER.seasonYear, folhas };
+  }
+  return CAREER.razao;
 }
 
 export const CALENDAR_PHASE_BY_MONTH = ["ferias", "pre", "temporada", "temporada", "temporada", "temporada", "pausa", "temporada", "temporada", "temporada", "temporada", "temporada"];
@@ -856,6 +917,8 @@ const MOTIVO_V5 = {
   parcelas: (f) => `A parcela mensal passa do espaço para parcelas em ${fmtBRL(f)}.`,
   folha: (f) => `O salário passa do espaço na folha em ${fmtBRL(f)} por mês. Libere espaço (venda ou empréstimo) para contratar.`,
   fluxo: (f) => `O caixa ficaria negativo em ${fmtBRL(f)} ao longo do compromisso.`,
+  // ECON-002 (v7): abaixo do piso de caixa, só operação que não aumenta a folha nem tira caixa.
+  reserva: (f) => `O caixa está ${fmtBRL(f)} abaixo da reserva de 1 mês de despesas: só dá para fechar o que não aumenta a folha nem tira dinheiro agora (por exemplo, empréstimo a 0% ou uma venda).`,
 };
 // Meses que faltam na temporada (pelo calendário).
 export function mesesNaTemporada(CAREER) {
@@ -888,9 +951,16 @@ export function estadoFinanceiroDoTecnico(CAREER = carreiraAtual()) {
     entradasPrometidas: pendentes.reduce((t, o) => t + (o.meses ? o.entrada || 0 : o.counterValue || o.offerValue || 0), 0),
     folhaPrometida: pendentes.reduce((t, o) => t + (o.salarioPedido || o.salario || 0), 0),
     // O orçamento da temporada: o da base − o gasto + as vendas recebidas na temporada.
-    orcamentoRestante: clube.orcamentoTransferencias != null ? clube.orcamentoTransferencias - (orc.temporada === CAREER.seasonYear ? (orc.gasto || 0) - (orc.vendas || 0) : 0) : null,
+    // ECON-002 (v7): só parte da venda volta (POLITICA.retornoVenda) e soma a verba autorizada pela diretoria.
+    orcamentoRestante: clube.orcamentoTransferencias != null ? clube.orcamentoTransferencias + autorizadoCompras(CAREER) - (orc.temporada === CAREER.seasonYear ? (orc.gasto || 0) - (orc.vendas || 0) * (economia.economiaV7(CAREER) ? economia.POLITICA.retornoVenda : 1) : 0) : null,
     mesesNaTemporada: mesesNaTemporada(CAREER),
+    v7: economia.economiaV7(CAREER),
   };
+}
+// ECON-002 (v7): verba de compras autorizada pela diretoria nesta temporada.
+export function autorizadoCompras(CAREER = carreiraAtual()) {
+  const a = CAREER.economia && CAREER.economia.autorizacao;
+  return a && a.temporada === CAREER.seasonYear ? a.compras || 0 : 0;
 }
 // O estado da CPU (economia v5): caixa guardado, folha, teto pela faixa e a
 // receita/resultado do clube no save.
@@ -899,17 +969,33 @@ export function estadoFinanceiroDaCpu(clubId, CAREER = carreiraAtual()) {
   const x = CAREER.economia.escalas[id], r = CAREER.economia.receitas && CAREER.economia.receitas[id];
   const folha = financas.wageBill(sq);
   const b = mercado.clubBudget(marketClub(id));
-  if (!x || !r) return { caixa: b.cash, folha, teto: b.wageCap, receitaMensal: 0, despesasMensais: 0 };
-  const teto = economia.tetoDaFolha(x[1], r[0], folha);
-  return { caixa: b.cash, folha, teto, receitaMensal: r[0] / 12, despesasMensais: Math.max(r[0] * economia.REGRAS.despesasMinimas, r[0] - r[1] - teto * 12) / 12 };
+  const v7 = economia.economiaV7(CAREER);
+  if (!x || !r) return { caixa: b.cash, folha, teto: b.wageCap, receitaMensal: 0, despesasMensais: 0, v7 };
+  if (!v7) {
+    const teto = economia.tetoDaFolha(x[1], r[0], folha);
+    return { caixa: b.cash, folha, teto, receitaMensal: r[0] / 12, despesasMensais: Math.max(r[0] * economia.REGRAS.despesasMinimas, r[0] - r[1] - teto * 12) / 12 };
+  }
+  // ECON-002 (v7): sem atalho para a CPU. O teto parte da folha de ABERTURA da
+  // temporada (antes subia junto com cada contratação: folha × 1,1 sempre) e
+  // ganha a mesma verba da diretoria que o técnico pode pedir (metade dos
+  // recursos livres para a folha), com o mesmo cálculo e o mesmo lastro.
+  // A folha de abertura é gravada na abertura da temporada (abrirRazao), para
+  // todo clube; sem ela (clube que entrou depois), a folha de agora, sem gravar.
+  const ab = CAREER.economia.folhaAbertura && CAREER.economia.folhaAbertura.temporada === CAREER.seasonYear ? CAREER.economia.folhaAbertura.folhas : null;
+  const abertura = ab && ab[id] != null ? ab[id] * 1000 : folha;
+  const tetoBase = economia.tetoDaFolha(x[1], r[0], abertura);
+  const despesasMensais = Math.max(r[0] * economia.REGRAS.despesasMinimas, r[0] - r[1] - tetoBase * 12) / 12;
+  const e = { caixa: b.cash, folha, teto: tetoBase, receitaMensal: r[0] / 12, despesasMensais, v7, orcamentoRestante: null };
+  return { ...e, teto: tetoBase + economia.redistribuicao(e, 50).folhaMensal };
 }
 // termos (v5): { entrada, meses } da oferta parcelada; sem eles, a regra de antes.
-export function capacidadeDoTecnico(taxa, parcelas, salario, termos = null) {
+// custos (v7): luvas e comissão — saem do caixa, não do orçamento de transferências.
+export function capacidadeDoTecnico(taxa, parcelas, salario, termos = null, custos = 0) {
   const CAREER = carreiraAtual();
   if (economia.economiaV5(CAREER)) {
     const estado = estadoFinanceiroDoTecnico(CAREER);
     const meses = termos && termos.meses ? termos.meses : 0;
-    const cap = economia.capacidadeNoJogo(CAREER, { estado }, { taxa, entrada: termos && termos.entrada, meses, salarioMensal: salario });
+    const cap = economia.capacidadeNoJogo(CAREER, { estado }, { taxa, entrada: termos && termos.entrada, meses, salarioMensal: salario, custos });
     return cap && { ...cap, mensagem: cap.motivo ? MOTIVO_V5[cap.motivo](cap.faltam) : null };
   }
   const parcelasPorRodada = [];
@@ -1192,6 +1278,7 @@ export function processPendingReceivables() {
   const CAREER = carreiraAtual();
   const { total, remaining } = financas.settleInstallments(CAREER.pendingReceivables);
   CAREER.finances.cash += total;
+  if (total && economia.economiaV7(CAREER)) registrarGastoNaTemporada(CAREER, total, "vendas"); // ECON-002: parcela recebida repõe o orçamento
   // MERCADO-001 (v6): o percentual de revenda sai de cada recebimento.
   for (const r of CAREER.pendingReceivables || []) if (r.revenda) pagarRevenda(CAREER, r.revenda, r.perRoundAmount, r.label);
   CAREER.pendingReceivables = remaining;

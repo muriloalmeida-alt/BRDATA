@@ -18,6 +18,7 @@
 import { carreiraAtual, timePorId, forcaMediaDoElenco } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { sortRows } from "./tabela.js";
+import * as financas from "./financas.js";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -113,6 +114,8 @@ export function bumpObjective(category, objectiveId, amount) {
 export function applyObjectiveReward(reward) {
   const c = carreiraAtual();
   c.finances.cash += reward.amount;
+  // ECON-002: a recompensa no extrato e no razão.
+  if (reward.amount && c.economia && c.economia.versao >= 7) { c.financeLedger = financas.addLedgerEntry(c.financeLedger, { round: c.currentRound, type: "premiacao", label: "Recompensa de objetivo", amount: reward.amount }); if (c.razao) financas.lancarNoRazao(c.razao, "premiacao", reward.amount); }
   const efeitos = { moral: false, condicao: false };
   if (reward.type === "coins_boost" || reward.type === "premium") {
     c.squad.forEach((p) => { p.morale = clamp((p.morale == null ? 70 : p.morale) + 6, 0, 100); });

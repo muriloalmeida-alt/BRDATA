@@ -45,6 +45,7 @@ import * as aovivo from "./aovivo.js";
 import * as subst from "./substituicao.js";
 import * as posjogo from "./posjogo.js";
 import * as clube from "./clube.js";
+import * as economia from "./economia.js";
 import * as virada from "./virada.js";
 import * as texto from "./texto.js";
 import * as jogo from "./jogo.js";
@@ -506,6 +507,7 @@ export function applyDailyLoginReward(reward) {
   }
   if (reward.type === "coins") {
     CAREER.finances.cash += reward.amount;
+  if (reward.amount && economia.economiaV7(CAREER)) semana.pushLedger("premiacao", "Recompensa diária", reward.amount, CAREER.currentRound); // ECON-002: no razão
     pushPurchaseHistory(DAILY_LOGIN_REWARD_ICON.coins, "Recompensa diária: moedas do clube", "Login diário", `+${fmtBRL(reward.amount)}`, "credit");
     return { icon: DAILY_LOGIN_REWARD_ICON.coins, detail: `+${fmtBRL(reward.amount)}` };
   }
@@ -526,11 +528,13 @@ export function applyDailyLoginReward(reward) {
       return { icon: DAILY_LOGIN_REWARD_ICON.scout_token, detail: `Potencial de ${abbreviateName(p.name)} revelado` };
     }
     CAREER.finances.cash += 500; // sem ninguém da base pra revelar, cai pra um pequeno bônus em dinheiro
+    if (economia.economiaV7(CAREER)) semana.pushLedger("premiacao", "Recompensa diária", 500, CAREER.currentRound); // ECON-002: no razão
     pushPurchaseHistory(DAILY_LOGIN_REWARD_ICON.scout_token, "Recompensa diária: bônus em dinheiro", "Sem jogador da base pra revelar", "+R$ 500", "credit");
     return { icon: DAILY_LOGIN_REWARD_ICON.scout_token, detail: "+R$ 500 (sem jogador da base pra revelar)" };
   }
   // premium_pack
   CAREER.finances.cash += reward.amount;
+  if (reward.amount && economia.economiaV7(CAREER)) semana.pushLedger("premiacao", "Recompensa diária (pacote)", reward.amount, CAREER.currentRound); // ECON-002: no razão
   CAREER.squad.forEach((p) => {
     p.morale = clamp((p.morale == null ? 70 : p.morale) + 8, 0, 100);
     p.condition = clamp((p.condition == null ? 100 : p.condition) + 15, 0, 100);
@@ -973,6 +977,8 @@ export function migrateCareerDefaults() {
   // GE-CALENDAR-001 — sem campo novo pra carreira antiga (ganha o
   // calendário na próxima virada); com calendário, garante coerência.
   syncCalendarToRound();
+  // ECON-002: economia v6 → v7 (idempotente).
+  semana.migrarEconomiaV7(CAREER);
   evaluateAlwaysCheckableAchievements();
 }
 

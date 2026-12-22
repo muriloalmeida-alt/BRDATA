@@ -94,13 +94,13 @@ const imp = (m) => import(pathToFileURL(path.join(ROOT, "public/js/motor", m)).h
     assert.strictEqual(PA.emprestadosAZero(C), 1);
   });
 
-  await check("E2: a 0% fora de parceria — mais de 21 anos ou titular lá recusa; jovem reserva lá e titular aqui é aceito (ou pede %)", async () => {
+  await check("E2: a 0% fora de parceria — mais de 21 anos (23 na economia v7) ou titular lá recusa; jovem reserva lá e titular aqui é aceito (ou pede %)", async () => {
     const C = await nova(); const P = v2.criarPonte();
     const [a] = mesmaDivisao(C);
     const sq = C.leagueSquads[a];
     const velho = reservaDe(C, a); velho.age = 27;
     const r1 = await P.pegarEmprestado(a, velho.id, "temporada", 0, "nenhuma", 0, "z-2");
-    assert.ok(!r1.ok && r1.motivo === "recusa" && /21 anos/.test(r1.mensagem), JSON.stringify(r1));
+    assert.ok(!r1.ok && r1.motivo === "recusa" && /2[13] anos/.test(r1.mensagem), JSON.stringify(r1));
     // Jovem reserva lá; o seu elenco fraco no grupo dele (ele seria titular).
     const jovem = reservaDe(C, a); jovem.age = 19;
     C.squad.filter((x) => x.group === jovem.group).forEach((x) => { x.overall = 30; });

@@ -15,6 +15,78 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+ECON-002 — Revisão estrutural do motor econômico (mercado acessível a todos os perfis)
+
+Status: APROVADO (Murilo, 22/12/2026, "Aprovado"; v13.45.0).
+Antes: REVISÃO DO PM NECESSÁRIA (21/12/2026) — economia v7 (E1–E6)
+implementada; relatório em docs/economia/08_Relatorio_ECON002_v7.md.
+Antes: EM IMPLEMENTAÇÃO (21/12/2026). Murilo: "Tudo de uma vez"; recusas
+vistas em "Carreira nova (Brasil)"; centavos/ISO "Não por agora".
+Antes: AGUARDANDO DEFINIÇÃO (21/12/2026) — E0 (diagnóstico) entregue.
+Pedido do Murilo: briefing "TL Manager — Revisão estrutural do motor
+econômico" (P0), copiado em docs/economia/06_Briefing_ECON002_Motor_Economico.md.
+Objetivo: clubes pequenos com alternativas reais de contratação (agente
+livre, empréstimo, parcelado), sem inflar a economia; CPU e humano no
+mesmo motor.
+
+E0 — diagnóstico (docs/economia/07_Diagnostico_ECON002_E0.md):
+- Medido em carreiras novas (economia v6) de Série A, B e C, com 1.096
+  candidatos cada, uma temporada inteira do menor clube da Série C e os
+  fixtures A–E do briefing contra `economia.avaliarOperacao`.
+- Na criação, caixa, orçamento e projeção não bloqueiam; as recusas vêm de:
+  C1 teto da folha preso em folha × 1,1 (o clube da Série C dobra o caixa
+  na temporada e segue com R$ 59 mil/mês de espaço); C2 quem o clube põe
+  "disponível para empréstimo" é recusado se não for jogar (34 de 40 na
+  Série C); C3 0% e desenvolvimento estreitos (0%: 1 a 3 de 1.096
+  candidatos); C4 luvas e comissão do agente livre gastam o orçamento de
+  transferências (com orçamento zero, recusa); C5 nenhum agente livre na
+  criação; C6 reserva operacional não pesa em quem só aumenta a folha
+  (falta a trava do briefing); C7 duas checagens de teto no código.
+- Não apareceram (nas carreiras v6): salário anual como mensal, folha
+  contada duas vezes, orçamento confundido com caixa, problema de câmbio.
+  Saves antigos (economia v1–v4) usam outra regra e não foram medidos.
+- Fixtures: A1, A2, B1, B2, B3, B4, C1, D1 passam; B2' (luvas) e D2
+  (reserva) falham; E (redistribuição pela diretoria) não existe.
+- Proposta: evoluir a v6 para a v7 (sem reconstruir), em 3 ciclos: (1)
+  destravar C1–C7 com os fixtures como teste; (2) razão reconciliável,
+  redistribuição pela diretoria, tela de Finanças, venda que devolve parte
+  ao orçamento; (3) cenário adverso, recalibração, simulação de 10
+  temporadas e saves antigos. Centavos com código ISO só se o Murilo pedir.
+- Aguardando: decisão do Murilo sobre a proposta e onde viu as recusas.
+
+Relatório da implementação (v7; detalhes, tabelas e riscos no 08_Relatorio):
+- Motor: economia.js (VERSAO_ECONOMIA 7; `custos` de luvas/comissão fora do
+  orçamento; trava da reserva, motivo "reserva"; cenário adverso só avisa;
+  `recursosLivres`/`redistribuicao` = verba da diretoria; 60% das vendas
+  voltam ao orçamento); semana.js (16 agentes livres semeados na criação,
+  teto da lista 32; teto da CPU pela folha de abertura; `migrarEconomiaV7`
+  devolve ao caixa o "teto com caixa" e vira verba); financas.js (razão da
+  temporada e `conciliar`); ponte.js (disponível p/ empréstimo só quem joga,
+  motivo real da recusa; `verbaDaDiretoria`/`redistribuirVerba`;
+  `ajustarTeto` recusa na v7 — C8: cobrava o salário duas vezes);
+  parceiros.js (0% até 23 anos, titular ou rotação); posjogo/carga/registro
+  (bilheteria de copa, recompensa diária e de objetivo agora no extrato).
+  Chave `LACUNAS.economiaV7` só para os testes de equivalência com cópias
+  congeladas.
+- v2: Finanças (verba autorizada, nota das vendas, "Contas da temporada"),
+  tela nova Verba da diretoria (/financas/verba), /financas/teto explica a
+  mudança na v7, Mercado (motivo real da recusa, regra do 0%, risco).
+- Medido: na criação nada muda em caixa/folha/teto/orçamento; agentes
+  livres que cabem 0 → 12–16 em todos os perfis; disponíveis listados =
+  aceitos; 0% aceito sobe em todos; verba de R$ 95 mil (Série C 20º) a
+  R$ 3,9 mi (Série A 1º). Numa temporada da Série C a verba vai a R$ 1,69 mi,
+  o razão fecha em todas as rodadas e o caixa total da CPU não muda.
+- Testes: novos test_economia_v7.js (13 fixtures), test_economia_v7_ponte.js,
+  test_v2_verba.js, verba.test.ts; 16 testes ajustados à regra nova; v2 236
+  testes + tsc + build; suíte completa 256/256 verde.
+- Riscos/decisões: (1) "Pedir orçamento à diretoria" ainda põe 3× o aumento
+  no caixa (cria dinheiro) — decidir se vira verba; (2) save longo segue
+  perto de 768 KB (762 KB; já era 765 KB antes); (3) CPU fechou menos
+  transferências numa temporada (13 × 19); (4) simulação de 10 temporadas
+  não feita (o teste sem navegador não passa da virada).
+
+⸻
+
 CONVERSA-SAIDA-001 — Na conversa, liberar o atleta para procurar outro clube
 
 Status: APROVADO (Murilo, 21/12/2026, "Aprovado"; v13.44.0).

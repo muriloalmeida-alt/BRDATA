@@ -206,6 +206,8 @@ const ROTEIRO = (seed) => `(async () => {
     rodar("window.BRDATA_MOTOR.partida.SUBST.ativa = false;", "subst");
     // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
     rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
+    // ECON-002: a cópia congelada é da economia v6 (a v7 tem teste próprio: test_economia_v7, test_economia_v7_ponte).
+    rodar("window.BRDATA_MOTOR.estado.LACUNAS.economiaV7 = false;", "economia-v7");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_jogo_antes.js");

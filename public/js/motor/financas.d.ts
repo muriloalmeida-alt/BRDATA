@@ -29,3 +29,9 @@ export function addLedgerEntry(ledger: LedgerEntry[] | null | undefined, entry: 
 // LACUNAS-001 (G7b): rescisão.
 export const RESCISAO: { fracao: number; minimoMeses: number };
 export function multaDeRescisao(p: any, seasonYear: number, mesesNestaTemporada?: number): { meses: number; valor: number };
+// ECON-002 (economia v7): razão da temporada.
+export interface Razao { temporada: number; saldoInicial: number; entradas: Record<string, number>; saidas: Record<string, number>; n?: number }
+export function novoRazao(temporada: number, saldoInicial: number): Razao;
+export function lancarNoRazao(razao: Razao | null | undefined, type: string, amount: number): Razao | null | undefined;
+export function saldoDoRazao(razao: Razao | null | undefined): number | null;
+export function conciliar(razao: Razao | null | undefined, caixa: number): number | null;

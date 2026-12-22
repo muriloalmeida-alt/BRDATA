@@ -66,6 +66,8 @@ const base = (id) => String(id).replace(/~\d+$/, "");
       if (c.id === String(C.clubId)) continue;
       for (const p of C.leagueSquads[c.id] || []) if (p.onLoanFromClubId == null) ids.add(base(p.id));
     }
+    // ECON-002: os agentes livres semeados na criação saíram dos clubes, mas seguem no Mercado.
+    for (const p of C.agentesLivres || []) ids.add(base(p.id));
     const vit = await P.vitrineDoMercado();
     if (vit) for (const c of vit.clubes) for (const p of vit.elencos[c.id] || []) ids.add(base(p.id));
     return { total: ids.size, info, vit };

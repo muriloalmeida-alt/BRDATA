@@ -68,3 +68,10 @@
 .ti-opt { width: 100%; text-align: left; }
 .ti-opt.is-on .row-title { color: var(--bd-gold); }
 .ti-stats { margin: 12px var(--bd-gutter) 0; }
+/* ECON-002: Verba da diretoria — opções da divisão (mesmo estado .is-on do pr-seg). */
+.vb-opts { display: flex; flex-direction: column; gap: 8px; }
+.vb-opt { width: 100%; text-align: left; min-height: 56px; border: 1px solid #a9aeb7; border-radius: var(--bd-radius-sm); background: #111a28; color: var(--bd-text); cursor: pointer; font: inherit; }
+.vb-opt.is-on { border-color: var(--bd-accent); background: rgba(180, 230, 75, .14); }
+.vb-opt.is-on .row-title { color: var(--bd-accent); }
+.vb-opt[aria-disabled] { opacity: .4; cursor: default; }
+.vb-opt:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }

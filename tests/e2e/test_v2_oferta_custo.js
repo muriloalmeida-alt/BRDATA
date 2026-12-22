@@ -81,7 +81,7 @@ const EVID = path.resolve(__dirname, "../../docs/economia/evidencias");
   await page.waitForTimeout(400);
   const depois = await noMotor(page, async ({ estado }) => (estado.carreiraAtual().pendingOffersOut || []).length);
   check("3) Sem caixa: o motivo concreto com o valor que falta, e enviar fica desativado:",
-    /caixa livre/i.test(bloqueio) && /R\$/.test(bloqueio) && desativado === "true" && depois === antes, JSON.stringify({ bloqueio, desativado, antes, depois }));
+    /caixa livre|abaixo da reserva/i.test(bloqueio) /* ECON-002 (v7): caixa abaixo da reserva barra antes */ && /R\$/.test(bloqueio) && desativado === "true" && depois === antes, JSON.stringify({ bloqueio, desativado, antes, depois }));
   await page.screenshot({ path: path.join(EVID, "oferta_bloqueada.png"), fullPage: true });
 
   // 4) Com caixa de novo, a proposta parcelada vai com entrada e meses.

@@ -32,7 +32,7 @@ import * as Vp from "./viradapais.js";
 import { classificar, opcoesDaLiga, rngDaChave } from "./desempate.js";
 import { buildLeagueSquad } from "./virada.js";
 const montarElencoCpu = buildLeagueSquad;
-import { viradaDoCaixaCpu, MIN_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD, MIN_LEAGUE_SQUAD_OTHER_DIVISION, MAX_LEAGUE_SQUAD_OTHER_DIVISION } from "./semana.js";
+import { viradaDoCaixaCpu, semearAgentesLivres, abrirRazao, MIN_LEAGUE_SQUAD, MAX_LEAGUE_SQUAD, MIN_LEAGUE_SQUAD_OTHER_DIVISION, MAX_LEAGUE_SQUAD_OTHER_DIVISION } from "./semana.js";
 import * as temporada from "./temporada.js";
 import * as tabela from "./tabela.js";
 import * as texto from "./texto.js";
@@ -1158,7 +1158,7 @@ export function ativarEconomiaV2(CAREER, indice) {
   // A ordem no país: o clube mais rico não paga menos pela mesma qualidade,
   // também entre as divisões (atleta de referência: o mediano da 1ª).
   E.ordemNoPais(estado.divisoesDoPais(CAREER), escalas, ligas, receitas);
-  CAREER.economia = { versao: E.VERSAO_ECONOMIA, escalas, ligas, clube: null };
+  CAREER.economia = { versao: estado.LACUNAS.economiaV7 ? E.VERSAO_ECONOMIA : 6, escalas, ligas, clube: null };
   // v5: receita e resultado anuais de cada clube (a avaliação da CPU).
   CAREER.economia.receitas = Object.fromEntries(Object.keys(receitas).map((id) => [id, [receitas[id], resultados[id]]]));
   CAREER.economia.salarios = {};
@@ -1176,6 +1176,8 @@ export function ativarEconomiaV2(CAREER, indice) {
     const pct = (ov) => { let i = 0; while (i < ovs.length && ovs[i] < ov) i++; return ovs.length ? i / ovs.length : 0; };
     CAREER.economia.salarios[liga] = E.faixasSalariais(todos.map(({ p, roster }) => ({ wage: p.wage, papel: E.papelSalarial(p, mercado.papelNoElenco(p, roster), pct(p.overall || 0)) })));
   }
+  // ECON-002 (v7, C5): agentes livres desde a criação (excedente da CPU).
+  if (E.economiaV7(CAREER)) semearAgentesLivres(CAREER, Object.keys(escalas));
   // Agentes livres: o nível e o formato da liga do técnico.
   const Lt = ligas[CAREER.competitionId];
   // v4: o valor pela última liga conhecida (o último clube); sem ela, a do técnico.
@@ -1196,6 +1198,8 @@ export function ativarEconomiaV2(CAREER, indice) {
     if (c && c.valorTemporada) c.valorTemporada = Math.round((c.valorTemporada * CAREER.economia.patrocinio) / 50000) * 50000;
     if (CAREER.sponsorProposals && CAREER.sponsorProposals[k]) CAREER.sponsorProposals[k].forEach((x) => { x.valorTemporada = Math.round((x.valorTemporada * CAREER.economia.patrocinio) / 50000) * 50000; });
   }
+  // ECON-002 (v7): o razão da temporada abre com o caixa inicial.
+  if (E.economiaV7(CAREER)) abrirRazao(CAREER);
   return true;
 }
 // Clube que entra no save depois da criação (aberto no mercado do mundo).

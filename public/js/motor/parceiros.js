@@ -44,7 +44,7 @@ export const PARCEIROS_CFG = {
   maxAvulsas: 2, temporadas: 2,
   // Reputação mínima do técnico para o clube aceitar: 1 divisão abaixo / 2 ou mais.
   reputacao: { 1: 50, 2: 30 },
-  zeroMax: 3, zeroIdade: 21,
+  zeroMax: 3, zeroIdade: 21, zeroIdadeV7: 23,
   // E4: empréstimos de jovens entre clubes do grupo (por par, por temporada; chance por semana de janela).
   cpuPorPar: 1, cpuChance: 0.35,
 };
@@ -195,9 +195,14 @@ export function avaliarEmprestimoZero(CAREER, clubId, p, duracao) {
   const papelLa = mercado.papelNoElenco(p, origem);
   const principal = (CAREER.squad || []).filter((x) => x.origin !== "base");
   const papelAqui = mercado.papelNoElenco(p, [...principal, p]);
-  if ((p.age || 30) > PARCEIROS_CFG.zeroIdade) return { decisao: "recusa", motivo: `a 0% o clube só empresta jovem de até ${PARCEIROS_CFG.zeroIdade} anos (ou a um parceiro).`, lado: "clube" };
+  // ECON-002 (v7): 0% para jovem de até 23 anos que seria titular OU rotação
+  // no seu time (antes: até 21 e só titular) — taxa zero acessível ao clube
+  // pequeno, com benefício esportivo plausível para quem cede (minutos).
+  const v7 = economia.economiaV7(CAREER);
+  const idadeMax = v7 ? PARCEIROS_CFG.zeroIdadeV7 : PARCEIROS_CFG.zeroIdade;
+  if ((p.age || 30) > idadeMax) return { decisao: "recusa", motivo: `a 0% o clube só empresta jovem de até ${idadeMax} anos (ou a um parceiro).`, lado: "clube" };
   if (papelLa !== "reserva") return { decisao: "recusa", motivo: "a 0% o clube só empresta quem é reserva lá.", lado: "clube" };
-  if (papelAqui !== "titular") return { decisao: "recusa", motivo: "a 0% o clube quer vê-lo jogando: ele não seria titular no seu time.", lado: "clube" };
+  if (papelAqui !== "titular" && !(v7 && papelAqui === "rotacao")) return { decisao: "recusa", motivo: v7 ? "a 0% o clube quer vê-lo jogando: ele seria reserva no seu time." : "a 0% o clube quer vê-lo jogando: ele não seria titular no seu time.", lado: "clube" };
   // A mesma avaliação de sempre, com 0% do salário; sem acordo, uma porcentagem.
   const av = mercado.avaliacaoEmprestimo(p, { duracao, pct: 0 }, { papelNaOrigem: papelLa, rosterOrigem: origem, papelNoDestino: papelAqui });
   if (av.decisao === "aceita") return av;

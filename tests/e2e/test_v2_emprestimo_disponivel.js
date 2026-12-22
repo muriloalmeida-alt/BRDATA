@@ -45,7 +45,9 @@ const { carreiraV2, noMotor, saveNoServidor, base } = require("./_v2_carreira");
       if (cid === String(C.clubId) || !M.mercado.precisaDeMinutos(p, sq)) return;
       lista.push({ clubId: cid, id: String(p.id), age: p.age, papel: M.mercado.papelNoElenco(p, [...meus, p]) });
     }));
-    return { n: lista.length, joga: lista.find((x) => x.papel !== "reserva"), reserva: lista.find((x) => x.papel === "reserva"), ids: lista.map((x) => x.id) };
+    // ECON-002 (v7): a lista "disponível" só traz quem jogaria no seu time (titular ou rotação).
+    const v7 = C.economia && C.economia.versao >= 7;
+    return { n: v7 ? lista.filter((x) => x.papel !== "reserva").length : lista.length, joga: lista.find((x) => x.papel !== "reserva"), reserva: lista.find((x) => x.papel === "reserva"), ids: lista.map((x) => x.id) };
   });
 
   // 1) Filtro.

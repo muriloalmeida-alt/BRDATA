@@ -115,7 +115,11 @@ export interface Career {
     versao: number;
     clube?: { receitaAnual?: number; tvMensal?: number; despesasMensais?: number; orcamentoTransferencias?: number; liga?: string } | null;
     orcamento?: { temporada: number; gasto?: number; vendas?: number };
+    // ECON-002 (economia v7): verba que a diretoria autorizou na temporada.
+    autorizacao?: { temporada: number; compras?: number; folhaMensal?: number };
   };
+  // ECON-002 (economia v7): razão da temporada (entradas/saídas por tipo).
+  razao?: { temporada: number; saldoInicial: number; entradas: Record<string, number>; saidas: Record<string, number>; n?: number };
   parcelasMensais?: { valor: number; meses: number; label: string; banco?: boolean }[];
   // FAVORITOS-001: ids dos jogadores favoritos (ausente = nenhum).
   favoritos?: string[];

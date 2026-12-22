@@ -491,7 +491,7 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
       if (av.decisao === "recusa") return { ok: false, motivo: "recusa", mensagem: `${av.lado === "jogador" ? abbreviateName(p.name) : teamById(clubId).name} recusou: ${av.motivo}` };
       if (av.decisao === "contra") return { ok: false, motivo: "contra", pctPedido: av.pctPedido, mensagem: av.motivo };
       const loanWage = Math.round((p.wage * (pct / 100)) / 100) * 100;
-      if (wageBillOf(CAREER.squad) + acordos.folhaDosAcordos(CAREER) + loanWage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Pegar esse jogador emprestado estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
+      if (!economia.economiaV7(CAREER) && wageBillOf(CAREER.squad) + acordos.folhaDosAcordos(CAREER) + loanWage > CAREER.finances.wageCap) return { ok: false, motivo: "teto", mensagem: `Pegar esse jogador emprestado estouraria o teto salarial (${fmtBRL(CAREER.finances.wageCap)}).` };
       if (v6) {
         // Taxa, a parte do salário e a obrigação de compra (com o salário cheio
         // depois dela) pela mesma avaliação de caixa, folha e projeção.
@@ -499,7 +499,7 @@ async function pegarEmprestadoAgora(clubId, playerId, duracao, percentual, claus
         const comp = opts.buyOption && opts.buyOption.mandatory ? [{ mes: mesesAteORetorno(CAREER, opts.returnRound), valor: opts.buyOption.value, salarioExtra: Math.max(0, p.wage - loanWage) }] : [];
         const e = estadoFinanceiroDoTecnico(CAREER);
         const cap = economia.avaliarOperacao(e, { taxa, salario: loanWage, compromissos: comp });
-        if (!cap.ok) return { ok: false, motivo: cap.motivo, mensagem: `Empréstimo bloqueado: ${cap.motivo === "fluxo" ? "o caixa ficaria negativo com a compra obrigatória" : cap.motivo === "folha" ? "o salário passa do espaço na folha" : cap.motivo === "caixa" ? "a taxa passa do caixa livre" : "passa do orçamento"} (faltam ${fmtBRL(cap.faltam)}).`, faltam: cap.faltam };
+        if (!cap.ok) return { ok: false, motivo: cap.motivo, mensagem: `Empréstimo bloqueado: ${cap.motivo === "fluxo" ? "o caixa ficaria negativo com a compra obrigatória" : cap.motivo === "folha" ? "o salário passa do espaço na folha" : cap.motivo === "caixa" ? "a taxa passa do caixa livre" : cap.motivo === "reserva" ? "o caixa está abaixo da reserva de 1 mês de despesas (a 0% de salário e sem taxa, passa)" : "a taxa passa do orçamento de transferências"} (faltam ${fmtBRL(cap.faltam)}).${cap.motivo === "folha" || cap.motivo === "orcamento" ? " Peça verba à diretoria em Finanças ou ofereça uma parte menor do salário." : ""}`, faltam: cap.faltam };
       }
       if (CAREER.squad.length + acordos.acordos(CAREER).length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-grande", mensagem: "Elenco já está muito grande — dispense ou negocie alguém antes." };
       if (fora) {
@@ -621,15 +621,24 @@ export const comandosGestao = {
         : (w.opensLabel ? `Janela fechada · ${w.opensLabel}` : w.opensAtRound ? `Janela fechada · reabre na rodada ${w.opensAtRound}` : "Janela fechada · próxima temporada");
       // FASE1-MER: "Pedir empréstimo" fica indisponível quando o clube de
       // origem recusaria mesmo pagando 100% do salário (avaliação nova).
-      const recusaEmprestimo = [];
+      // ECON-002 (v7): com o motivo de verdade (ex.: "precisa de minutos"), para a tela explicar.
+      const recusaEmprestimo = [], motivoRecusaEmprestimo = {};
       Object.entries(CAREER.leagueSquads || {}).forEach(([cid, sq]) => sq.forEach((p) => {
         const r = negociacao.avaliarPedidoDeEmprestimo(cid, p, "temporada", 100);
-        if (r.decisao === "recusa") recusaEmprestimo.push(String(p.id));
+        if (r.decisao === "recusa") { recusaEmprestimo.push(String(p.id)); if (r.motivo) motivoRecusaEmprestimo[String(p.id)] = r.motivo; }
       }));
       CAREER.squad.forEach((p) => { if (isLoanOutRefused(p)) recusaEmprestimo.push(String(p.id)); });
       // EMPRESTIMO-DISPONIVEL: quem cada clube da CPU põe para empréstimo.
       const disponiveisEmprestimo = [];
-      Object.values(CAREER.leagueSquads || {}).forEach((sq) => sq.forEach((p) => { if (mercado.precisaDeMinutos(p, sq)) disponiveisEmprestimo.push(String(p.id)); }));
+      // ECON-002 (v7): só quem o clube libera PARA VOCÊ — ele seria titular ou
+      // rotação no seu time (o clube só empresta para ele jogar).
+      const v7 = economia.economiaV7(CAREER);
+      const principalAqui = CAREER.squad.filter((x) => x.origin !== "base");
+      Object.values(CAREER.leagueSquads || {}).forEach((sq) => sq.forEach((p) => {
+        if (!mercado.precisaDeMinutos(p, sq)) return;
+        if (v7 && mercado.papelNoElenco(p, [...principalAqui, p]) === "reserva") return;
+        disponiveisEmprestimo.push(String(p.id));
+      }));
       // VENDA-DISPONIVEL: quem cada clube da CPU põe à venda, com os motivos
       // e a chance de vir (papel que ele teria no seu time; divisão do seu
       // clube igual ou acima da dele). A v2 ordena por chance e overall.
@@ -653,7 +662,7 @@ export const comandosGestao = {
         ok: true, janela: { aberta: !!w.open, texto, chegaEm: w.open ? null : acordos.quandoChega(CAREER), vagasAcordo: acordos.vagasDeAcordo(CAREER) }, multi: CAREER.marketScope === "multi", aVenda,
         clubes: marketTeamsPool().filter((t) => clubeNoMercado(CAREER, t.id)).map((t) => ({ id: String(t.id), nome: t.name, sigla: t.short || null, divisao: ligaDoClubeNoMercado(CAREER, t) })),
         desconto: CAREER.nextSigningDiscountPct || 0, parcelas: [1, 2, 3, 4], esperaRodadas: OFFER_WAIT_ROUNDS,
-        recusaEmprestimo, disponiveisEmprestimo,
+        recusaEmprestimo, motivoRecusaEmprestimo, disponiveisEmprestimo,
         // PARIDADE-CPU · E3, PR3: agentes livres (sem taxa, só o salário).
         agentesLivres: (CAREER.agentesLivres || []).map((p) => ({
           id: String(p.id), nome: p.name, grupo: p.group, idade: p.age, overall: p.overall, potencial: p.potential == null ? null : p.potential,
@@ -1108,21 +1117,57 @@ export const comandosGestao = {
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
       const last = CAREER.lastBoardRequestRound;
       const wait = last != null && CAREER.currentRound - last < BOARD_REQUEST_COOLDOWN ? BOARD_REQUEST_COOLDOWN - (CAREER.currentRound - last) : 0;
-      return { ok: true, espera: wait, decisao: CAREER.boardDecision || null, teto: CAREER.finances.wageCap, caixa: CAREER.finances.cash, intervalo: BOARD_REQUEST_COOLDOWN };
+      return { ok: true, espera: wait, decisao: CAREER.boardDecision || null, teto: CAREER.finances.wageCap, caixa: CAREER.finances.cash, intervalo: BOARD_REQUEST_COOLDOWN, ...(economia.economiaV7(CAREER) ? { v7: true } : {}) };
+    },
+    // ECON-002 (v7): verba da diretoria. Os recursos livres dos próximos 12
+    // meses (o pior caixa projetado com a folha no teto e o orçamento todo
+    // gasto, menos a reserva) são autorizados entre compras e folha. O caixa
+    // não muda no ato; a parte da folha vira teto mensal (÷ 12) até a virada.
+    verbaDaDiretoria() {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (!economia.economiaV7(CAREER)) return { ok: false, motivo: "sem-economia-v7" };
+      const e = estadoFinanceiroDoTecnico(CAREER);
+      const env = economia.envelopes(e);
+      const a = CAREER.economia.autorizacao && CAREER.economia.autorizacao.temporada === CAREER.seasonYear ? CAREER.economia.autorizacao : null;
+      return { ok: true, livres: economia.recursosLivres(e), caixa: CAREER.finances.cash, reserva: Math.round(env.reserva), teto: e.teto, folha: e.folha,
+        espacoFolha: Math.round(env.folha), orcamento: Number.isFinite(env.orcamento) ? Math.round(env.orcamento) : null,
+        autorizado: a ? { compras: a.compras || 0, folhaMensal: a.folhaMensal || 0 } : { compras: 0, folhaMensal: 0 },
+        partes: economia.POLITICA.partesFolha, horizonte: economia.POLITICA.horizonte,
+        previas: economia.POLITICA.partesFolha.map((p) => economia.redistribuicao(e, p)) };
+    },
+    async redistribuirVerba(pctFolha) {
+      const CAREER = carreiraAtual();
+      if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (!economia.economiaV7(CAREER)) return { ok: false, motivo: "sem-economia-v7" };
+      const p = Number(pctFolha);
+      if (!economia.POLITICA.partesFolha.includes(p)) return { ok: false, motivo: "opcao-invalida" };
+      const r = economia.redistribuicao(estadoFinanceiroDoTecnico(CAREER), p);
+      if (r.livres <= 0 || (r.compras <= 0 && r.folhaMensal <= 0)) return { ok: false, motivo: "sem-recursos", mensagem: "A diretoria não tem recursos livres para autorizar agora: o caixa projetado dos próximos 12 meses, com a folha no teto e o orçamento todo gasto, não passa da reserva." };
+      const a = CAREER.economia.autorizacao && CAREER.economia.autorizacao.temporada === CAREER.seasonYear ? CAREER.economia.autorizacao : { temporada: CAREER.seasonYear, compras: 0, folhaMensal: 0 };
+      a.compras = (a.compras || 0) + r.compras; a.folhaMensal = (a.folhaMensal || 0) + r.folhaMensal;
+      CAREER.economia.autorizacao = a;
+      CAREER.finances.wageCap += r.folhaMensal;
+      registro.pushNotification("financas", `A diretoria autorizou ${fmtBRL(r.compras)} para contratações e ${fmtBRL(r.folhaMensal)}/mês a mais na folha até o fim da temporada. O caixa não mudou.`);
+      const g = await ambiente.gravar();
+      return g.ok ? { ok: true, ...r, teto: CAREER.finances.wageCap, autorizado: { compras: a.compras, folhaMensal: a.folhaMensal } } : g;
     },
     // TETO-CAIXA (15/11): aumentar o teto com o caixa (12×) ou devolver o
-    // que foi reservado na temporada (financas.wageCapTrade).
+    // que foi reservado na temporada (financas.wageCapTrade). Na economia v7
+    // não existe mais (cobrava os salários duas vezes): a verba da diretoria
+    // (verbaDaDiretoria/redistribuirVerba) faz o papel, sem tirar caixa.
     tetoSalarial() {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
       const f = CAREER.finances;
       const atual = { wageCap: f.wageCap, bill: wageBillOf(CAREER.squad), cash: f.cash, bought: f.wageCapBought || 0 };
       return { ok: true, teto: atual.wageCap, folha: atual.bill, caixa: atual.cash, reservado: atual.bought, caixaMinimo: atual.bill,
-        multiplicador: financas.WAGE_CAP_CASH_MULT, passo: financas.WAGE_CAP_STEP, ...financas.wageCapTradeLimits(atual) };
+        multiplicador: financas.WAGE_CAP_CASH_MULT, passo: financas.WAGE_CAP_STEP, ...financas.wageCapTradeLimits(atual), ...(economia.economiaV7(CAREER) ? { v7: true } : {}) };
     },
     async ajustarTeto(delta) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
+      if (economia.economiaV7(CAREER)) return { ok: false, motivo: "use-verba", mensagem: "Agora o teto sobe pela verba da diretoria (Finanças → Verba da diretoria), sem tirar dinheiro do caixa." };
       const f = CAREER.finances;
       const r = financas.wageCapTrade({ wageCap: f.wageCap, bill: wageBillOf(CAREER.squad), cash: f.cash, bought: f.wageCapBought || 0 }, Number(delta));
       if (!r.ok) {
@@ -1161,7 +1206,7 @@ export const comandosGestao = {
     async contratarEmprestimoBancario(valor, meses) {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
-      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
+      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, razao: CAREER.razao ? JSON.parse(JSON.stringify(CAREER.razao)) : CAREER.razao, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
       const r = banco.contratar(CAREER, wageBillOf(CAREER.squad), valor, meses, { calendario: calendarOn() });
       if (!r.ok) {
         const mensagem = r.motivo === "valor-invalido" ? `Escolha um valor entre ${fmtBRL(r.minimo)} e ${fmtBRL(r.maximo)}, em passos de ${fmtBRL(banco.BANCO_CFG.passo)}.`
@@ -1178,7 +1223,7 @@ export const comandosGestao = {
       const g = await ambiente.gravar();
       if (!g.ok) {
         CAREER.finances.cash = antes.cash; CAREER.emprestimoBancario = antes.e; CAREER.parcelasMensais = antes.parcelas;
-        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.notifications = antes.notif;
+        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.razao = antes.razao; CAREER.notifications = antes.notif;
         return g;
       }
       return { ok: true, valor: e.valor, parcela: e.parcela, meses: e.meses, taxa: e.taxa, total: r.total, juros: r.juros, caixa: CAREER.finances.cash };
@@ -1186,7 +1231,7 @@ export const comandosGestao = {
     async quitarEmprestimoBancario() {
       const CAREER = carreiraAtual();
       if (!CAREER) return { ok: false, motivo: "sem-carreira" };
-      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
+      const antes = { cash: CAREER.finances.cash, e: CAREER.emprestimoBancario, parcelas: CAREER.parcelasMensais, news: CAREER.newsFeed, ledger: CAREER.financeLedger, razao: CAREER.razao ? JSON.parse(JSON.stringify(CAREER.razao)) : CAREER.razao, notif: CAREER.notifications ? [...CAREER.notifications] : CAREER.notifications };
       const r = banco.quitar(CAREER);
       if (!r.ok) return { ok: false, motivo: r.motivo, mensagem: "O clube não tem empréstimo bancário." };
       const nome = (estado.timePorId(CAREER.clubId) || {}).name || "O clube";
@@ -1196,7 +1241,7 @@ export const comandosGestao = {
       const g = await ambiente.gravar();
       if (!g.ok) {
         CAREER.finances.cash = antes.cash; CAREER.emprestimoBancario = antes.e; CAREER.parcelasMensais = antes.parcelas;
-        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.notifications = antes.notif;
+        CAREER.newsFeed = antes.news; CAREER.financeLedger = antes.ledger; CAREER.razao = antes.razao; CAREER.notifications = antes.notif;
         return g;
       }
       return { ok: true, valor: r.valor, economia: r.economia, caixa: CAREER.finances.cash };

@@ -604,7 +604,9 @@ export function acceptListingOffer(listingId, offerId) {
   CAREER.lineup.starters = CAREER.lineup.starters.map((x) => (x === p.id ? null : x));
   CAREER.lineup.bench = CAREER.lineup.bench.filter((x) => x !== p.id);
   CAREER.finances.cash += firstPayment;
-  registrarGastoNaTemporada(CAREER, offer.value, "vendas"); // MERCADO-001 (v5): a venda repõe o orçamento
+  // MERCADO-001 (v5): a venda repõe o orçamento. ECON-002 (v7): só o recebido
+  // (a 1ª parcela agora; as outras em processPendingReceivables).
+  registrarGastoNaTemporada(CAREER, economia.economiaV7(CAREER) ? firstPayment : offer.value, "vendas");
   // MERCADO-001 (v6): o percentual de revenda sai deste recebimento e de cada parcela.
   const revenda = p.revenda || null;
   if (revenda) { pagarRevenda(CAREER, revenda, firstPayment, `venda de ${p.name}`); delete p.revenda; }
@@ -779,12 +781,15 @@ export function contratarAgenteLivre(id) {
   const p = lista[i];
   const salario = salarioDoAgenteLivre(p);
   if (CAREER.squad.length >= MAX_PRINCIPAL + 20) return { ok: false, motivo: "elenco-cheio", texto: "Seu elenco está grande demais agora." };
-  if (wageBillOf(CAREER.squad) + salario > CAREER.finances.wageCap) return { ok: false, motivo: "teto", texto: `O salário dele (${fmtBRL(salario)}) estouraria o teto salarial.` };
+  // ECON-002 (v7): uma checagem de teto só (a da avaliação, com os compromissos).
+  const v7 = economia.economiaV7(CAREER);
+  if (!v7 && wageBillOf(CAREER.squad) + salario > CAREER.finances.wageCap) return { ok: false, motivo: "teto", texto: `O salário dele (${fmtBRL(salario)}) estouraria o teto salarial.` };
   // v6: taxa zero ao clube anterior; luvas e comissão do agente, pela mesma
-  // avaliação de caixa e folha.
+  // avaliação de caixa e folha. v7: luvas e comissão saem do caixa, não do
+  // orçamento de transferências (taxa zero consome zero dele).
   const custos = economia.economiaV6(CAREER) ? economia.custosDoLivre(salario) : null;
   if (custos) {
-    const cap = capacidadeDoTecnico(custos.luvas + custos.comissao, 1, salario);
+    const cap = v7 ? capacidadeDoTecnico(0, 1, salario, null, custos.luvas + custos.comissao) : capacidadeDoTecnico(custos.luvas + custos.comissao, 1, salario);
     if (cap && !cap.ok) return { ok: false, motivo: cap.motivo, texto: cap.mensagem };
   }
   lista.splice(i, 1);

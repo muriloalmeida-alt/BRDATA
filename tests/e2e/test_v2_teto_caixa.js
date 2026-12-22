@@ -38,6 +38,10 @@ const { carreiraV2, noMotor, saveNoServidor, globaisDoMotor, base } = require(".
     await page.waitForSelector("#tc-v", { timeout: 30000 });
   };
 
+  // ECON-002: na economia v7 (carreira nova) o teto com o caixa não existe mais
+  // (cobrava salário 2×; ver test_v2_verba). Ele segue nas carreiras de antes
+  // da v6: a carreira do teste vira uma delas (a v6 migra para a v7 ao abrir).
+  await noMotor(page, (M) => { M.CAREER.economia.versao = 5; delete M.CAREER.razao; return M.persistir(); });
   // 1) Pelas Finanças.
   await page.goto(base + "/financas", { waitUntil: "domcontentloaded" });
   await page.locator("a.row", { hasText: "Ajustar teto com o caixa" }).click();

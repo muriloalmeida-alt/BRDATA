@@ -25,7 +25,7 @@ import { Crest, Jersey } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { IconCheck, IconChevron, IconStar } from "../ui/icons.tsx";
 import { FavStar } from "../ui/favstar.tsx";
-import { isPartner, zeroLoansUsed, ZERO_LOAN_AGE, ZERO_LOAN_MAX } from "../domain/partners.ts";
+import { isPartner, zeroLoanRule, zeroLoansUsed, ZERO_LOAN_MAX } from "../domain/partners.ts";
 import { BASE, Link, goBackTo, navigate } from "../ui/router.tsx";
 import { Head, Loading, errText, useRead } from "./Tactics.tsx";
 import { POSICOES_LINHA, positionLabel } from "../domain/positions.ts";
@@ -516,6 +516,7 @@ export function Propose({ career, clubId, id, onChanged }: { career: Career; clu
             <p className="wk-note">{cost.detalheTotal}.</p>
             {cost.espacos.length > 0 && <Rows rows={cost.espacos.map((e) => ({ label: e.label, value: `${moneyShort(e.antes)} → ${moneyShort(Math.max(0, e.depois))}`, tone: e.depois < 0 ? "neg" as const : undefined }))} />}
             {cost.bloqueio && <p className="inline-error mk-block" role="alert">{cost.bloqueio.texto}</p>}
+            {cost.risco && <p className="mk-hint is-neg mk-risk">{cost.risco}</p>}
           </section>
         )}
         {pv && !cost && (
@@ -1038,7 +1039,7 @@ export function Loan({ career, clubId, id, onChanged }: { career: Career; clubId
           {incoming && <>
             <Seg id="ln-p" label="Percentual do salário que você paga" value={pct} opts={[[0, "0%"], [50, "50%"], [75, "75%"], [100, "100%"]]} onChange={setPct} />
             <p className="mk-hint">{pct === 0 ? "Você não paga salário: o clube de origem paga tudo, e não há taxa de empréstimo." : `Você paga ${moneyShort(loanWage(p.wage || 0, pct))} por mês.`}</p>
-            {pct === 0 && <p className="mk-hint mk-zero">{partner ? "Clube parceiro: o empréstimo a 0% é aceito." : `A 0% o clube só empresta jovem de até ${ZERO_LOAN_AGE} anos que é reserva lá e seria titular no seu time; ele ainda pode pedir uma porcentagem.`} Você tem {zeroUsed} de {ZERO_LOAN_MAX} emprestados a 0%.</p>}
+            {pct === 0 && <p className="mk-hint mk-zero">{partner ? "Clube parceiro: o empréstimo a 0% é aceito." : zeroLoanRule(career)} Você tem {zeroUsed} de {ZERO_LOAN_MAX} emprestados a 0%.</p>}
             {available && <p className="mk-hint">Disponível para empréstimo: o clube libera a partir de 50% do salário, se ele for titular ou rotação no seu time.</p>}
           </>}
           <Seg id="ln-c" label="Cláusula de compra ao fim do empréstimo" value={clause} opts={[["nenhuma", "Nenhuma"], ["opcional", "Opcional"], ["obrigatoria", "Obrigatória"]]} onChange={setClause} />
