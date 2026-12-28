@@ -30,7 +30,8 @@ relatório e a sua aprovação.
 
 ECON-003 — "Pedir mais orçamento" vira verba da diretoria (economia v7)
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo: "Virar
+Status: REVISÃO DO PM NECESSÁRIA (28/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo: "Virar
 verba". Veio do risco 1 da ECON-002.
 Especificação (chapéu PM):
 - Na economia v7, quando a diretoria aprova o pedido:
@@ -51,6 +52,30 @@ Especificação (chapéu PM):
   rodadas segue.
 - Testes: `test_board.js` passo 1 (v7: caixa igual, verba +3×, sem
   lançamento) e um caso v6 sem navegador; `test_economia_v7`.
+Relatório da implementação:
+- Motor (clube.js, `boardRequest`): na economia v7, um pedido aprovado
+  soma o aumento ao teto e a `autorizacao.folhaMensal`, e soma 3× o aumento
+  a `autorizacao.compras`. Nada entra no caixa e o extrato não ganha
+  lançamento. A resposta diz "verba para contratações +Y (o caixa não muda)".
+  Na v6 e antes, segue como era. A regra de aprovar ou negar não mudou.
+- A verba soma com a da tela Verba da diretoria e vale até a virada, como
+  ela. O orçamento de transferências de Finanças já conta essa verba
+  (`autorizadoCompras`).
+- Ponte (`pedirOrcamento`): devolve `aporte: 0` e `verbaCompras` na v7.
+- v2 (Diretoria → Orçamento da diretoria): a resposta aprovada mostra
+  "Teto salarial" e "Verba para contratações", e avisa que o caixa não muda.
+- Saves: nada novo. Usa a `economia.autorizacao` da ECON-002.
+- Testes: `test_board.js` passo 1 reescrito (v7: caixa e extrato iguais,
+  verba +3× e folha +1× o aumento, tela com a verba) e passo 6 novo (v6:
+  caixa +3×, com lançamento). Rodei também test_board_goals,
+  test_economia_v7_ponte, test_v2_verba e test_v2_jogos_mais, além de
+  tsc, 236 testes da v2 e o build.
+- Risco: o aumento do teto continua sendo uma porcentagem do teto atual
+  (30–70% na briga pelo título ou contra o rebaixamento). Pedidos seguidos,
+  a cada 4 rodadas, fazem o teto crescer bastante. A verba não cria
+  dinheiro, porque cada contratação passa pelo caixa e pela reserva, mas o
+  teto alto deixa a folha subir até onde o caixa aguenta. A regra de
+  aprovação é a mesma de antes, e isso fica para a ECON-004 medir.
 
 ⸻
 
