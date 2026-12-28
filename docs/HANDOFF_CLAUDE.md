@@ -70,6 +70,12 @@ Relatório da implementação:
   caixa +3×, com lançamento). Rodei também test_board_goals,
   test_economia_v7_ponte, test_v2_verba e test_v2_jogos_mais, além de
   tsc, 236 testes da v2 e o build.
+- Suíte completa: 255/256. A falha foi o `test_v2_subst_obrigatoria`, a
+  mesma do CI do PR #231. Causa: o teste esperava 1 e depois 2
+  substituições em valor absoluto. Quando uma lesão de verdade acontece
+  antes dos 15', a troca já gasta uma substituição antes do teste começar.
+  Corrigido no teste, que agora conta a partir do número que encontra.
+  Passou 3 vezes seguidas. O jogo não tem defeito aqui.
 - Risco: o aumento do teto continua sendo uma porcentagem do teto atual
   (30–70% na briga pelo título ou contra o rebaixamento). Pedidos seguidos,
   a cada 4 rodadas, fazem o teto crescer bastante. A verba não cria
