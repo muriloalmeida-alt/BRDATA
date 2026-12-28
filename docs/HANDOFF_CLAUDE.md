@@ -15,6 +15,85 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+Decisões do Murilo (28/12/2026) sobre os pontos em aberto. Ele respondeu
+às perguntas sobre os itens deixados pelos relatórios aprovados:
+- "Pedir mais orçamento": virar verba → ECON-003.
+- Riscos: só a simulação de 10 temporadas vira demanda agora → ECON-004.
+  O tamanho do save e o elenco esvaziado (PRE-09) ficam para depois.
+- Ajustes: resumo da semana no domingo, coletiva em 1 toque, posição na
+  substituição e resumo da notícia → AJUSTES-007 (a até d).
+- Sair da conta: com confirmação → AJUSTES-007 (e).
+Ordem de entrega: ECON-003, AJUSTES-007, ECON-004. Cada uma tem o seu
+relatório e a sua aprovação.
+
+⸻
+
+ECON-003 — "Pedir mais orçamento" vira verba da diretoria (economia v7)
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo: "Virar
+verba". Veio do risco 1 da ECON-002.
+Especificação (chapéu PM):
+- Na economia v7, quando a diretoria aprova o pedido:
+  - o teto salarial sobe pelo mesmo aumento de hoje;
+  - o que hoje entra no caixa (3× o aumento) vira verba autorizada para
+    contratações nesta temporada (`economia.autorizacao.compras`);
+  - o aumento do teto entra em `autorizacao.folhaMensal`;
+  - o caixa não muda, e nenhum lançamento "diretoria" vai para o extrato.
+- A regra de aprovar ou negar continua como está: posição na tabela,
+  sorteio e espera de 4 rodadas.
+- Carreiras de antes da v7 seguem como estão, com o dinheiro entrando no caixa.
+- Tela (Diretoria → Orçamento da diretoria): a resposta aprovada mostra
+  "Teto salarial +X" e "Verba para contratações +Y", e avisa que o caixa
+  não muda. O texto da resposta no motor diz o mesmo.
+- A ponte devolve `aporte: 0` e `verbaCompras` na v7.
+- Anti-exploit: a verba não cria dinheiro, porque toda compra continua
+  passando pela avaliação (caixa, reserva e projeção). A espera de 4
+  rodadas segue.
+- Testes: `test_board.js` passo 1 (v7: caixa igual, verba +3×, sem
+  lançamento) e um caso v6 sem navegador; `test_economia_v7`.
+
+⸻
+
+AJUSTES-007 — Pontos em aberto de telas e notícias
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
+28/12/2026.
+(a) Resumo da semana no domingo (TL-117): o domingo traz de volta a tela
+    /semana como resumo da semana que fecha (jogos, resultados, treino,
+    moral, finanças e notícias da semana). Ela abre pela Home no domingo e
+    vale também para quem já está no domingo, em save antigo.
+(b) Coletiva em 1 toque (TL-032): escolher a resposta já avança; o efeito
+    da resposta aparece como aviso na etapa seguinte do pós-jogo.
+(c) Posição na substituição: a tela de substituição durante a partida
+    mostra a posição específica de cada atleta (LD, VOL, CA…) no lugar do
+    setor. A ponte da partida passa a mandar a posição.
+(d) Resumo da notícia: o motor guarda um resumo curto e real de cada
+    notícia, montado com os dados do fato. A notícia aberta mostra esse
+    resumo; as notícias antigas, sem resumo, seguem como hoje.
+(e) Sair da conta (TL-018): "Sair" abre a folha "Sair da conta?", com
+    Sair e Cancelar.
+
+⸻
+
+ECON-004 — Simulação de 10 temporadas da economia v7
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:
+"Simulação de 10 temporadas". Veio dos riscos 4 e 5 da ECON-002.
+- Medir, em 10 temporadas seguidas sem o técnico mexer, para clubes das
+  Séries A, B e C:
+  - caixa total do mundo;
+  - folha da CPU;
+  - transferências da CPU por temporada;
+  - verba;
+  - agentes livres;
+  - tamanho do save;
+  - conciliação do razão.
+- Para isso, fazer o teste sem navegador passar da virada de temporada.
+- Se houver inflação, ou se a CPU parar de negociar, propor uma
+  recalibração em números, sem mexer antes da aprovação.
+
+⸻
+
 ECON-002 — Revisão estrutural do motor econômico (mercado acessível a todos os perfis)
 
 Status: APROVADO (Murilo, 22/12/2026, "Aprovado"; v13.45.0).
