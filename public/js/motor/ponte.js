@@ -1110,7 +1110,7 @@ export const comandosGestao = {
       const r = boardRequest();
       if (!r.ok) return { ok: false, motivo: r.motivo, espera: r.wait, mensagem: r.texto };
       const g = await ambiente.gravar();
-      return g.ok ? { ok: true, aprovado: r.approved, aumentoTeto: r.raise, aporte: r.cashBoost, motivoTexto: r.reason, posicao: r.pos } : g;
+      return g.ok ? { ok: true, aprovado: r.approved, aumentoTeto: r.raise, aporte: r.cashBoost, motivoTexto: r.reason, posicao: r.pos, ...(r.verbaCompras != null ? { verbaCompras: r.verbaCompras } : {}) } : g;
     },
     orcamento() {
       const CAREER = carreiraAtual();

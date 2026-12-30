@@ -158,6 +158,20 @@ export function boardRequest() {
   }
   const result = evaluateBoardRequest();
   CAREER.lastBoardRequestRound = CAREER.currentRound;
+  if (result.approved && economia.economiaV7(CAREER)) {
+    // ECON-003: na economia v7 a diretoria não cria dinheiro. O que entrava
+    // no caixa (3× o aumento) vira verba autorizada para contratações nesta
+    // temporada, e o aumento do teto entra na verba da folha. O caixa não muda.
+    const verbaCompras = result.cashBoost;
+    const a = CAREER.economia.autorizacao && CAREER.economia.autorizacao.temporada === CAREER.seasonYear
+      ? CAREER.economia.autorizacao : { temporada: CAREER.seasonYear, compras: 0, folhaMensal: 0 };
+    a.compras = (a.compras || 0) + verbaCompras;
+    a.folhaMensal = (a.folhaMensal || 0) + result.raise;
+    CAREER.economia.autorizacao = a;
+    CAREER.finances.wageCap += result.raise;
+    CAREER.boardDecision = `✅ ${result.reason} Teto salarial +${fmtBRLShort(result.raise)}, verba para contratações +${fmtBRLShort(verbaCompras)} (o caixa não muda).`;
+    return { ok: true, ...result, cashBoost: 0, verbaCompras };
+  }
   if (result.approved) {
     CAREER.finances.wageCap += result.raise;
     CAREER.finances.cash += result.cashBoost;

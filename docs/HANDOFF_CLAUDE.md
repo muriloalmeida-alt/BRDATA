@@ -30,7 +30,8 @@ relatório e a sua aprovação.
 
 ECON-003 — "Pedir mais orçamento" vira verba da diretoria (economia v7)
 
-Status: REVISÃO DO PM NECESSÁRIA (28/12/2026).
+Status: APROVADO (Murilo, 30/12/2026, "Aprovado"; v13.46.0).
+Antes: REVISÃO DO PM NECESSÁRIA (28/12/2026).
 Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo: "Virar
 verba". Veio do risco 1 da ECON-002.
 Especificação (chapéu PM):

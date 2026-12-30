@@ -2,15 +2,17 @@
 // dois testes sem verificação (test_board e test_board_deny só imprimiam);
 // agora as mesmas situações viram verificações, pela tela da v2
 // ("Peça reforço.", /diretoria/orcamento) e pelo motor na página da v2:
-//  1) Na briga pelo título (1º), o pedido pela tela é aprovado: teto e caixa
-//     sobem (caixa = 3 × aumento do teto), lançamento "diretoria" no extrato
-//     e a resposta aparece na tela.
+//  1) Na briga pelo título (1º), o pedido pela tela é aprovado. Economia v7
+//     (ECON-003): o teto sobe, a verba para contratações sobe 3 × o aumento,
+//     o caixa e o extrato não mudam e a tela mostra a verba.
 //  2) Logo depois, a tela mostra a espera ("pode pedir de novo em 4
 //     rodadas") e o botão fica inativo; o motor recusa com "espera".
 //  3) Meio da tabela (10º): com o sorteio fora dos 15%, a diretoria nega e
 //     nada muda no caixa nem no teto (o test_board_deny forçava o 10º e
 //     só imprimia o resultado de 5 pedidos).
 //  4) Zona de rebaixamento: aprovado sempre (com qualquer sorteio).
+//  6) Carreira de antes da v7 (economia v6): o aprovado segue pondo 3 × o
+//     aumento no caixa, com lançamento "diretoria" no extrato.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
 const { newCareer, noMotor, base } = require("./_v2_carreira");
@@ -35,18 +37,20 @@ const { newCareer, noMotor, base } = require("./_v2_carreira");
 
   // 1) Briga pelo título, pela tela.
   await posicao(1);
-  const antes = await noMotor(page, ({ CAREER }) => ({ cap: CAREER.finances.wageCap, cash: CAREER.finances.cash, ledger: (CAREER.financeLedger || []).length }));
+  const antes = await noMotor(page, ({ CAREER }) => ({ cap: CAREER.finances.wageCap, cash: CAREER.finances.cash, ledger: (CAREER.financeLedger || []).length, v7: CAREER.economia.versao >= 7, verba: { compras: 0, folhaMensal: 0, ...(CAREER.economia.autorizacao && CAREER.economia.autorizacao.temporada === CAREER.seasonYear ? CAREER.economia.autorizacao : {}) } }));
   await page.goto(base + "/diretoria/orcamento", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (document.querySelector("h1") || {}).textContent === "Orçamento da diretoria", null, { timeout: 30000 });
   await page.click(".cal-foot .cta");
   await page.waitForFunction(() => /Pedido aprovado\.|Pedido negado\./.test((document.querySelector("h1") || {}).textContent || ""), null, { timeout: 20000 });
   const tela1 = await page.evaluate(() => ({ h1: document.querySelector("h1").textContent, texto: document.body.innerText }));
-  const depois = await noMotor(page, ({ CAREER }) => ({ cap: CAREER.finances.wageCap, cash: CAREER.finances.cash, ultimo: (CAREER.financeLedger || [])[0] || null, ledger: (CAREER.financeLedger || []).length, decisao: CAREER.boardDecision, last: CAREER.lastBoardRequestRound, round: CAREER.currentRound }));
+  const depois = await noMotor(page, ({ CAREER }) => ({ cap: CAREER.finances.wageCap, cash: CAREER.finances.cash, ledger: (CAREER.financeLedger || []).length, decisao: CAREER.boardDecision, last: CAREER.lastBoardRequestRound, round: CAREER.currentRound, verba: { compras: 0, folhaMensal: 0, ...(CAREER.economia.autorizacao && CAREER.economia.autorizacao.temporada === CAREER.seasonYear ? CAREER.economia.autorizacao : {}) } }));
   const aumento = depois.cap - antes.cap;
-  check("1) Briga pelo título (1º): pedido pela tela aprovado; teto e caixa sobem (caixa = 3 × aumento), lançamento da diretoria no extrato e a resposta na tela:",
-    tela1.h1 === "Pedido aprovado." && aumento > 0 && depois.cash - antes.cash === aumento * 3 && (depois.ledger === antes.ledger + 1 || depois.ledger === 60)
-      && depois.ultimo && depois.ultimo.type === "diretoria" && /^✅/.test(depois.decisao) && /briga pelo título/.test(tela1.texto) && depois.last === depois.round,
-    JSON.stringify({ h1: tela1.h1, aumento, caixa: depois.cash - antes.cash, ultimo: depois.ultimo }));
+  check("1) Briga pelo título (1º), economia v7: pedido pela tela aprovado; o teto sobe, a verba para contratações sobe 3 × o aumento, o caixa e o extrato não mudam e a tela mostra a verba:",
+    antes.v7 && tela1.h1 === "Pedido aprovado." && aumento > 0 && depois.cash === antes.cash && depois.ledger === antes.ledger
+      && depois.verba.compras - antes.verba.compras === aumento * 3 && depois.verba.folhaMensal - antes.verba.folhaMensal === aumento
+      && /Verba para contratações/.test(tela1.texto) && /O caixa não muda/.test(tela1.texto) && !/\nCaixa\n\+/.test(tela1.texto)
+      && /^✅/.test(depois.decisao) && /o caixa não muda/.test(depois.decisao) && /briga pelo título/.test(tela1.texto) && depois.last === depois.round,
+    JSON.stringify({ h1: tela1.h1, aumento, caixa: depois.cash - antes.cash, verba: [antes.verba, depois.verba], decisao: depois.decisao }));
 
   // 2) Espera: tela e motor.
   await page.goto(base + "/diretoria/orcamento", { waitUntil: "domcontentloaded" });
@@ -78,6 +82,22 @@ const { newCareer, noMotor, base } = require("./_v2_carreira");
     try { return await ponte.pedirOrcamento(); } finally { Math.random = rnd; }
   });
   check("4) Zona de rebaixamento (19º): aprovado mesmo com o sorteio no máximo, com aumento do teto:", r4.ok && r4.aprovado === true && r4.posicao === 19 && r4.aumentoTeto > 0, JSON.stringify(r4));
+
+  // 6) Carreira de antes da v7: o dinheiro segue entrando no caixa.
+  await posicao(1);
+  const r6 = await noMotor(page, async ({ CAREER, ponte }) => {
+    CAREER.economia.versao = 6;
+    const antes = { cap: CAREER.finances.wageCap, cash: CAREER.finances.cash };
+    const rnd = Math.random; Math.random = () => 0.5;
+    try {
+      const r = await ponte.pedirOrcamento();
+      return { r, antes, depois: { cap: CAREER.finances.wageCap, cash: CAREER.finances.cash }, ultimo: (CAREER.financeLedger || [])[0] || null };
+    } finally { Math.random = rnd; CAREER.economia.versao = 7; }
+  });
+  check("6) Economia v6: o aprovado põe 3 × o aumento no caixa, com lançamento 'diretoria' no extrato:",
+    r6.r.ok && r6.r.aprovado && r6.r.verbaCompras === undefined && r6.depois.cap - r6.antes.cap === r6.r.aumentoTeto && r6.depois.cash - r6.antes.cash === r6.r.aumentoTeto * 3
+      && r6.ultimo && r6.ultimo.type === "diretoria",
+    JSON.stringify(r6));
 
   check("5) Sem erro na página:", erros.length === 0, JSON.stringify(erros.slice(0, 3)));
   await browser.close();

@@ -524,7 +524,7 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
   const load = useCallback(() => MoreGateway.budget(), []);
   const [data, reload] = useRead<{ espera: number; decisao: string | null; teto: number; caixa: number; intervalo: number; v7?: boolean }>(load);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<null | { aprovado: boolean; aumentoTeto: number; aporte: number; motivoTexto: string }>(null);
+  const [res, setRes] = useState<null | { aprovado: boolean; aumentoTeto: number; aporte: number; verbaCompras?: number; motivoTexto: string }>(null);
   const [err, setErr] = useState<string | null>(null);
   const back = `${BASE}/diretoria`;
   const ask = async () => {
@@ -546,7 +546,10 @@ export function BudgetScreen({ onChanged }: { onChanged: () => Promise<void> | v
           {res && (
             <section className="wk-sec" aria-labelledby="or-r"><h2 className="kicker-caps" id="or-r">Resposta</h2>
               <p className="wk-note cl-lead">{res.motivoTexto}</p>
-              {res.aprovado && <Rows rows={[{ label: "Teto salarial", value: `+${moneyShort(res.aumentoTeto)}` }, { label: "Caixa", value: `+${moneyShort(res.aporte)}`, tone: "pos" }]} />}
+              {res.aprovado && (res.verbaCompras != null
+                ? <><Rows rows={[{ label: "Teto salarial", value: `+${moneyShort(res.aumentoTeto)}` }, { label: "Verba para contratações", value: `+${moneyShort(res.verbaCompras)}`, tone: "pos" }]} />
+                  <p className="wk-note" id="or-v7">A diretoria autorizou a verba até o fim da temporada. O caixa não muda: cada contratação continua passando pelo caixa e pela reserva.</p></>
+                : <Rows rows={[{ label: "Teto salarial", value: `+${moneyShort(res.aumentoTeto)}` }, { label: "Caixa", value: `+${moneyShort(res.aporte)}`, tone: "pos" }]} />)}
             </section>
           )}
           <section className="wk-sec" aria-labelledby="or-s"><h2 className="kicker-caps" id="or-s">Orçamento atual</h2>
