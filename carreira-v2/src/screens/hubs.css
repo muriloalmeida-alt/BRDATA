@@ -5,3 +5,7 @@
 .hb-row { width: 100%; border: 0; border-bottom: 1px solid var(--bd-line); background: none; color: var(--bd-text); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
 .hb-row:first-child { border-top: 1px solid var(--bd-line); }
 .hb-ext { flex: none; width: 24px; text-align: center; color: var(--bd-muted); font-size: 18px; }
+
+/* AJUSTES-007 (e): folha "Sair da conta?". */
+.hb-sheet-text { margin: 4px 0 14px; color: var(--bd-muted); font-size: 13px; line-height: 1.4; }
+.hb-sheet-cta { margin-bottom: 4px; }

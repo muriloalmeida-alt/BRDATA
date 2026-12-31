@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { WeekGateway, weekStore } from "../adapters/week.ts";
 import type { DayDecision } from "../domain/day.ts";
+import type { WeekReviewModel } from "../domain/weekreview.ts";
 import { buildWeekDone, type FriendlyModel, type NewsModel, type NoticesModel, type SkipInfo, type WeekSummary } from "../domain/week.ts";
 import { Crest, Wordmark } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
@@ -129,6 +130,66 @@ export function WeekDone({ clubName, mode, onAdvanced, onExpired }: {
           <div className="wk-item"><dt>Caixa</dt><dd>{m.cash}</dd></div>
         </dl>
         {m.skipped && <p className="wk-note">{m.skipped}</p>}
+      </section>
+
+      <div className="cal-foot"><button type="button" className="cta" onClick={done}>Continuar<IconArrow className="cta-arrow" /></button></div>
+    </div>
+  );
+}
+
+// ---------- Resumo da semana (domingo) ----------
+// AJUSTES-007 (a), TL-117: a semana que fecha, lida do save.
+export function WeekReview({ m }: { m: WeekReviewModel }) {
+  const done = () => { weekStore.set(null); navigate(`${BASE}/`, { replace: true }); };
+  return (
+    <div className="wk wr tl">
+      <SubHead ctx="Semana" back={() => goBackTo(`${BASE}/`)} />
+      <h1 className="screen-title">{m.title}</h1>
+      <p className="screen-sub">{m.sub}</p>
+
+      <section className="wk-sec" aria-labelledby="wr-jg">
+        <h2 className="kicker-caps" id="wr-jg">Jogos e resultados</h2>
+        <dl className="wk-list">
+          {m.match ? <div className="wk-item wk-item--stack"><dt>{m.match.score}</dt><dd className={m.match.outcome === "v" ? "is-pos" : m.match.outcome === "d" ? "is-neg" : undefined}>{m.match.note}</dd></div>
+            : <div className="wk-item"><dt>{m.matchToday || "Sem jogo nesta semana"}</dt><dd /></div>}
+        </dl>
+        {m.results.length > 0 && (
+          <ul className="wr-results" aria-label="Resultados da rodada">
+            {m.results.map((r) => <li key={r.key} className={r.mine ? "is-mine" : undefined}>{r.text}</li>)}
+          </ul>
+        )}
+      </section>
+
+      <section className="wk-sec" aria-labelledby="wr-tr">
+        <h2 className="kicker-caps" id="wr-tr">Treino</h2>
+        <dl className="wk-list">
+          <div className="wk-item"><dt>Plano da semana</dt><dd>{m.training.scheme}</dd></div>
+          {m.training.choice && <div className="wk-item"><dt>Sua decisão</dt><dd>{m.training.choice}</dd></div>}
+        </dl>
+      </section>
+
+      <section className="wk-sec" aria-labelledby="wr-mo">
+        <h2 className="kicker-caps" id="wr-mo">Moral</h2>
+        <dl className="wk-list">
+          <div className="wk-item"><dt>Média do elenco</dt><dd>{m.morale.average}</dd></div>
+          {m.morale.low.length > 0 && <div className="wk-item wk-item--stack"><dt>Moral baixa</dt><dd className="is-neg">{m.morale.low.join(", ")}</dd></div>}
+        </dl>
+      </section>
+
+      <section className="wk-sec" aria-labelledby="wr-fi">
+        <h2 className="kicker-caps" id="wr-fi">Finanças</h2>
+        <dl className="wk-list">
+          {m.finance.map((f) => <div key={f.label} className="wk-item"><dt>{f.label}</dt><dd className={f.tone === "pos" ? "is-pos" : f.tone === "neg" ? "is-neg" : undefined}>{f.value}</dd></div>)}
+        </dl>
+      </section>
+
+      <section className="wk-sec" aria-labelledby="wr-nw">
+        <h2 className="kicker-caps" id="wr-nw">Notícias da semana</h2>
+        {m.news.length ? (
+          <ul className="nw-list">
+            {m.news.map((n) => <li key={n.key} className={`nw-item${n.mine ? " is-mine" : ""}`}><span className="nw-title">{n.text}</span>{n.mine && <span className="nw-meta">Seu clube</span>}</li>)}
+          </ul>
+        ) : <p className="wk-note">Nenhuma notícia nesta semana.</p>}
       </section>
 
       <div className="cal-foot"><button type="button" className="cta" onClick={done}>Continuar<IconArrow className="cta-arrow" /></button></div>

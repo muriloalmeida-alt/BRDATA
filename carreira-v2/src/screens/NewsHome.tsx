@@ -12,6 +12,7 @@ import type { NoticesModel } from "../domain/week.ts";
 import type { Career } from "../domain/types.ts";
 import { AdvancePrefs, DayGateway, dayStore } from "../adapters/day.ts";
 import { weekStore } from "../adapters/week.ts";
+import { isSunday } from "../domain/weekreview.ts";
 import { NoticesSheet } from "./Week.tsx";
 import { CtaLink, Crest, TabBar, Wordmark } from "../ui/components.tsx";
 import { IconAlert, IconArrow, IconBack, IconBall, IconBell, IconCalendar, IconCheck, IconChevron, IconDown, IconGift, IconList, IconMail, IconPitch, IconPlus, IconShield, IconSwap, IconTrophy, IconUsers } from "../ui/icons.tsx";
@@ -446,7 +447,9 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
           </ul>
         )}
         {cta && m.cta.action === "amistoso" && <CtaLink cta={{ ...m.cta, label: "Jogar o amistoso agora" }} className="text-btn nh-alt" />}
-        {last?.summary && !ended && weekStore.get() && <Link className="text-btn dy-summary" to={`${BASE}/semana`}>Ver resumo da semana</Link>}
+        {last?.summary && !ended && weekStore.get() && !isSunday(career) && <Link className="text-btn dy-summary" to={`${BASE}/semana`}>Ver resumo da semana</Link>}
+        {/* AJUSTES-007 (a), TL-117: no domingo, o resumo da semana que fecha. */}
+        {!ended && isSunday(career) && <Link className="text-btn dy-summary" to={`${BASE}/semana?domingo=1`}>Ver resumo da semana</Link>}
 
         {/* HOME-05: o próximo jogo, um cartão só (também no dia do jogo). */}
         {!ended && (

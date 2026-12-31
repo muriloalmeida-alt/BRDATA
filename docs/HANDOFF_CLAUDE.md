@@ -202,7 +202,8 @@ Relatório da implementação:
 
 AJUSTES-007 — Pontos em aberto de telas e notícias
 
-Status: REVISÃO DO PM NECESSÁRIA (31/12/2026).
+Status: APROVADO (Murilo, 31/12/2026, "Aprovado"; v13.48.0).
+Antes: REVISÃO DO PM NECESSÁRIA (31/12/2026).
 Antes: EM IMPLEMENTAÇÃO (31/12/2026, Murilo: "Pode seguir").
 Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
 28/12/2026.

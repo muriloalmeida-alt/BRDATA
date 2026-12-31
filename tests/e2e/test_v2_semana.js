@@ -79,12 +79,12 @@ const base = "http://localhost:8787";
   const parou = () => v2.waitForFunction(() => { const b = document.querySelector(".home-main .cta"); return b && !b.getAttribute("aria-busy") && !/Avançando/.test(b.textContent); }, null, { timeout: 40000 });
   await v2.waitForTimeout(300); await parou();
   const dias1 = [await v2.textContent(".home-sub")];
-  for (let k = 0; k < 10 && !(virou = (await v2.locator(".dy-summary").count()) > 0); k++) {
+  for (let k = 0; k < 10 && !(virou = (await v2.locator(".dy-summary:not([href*='domingo'])").count()) > 0); k++) {
     await v2.click(".home-main .cta");
     await v2.waitForTimeout(300); await parou();
     dias1.push(await v2.textContent(".home-sub"));
   }
-  await v2.click(".dy-summary");
+  await v2.click(".dy-summary:not([href*='domingo'])"); // AJUSTES-007: no domingo há também o resumo do domingo
   await v2.waitForSelector(".wk h1", { timeout: 30000 });
   const wk = await v2.evaluate(() => ({ url: location.pathname + location.search, h1: document.querySelector("h1").textContent,
     secs: [...document.querySelectorAll(".wk-sec .kicker-caps")].map((k) => k.textContent),

@@ -87,7 +87,7 @@ export interface Lance {
 export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null; fimEventos?: number | null }
 // SUBST-001 (06/12): `foraDeCampo` = saiu lesionado sem troca (vaga vazia);
 // `goleiroImprovisado` = jogador de linha que foi para o gol.
-export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean; camisa?: number | null; substituido?: boolean }
+export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; posicao?: string | null; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean; camisa?: number | null; substituido?: boolean }
 // SUBST-001: o que falta resolver antes de o jogo seguir.
 export type MandatoryPending = { tipo: "lesao"; jogadorId: string; jogador: string; goleiro: boolean } | { tipo: "goleiro" };
 export interface MandatorySub { pendencias: MandatoryPending[]; substituicoesRestantes: number; podeTrocar: boolean; podeTrocarGoleiro: boolean; semParada?: boolean }

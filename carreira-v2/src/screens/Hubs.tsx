@@ -13,6 +13,7 @@ import type { FinanceModel } from "../domain/finance.ts";
 import type { HomeModel } from "../domain/home.ts";
 import type { CupModel } from "../domain/table.ts";
 import { TabBar, Wordmark } from "../ui/components.tsx";
+import { Sheet } from "../ui/dialog.tsx";
 import { IconBack, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, goBack } from "../ui/router.tsx";
 import "./hubs.css";
@@ -120,6 +121,7 @@ export function ClubHub({ home, board, finance }: { home: HomeModel; board: Boar
 // Aba Mais (CAP07-T01).
 export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
   const [leaving, setLeaving] = useState(false);
+  const [ask, setAsk] = useState(false);
   return (
     <div className="hb tl">
       <Head ctx="Início" back={`${BASE}/`} />
@@ -158,10 +160,19 @@ export function MoreMenu({ onLogout }: { onLogout: () => Promise<void> }) {
         { title: "Histórico de atualizações", sub: "O que mudou em cada versão", href: "/historico.html" },
       ]} />
       <section className="hb-sec hb-out">
-        <button type="button" className="row hb-row hb-logout" disabled={leaving} onClick={() => { if (!leaving) { setLeaving(true); onLogout(); } }}>
+        {/* AJUSTES-007 (e): "Sair" pede confirmação numa folha. */}
+        <button type="button" className="row hb-row hb-logout" disabled={leaving} onClick={() => { if (!leaving) setAsk(true); }}>
           <span className="row-body"><span className="row-title">{leaving ? "Saindo…" : "Sair"}</span><span className="row-sub">Sua carreira fica salva</span></span>
         </button>
       </section>
+      {ask && (
+        <Sheet className="tl" alert labelledBy="hb-out-t" describedBy="hb-out-d" onDismiss={leaving ? undefined : () => setAsk(false)}>
+          <h2 id="hb-out-t" className="sheet-title">Sair da conta?</h2>
+          <p id="hb-out-d" className="hb-sheet-text">Sua carreira fica salva. Para continuar, entre de novo com a sua conta.</p>
+          <button type="button" className="cta hb-sheet-cta" aria-disabled={leaving || undefined} onClick={() => { if (!leaving) { setLeaving(true); onLogout(); } }}>{leaving ? "Saindo…" : "Sair"}</button>
+          <button type="button" className="text-btn" data-autofocus disabled={leaving} onClick={() => setAsk(false)}>Cancelar</button>
+        </Sheet>
+      )}
       <TabBar current="mais" />
     </div>
   );

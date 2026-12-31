@@ -110,3 +110,16 @@ test("filtro Decisões e filtro sem resultado", () => {
   assert.equal(buildNewsDay(c, "mundo").groups.length, 0);
   assert.deepEqual(items(c, "mercado").map((i) => [i.label, i.turn]), [["Mercado", "Manhã"]]);
 });
+
+test("AJUSTES-007 (d): a notícia aberta mostra o resumo do motor; antiga sem resumo segue como antes", () => {
+  const c = base();
+  c.newsFeed = [
+    { texto: "Flamengo vence Palmeiras por 2 x 1 em casa", resumo: "Flamengo 2 x 1 Palmeiras. Gols do seu time: Atacante A.", mine: true, type: "seu_jogo", dt: "2026-01-11", pe: 1 },
+    { texto: "Santos é o novo líder", resumo: "Chega a 7 pontos depois da rodada 3.", mine: false, type: "lider", dt: "2026-01-11", pe: 1 },
+    { texto: "Notícia antiga", mine: false, type: "goleada", dt: "2026-01-11", pe: 1 },
+  ];
+  const it = items(c);
+  assert.equal(it.find((i) => i.title.startsWith("Flamengo vence"))!.body, "Flamengo 2 x 1 Palmeiras. Gols do seu time: Atacante A.");
+  assert.equal(it.find((i) => i.title === "Santos é o novo líder")!.body, "Chega a 7 pontos depois da rodada 3.");
+  assert.equal(it.find((i) => i.title === "Notícia antiga")!.body, null);
+});

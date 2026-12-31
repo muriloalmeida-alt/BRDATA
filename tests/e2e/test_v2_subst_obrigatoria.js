@@ -87,7 +87,7 @@ const { newCareer, base } = require("./_v2_carreira");
   await v2.click(".pz-must .pz-must-btn");
   await v2.waitForSelector(".sb-bench .sb-opt", { timeout: 10000 });
   // Um reserva de linha (o goleiro reserva fica para o item 3).
-  await v2.locator(".sb-bench .sb-opt").filter({ hasNotText: "Goleiro" }).first().click();
+  await v2.locator(".sb-bench .sb-opt").filter({ hasNotText: "GOL ·" }).first().click();
   await v2.click(".sb-foot .cta");
   await v2.waitForSelector(".pz-title", { timeout: 10000 });
   await v2.waitForFunction(() => !document.querySelector(".pz-must"), null, { timeout: 10000 });

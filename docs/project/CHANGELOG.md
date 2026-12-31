@@ -79,6 +79,27 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-31 — v13.48.0  (AJUSTES-007, branch `claude/new-session-ygru7q`)
+
+- **Pontos em aberto de telas e notícias** (aprovado pelo Murilo em
+  31/12/2026):
+  - (a) resumo da semana no domingo (TL-117): "Ver resumo da semana" na
+    Início abre /semana com jogos e resultados, treino, moral, finanças da
+    rodada e notícias da semana, lido do save (vale para save antigo);
+  - (b) coletiva em 1 toque (TL-032): a resposta já avança, e o efeito
+    vira aviso na etapa seguinte do pós-jogo;
+  - (c) a tela de troca mostra a posição específica (LD, VOL, CA…); a
+    ponte da partida manda a posição;
+  - (d) o motor guarda um resumo curto e real em cada notícia nova da
+    rodada (seu jogo, líder, goleada, zebra, empate defendido, lanterna,
+    jejum, resumo da rodada, jogo grande, rivalidade). A notícia aberta
+    mostra o resumo; as antigas seguem como antes;
+  - (e) "Sair" abre a folha "Sair da conta?" (Sair / Cancelar).
+- Testes: novos `tests/e2e/test_v2_ajustes007.js`,
+  `tests/unit/test_noticia_resumo.js` e `weekreview.test.ts`; ajustados
+  `test_v2_posjogo`, `test_v2_subst_fifa`, `test_v2_subst_obrigatoria`,
+  `test_v2_navegacao`, `test_v2_semana` e `test_motor_registro`.
+
 ### 2026-12-31 — v13.47.0  (SUBST-FIFA-001, branch `claude/new-session-ygru7q`)
 
 - **Substituições pela Regra 3 da IFAB/FIFA** (aprovado pelo Murilo em

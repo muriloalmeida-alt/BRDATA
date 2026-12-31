@@ -79,6 +79,9 @@ const { newCareer } = require("./_v2_carreira");
   const mais = await v2.evaluate(() => [...document.querySelectorAll(".hb-row .row-title")].map((t) => t.textContent));
   await v2.setViewportSize({ width: 360, height: 780 }); sizes.mais = await small(); await v2.setViewportSize({ width: 390, height: 844 });
   await v2.locator(".hb-row", { hasText: "Sair" }).click();
+  // AJUSTES-007 (e): "Sair" pede confirmação.
+  await v2.waitForSelector("#hb-out-t", { timeout: 5000 });
+  await v2.click(".hb-sheet-cta");
   await v2.waitForSelector(".ac-form", { timeout: 15000 });
   const me = await v2.evaluate(async () => (await (await fetch("/api/auth/me")).json()).authenticated);
   check("4) Mais: os itens agrupados (Gestão, Carreira, Conta, Configurações, Suporte) na ordem, Sair no fim; 'Sair' encerra a sessão e mostra o login da v2:",

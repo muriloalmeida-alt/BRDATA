@@ -15,7 +15,7 @@ import type { Team } from "../domain/types.ts";
 import type { TableMatchContext } from "./Table.tsx";
 import { Crest, Jersey, Wordmark } from "../ui/components.tsx";
 import { Sheet } from "../ui/dialog.tsx";
-import { IconArrow, IconCheck, IconChevron } from "../ui/icons.tsx";
+import { IconArrow, IconChevron } from "../ui/icons.tsx";
 import { BASE, Link, navigate } from "../ui/router.tsx";
 import "./home.css";
 import "./calendar.css";
@@ -41,8 +41,9 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
 }) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
-  const [press, setPress] = useState<string | null>(null); // efeito da coletiva respondida
-  const [chosen, setChosen] = useState<string | null>(null); // resposta escolhida
+  // AJUSTES-007 (b): coletiva em 1 toque. O efeito da resposta vira aviso na
+  // etapa seguinte (`at` = etapa em que aparece; null = a caminho).
+  const [pressNote, setPressNote] = useState<{ text: string; at: string | null } | null>(null);
   const [leave, setLeave] = useState<string | null>(null);
   const ended = useRef(false);
 
@@ -54,6 +55,7 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
     navigate(`${BASE}/`, { replace: true });
   };
   const show = (step: PostMatchStep) => {
+    setPressNote((n) => (!n ? null : n.at === null ? { ...n, at: step.etapa } : null));
     if (step.etapa === "nenhuma") { navigate(`${BASE}/`, { replace: true }); return; }
     if (step.etapa === "fim") { finish(); return; }
     if (step.etapa === "copa") { navigate(`${BASE}/partida?iniciar=copa`, { replace: true }); return; }
@@ -101,31 +103,25 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
 
   // ---------- Coletiva ----------
   if (step.etapa === "coletiva") {
-    const next = () => { setPress(null); setChosen(null); PostMatchGateway.current().then(show); };
+    const next = () => { PostMatchGateway.current().then(show); };
     return (
       <div className="wk pj tl">
         <Head ctx="Coletiva" />
         <h1 className="screen-title">Coletiva</h1>
-        <p className="screen-sub">Uma pergunta. Escolha sua resposta.</p>
+        <p className="screen-sub">Uma pergunta. Toque na sua resposta.</p>
         <section className="wk-sec" aria-labelledby="pj-q">
           <p className="pj-question" id="pj-q">{step.pergunta}</p>
-          <div className="pj-answers" role="radiogroup" aria-labelledby="pj-q">
-            {step.respostas.map((r) => {
-              const on = chosen === r.letra;
-              return (
-                <button key={r.letra} type="button" role="radio" aria-checked={on} className={`pj-answer${on ? " is-on" : ""}`} disabled={busy || !!press}
-                  onClick={() => { setChosen(r.letra); act(PostMatchGateway.answerPress(r.letra), (x) => setPress(pressEffect(x.reputacao, x.moral) || "Resposta registrada.")); }}>
-                  {on ? <IconCheck className="am-check" /> : <span className="am-dot" aria-hidden="true" />}<span className="pj-answer-t">{r.texto}</span>
-                </button>
-              );
-            })}
+          <div className="pj-answers" role="group" aria-labelledby="pj-q">
+            {step.respostas.map((r) => (
+              <button key={r.letra} type="button" className="pj-answer" disabled={busy}
+                onClick={() => act(PostMatchGateway.answerPress(r.letra), (x) => { setPressNote({ text: pressEffect(x.reputacao, x.moral) || "Resposta registrada.", at: null }); next(); })}>
+                <span className="am-dot" aria-hidden="true" /><span className="pj-answer-t">{r.texto}</span>
+              </button>
+            ))}
           </div>
-          {press && <p className="pj-effect" role="status">{press}</p>}
         </section>
         <div className="cal-foot">
-          {press
-            ? <button type="button" className="cta" data-autofocus onClick={next}>Continuar<IconArrow className="cta-arrow" /></button>
-            : <button type="button" className="link-back" disabled={busy} onClick={() => act(PostMatchGateway.answerPress(null), () => next())}>Pular</button>}
+          <button type="button" className="link-back" disabled={busy} onClick={() => act(PostMatchGateway.answerPress(null), () => next())}>Pular</button>
         </div>
       </div>
     );
@@ -139,6 +135,7 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
         <Head ctx="Notícias" />
         <h1 className="screen-title">Notícias da rodada</h1>
         <p className="screen-sub">{m.sub}</p>
+        {pressNote && pressNote.at === step.etapa && <p className="pj-effect pj-press-note" role="status">Coletiva: {pressNote.text}</p>}
         <section className="wk-sec" aria-labelledby="pj-nm">
           <h2 className="kicker-caps" id="pj-nm">Manchetes da rodada</h2>
           {m.items.length ? (
@@ -190,6 +187,7 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
         <Head ctx="Rodada" />
         <h1 className="screen-title">Resultados da rodada</h1>
         <p className="screen-sub">Todos os jogos da rodada {m.round}.</p>
+        {pressNote && pressNote.at === step.etapa && <p className="pj-effect pj-press-note" role="status">Coletiva: {pressNote.text}</p>}
         <section className="wk-sec" aria-labelledby="pj-rs">
           <h2 className="kicker-caps" id="pj-rs">Rodada {m.round}</h2>
           <ul className="pj-results">{m.rows.map((r) => <Row key={r.key} r={r} />)}</ul>
@@ -220,6 +218,7 @@ export function PostMatch({ myId, teamById, tela, onChanged, onExpired, renderTa
         <Head ctx="Proposta" />
         <h1 className="screen-title">Proposta recebida</h1>
         <p className="screen-sub">Decida o futuro do seu jogador.</p>
+        {pressNote && pressNote.at === step.etapa && <p className="pj-effect pj-press-note" role="status">Coletiva: {pressNote.text}</p>}
         <section className="wk-sec">
           <Link className="row pj-player" to={`${BASE}/elenco/jogador?id=${encodeURIComponent(o.playerId)}`}>
             <Jersey value="" size={44} />

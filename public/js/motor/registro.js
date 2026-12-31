@@ -15,7 +15,7 @@
    viram o evento "aviso" (motor/eventos.js), que a página antiga mostra
    como o toast de sempre (decisão de 09/11).
 =================================================================== */
-import { carreiraAtual, timePorId, forcaMediaDoElenco } from "./estado.js";
+import { carreiraAtual, timePorId, forcaMediaDoElenco, NOTICIA } from "./estado.js";
 import { emitir } from "./eventos.js";
 import { sortRows } from "./tabela.js";
 import * as financas from "./financas.js";
@@ -199,6 +199,23 @@ export function updateWinlessStreaks(allResults) {
     else { c.teamWinlessStreak[homeId] = (c.teamWinlessStreak[homeId] || 0) + 1; c.teamWinlessStreak[awayId] = (c.teamWinlessStreak[awayId] || 0) + 1; }
   });
 }
+// AJUSTES-007 (d): o resumo da notícia, montado com os dados do fato.
+// Só nas notícias novas (as antigas seguem sem resumo).
+const pontos = (st, id) => ((st || {})[String(id)] || {}).pts || 0;
+const naTabela = (st, id) => { const pos = rankByPoints(st || {}); const n = pos[String(id)]; return n ? `${n}º lugar, com ${pontos(st, id)} ponto${pontos(st, id) === 1 ? "" : "s"}` : null; };
+const placarDe = (r) => `${timePorId(r.home).name} ${r.gh} x ${r.ga} ${timePorId(r.away).name}`;
+export function comResumo(n, resumo) {
+  if (!NOTICIA.resumo || !n || !resumo) return n;
+  return { ...n, resumo };
+}
+// Os gols do seu jogo, pelos lances que o resultado já guarda (result.events).
+function golsDoJogo(r) {
+  const gols = (Array.isArray(r.events) ? r.events : []).filter((e) => e && e.type === "gol" && e.player);
+  if (!gols.length) return null;
+  const lado = (meu) => gols.filter((g) => !!g.mine === meu).map((g) => g.player);
+  const meus = lado(true), deles = lado(false);
+  return [meus.length ? `Gols do seu time: ${meus.join(", ")}.` : null, deles.length ? `Do adversário: ${deles.join(", ")}.` : null].filter(Boolean).join(" ");
+}
 // Manchetes da rodada (até 6; as do seu clube primeiro) e as sequências
 // sem vitória atualizadas.
 export function generateRoundNews(round, allResults, standingsBefore) {
@@ -212,7 +229,10 @@ export function generateRoundNews(round, allResults, standingsBefore) {
     if (round > 1) {
       Object.keys(posAfter).forEach((id) => {
         if (posAfter[id] === 1 && posBefore[id] !== 1) {
-          headlines.push({ type: "lider", mine: isMine(id), texto: `${timePorId(id).name} é o novo líder` });
+          const seg = Object.keys(posAfter).find((x) => posAfter[x] === 2);
+          const dif = seg ? pontos(c.standings, id) - pontos(c.standings, seg) : null;
+          headlines.push(comResumo({ type: "lider", mine: isMine(id), texto: `${timePorId(id).name} é o novo líder` },
+            `Chega a ${pontos(c.standings, id)} pontos depois da rodada ${round}${posBefore[id] ? `; antes estava em ${posBefore[id]}º` : ""}.${seg ? ` ${dif === 0 ? "Empata em pontos com" : `Tem ${dif} ponto${dif === 1 ? "" : "s"} a mais que`} ${timePorId(seg).name}, o 2º.` : ""}`));
         }
       });
     }
@@ -223,7 +243,8 @@ export function generateRoundNews(round, allResults, standingsBefore) {
       if (r.gh === r.ga) {
         const homeOvr = forcaMediaDoElenco(r.home), awayOvr = forcaMediaDoElenco(r.away);
         if (homeOvr != null && awayOvr != null && awayOvr >= homeOvr + ZEBRA_OVR_GAP) {
-          headlines.push({ type: "empate_defendido", mine, texto: `${home.name} segura o empate em casa` });
+          headlines.push(comResumo({ type: "empate_defendido", mine, texto: `${home.name} segura o empate em casa` },
+            `${placarDe(r)}. O elenco de ${away.name} tem força média ${Math.round(awayOvr)}, contra ${Math.round(homeOvr)} de ${home.name}.`));
         }
         return;
       }
@@ -232,19 +253,25 @@ export function generateRoundNews(round, allResults, standingsBefore) {
       const winner = timePorId(winnerId), loser = timePorId(loserId);
       const margin = Math.abs(r.gh - r.ga);
       if (margin >= 3) {
-        headlines.push({ type: "goleada", mine, texto: `${winner.name} aplica goleada sobre ${loser.name} (${Math.max(r.gh, r.ga)} x ${Math.min(r.gh, r.ga)})` });
+        const ondeW = naTabela(c.standings, winnerId);
+        headlines.push(comResumo({ type: "goleada", mine, texto: `${winner.name} aplica goleada sobre ${loser.name} (${Math.max(r.gh, r.ga)} x ${Math.min(r.gh, r.ga)})` },
+          `${placarDe(r)}, pela rodada ${round}, ${winnerId === r.home ? "em casa" : "fora de casa"}.${ondeW ? ` ${winner.name} fica em ${ondeW}.` : ""}`));
       }
       const winnerOvr = forcaMediaDoElenco(winnerId), loserOvr = forcaMediaDoElenco(loserId);
       if (winnerOvr != null && loserOvr != null && winnerOvr <= loserOvr - ZEBRA_OVR_GAP) {
-        headlines.push({ type: "zebra", mine, texto: `Zebra: ${winner.name} surpreende e vence ${loser.name}` });
+        headlines.push(comResumo({ type: "zebra", mine, texto: `Zebra: ${winner.name} surpreende e vence ${loser.name}` },
+          `${placarDe(r)}. Força média do elenco: ${Math.round(winnerOvr)} de ${winner.name} contra ${Math.round(loserOvr)} de ${loser.name}.`));
       }
       if (posBefore[String(winnerId)] === total) {
         const zoneClause = posAfter[String(winnerId)] <= total - 4 ? " e sai da zona de rebaixamento" : "";
-        headlines.push({ type: "lanterna_reage", mine, texto: `Reação: lanterna ${winner.name} vence${zoneClause}` });
+        const ondeL = naTabela(c.standings, winnerId);
+        headlines.push(comResumo({ type: "lanterna_reage", mine, texto: `Reação: lanterna ${winner.name} vence${zoneClause}` },
+          `${placarDe(r)}. Era o último antes da rodada${ondeL ? ` e agora está em ${ondeL}` : ""}.`));
       }
       const streak = streaksBefore[String(winnerId)] || 0;
       if (streak >= WINLESS_STREAK_THRESHOLD) {
-        headlines.push({ type: "jejum_quebrado", mine, texto: `${winner.name} encerra jejum de ${streak} jogos sem vitória` });
+        headlines.push(comResumo({ type: "jejum_quebrado", mine, texto: `${winner.name} encerra jejum de ${streak} jogos sem vitória` },
+          `${placarDe(r)}. Foram ${streak} jogos seguidos sem vencer até esta rodada.`));
       }
     });
   }
@@ -270,7 +297,10 @@ export function noticiaDoSeuJogo(allResults, isMine) {
   // D3 (PARIDADE-CPU, E1b): o que o técnico adversário fez de marcante.
   const d = r.decisaoCpu;
   const feitos = d ? [d.tatica ? `${d.tatica.replace(/ \(.*\)$/, "").replace(/^parte /, "partiu ").replace(/^recua /, "recuou ")} no intervalo` : null, d.trocas ? `fez ${d.trocas} substitui${d.trocas > 1 ? "ções" : "ção"}` : null].filter(Boolean) : [];
-  return { type: "seu_jogo", mine: true, texto: feitos.length ? `${texto}. Do outro lado, ${adv.name} ${feitos.join(" e ")}` : texto };
+  const c = carreiraAtual();
+  const onde = c ? naTabela(c.standings, casa ? r.home : r.away) : null;
+  return comResumo({ type: "seu_jogo", mine: true, texto: feitos.length ? `${texto}. Do outro lado, ${adv.name} ${feitos.join(" e ")}` : texto },
+    [`${placarDe(r)}.`, golsDoJogo(r), onde ? `${meu.name} fica em ${onde}.` : null].filter(Boolean).join(" "));
 }
 // Resumo da rodada: gols, jogos, a maior vitória e o líder.
 export function resumoDaRodada(round, allResults, standings) {
@@ -284,5 +314,8 @@ export function resumoDaRodada(round, allResults, standings) {
     partes.push(`maior vitória: ${timePorId(v).name} ${Math.max(maior.gh, maior.ga)} x ${Math.min(maior.gh, maior.ga)} ${timePorId(d).name}`);
   }
   if (liderId) partes.push(`${timePorId(liderId).name} lidera com ${(standings[liderId] || {}).pts || 0} pontos`);
-  return { type: "resumo", mine: false, texto: `${partes.join("; ")}.` };
+  const casa = allResults.filter((r) => r.gh > r.ga).length, fora = allResults.filter((r) => r.gh < r.ga).length;
+  const emp = allResults.length - casa - fora;
+  return comResumo({ type: "resumo", mine: false, texto: `${partes.join("; ")}.` },
+    allResults.length ? `${casa} vitória${casa === 1 ? "" : "s"} de mandante, ${fora} de visitante e ${emp} empate${emp === 1 ? "" : "s"}. Média de ${(gols / allResults.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} gol${gols / allResults.length === 1 ? "" : "s"} por jogo.` : null);
 }
