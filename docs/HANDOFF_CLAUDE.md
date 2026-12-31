@@ -202,7 +202,9 @@ Relatório da implementação:
 
 AJUSTES-007 — Pontos em aberto de telas e notícias
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
+Status: REVISÃO DO PM NECESSÁRIA (31/12/2026).
+Antes: EM IMPLEMENTAÇÃO (31/12/2026, Murilo: "Pode seguir").
+Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
 28/12/2026.
 (a) Resumo da semana no domingo (TL-117): o domingo traz de volta a tela
     /semana como resumo da semana que fecha (jogos, resultados, treino,
@@ -218,6 +220,65 @@ Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
     resumo; as notícias antigas, sem resumo, seguem como hoje.
 (e) Sair da conta (TL-018): "Sair" abre a folha "Sair da conta?", com
     Sair e Cancelar.
+Relatório da implementação:
+- (a) Resumo da semana no domingo (TL-117):
+  - novo `carreira-v2/src/domain/weekreview.ts`, lido só do save: o seu
+    jogo e os resultados da rodada da semana (o seu primeiro), o plano de
+    treino e a decisão de treino do diário, a moral (média e quem está
+    abaixo de 35), as entradas e saídas da rodada e o caixa, e as
+    notícias da semana (segunda a domingo, as suas primeiro);
+  - no domingo, a Início mostra "Ver resumo da semana", que abre /semana
+    com a tela nova; nos outros dias, o atalho não aparece;
+  - antes do jogo de domingo, a tela diz "O jogo da rodada N é hoje";
+  - save antigo já no domingo funciona, porque nada novo é gravado;
+  - o resumo de quando a semana fecha no avanço ("Semana concluída")
+    continua como era.
+- (b) Coletiva em 1 toque (TL-032): tocar na resposta grava e já avança.
+  O efeito ("Reputação +1 · Moral do elenco +3") aparece como aviso
+  "Coletiva: …" no topo da etapa seguinte do pós-jogo e some na próxima.
+  A coletiva avulsa (renovação recusada) não mudou: ela não tem etapa
+  seguinte.
+- (c) Posição na substituição:
+  - a ponte da partida (`carga.ponteJogador`) passa a mandar a posição
+    natural do atleta;
+  - a tela de troca e a lista "vai para o gol" mostram a sigla (LD, VOL,
+    CA…) e, para leitor de tela, o nome da posição;
+  - sem posição no save, mostra o setor.
+- (d) Resumo da notícia:
+  - o motor guarda `resumo` em cada notícia nova da rodada, montado com os
+    dados do fato:
+    - seu jogo: placar, quem marcou dos dois lados e a posição na tabela;
+    - novo líder: pontos e a distância para o 2º;
+    - goleada: placar, mando e posição;
+    - zebra e empate defendido: força média dos elencos;
+    - lanterna que reage: posição nova;
+    - fim de jejum: tamanho do jejum;
+    - resumo da rodada: mandantes, visitantes, empates e média de gols;
+  - o jogo grande e a rivalidade levam o retrospecto;
+  - a notícia aberta mostra o resumo, seguido do desfecho da decisão,
+    quando houver; as antigas, sem resumo, seguem como hoje;
+  - chave `estado.NOTICIA.resumo`, como as outras chaves dos testes de
+    equivalência. Os testes `test_motor_*` passam sem precisar desligá-la.
+- (e) Sair da conta: "Sair" abre a folha "Sair da conta?", com Sair e
+  Cancelar. Só Sair encerra a sessão.
+- Testes:
+  - novos:
+    - `tests/e2e/test_v2_ajustes007.js` (5/5): domingo, resumo, notícia
+      aberta, Sair e 360 px;
+    - `tests/unit/test_noticia_resumo.js` (4/4);
+    - `weekreview.test.ts` (3) e um caso em `homenoticias.test.ts`;
+  - ajustados:
+    - `test_v2_posjogo` (1 toque e aviso só na etapa seguinte);
+    - `test_v2_subst_fifa` (posição) e `test_v2_subst_obrigatoria`, que
+      filtram o goleiro pela sigla nova;
+  - os `test_motor_*` passam;
+  - v2: 241 testes, tsc e build.
+- Gaps:
+  - as notícias de mercado, SAF, banco, copas continentais e o boletim do
+    diário ainda saem sem resumo. Elas já mostram o desfecho da decisão,
+    e o resumo delas fica para depois;
+  - no resumo da semana, as finanças são as da rodada da semana: o razão
+    não guarda data por dia.
 
 ⸻
 
