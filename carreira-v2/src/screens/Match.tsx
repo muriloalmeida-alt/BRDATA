@@ -29,7 +29,7 @@ import { LiveMinute, LivePitch, sceneInputOf } from "../ui/livepitch.tsx";
 import { LiveRoundSheet } from "../ui/liveround.tsx";
 import { visualSnapshot } from "../domain/lances.ts";
 import { Jersey, shirtValue } from "../ui/components.tsx";
-import { GROUP_WORD, shortName } from "../domain/lineup.ts";
+import { shortName } from "../domain/lineup.ts";
 import "./lineup.css";
 import "./prematch.css";
 import "./table.css";
@@ -581,7 +581,7 @@ function MandatorySection({ mandatory, onField, session }: { mandatory: Mandator
               <li key={x.id}>
                 <button type="button" className="pz-must-opt" onClick={() => act("irParaOGol", x.id)}>
                   <Jersey value={shirtValue(x)} size={36} />
-                  <span className="pz-must-name">{x.short}<small> · {GROUP_WORD[x.group]} · O-{x.overall}</small></span>
+                  <span className="pz-must-name">{x.short}<small> · {x.pos} · O-{x.overall}</small></span>
                   <span className="pz-must-go">Vai para o gol</span>
                 </button>
               </li>

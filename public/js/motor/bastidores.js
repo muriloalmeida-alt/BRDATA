@@ -13,6 +13,9 @@
    Nomes gerados: combinações de listas genéricas, nunca pessoas reais
    de propósito.
 =================================================================== */
+import { NOTICIA } from "./estado.js";
+// AJUSTES-007 (d): resumo curto e real (só com o campo ligado).
+const comResumo = (n, resumo) => (NOTICIA.resumo && resumo ? { ...n, resumo } : n);
 const PRENOMES = ["Adriano", "Bruno", "Caio", "Daniel", "Eduardo", "Fábio", "Gustavo", "Henrique", "Igor", "Júlio", "Leandro", "Marcelo", "Nelson", "Otávio", "Paulo", "Rafael", "Sérgio", "Tiago", "Vinícius", "Wagner"];
 const SOBRENOMES = ["Albuquerque", "Barros", "Campos", "Dantas", "Esteves", "Falcão", "Guimarães", "Holanda", "Lacerda", "Macedo", "Nogueira", "Pacheco", "Queiroz", "Rezende", "Sampaio", "Teixeira", "Valente", "Xavier", "Moura", "Bastos", "Carvalho", "Fontes", "Leal", "Prado", "Siqueira"];
 
@@ -69,16 +72,19 @@ export function noticiasDoConfronto(CAREER, adv, { grande, pro, contra }) {
     const texto = pro > contra ? `Jogo grande: ${CAREER.clubName} derruba ${adv.nome} por ${pro} x ${contra}`
       : pro < contra ? `Jogo grande: ${adv.nome} vence ${CAREER.clubName} por ${contra} x ${pro}`
       : `Jogo grande: ${CAREER.clubName} e ${adv.nome} empatam em ${pro} x ${contra}`;
-    out.push({ type: "jogo_grande", mine: true, texto });
+    const ret = retrospecto(CAREER.matchLog, adv.id);
+    out.push(comResumo({ type: "jogo_grande", mine: true, texto },
+      `${CAREER.clubName} ${pro} x ${contra} ${adv.nome}.${ret.jogos ? ` Retrospecto na sua carreira: ${ret.v} vitória${ret.v === 1 ? "" : "s"}, ${ret.e} empate${ret.e === 1 ? "" : "s"} e ${ret.d} derrota${ret.d === 1 ? "" : "s"} em ${ret.jogos} jogo${ret.jogos === 1 ? "" : "s"}.` : ""}`));
   }
   CAREER.rivalidades = CAREER.rivalidades || {};
   const id = String(adv.id);
   const riv = !CAREER.rivalidades[id] && rivalidade(CAREER.matchLog, id);
   if (riv) {
     CAREER.rivalidades[id] = { desde: CAREER.seasonYear, lado: riv.lado };
-    out.push({ type: "rivalidade", mine: true, texto: riv.lado === "voce"
+    out.push(comResumo({ type: "rivalidade", mine: true, texto: riv.lado === "voce"
       ? `Nasce uma rivalidade: ${CAREER.clubName} tem ${riv.v} vitórias contra ${riv.d} de ${adv.nome}`
-      : `Nasce uma rivalidade: ${adv.nome} tem ${riv.d} vitórias contra ${riv.v} de ${CAREER.clubName}` });
+      : `Nasce uma rivalidade: ${adv.nome} tem ${riv.d} vitórias contra ${riv.v} de ${CAREER.clubName}` },
+      `Em ${riv.jogos} jogos: ${riv.v} vitória${riv.v === 1 ? "" : "s"} suas, ${riv.e} empate${riv.e === 1 ? "" : "s"} e ${riv.d} derrota${riv.d === 1 ? "" : "s"}; ${riv.golsPro} gols marcados e ${riv.golsContra} sofridos.`));
   }
   return out;
 }

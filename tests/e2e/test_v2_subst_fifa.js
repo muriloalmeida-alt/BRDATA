@@ -44,10 +44,10 @@ const { newCareer, base } = require("./_v2_carreira");
   const trocarPelaTela = async () => {
     await v2.click(".pz-row[href$='tela=sai']");
     await v2.waitForSelector(".sb-list .sb-opt", { timeout: 10000 });
-    const sai = await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "Goleiro" }).first().getAttribute("aria-label");
-    await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "Goleiro" }).first().click();
+    const sai = await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "GOL ·" }).first().getAttribute("aria-label");
+    await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "GOL ·" }).first().click();
     await v2.waitForSelector(".sb-bench .sb-opt", { timeout: 10000 });
-    await v2.locator(".sb-bench .sb-opt").filter({ hasNotText: "Goleiro" }).first().click();
+    await v2.locator(".sb-bench .sb-opt").filter({ hasNotText: "GOL ·" }).first().click();
     await v2.click(".sb-foot .cta");
     await v2.waitForSelector(".pz-title", { timeout: 10000 });
     return sai.replace(/^Tirar /, "").split(",")[0];
@@ -70,9 +70,9 @@ const { newCareer, base } = require("./_v2_carreira");
   // 2) Quem saiu não volta.
   await v2.click(".pz-row[href$='tela=sai']");
   await v2.waitForSelector(".sb-list .sb-opt", { timeout: 10000 });
-  await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "Goleiro" }).first().click();
+  await v2.locator(".sb-list .sb-opt").filter({ hasNotText: "GOL ·" }).first().click();
   await v2.waitForSelector(".sb-bench", { timeout: 10000 });
-  const t2 = await v2.evaluate(() => ({ entram: [...document.querySelectorAll(".sb-bench .sb-opt")].map((b) => b.getAttribute("aria-label")), gone: (document.querySelector(".sb-gone") || {}).textContent || null }));
+  const t2 = await v2.evaluate(() => ({ entram: [...document.querySelectorAll(".sb-bench .sb-opt")].map((b) => b.getAttribute("aria-label")), gone: (document.querySelector(".sb-gone") || {}).textContent || null, pos: [...document.querySelectorAll(".sb-bench .sb-opt .qs-pos")].map((x) => x.textContent.split(" · ")[0]) }));
   await v2.setViewportSize({ width: 360, height: 780 });
   await v2.waitForTimeout(200);
   const w360 = await v2.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -116,6 +116,9 @@ const { newCareer, base } = require("./_v2_carreira");
     !l5.inativo && s5.subs === antes5 + 1 && s5.paradas === 3, JSON.stringify({ l5, antes5, s5 }));
 
   check("6) 360 px sem rolagem lateral na tela de troca:", w360 <= 0, JSON.stringify({ w360 }));
+  // AJUSTES-007 (c): a posição específica (LD, VOL, CA…) no lugar do setor.
+  check("6b) A troca mostra a posição específica de cada atleta (siglas), e não o setor:",
+    t2.pos.length > 0 && t2.pos.every((x) => ["GOL", "ZAG", "LD", "LE", "VOL", "MC", "MD", "ME", "PD", "PE", "CA"].includes(x)), JSON.stringify(t2.pos));
   check("7) Sem erro na página:", erros.length === 0, JSON.stringify(erros.slice(0, 3)));
   await browser.close();
 })().catch((e) => { console.error("FATAL:", e); process.exit(1); });

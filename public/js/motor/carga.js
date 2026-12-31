@@ -985,7 +985,8 @@ export function migrateCareerDefaults() {
 export function ponteJogador(id) {
   const CAREER = carreiraAtual();
   const p = id ? CAREER.squad.find((x) => x.id === id) : null;
-  return p ? { id: p.id, nome: p.name, grupo: p.group, overall: p.overall, status: p.status || "ok", voltaRodada: p.outUntilRound ?? null, condicao: p.condition ?? null, camisa: p.camisa ?? null } : null;
+  // AJUSTES-007 (c): a posição natural (LD, VOL, CA…) para a tela de troca.
+  return p ? { id: p.id, nome: p.name, grupo: p.group, posicao: posicoes.posicoesDe(p).natural || null, overall: p.overall, status: p.status || "ok", voltaRodada: p.outUntilRound ?? null, condicao: p.condition ?? null, camisa: p.camisa ?? null } : null;
 }
 // CAMPO-001 (etapa 2): o adversário na partida ao vivo, pelo XI da CPU, com
 // as vagas da formação dela (a do expulso fica vazia), o banco e as camisas.

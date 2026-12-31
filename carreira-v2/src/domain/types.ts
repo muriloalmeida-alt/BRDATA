@@ -30,7 +30,7 @@ export interface StandingRow { id: string | number; j: number; v: number; e: num
 export interface CalendarWeek { d: string; p: "ferias" | "pre" | "temporada" | "pausa"; r: number | null; c?: number; a?: number; j?: 0 | 1 } // a, j: ano e janela (save do mundo)
 export interface Friendly { wi: number; invites?: (string | number)[]; optional?: boolean; opp?: string | number | null; played?: boolean; result?: { gh: number; ga: number } | null }
 
-export interface NewsItem { type?: string; mine?: boolean; texto: string; round?: number; seasonYear?: number; dt?: string; pe?: number } // dt, pe: data e período do relógio (SEMANA-001)
+export interface NewsItem { type?: string; mine?: boolean; texto: string; resumo?: string; round?: number; seasonYear?: number; dt?: string; pe?: number } // dt, pe: data e período do relógio (SEMANA-001); resumo: AJUSTES-007 (d)
 
 export type PlayerGroup = "G" | "D" | "M" | "F";
 export interface Player {

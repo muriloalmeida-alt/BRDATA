@@ -6,6 +6,7 @@ import type { MatchEvent, MatchSnapshot } from "../adapters/match.ts";
 import { COMPETITION_NAME } from "./home.ts";
 import { CUP_PHASE_LABEL } from "./table.ts";
 import { buildLineup, shortName, type LineupModel } from "./lineup.ts";
+import { positionLabel } from "./positions.ts";
 import type { Career } from "./types.ts";
 
 // player: o jogador do lance como link (decisão do Murilo, 12/11/2026) —
@@ -167,7 +168,10 @@ export function buildLiveLineup(s: MatchSnapshot): LineupModel | null {
 // Substituição ao vivo — mesmos universos da tela atual (openLiveSubModal):
 // sai = qualquer titular em campo (menos o expulso: a vaga dele fica vazia,
 // EXPULSAO 17/11); entra = reserva com status "ok".
-export interface SubPlayer { id: string; name: string; short: string; group: "G" | "D" | "M" | "F"; overall: number; condition: number | null; status: string; camisa?: number | null }
+// AJUSTES-007 (c): posição específica na troca (sem ela, o setor).
+const GROUP_CODE: Record<string, string> = { G: "GOL", D: "DEF", M: "MEI", F: "ATA" };
+const GROUP_LONG: Record<string, string> = { G: "Goleiro", D: "Defesa", M: "Meio-campo", F: "Ataque" };
+export interface SubPlayer { id: string; name: string; short: string; group: "G" | "D" | "M" | "F"; pos: string; posName: string; overall: number; condition: number | null; status: string; camisa?: number | null }
 export interface SubStops { used: number; total: number; free: boolean; open: boolean; canNow: boolean }
 export function stopsOf(s: MatchSnapshot): SubStops | null {
   const p = s.substituicoes?.paradas;
@@ -190,7 +194,7 @@ export interface SubModel { used: number; total: number; left: number; stops: Su
 export function buildSubs(s: MatchSnapshot): SubModel | null {
   const esc = s.escalacao;
   if (!esc) return null;
-  const map = (p: NonNullable<typeof esc.titulares[number]>): SubPlayer => ({ id: p.id, name: p.nome, short: shortName(p.nome), group: p.grupo, overall: p.overall, condition: p.condicao, status: p.status, camisa: p.camisa ?? null });
+  const map = (p: NonNullable<typeof esc.titulares[number]>): SubPlayer => ({ id: p.id, name: p.nome, short: shortName(p.nome), group: p.grupo, pos: p.posicao || GROUP_CODE[p.grupo], posName: p.posicao ? positionLabel(p.posicao) : GROUP_LONG[p.grupo], overall: p.overall, condition: p.condicao, status: p.status, camisa: p.camisa ?? null });
   const used = s.substituicoes?.usadas || 0, total = s.substituicoes?.total || 5;
   const stops = stopsOf(s);
   return {

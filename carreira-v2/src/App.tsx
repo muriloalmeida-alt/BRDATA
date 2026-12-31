@@ -40,13 +40,14 @@ import { rewardPending } from "./domain/reward.ts";
 import { autoOpen, wizardPending, wizardStepOf } from "./domain/onboarding.ts";
 import { Tutorial, WizardBar } from "./screens/Onboarding.tsx";
 import { buildFriendly, buildNotices } from "./domain/week.ts";
-import { FriendlyPre, WeekDone } from "./screens/Week.tsx";
+import { FriendlyPre, WeekDone, WeekReview } from "./screens/Week.tsx";
+import { buildWeekReview } from "./domain/weekreview.ts";
 import { ClubPage, Explore, Preparation } from "./screens/Explore.tsx";
 import { Athlete, AthleteActions, type AthleteTab } from "./screens/Athlete.tsx";
 import { buildAthlete, buildAthleteCompare, athleteActions } from "./domain/athlete.ts";
 import { buildDaily, buildDay, buildNewsDay, type NewsFilter } from "./domain/day.ts";
 import { AdvancePrefs, DayGateway } from "./adapters/day.ts";
-import { WeekGateway } from "./adapters/week.ts";
+import { WeekGateway, weekStore } from "./adapters/week.ts";
 import { PostMatch } from "./screens/PostMatch.tsx";
 import { ClubOffer, CoachProfile, Dismissal, History, NewSeason, SeasonEnd } from "./screens/Season.tsx";
 import { buildClubOffer, buildSeasonEnd, dismissalPending, seasonEnded } from "./domain/season.ts";
@@ -457,6 +458,10 @@ export function App() {
     // INICIO-NOTICIAS-001: o avanço de semana inteira saiu (pulava dias do
     // diário); links antigos com ?avancar voltam às Notícias.
     if (a) { queueMicrotask(() => navigate(`${BASE}/`, { replace: true })); return null; }
+    // AJUSTES-007 (a), TL-117: no domingo, /semana é o resumo da semana que
+    // fecha, lido do save (também em save antigo já no domingo).
+    const review = new URLSearchParams(loc.search).get("domingo") || !weekStore.get() ? buildWeekReview(data.career, data.teamById) : null;
+    if (review) return <WeekReview m={review} />;
     return <WeekDone clubName={data.career.clubName} mode={a === "semana" || a === "jogo" ? a : null} onAdvanced={reloadCareer} onExpired={() => setExpired(true)} />;
   }
   if (loc.path === `${BASE}/amistoso`) {

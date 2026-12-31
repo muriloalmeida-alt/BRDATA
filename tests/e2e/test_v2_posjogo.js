@@ -73,19 +73,20 @@ const base = "http://localhost:8787";
   await watchMotor();
   const c1 = await v2.evaluate(() => ({ url: location.pathname, q: document.querySelector(".pj-question").textContent, n: document.querySelectorAll(".pj-answer").length }));
   await at360("coletiva");
+  // AJUSTES-007 (b): 1 toque — a resposta já avança, e o efeito vira aviso
+  // na etapa seguinte (Notícias da rodada).
   await v2.click(".pj-answer");
-  await v2.waitForSelector(".pj-effect", { timeout: 15000 });
-  const effect = await v2.textContent(".pj-effect");
+  await waitH1("Notícias da rodada");
+  await v2.waitForSelector(".pj-press-note", { timeout: 15000 });
+  const effect = (await v2.textContent(".pj-press-note")).replace(/^Coletiva: /, "");
   const s1 = await serverCareer(v2);
   const log = (s1.pressLog || [])[0];
-  check("1) Coletiva da v2: pergunta e respostas reais; efeito só depois de responder (= o gravado no save):",
+  check("1) Coletiva da v2 em 1 toque: pergunta e respostas reais; a resposta avança e o efeito (= o gravado no save) aparece como aviso nas Notícias da rodada:",
     c1.url === "/pos-jogo" && c1.q === forced.question && c1.n === forced.answers && log && (s1.pressLog || []).length === (before.pressLog || []).length + 1
       && effect === `Reputação ${log.reputacao > 0 ? "+" : log.reputacao < 0 ? "−" : ""}${Math.abs(log.reputacao)} · Moral do elenco ${log.moral > 0 ? "+" : log.moral < 0 ? "−" : ""}${Math.abs(log.moral)}`,
     JSON.stringify({ c1, effect, log }));
-  await v2.click(".pj .cal-foot .cta");
 
   // 2) Notícias da rodada.
-  await waitH1("Notícias da rodada");
   await watchMotor();
   const n2 = await v2.evaluate(() => ({ items: document.querySelectorAll(".nw-title").length, rows: [...document.querySelectorAll(".wk-item")].map((r) => [r.querySelector("dt").textContent, r.querySelector("dd").textContent]), sub: document.querySelector(".screen-sub").textContent }));
   const cash = (n2.rows.find((r) => r[0] === "Caixa") || [])[1];
@@ -97,6 +98,7 @@ const base = "http://localhost:8787";
 
   // 3) Resultados da rodada + Ver tabela.
   await waitH1("Resultados da rodada");
+  check("1b) O aviso da coletiva fica só na etapa seguinte (não reaparece nos Resultados):", !(await v2.locator(".pj-press-note").count()), "");
   await watchMotor();
   const r3 = await v2.evaluate(() => ({ rows: document.querySelector(".pj-results").querySelectorAll(".pj-res").length, firstMine: document.querySelector(".pj-res").classList.contains("is-mine"), mine: document.querySelectorAll(".pj-res.is-mine").length }));
   await at360("resultados");

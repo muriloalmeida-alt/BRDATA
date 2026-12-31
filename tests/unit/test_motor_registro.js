@@ -131,6 +131,8 @@ const semNovas = (x) => Array.isArray(x)
 (async () => {
   const imp = (m) => import(pathToFileURL(path.join(ROOT, `public/js/motor/${m}.js`)).href);
   const tabela = await imp("tabela"), estado = await imp("estado"), eventos = await imp("eventos"), registro = await imp("registro");
+  // AJUSTES-007 (d): a cópia congelada não tem o resumo das notícias (teste próprio: tests/unit/test_noticia_resumo.js).
+  estado.NOTICIA.resumo = false;
   // A página como antes da etapa F (a virada, a Copa, a criação e a ponte de volta a ela):
   // o resto do jogo que este teste usa de igual nos dois lados.
   const nowSrc = require("../e2e/_motor_vm").paginaComoAntes(fs.readFileSync(path.join(ROOT, "public/js/carreira.js"), "utf8"), undefined, ["virada", "ponte", "jogo", "carga"]);

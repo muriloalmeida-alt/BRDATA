@@ -56,3 +56,8 @@
 .nt-text { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
 .nt-when { font-size: 13px; color: var(--bd-muted); }
 .wk a.link-back { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* AJUSTES-007 (a): resumo da semana no domingo. */
+.wr-results { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.wr-results li { font-size: 13px; color: var(--bd-muted); }
+.wr-results li.is-mine { color: var(--bd-text); font-weight: 600; }

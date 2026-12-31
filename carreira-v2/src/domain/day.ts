@@ -200,7 +200,7 @@ export function buildNewsDay(career: Career, filter: NewsFilter, coletiva = fals
     all.push({
       key: stable(`n:${n.dt || (n.round != null ? `r${n.round}` : "")}:${hashText(n.texto)}`), title: n.texto,
       meta: [mine ? "Seu clube" : null, n.type ? NEWS_TAG[n.type] : null].filter(Boolean).join(" · "), mine, cat, level: "info",
-      label: newsLabel(n.type, cat), turn: turn(n.pe), body: mine ? dailyOutcome(career, n.dt || null, n.texto, today) : null,
+      label: newsLabel(n.type, cat), turn: turn(n.pe), body: [n.resumo || null, mine ? dailyOutcome(career, n.dt || null, n.texto, today) : null].filter(Boolean).join(" ") || null, // AJUSTES-007 (d): o resumo do motor, quando houver
       link: newsLink(n.type, cat, "info", mine), dt, round: n.round ?? null, order: i, pe: n.pe ?? -1,
     });
   });
@@ -306,7 +306,7 @@ export function homeNews(news: NewsDayModel, exclude: string[] = [], max = 8): H
       }
       const when = !it.dt ? g.label : news.today && it.dt === news.today ? "Hoje" : news.today && it.dt === dia.somarDias(news.today, -1) ? "Ontem" : shortDate(it.dt);
       // HOME-03: no Início a origem só aparece quando importa (a comissão).
-      const body = it.body ? it.body.replace(/^Decidido por você:\s*/, "") : it.body;
+      const body = it.body ? it.body.replace(/(^|\s)Decidido por você:\s*/, "$1") : it.body;
       out.push({ ...it, body, when });
     }
   }
