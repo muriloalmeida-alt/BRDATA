@@ -15,6 +15,58 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+SUBST-FIFA-001 — Substituições durante o jogo pela Regra 3 da IFAB/FIFA
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (31/12/2026). Pedido do Murilo: "Revise
+as substituições durante o jogo respeitando as regras da Fifa". Respostas
+de 31/12/2026:
+- 3 paradas: regra estrita;
+- concussão: não por agora;
+- banco: manter 11.
+
+Diagnóstico (motor, aovivo.js / jogo.js / substituicao.js / fechamento.js):
+- G1 Quem sai volta ao banco (`applyLiveSub` põe o atleta de volta em
+  `lineup.bench`) e pode entrar de novo no mesmo jogo. A Regra 3 proíbe.
+- G2 Só existe o limite de 5 trocas (`MAX_SUBS_PER_MATCH`). Falta o limite
+  de 3 paradas durante o jogo, para o técnico e para a CPU.
+- Já seguem a regra:
+  - expulso não é substituído (a vaga fica vazia);
+  - lesionado trocado conta como troca;
+  - só entra quem está no banco relacionado;
+  - banco de 11 (a FIFA permite até 15, a critério da competição).
+- A prorrogação das copas é simulada fora do jogo ao vivo, sem trocas, então
+  a troca e a parada extras da prorrogação não se aplicam.
+
+Especificação (chapéu PM):
+- Até 5 trocas por jogo, em no máximo 3 paradas durante o jogo:
+  - toda troca feita na mesma parada (mesma pausa, mesmo minuto) conta como
+    uma parada só;
+  - as trocas do intervalo não gastam parada;
+  - as trocas feitas antes do apito inicial também não gastam;
+  - as trocas forçadas (lesão, novo goleiro) gastam troca e parada.
+- Regra estrita: sem parada ou sem troca sobrando, ninguém entra. O
+  lesionado sai e o time fica com um a menos. Se o goleiro for expulso, um
+  jogador de linha vai para o gol (regras da SUBST-001).
+- Quem saiu não volta: o atleta substituído sai do banco da partida e fica
+  marcado como substituído até o fim do jogo. A escalação salva volta ao
+  normal depois do jogo.
+- CPU: as mesmas regras (5 trocas, 3 paradas, sem volta).
+- Tela da partida (Pausa e Substituição):
+  - mostra "Trocas: X de 5 · Paradas: Y de 3", e "intervalo: não gasta
+    parada" quando for o caso;
+  - quem saiu aparece como "Substituído" e não pode ser escolhido;
+  - sem parada sobrando, o botão explica por que não dá para trocar.
+- Comissão: "Pular para o fim" e as trocas automáticas respeitam as mesmas
+  regras.
+- Saves: os campos novos da partida em andamento são opcionais. Uma partida
+  já começada conta as paradas dali em diante.
+- Testes: unitário das regras (paradas, intervalo, sem volta, CPU) e e2e
+  da tela (contador, substituído bloqueado, 4ª parada recusada, lesão sem
+  parada sobrando).
+- Fora: concussão, mudança do tamanho do banco e trocas na prorrogação.
+
+⸻
+
 Decisões do Murilo (28/12/2026) sobre os pontos em aberto. Ele respondeu
 às perguntas sobre os itens deixados pelos relatórios aprovados:
 - "Pedir mais orçamento": virar verba → ECON-003.
