@@ -115,6 +115,11 @@ Relatório da implementação:
   - `match.test.ts` da v2, com caso novo;
   - `test_motor_substituicao` 12/12;
   - v2: 237 testes, tsc e build.
+  - suíte completa: 256/258. `test_v2_expulsao` esperava o contador
+    antigo ("X de 5"); a expectativa foi atualizada para o texto novo e o
+    teste passa. `test_v2_dia` (avançar um dia na Início, não usa
+    substituição) falha de forma intermitente também sem esta mudança:
+    3 de 4 rodadas falharam no código do main. Fica registrado à parte.
 - Riscos:
   - a CPU vai trocar menos, porque o cansaço e o plano dos 75' agora
     disputam as 3 paradas;
