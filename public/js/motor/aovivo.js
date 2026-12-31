@@ -499,10 +499,15 @@ export function applyLiveSub(lm, outId, inId) {
   const outPlayer = CAREER.squad.find((p) => p.id === outId);
   const inPlayer = CAREER.squad.find((p) => p.id === inId);
   if (!outPlayer || !inPlayer) return "sem-jogador";
+  // SUBST-FIFA-001: quem saiu não volta, e as trocas cabem em 3 paradas.
+  if (subst.foiSubstituido(lm, inId)) return "ja-substituido";
+  if (!subst.podeTrocarAgora(lm)) return "sem-paradas";
   CAREER.lineup.starters[outIdx] = inId;
   CAREER.lineup.bench = CAREER.lineup.bench.filter((id) => id !== inId);
   CAREER.lineup.bench.push(outId);
   lm.subsUsed++;
+  subst.gastarParada(lm);
+  subst.marcarSubstituido(lm, outId);
   const minute = lm.chunkIndex === 0 ? 0 : LIVE_MATCH_CHUNK_MINUTES[lm.chunkIndex - 1];
   lm.events.push({ type: "substituicao", saiu: outPlayer.name, entra: inPlayer.name, minute, mine: true });
   return null;
@@ -673,7 +678,13 @@ export function resolverBloco() {
   }
   // SUBST-001 (R6): o que ficou pendente no seu time (pular para o fim, jogo
   // sem resposta) a comissão resolve antes do bloco, pela regra da CPU.
+  // SUBST-FIFA-001: o bloco começa com a bola rolando, então a parada em que
+  // você mexeu fecha aqui; a da comissão é uma parada própria.
+  subst.fecharParada(lm);
+  if (lm.chunkIndex === 3) lm.trocaNoIntervalo = true; // volta do intervalo: não gasta parada
   if (partida.SUBST.ativa && lm.chunkIndex > 0) subst.resolverPelaComissao(lm, CAREER.lineup, CAREER.squad, MAX_SUBS_PER_MATCH, (s, e) => applyLiveSub(lm, s, e));
+  delete lm.trocaNoIntervalo;
+  subst.fecharParada(lm);
   const pf = lm.cpuPostura || { formation: undefined, tactics: {} };
   const cpuTatica = tacticModDe(pf.tactics);
   const hs = lm.isHome ? computeHumanStrength(lm.home) : forcaDaCpu(cpuId, lm.home, lm.cpuXI, subst.desfalquesCpu(lm), pf.formation, cpuTatica);

@@ -222,6 +222,7 @@ export function continueFromHalftime() {
   partidaAtual().halftime = false;
   partidaAtual().paused = false;
   delete partidaAtual().pausaMotivo;
+  subst.fecharParada(partidaAtual()); // SUBST-FIFA-001
   scheduleNextChunk();
   desenharPartida();
 }
@@ -241,7 +242,10 @@ export function resolveLiveChunk() {
   // resolve a substituição obrigatória na hora.
   if (lm.pararEmEvento === false && partida.SUBST.ativa) {
     const C = carreiraAtual();
+    if (lm.chunkIndex === 3) lm.trocaNoIntervalo = true; // fim do 1º tempo: intervalo
     subst.resolverPelaComissao(lm, C.lineup, C.squad, MAX_SUBS_PER_MATCH, (s, e) => applyLiveSub(lm, s, e));
+    delete lm.trocaNoIntervalo;
+    subst.fecharParada(lm);
   }
   const paradas = chunkEvents.filter((e) => e.mine && (e.type === "lesao" || e.type === "vermelho"))
     .map((e) => ({ tipo: e.type, jogador: e.player || null, minuto: minute }));
@@ -1225,6 +1229,7 @@ export const comandosJogo = {
     retomar() {
       if (!(partidaAtual() && !partidaAtual().finished && !partidaAtual().halftime)) return;
       if (obrigatoriaPendente()) return { ok: false, motivo: "substituicao-obrigatoria" };
+      subst.fecharParada(partidaAtual()); // SUBST-FIFA-001: a bola volta a rolar
       resumeLiveMatch(); ponteAvisar();
     },
     continuarIntervalo() {
@@ -1269,6 +1274,9 @@ export const comandosJogo = {
       if ((lm.foraSemTroca || []).includes(saiId)) return { ok: false, motivo: "fora-de-campo" }; // SUBST-001
       const entra = CAREER.squad.find((p) => p.id === entraId);
       if (!entra || !CAREER.lineup.bench.includes(entraId) || entra.status !== "ok") return { ok: false, motivo: "reserva-indisponivel" };
+      // SUBST-FIFA-001 (Regra 3): quem saiu não volta; no máximo 3 paradas.
+      if (subst.foiSubstituido(lm, entraId)) return { ok: false, motivo: "ja-substituido", mensagem: `${entra.name} já saiu deste jogo e não pode voltar.` };
+      if (!subst.podeTrocarAgora(lm)) return { ok: false, motivo: "sem-paradas", mensagem: "As 3 paradas para substituição já foram usadas. Só dá para trocar no intervalo, se ele ainda não passou." };
       // SUBST-001: o único goleiro em campo só sai para outro goleiro.
       if (partida.SUBST.ativa && entra.group !== "G") {
         const sai = CAREER.squad.find((p) => p.id === saiId);
@@ -1277,7 +1285,8 @@ export const comandosJogo = {
       }
       const wasHalftime = !!lm.halftime;
       pauseLiveMatch(); // o que abrir o modal fazia
-      applyLiveSub(lm, saiId, entraId);
+      const erroTroca = applyLiveSub(lm, saiId, entraId);
+      if (erroTroca) { ponteAvisar(); return { ok: false, motivo: erroTroca }; }
       desenharPartida();
       resumeLiveMatch();
       if (!wasHalftime) pauseLiveMatch();

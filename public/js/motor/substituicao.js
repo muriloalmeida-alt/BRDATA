@@ -31,10 +31,53 @@ export function goleiroImprovisadoAtivo(lm, lineup, squad) {
 }
 
 export function subsRestantes(lm, max) { return Math.max(0, max + (lm.subsBonus || 0) - (lm.subsUsed || 0)); }
-// Reservas que podem entrar agora (no banco e disponíveis).
-export function reservasDisponiveis(lineup, squad) {
+
+// SUBST-FIFA-001 (Regra 3 da IFAB): até 5 trocas em no máximo 3 paradas
+// durante o jogo; as do intervalo não gastam parada; quem saiu não volta. Campos opcionais da partida em andamento:
+//   lm.paradasUsadas   paradas já gastas por você
+//   lm.paradaAberta    a parada atual já foi contada (fecha quando a bola volta a rolar)
+//   lm.substituidos    ids de quem você tirou (não volta)
+//   lm.cpuParadas, lm.cpuParadaMin   o mesmo da CPU (a parada da CPU é o minuto)
+export const PARADAS_MAX = 3;
+const fifa = () => partida.SUBST.ativa;
+const MINUTO_INTERVALO = 45;
+// Intervalo: não gasta parada. (A partida abre com a bola rolando; antes do
+// apito, quem muda o time é a escalação.) `lm.trocaNoIntervalo` marca as
+// trocas da comissão na volta do intervalo, quando o jogo foi pulado.
+export function paradaLivre(lm) {
+  return !!(lm && (lm.halftime || lm.trocaNoIntervalo));
+}
+export function paradasRestantes(lm) { return Math.max(0, PARADAS_MAX - ((lm && lm.paradasUsadas) || 0)); }
+// Dá para trocar agora sem passar das 3 paradas?
+export function podeTrocarAgora(lm) {
+  if (!fifa() || !lm) return true;
+  return paradaLivre(lm) || !!lm.paradaAberta || paradasRestantes(lm) > 0;
+}
+export function gastarParada(lm) {
+  if (!fifa() || !lm || paradaLivre(lm) || lm.paradaAberta) return;
+  lm.paradasUsadas = (lm.paradasUsadas || 0) + 1;
+  lm.paradaAberta = true;
+}
+// O jogo voltou a rolar: a próxima troca abre outra parada.
+export function fecharParada(lm) { if (lm) delete lm.paradaAberta; }
+export function foiSubstituido(lm, id) { return !!(lm && fifa() && (lm.substituidos || []).includes(id)); }
+export function marcarSubstituido(lm, id) { if (lm && fifa()) lm.substituidos = [...(lm.substituidos || []), id]; }
+// CPU: cada minuto de troca é uma parada; o intervalo (45') não conta.
+export function cpuPodeTrocarAgora(lm, minuto) {
+  if (!fifa() || !lm) return true;
+  return minuto === MINUTO_INTERVALO || lm.cpuParadaMin === minuto || (lm.cpuParadas || 0) < PARADAS_MAX;
+}
+export function cpuGastarParada(lm, minuto) {
+  if (!fifa() || !lm || minuto === MINUTO_INTERVALO || lm.cpuParadaMin === minuto) return;
+  lm.cpuParadas = (lm.cpuParadas || 0) + 1;
+  lm.cpuParadaMin = minuto;
+}
+
+// Reservas que podem entrar agora (no banco, disponíveis e que não saíram
+// deste jogo).
+export function reservasDisponiveis(lineup, squad, lm = null) {
   const m = porId(squad);
-  return (lineup.bench || []).map((id) => m.get(id)).filter((p) => p && st(p) === "ok");
+  return (lineup.bench || []).map((id) => m.get(id)).filter((p) => p && st(p) === "ok" && !foiSubstituido(lm, p.id));
 }
 
 // O que precisa ser resolvido antes do jogo seguir (R1, R3, R4):
@@ -55,12 +98,15 @@ export function pendencias(lm, lineup, squad) {
 // O que o técnico pode fazer em cada pendência (para a tela e para validar).
 export function opcoes(lm, lineup, squad, max) {
   const restam = subsRestantes(lm, max);
-  const reservas = reservasDisponiveis(lineup, squad);
+  const reservas = reservasDisponiveis(lineup, squad, lm);
   const goleiros = reservas.filter((p) => p.group === "G");
+  const parada = podeTrocarAgora(lm);
   return {
     restam,
-    podeTrocar: restam > 0 && reservas.length > 0,
-    podeTrocarGoleiro: restam > 0 && goleiros.length > 0,
+    paradasRestantes: paradasRestantes(lm),
+    semParada: restam > 0 && !parada,
+    podeTrocar: restam > 0 && parada && reservas.length > 0,
+    podeTrocarGoleiro: restam > 0 && parada && goleiros.length > 0,
   };
 }
 
@@ -107,7 +153,7 @@ export function resolverPelaComissao(lm, lineup, squad, max, trocar) {
     const pend = pendencias(lm, lineup, squad)[0];
     if (!pend) break;
     const op = opcoes(lm, lineup, squad, max);
-    const reservas = reservasDisponiveis(lineup, squad);
+    const reservas = reservasDisponiveis(lineup, squad, lm);
     if (pend.tipo === "lesao") {
       const sai = squad.find((p) => p.id === pend.id);
       const entra = op.podeTrocar ? reservaPara(sai, reservas) : null;
@@ -137,7 +183,7 @@ export function obrigatoriasDaCpu(lm, minuto, limite) {
   if (!partida.SUBST.ativa || !lm || !Array.isArray(lm.cpuXI) || !lm.cpuBench) return [];
   const lances = [];
   const banco = () => (lm.cpuBench || []).filter((p) => st(p) === "ok");
-  const podeTrocar = () => (lm.cpuSubs || 0) < limite;
+  const podeTrocar = () => (lm.cpuSubs || 0) < limite && cpuPodeTrocarAgora(lm, minuto);
   // Lesionado que não foi trocado: sai, a vaga fica vazia.
   lm.cpuXI.filter((p) => st(p) === "contundido").forEach((p) => {
     lm.cpuXI = lm.cpuXI.filter((x) => x !== p);
@@ -153,6 +199,7 @@ export function obrigatoriasDaCpu(lm, minuto, limite) {
     if (Array.isArray(lm.cpuVagas)) lm.cpuVagas = lm.cpuVagas.map((id) => (id === sai.id ? g.id : id));
     lm.cpuBench = lm.cpuBench.filter((p) => p !== g);
     lm.cpuSubs = (lm.cpuSubs || 0) + 1;
+    cpuGastarParada(lm, minuto);
     lances.push({ type: "substituicao", minute: minuto, mine: false, entra: g.name, saiu: sai.name });
   } else {
     const vai = linhaParaOGol(lm.cpuXI);

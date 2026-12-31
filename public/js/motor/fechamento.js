@@ -26,6 +26,7 @@ import { ganchos, advanceCalendarWeek, ambiente, applyFinanceEntries, avisar, ca
 import * as financas from "./financas.js";
 import * as economia from "./economia.js";
 import * as partida from "./partida.js";
+import * as subst from "./substituicao.js";
 import * as rodada from "./rodada.js";
 import * as treino from "./treino.js";
 import * as mercado from "./mercado.js";
@@ -637,11 +638,13 @@ export function substituicoesDaCpu(lm, minuto, perdendo, limite) {
   const trocar = (sai, entra) => {
     const i = lm.cpuXI.indexOf(sai);
     if (i < 0 || !entra || lm.cpuSubs >= limite) return false;
+    if (!subst.cpuPodeTrocarAgora(lm, minuto)) return false; // SUBST-FIFA-001: 3 paradas
     lm.cpuXI[i] = entra;
     // CAMPO-001: quem entra assume a vaga de quem sai.
     if (Array.isArray(lm.cpuVagas)) lm.cpuVagas = lm.cpuVagas.map((id) => (id === sai.id ? entra.id : id));
     lm.cpuBench = lm.cpuBench.filter((p) => p !== entra);
     lm.cpuSubs++;
+    subst.cpuGastarParada(lm, minuto);
     lances.push({ type: "substituicao", minute: minuto, mine: false, entra: entra.name, saiu: sai.name });
     return true;
   };

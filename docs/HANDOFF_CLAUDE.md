@@ -17,7 +17,9 @@ novas entram aqui, acima das do TL Player.
 
 SUBST-FIFA-001 — Substituições durante o jogo pela Regra 3 da IFAB/FIFA
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (31/12/2026). Pedido do Murilo: "Revise
+Status: APROVADO (Murilo, 31/12/2026, "aprovado"; v13.47.0).
+Antes: REVISÃO DO PM NECESSÁRIA (31/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (31/12/2026). Pedido do Murilo: "Revise
 as substituições durante o jogo respeitando as regras da Fifa". Respostas
 de 31/12/2026:
 - 3 paradas: regra estrita;
@@ -41,8 +43,8 @@ Especificação (chapéu PM):
 - Até 5 trocas por jogo, em no máximo 3 paradas durante o jogo:
   - toda troca feita na mesma parada (mesma pausa, mesmo minuto) conta como
     uma parada só;
-  - as trocas do intervalo não gastam parada;
-  - as trocas feitas antes do apito inicial também não gastam;
+  - as trocas do intervalo não gastam parada (a partida abre com a bola
+    rolando: antes do apito, quem muda o time é a escalação);
   - as trocas forçadas (lesão, novo goleiro) gastam troca e parada.
 - Regra estrita: sem parada ou sem troca sobrando, ninguém entra. O
   lesionado sai e o time fica com um a menos. Se o goleiro for expulso, um
@@ -64,6 +66,66 @@ Especificação (chapéu PM):
   da tela (contador, substituído bloqueado, 4ª parada recusada, lesão sem
   parada sobrando).
 - Fora: concussão, mudança do tamanho do banco e trocas na prorrogação.
+Relatório da implementação:
+- Motor, substituicao.js:
+  - regras novas: `PARADAS_MAX = 3`, `paradaLivre` (intervalo),
+    `podeTrocarAgora`, `gastarParada`, `fecharParada`, `foiSubstituido`,
+    `marcarSubstituido` e, para a CPU, `cpuPodeTrocarAgora` e
+    `cpuGastarParada`;
+  - `reservasDisponiveis` deixa de fora quem saiu;
+  - `opcoes` informa `semParada`, e sem parada não deixa trocar;
+  - o goleiro reserva da CPU (`obrigatoriasDaCpu`) também respeita as paradas.
+- aovivo.js:
+  - `applyLiveSub` recusa "ja-substituido" e "sem-paradas", gasta a parada
+    e marca quem saiu;
+  - o bloco fecha a parada quando a bola volta a rolar;
+  - a comissão na volta do intervalo não gasta parada.
+- jogo.js:
+  - `substituir` devolve os motivos com mensagem e não ignora mais a recusa;
+  - Retomar e "Começar 2º tempo" fecham a parada;
+  - o retomar e pausar interno do comando não fecha, então trocas seguidas
+    na mesma pausa contam uma parada só.
+- fechamento.js: as trocas da CPU (lesão, cansaço, plano) respeitam as 3
+  paradas. As do intervalo (45') não gastam parada.
+- carga.js (o que a tela recebe da ponte):
+  - `substituicoes.paradas` (usadas, total, livre, aberta, podeTrocar);
+  - `substituido: true` no banco;
+  - `semParada` na pendência.
+  Os campos novos só aparecem com a regra ligada, por causa dos testes de
+  equivalência.
+- Quem saiu continua no banco da escalação, para a escalação salva voltar
+  ao normal depois do jogo. Só fica travado na partida.
+- Mudança da especificação: as trocas "antes do apito" não existem como
+  caso à parte. A partida abre com a bola rolando, e antes dela quem muda o
+  time é a escalação. Só o intervalo é livre.
+- v2:
+  - a Pausa mostra "X de 5 trocas · Y de 3 paradas", com "no intervalo não
+    gasta parada" quando é o caso;
+  - sem parada, "Substituir jogador" fica inativo e diz por quê;
+  - a tela de troca mostra o contador e "Já saíram e não voltam", e explica
+    as recusas novas;
+  - a substituição obrigatória diz "As 3 paradas para substituição já foram
+    usadas" e oferece só sair sem troca, ou um de linha no gol.
+- Saves: os campos novos da partida são opcionais. Uma partida já começada
+  conta as paradas dali em diante.
+- Testes:
+  - novo `tests/unit/test_subst_fifa.js` (9/9): mesma parada, 4ª recusada,
+    intervalo, sem volta, lesão e goleiro sem parada, comissão, CPU e regra
+    desligada;
+  - novo `tests/e2e/test_v2_subst_fifa.js` (7/7): tela, ponte e 360 px;
+  - `match.test.ts` da v2, com caso novo;
+  - `test_motor_substituicao` 12/12;
+  - v2: 237 testes, tsc e build.
+  - suíte completa: 256/258. `test_v2_expulsao` esperava o contador
+    antigo ("X de 5"); a expectativa foi atualizada para o texto novo e o
+    teste passa. `test_v2_dia` (avançar um dia na Início, não usa
+    substituição) falha de forma intermitente também sem esta mudança:
+    3 de 4 rodadas falharam no código do main. Fica registrado à parte.
+- Riscos:
+  - a CPU vai trocar menos, porque o cansaço e o plano dos 75' agora
+    disputam as 3 paradas;
+  - quem usar as 3 paradas cedo pode ficar com um a menos numa lesão
+    tardia. É a regra estrita escolhida.
 
 ⸻
 

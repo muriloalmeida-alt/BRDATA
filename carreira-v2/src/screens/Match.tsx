@@ -16,7 +16,7 @@ import { PrepGateway } from "../adapters/prep.ts";
 import type { TableMatchContext } from "./Table.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import { LoginSheet } from "../ui/session.tsx";
-import { buildLiveLineup, buildMatch, buildResult, buildSubs, type MatchModel, type ResultModel, type SubPlayer } from "../domain/match.ts";
+import { buildLiveLineup, buildMatch, buildResult, buildSubs, subsBlocked, subsLine, type MatchModel, type ResultModel, type SubPlayer } from "../domain/match.ts";
 import { EventsView, SubInView, SubOutView, TacticsView } from "./MatchAdjust.tsx";
 import type { MatchSnapshot } from "../adapters/match.ts";
 import type { LineupModel } from "../domain/lineup.ts";
@@ -491,16 +491,16 @@ function PauseView({ m, teamById, onResume, session, mandatory, onField, onRound
           <span className="row-body"><span className="row-title">Revisar time</span><span className="row-sub">Veja a escalação em campo.</span></span>
           <IconChevron className="row-chevron" />
         </a>
-        {m.subs.used < m.subs.total ? (
+        {!subsBlocked(m.subs) ? (
           <a className="row pz-row" href={`${PARTIDA}?tela=sai`} onClick={(e) => { e.preventDefault(); navigate(`${PARTIDA}?tela=sai`); }}>
             <IconSwap className="row-icon pz-ico" />
-            <span className="row-body"><span className="row-title">Substituir jogador</span><span className="row-sub">{`Troque jogadores em campo · ${m.subs.used} de ${m.subs.total}`}</span></span>
+            <span className="row-body"><span className="row-title">Substituir jogador</span><span className="row-sub" id="pz-subs">{`Troque jogadores em campo · ${subsLine(m.subs)}`}</span></span>
             <IconChevron className="row-chevron" />
           </a>
         ) : (
           <div className="row pz-row is-soon" aria-disabled="true">
             <IconSwap className="row-icon pz-ico" />
-            <span className="row-body"><span className="row-title">Substituir jogador</span><span className="row-sub">{`Sem substituições disponíveis · ${m.subs.used} de ${m.subs.total}`}</span></span>
+            <span className="row-body"><span className="row-title">Substituir jogador</span><span className="row-sub" id="pz-subs">{`${subsBlocked(m.subs)} · ${subsLine(m.subs)}`}</span></span>
           </div>
         )}
         <a className="row pz-row" href={`${PARTIDA}?tela=tatica`} onClick={(e) => { e.preventDefault(); navigate(`${PARTIDA}?tela=tatica`); }}>
@@ -544,7 +544,7 @@ function MandatorySection({ mandatory, onField, session }: { mandatory: Mandator
     const r = session.run<{ ok: boolean; motivo?: string }>(cmd, id);
     if (!r || !r.ok) setErr("Não deu para fazer isso agora. Revise e tente de novo.");
   };
-  const why = mandatory.substituicoesRestantes === 0 ? "Sem substituições" : "Sem reserva disponível";
+  const why = mandatory.substituicoesRestantes === 0 ? "Sem substituições" : mandatory.semParada ? "As 3 paradas para substituição já foram usadas" : "Sem reserva disponível";
   if (p.tipo === "lesao") {
     const podeTrocar = mandatory.podeTrocar;
     const semTroca = p.goleiro ? !mandatory.podeTrocarGoleiro : !podeTrocar;
@@ -574,7 +574,7 @@ function MandatorySection({ mandatory, onField, session }: { mandatory: Mandator
         </>
       ) : (
         <>
-          <p className="pz-must-text">Seu time está sem goleiro. {mandatory.substituicoesRestantes === 0 ? "Sem substituições" : "Sem goleiro no banco"}: escolha o jogador de linha que vai para o gol.</p>
+          <p className="pz-must-text">Seu time está sem goleiro. {mandatory.substituicoesRestantes === 0 ? "Sem substituições" : mandatory.semParada ? "As 3 paradas para substituição já foram usadas" : "Sem goleiro no banco"}: escolha o jogador de linha que vai para o gol.</p>
           <p className="pz-must-note">Com um goleiro improvisado, o adversário tem mais chances de gol.</p>
           <ul className="pz-must-list" aria-label="Quem vai para o gol">
             {linha.map((x) => (

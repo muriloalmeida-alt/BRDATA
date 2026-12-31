@@ -79,6 +79,26 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-31 — v13.47.0  (SUBST-FIFA-001, branch `claude/new-session-ygru7q`)
+
+- **Substituições pela Regra 3 da IFAB/FIFA** (aprovado pelo Murilo em
+  31/12/2026):
+  - até 5 trocas em no máximo 3 paradas durante o jogo; várias trocas na
+    mesma pausa contam uma parada; o intervalo não gasta parada;
+  - regra estrita: a 4ª parada é recusada; lesão sem parada sobrando deixa
+    o time com um a menos, e goleiro expulso sem parada põe um de linha
+    no gol;
+  - quem saiu não volta ("Já saíram e não voltam");
+  - a CPU segue as mesmas 3 paradas;
+  - na v2, a Pausa e a tela de troca mostram "X de 5 trocas · Y de 3
+    paradas" e explicam as recusas.
+- Motor: `substituicao.js`, `aovivo.js`, `jogo.js`, `fechamento.js`,
+  `carga.js`. Os campos novos da partida são opcionais (saves
+  compatíveis).
+- Testes: novos `tests/unit/test_subst_fifa.js` e
+  `tests/e2e/test_v2_subst_fifa.js`; `test_v2_expulsao` atualizado para o
+  contador novo; caso novo em `match.test.ts`.
+
 ### 2026-12-30 — v13.46.0  (ECON-003, branch `claude/new-session-ygru7q`)
 
 - **"Pedir mais orçamento" vira verba da diretoria** (aprovado pelo Murilo

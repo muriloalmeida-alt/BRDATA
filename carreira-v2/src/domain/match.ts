@@ -29,7 +29,8 @@ export interface MatchModel {
   last: null | { minute: number; title: string; sub: string; goal: boolean; mine: boolean };
   timeline: TimelineItem[];
   speed: 1 | 2;
-  subs: { used: number; total: number };
+  // SUBST-FIFA-001: `stops` = paradas (até 3 durante o jogo; o intervalo não gasta).
+  subs: { used: number; total: number; stops: SubStops | null };
   // Fase 4 (P6/P5): linha do agregado na volta da Copa e, decidida, quem passou.
   cup: null | { aggregate: string | null; outcome: string | null };
   // PAUSA-EVENTO (15/11): faixa da Pausa aberta sozinha ("Jogo parado: …").
@@ -100,7 +101,7 @@ export function buildMatch(s: MatchSnapshot, competitionId?: string, competition
     period: phase === "encerrada" ? "Encerrado" : phase === "intervalo" ? "Intervalo" : s.segundoTempo ? "2º tempo" : "1º tempo",
     last, timeline,
     speed: s.velocidade === 2 ? 2 : 1,
-    subs: { used: s.substituicoes?.usadas || 0, total: s.substituicoes?.total || 5 },
+    subs: { used: s.substituicoes?.usadas || 0, total: s.substituicoes?.total || 5, stops: stopsOf(s) },
     stoppage: stoppageOf(s),
     cup: s.contexto === "copa" && s.copa ? cupLine(s.copa, mine.nome, opp.nome, s.souMandante ? s.gh || 0 : s.ga || 0, s.souMandante ? s.ga || 0 : s.gh || 0)
       : s.contexto === "continental" && s.continental ? continentalLine(s.continental, mine.nome, opp.nome, s.souMandante ? s.gh || 0 : s.ga || 0, s.souMandante ? s.ga || 0 : s.gh || 0) : null,
@@ -167,16 +168,37 @@ export function buildLiveLineup(s: MatchSnapshot): LineupModel | null {
 // sai = qualquer titular em campo (menos o expulso: a vaga dele fica vazia,
 // EXPULSAO 17/11); entra = reserva com status "ok".
 export interface SubPlayer { id: string; name: string; short: string; group: "G" | "D" | "M" | "F"; overall: number; condition: number | null; status: string; camisa?: number | null }
-export interface SubModel { used: number; total: number; left: number; starters: SubPlayer[]; bench: SubPlayer[] }
+export interface SubStops { used: number; total: number; free: boolean; open: boolean; canNow: boolean }
+export function stopsOf(s: MatchSnapshot): SubStops | null {
+  const p = s.substituicoes?.paradas;
+  return p ? { used: p.usadas, total: p.total, free: p.livre, open: p.aberta, canNow: p.podeTrocar } : null;
+}
+// Linha do contador: "2 de 5 trocas · 1 de 3 paradas" (+ o intervalo).
+export function subsLine(subs: { used: number; total: number; stops: SubStops | null }): string {
+  const base = `${subs.used} de ${subs.total} trocas`;
+  if (!subs.stops) return base;
+  const st = subs.stops;
+  return `${base} · ${st.used} de ${st.total} paradas${st.free ? " · no intervalo não gasta parada" : ""}`;
+}
+// Por que não dá para trocar agora (null = dá).
+export function subsBlocked(subs: { used: number; total: number; stops: SubStops | null }): string | null {
+  if (subs.used >= subs.total) return "Sem substituições disponíveis";
+  if (subs.stops && !subs.stops.canNow) return "As 3 paradas para substituição já foram usadas";
+  return null;
+}
+export interface SubModel { used: number; total: number; left: number; stops: SubStops | null; starters: SubPlayer[]; bench: SubPlayer[]; gone: SubPlayer[] }
 export function buildSubs(s: MatchSnapshot): SubModel | null {
   const esc = s.escalacao;
   if (!esc) return null;
   const map = (p: NonNullable<typeof esc.titulares[number]>): SubPlayer => ({ id: p.id, name: p.nome, short: shortName(p.nome), group: p.grupo, overall: p.overall, condition: p.condicao, status: p.status, camisa: p.camisa ?? null });
   const used = s.substituicoes?.usadas || 0, total = s.substituicoes?.total || 5;
+  const stops = stopsOf(s);
   return {
-    used, total, left: Math.max(0, total - used),
+    used, total, left: stops && !stops.canNow ? 0 : Math.max(0, total - used), stops,
     starters: esc.titulares.filter((p): p is NonNullable<typeof p> => !!p && !p.expulso && !p.foraDeCampo).map(map),
-    bench: esc.banco.filter((p) => p.status === "ok").map(map),
+    // SUBST-FIFA-001: quem saiu não volta (fica fora da lista de quem entra).
+    bench: esc.banco.filter((p) => p.status === "ok" && !p.substituido).map(map),
+    gone: esc.banco.filter((p) => p.substituido).map(map),
   };
 }
 

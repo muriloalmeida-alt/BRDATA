@@ -7,7 +7,7 @@
 //   ?tela=lances  — CAP04-T05: lances da partida, aberto pela Pausa
 import { useState } from "react";
 import type { CommandResult, TacticAxis } from "../adapters/match.ts";
-import type { MatchModel, SubModel, SubPlayer } from "../domain/match.ts";
+import { subsLine, type MatchModel, type SubModel, type SubPlayer } from "../domain/match.ts";
 import type { Team } from "../domain/types.ts";
 import { GROUP_WORD } from "../domain/lineup.ts";
 import { Crest, Jersey, Wordmark, shirtValue } from "../ui/components.tsx";
@@ -45,7 +45,7 @@ export function SubOutView({ m, subs, teamById, onBack, onPick }: { m: MatchMode
       <h1 className="screen-title pz-title">Substituição</h1>
       <p className="screen-sub">Escolha o jogador que vai sair.</p>
       <ScoreCompact m={m} teamById={teamById} />
-      <p className="sb-count">Substituições: {subs.used} de {subs.total}</p>
+      <p className="sb-count">{subsLine(subs)}</p>
       <ul className="sb-list" aria-label="Titulares em campo">
         {subs.starters.map((p) => (
           <li key={p.id}>
@@ -71,7 +71,10 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
   const confirm = () => {
     if (!sel) return;
     const r = onConfirm(sel);
-    if (!r.ok) setErr(r.motivo === "sem-substituicoes" ? "Sem substituições disponíveis." : r.motivo === "sem-goleiro" ? "O goleiro só sai para outro goleiro entrar." : "Não foi possível fazer a substituição. Revise e tente de novo.");
+    if (!r.ok) setErr(r.motivo === "sem-substituicoes" ? "Sem substituições disponíveis."
+      : r.motivo === "sem-paradas" ? "As 3 paradas para substituição já foram usadas. No intervalo ainda dá para trocar, se ele não passou."
+      : r.motivo === "ja-substituido" ? "Quem já saiu deste jogo não pode voltar."
+      : r.motivo === "sem-goleiro" ? "O goleiro só sai para outro goleiro entrar." : "Não foi possível fazer a substituição. Revise e tente de novo.");
   };
   const Side = ({ p, label, cls }: { p: SubPlayer | null; label: string; cls: string }) => (
     <div className="sb-side">
@@ -106,6 +109,7 @@ export function SubInView({ m, subs, outId, teamById, onConfirm, onCancel }: {
             ))}
           </div>
         ) : <p className="mt-quiet">Nenhum reserva disponível no banco.</p>}
+        {subs.gone.length > 0 && <p className="mt-quiet sb-gone">Já saíram e não voltam: {subs.gone.map((p) => p.short).join(", ")}.</p>}
       </section>
       <div className="mt-foot pz-foot sb-foot">
         {err && <p className="inline-error" role="alert">{err}</p>}
