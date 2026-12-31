@@ -273,6 +273,14 @@ Relatório da implementação:
       filtram o goleiro pela sigla nova;
   - os `test_motor_*` passam;
   - v2: 241 testes, tsc e build.
+  - suíte completa: 255/260 na primeira rodada. Três falhas eram
+    expectativas antigas e foram atualizadas, e os testes passam:
+    - `test_v2_navegacao`: o "Sair" agora tem confirmação;
+    - `test_v2_semana`: no domingo existe também o atalho do domingo;
+    - `test_motor_registro`: a cópia congelada não tem o resumo, e a
+      chave foi desligada nesse teste.
+    `test_v2_inicio` e `test_v2_home_noticias` passaram ao rodar de novo
+    (falha intermitente).
 - Gaps:
   - as notícias de mercado, SAF, banco, copas continentais e o boletim do
     diário ainda saem sem resumo. Elas já mostram o desfecho da decisão,
