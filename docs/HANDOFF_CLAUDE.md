@@ -15,6 +15,169 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+SUBST-FIFA-001 — Substituições durante o jogo pela Regra 3 da IFAB/FIFA
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (31/12/2026). Pedido do Murilo: "Revise
+as substituições durante o jogo respeitando as regras da Fifa". Respostas
+de 31/12/2026:
+- 3 paradas: regra estrita;
+- concussão: não por agora;
+- banco: manter 11.
+
+Diagnóstico (motor, aovivo.js / jogo.js / substituicao.js / fechamento.js):
+- G1 Quem sai volta ao banco (`applyLiveSub` põe o atleta de volta em
+  `lineup.bench`) e pode entrar de novo no mesmo jogo. A Regra 3 proíbe.
+- G2 Só existe o limite de 5 trocas (`MAX_SUBS_PER_MATCH`). Falta o limite
+  de 3 paradas durante o jogo, para o técnico e para a CPU.
+- Já seguem a regra:
+  - expulso não é substituído (a vaga fica vazia);
+  - lesionado trocado conta como troca;
+  - só entra quem está no banco relacionado;
+  - banco de 11 (a FIFA permite até 15, a critério da competição).
+- A prorrogação das copas é simulada fora do jogo ao vivo, sem trocas, então
+  a troca e a parada extras da prorrogação não se aplicam.
+
+Especificação (chapéu PM):
+- Até 5 trocas por jogo, em no máximo 3 paradas durante o jogo:
+  - toda troca feita na mesma parada (mesma pausa, mesmo minuto) conta como
+    uma parada só;
+  - as trocas do intervalo não gastam parada;
+  - as trocas feitas antes do apito inicial também não gastam;
+  - as trocas forçadas (lesão, novo goleiro) gastam troca e parada.
+- Regra estrita: sem parada ou sem troca sobrando, ninguém entra. O
+  lesionado sai e o time fica com um a menos. Se o goleiro for expulso, um
+  jogador de linha vai para o gol (regras da SUBST-001).
+- Quem saiu não volta: o atleta substituído sai do banco da partida e fica
+  marcado como substituído até o fim do jogo. A escalação salva volta ao
+  normal depois do jogo.
+- CPU: as mesmas regras (5 trocas, 3 paradas, sem volta).
+- Tela da partida (Pausa e Substituição):
+  - mostra "Trocas: X de 5 · Paradas: Y de 3", e "intervalo: não gasta
+    parada" quando for o caso;
+  - quem saiu aparece como "Substituído" e não pode ser escolhido;
+  - sem parada sobrando, o botão explica por que não dá para trocar.
+- Comissão: "Pular para o fim" e as trocas automáticas respeitam as mesmas
+  regras.
+- Saves: os campos novos da partida em andamento são opcionais. Uma partida
+  já começada conta as paradas dali em diante.
+- Testes: unitário das regras (paradas, intervalo, sem volta, CPU) e e2e
+  da tela (contador, substituído bloqueado, 4ª parada recusada, lesão sem
+  parada sobrando).
+- Fora: concussão, mudança do tamanho do banco e trocas na prorrogação.
+
+⸻
+
+Decisões do Murilo (28/12/2026) sobre os pontos em aberto. Ele respondeu
+às perguntas sobre os itens deixados pelos relatórios aprovados:
+- "Pedir mais orçamento": virar verba → ECON-003.
+- Riscos: só a simulação de 10 temporadas vira demanda agora → ECON-004.
+  O tamanho do save e o elenco esvaziado (PRE-09) ficam para depois.
+- Ajustes: resumo da semana no domingo, coletiva em 1 toque, posição na
+  substituição e resumo da notícia → AJUSTES-007 (a até d).
+- Sair da conta: com confirmação → AJUSTES-007 (e).
+Ordem de entrega: ECON-003, AJUSTES-007, ECON-004. Cada uma tem o seu
+relatório e a sua aprovação.
+
+⸻
+
+ECON-003 — "Pedir mais orçamento" vira verba da diretoria (economia v7)
+
+Status: APROVADO (Murilo, 30/12/2026, "Aprovado"; v13.46.0).
+Antes: REVISÃO DO PM NECESSÁRIA (28/12/2026).
+Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo: "Virar
+verba". Veio do risco 1 da ECON-002.
+Especificação (chapéu PM):
+- Na economia v7, quando a diretoria aprova o pedido:
+  - o teto salarial sobe pelo mesmo aumento de hoje;
+  - o que hoje entra no caixa (3× o aumento) vira verba autorizada para
+    contratações nesta temporada (`economia.autorizacao.compras`);
+  - o aumento do teto entra em `autorizacao.folhaMensal`;
+  - o caixa não muda, e nenhum lançamento "diretoria" vai para o extrato.
+- A regra de aprovar ou negar continua como está: posição na tabela,
+  sorteio e espera de 4 rodadas.
+- Carreiras de antes da v7 seguem como estão, com o dinheiro entrando no caixa.
+- Tela (Diretoria → Orçamento da diretoria): a resposta aprovada mostra
+  "Teto salarial +X" e "Verba para contratações +Y", e avisa que o caixa
+  não muda. O texto da resposta no motor diz o mesmo.
+- A ponte devolve `aporte: 0` e `verbaCompras` na v7.
+- Anti-exploit: a verba não cria dinheiro, porque toda compra continua
+  passando pela avaliação (caixa, reserva e projeção). A espera de 4
+  rodadas segue.
+- Testes: `test_board.js` passo 1 (v7: caixa igual, verba +3×, sem
+  lançamento) e um caso v6 sem navegador; `test_economia_v7`.
+Relatório da implementação:
+- Motor (clube.js, `boardRequest`): na economia v7, um pedido aprovado
+  soma o aumento ao teto e a `autorizacao.folhaMensal`, e soma 3× o aumento
+  a `autorizacao.compras`. Nada entra no caixa e o extrato não ganha
+  lançamento. A resposta diz "verba para contratações +Y (o caixa não muda)".
+  Na v6 e antes, segue como era. A regra de aprovar ou negar não mudou.
+- A verba soma com a da tela Verba da diretoria e vale até a virada, como
+  ela. O orçamento de transferências de Finanças já conta essa verba
+  (`autorizadoCompras`).
+- Ponte (`pedirOrcamento`): devolve `aporte: 0` e `verbaCompras` na v7.
+- v2 (Diretoria → Orçamento da diretoria): a resposta aprovada mostra
+  "Teto salarial" e "Verba para contratações", e avisa que o caixa não muda.
+- Saves: nada novo. Usa a `economia.autorizacao` da ECON-002.
+- Testes: `test_board.js` passo 1 reescrito (v7: caixa e extrato iguais,
+  verba +3× e folha +1× o aumento, tela com a verba) e passo 6 novo (v6:
+  caixa +3×, com lançamento). Rodei também test_board_goals,
+  test_economia_v7_ponte, test_v2_verba e test_v2_jogos_mais, além de
+  tsc, 236 testes da v2 e o build.
+- Suíte completa: 255/256. A falha foi o `test_v2_subst_obrigatoria`, a
+  mesma do CI do PR #231. Causa: o teste esperava 1 e depois 2
+  substituições em valor absoluto. Quando uma lesão de verdade acontece
+  antes dos 15', a troca já gasta uma substituição antes do teste começar.
+  Corrigido no teste, que agora conta a partir do número que encontra.
+  Passou 3 vezes seguidas. O jogo não tem defeito aqui.
+- Risco: o aumento do teto continua sendo uma porcentagem do teto atual
+  (30–70% na briga pelo título ou contra o rebaixamento). Pedidos seguidos,
+  a cada 4 rodadas, fazem o teto crescer bastante. A verba não cria
+  dinheiro, porque cada contratação passa pelo caixa e pela reserva, mas o
+  teto alto deixa a folha subir até onde o caixa aguenta. A regra de
+  aprovação é a mesma de antes, e isso fica para a ECON-004 medir.
+
+⸻
+
+AJUSTES-007 — Pontos em aberto de telas e notícias
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisões do Murilo, de
+28/12/2026.
+(a) Resumo da semana no domingo (TL-117): o domingo traz de volta a tela
+    /semana como resumo da semana que fecha (jogos, resultados, treino,
+    moral, finanças e notícias da semana). Ela abre pela Home no domingo e
+    vale também para quem já está no domingo, em save antigo.
+(b) Coletiva em 1 toque (TL-032): escolher a resposta já avança; o efeito
+    da resposta aparece como aviso na etapa seguinte do pós-jogo.
+(c) Posição na substituição: a tela de substituição durante a partida
+    mostra a posição específica de cada atleta (LD, VOL, CA…) no lugar do
+    setor. A ponte da partida passa a mandar a posição.
+(d) Resumo da notícia: o motor guarda um resumo curto e real de cada
+    notícia, montado com os dados do fato. A notícia aberta mostra esse
+    resumo; as notícias antigas, sem resumo, seguem como hoje.
+(e) Sair da conta (TL-018): "Sair" abre a folha "Sair da conta?", com
+    Sair e Cancelar.
+
+⸻
+
+ECON-004 — Simulação de 10 temporadas da economia v7
+
+Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:
+"Simulação de 10 temporadas". Veio dos riscos 4 e 5 da ECON-002.
+- Medir, em 10 temporadas seguidas sem o técnico mexer, para clubes das
+  Séries A, B e C:
+  - caixa total do mundo;
+  - folha da CPU;
+  - transferências da CPU por temporada;
+  - verba;
+  - agentes livres;
+  - tamanho do save;
+  - conciliação do razão.
+- Para isso, fazer o teste sem navegador passar da virada de temporada.
+- Se houver inflação, ou se a CPU parar de negociar, propor uma
+  recalibração em números, sem mexer antes da aprovação.
+
+⸻
+
 ECON-002 — Revisão estrutural do motor econômico (mercado acessível a todos os perfis)
 
 Status: APROVADO (Murilo, 22/12/2026, "Aprovado"; v13.45.0).

@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2026-12-30 — v13.46.0  (ECON-003, branch `claude/new-session-ygru7q`)
+
+- **"Pedir mais orçamento" vira verba da diretoria** (aprovado pelo Murilo
+  em 30/12/2026). Na economia v7, quando a diretoria aprova:
+  - o teto sobe o mesmo aumento de antes;
+  - os 3× do aumento, que entravam no caixa, viram verba para
+    contratações da temporada (`economia.autorizacao`);
+  - caixa e extrato não mudam.
+- Antes da v7 segue como era. A tela de resposta mostra a verba.
+- Testes: `test_board.js` (casos v7 e v6). `test_v2_subst_obrigatoria.js`
+  conta as substituições a partir das que já tinham sido usadas, porque
+  uma lesão de verdade antes dos 15' fazia o teste falhar às vezes.
+
 ### 2026-12-22 — v13.45.0  (ECON-002, branch `claude/new-session-ygru7q`)
 
 - **Economia v7: mercado acessível a todos os perfis sem inflar a

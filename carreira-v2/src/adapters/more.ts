@@ -58,7 +58,7 @@ export const MoreGateway = {
   takeBankLoan: (valor: number, meses: number) => run<{ valor: number; parcela: number; meses: number; taxa: number; total: number; juros: number; caixa: number }>("contratarEmprestimoBancario", valor, meses),
   payOffBankLoan: () => run<{ valor: number; economia: number; caixa: number }>("quitarEmprestimoBancario"),
   adjustWageCap: (delta: number) => run<{ teto: number; caixa: number; reservado: number; movimento: number }>("ajustarTeto", delta),
-  askBudget: () => run<{ aprovado: boolean; aumentoTeto: number; aporte: number; motivoTexto: string; posicao: number }>("pedirOrcamento"),
+  askBudget: () => run<{ aprovado: boolean; aumentoTeto: number; aporte: number; verbaCompras?: number; motivoTexto: string; posicao: number }>("pedirOrcamento"),
   achievements: () => run<{ categorias: Record<string, string>; lista: Achievement[] }>("conquistas"),
   // Ranking: publica a pontuação (computeLeaderboardScore) e lê a lista, como renderRanking.
   async ranking(scope: "all" | "friends") {

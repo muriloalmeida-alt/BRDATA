@@ -69,6 +69,9 @@ const { newCareer, base } = require("./_v2_carreira");
 
   // Limpa o que o sorteio já tiver feito (lesão/expulsão de verdade antes do teste).
   await motor((J, E) => { const lm = E.partidaAtual(), C = E.carreiraAtual(); lm.expulsos = []; C.squad.forEach((p) => { if (C.lineup.starters.includes(p.id) || C.lineup.bench.includes(p.id)) p.status = "ok"; }); J.ponteAvisar(); });
+  // Uma lesão de verdade antes dos 15' já pode ter gasto uma troca: as
+  // contagens abaixo partem do que o jogo já tinha usado.
+  const subs0 = await motor((J, E) => E.partidaAtual().subsUsed || 0);
 
   // 1) Lesão: Pausa com a pendência; retomar bloqueado.
   const l1 = await lance("lesao", "linha");
@@ -91,7 +94,7 @@ const { newCareer, base } = require("./_v2_carreira");
   const p2 = await pausa();
   const s2 = await motor((J, E) => { const C = E.carreiraAtual(), lm = E.partidaAtual(); return { subs: lm.subsUsed }; });
   check("2) 'Escolher quem entra': a troca resolve a pendência (1 de 5) e o botão volta a 'Retomar partida':",
-    !p2.bloqueado && /Retomar partida|Começar 2º tempo/.test(p2.primario) && s2.subs === 1, JSON.stringify({ p2, s2 }));
+    !p2.bloqueado && /Retomar partida|Começar 2º tempo/.test(p2.primario) && s2.subs === subs0 + 1, JSON.stringify({ p2, s2, subs0 }));
 
   // 3) Goleiro expulso, com goleiro no banco.
   const g3 = await lance("vermelho", "goleiro");
@@ -110,8 +113,8 @@ const { newCareer, base } = require("./_v2_carreira");
   await v2.waitForFunction(() => !document.querySelector(".pz-must"), null, { timeout: 10000 });
   const s3 = await motor((J, E) => { const C = E.carreiraAtual(), lm = E.partidaAtual(); const fora = new Set(lm.expulsos); return { goleiros: C.lineup.starters.filter((id) => !fora.has(id)).map((id) => C.squad.find((p) => p.id === id)).filter((p) => p.group === "G").length, subs: lm.subsUsed }; });
   check("3) Goleiro expulso: 'Novo goleiro' → escolher quem sai → só goleiros para entrar → o reserva entra no gol (2 de 5):",
-    g3.grupo === "G" && p3.titulo === "Novo goleiro" && p3.bloqueado && entram.length >= 1 && entram.every((a) => /Goleiro/.test(a)) && s3.goleiros === 1 && s3.subs === 2,
-    JSON.stringify({ g3, p3, entram, s3 }));
+    g3.grupo === "G" && p3.titulo === "Novo goleiro" && p3.bloqueado && entram.length >= 1 && entram.every((a) => /Goleiro/.test(a)) && s3.goleiros === 1 && s3.subs === subs0 + 2,
+    JSON.stringify({ g3, p3, entram, s3, subs0 }));
 
   // 4) Goleiro expulso sem substituições: um de linha vai para o gol.
   const g4 = await lance("vermelho", "goleiro", { subsUsed: 5 });
