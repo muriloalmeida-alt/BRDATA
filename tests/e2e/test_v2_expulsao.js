@@ -105,7 +105,7 @@ const { newCareer, base } = require("./_v2_carreira");
     return { opcoes: nomes.length, count: document.querySelector(".sb-count").textContent, cmd, naVaga: C.lineup.starters.includes(id) };
   }, { id: forcado.id });
   check("3) Substituir: o expulso não aparece para sair; continua 5 substituições (sem extra); o comando direto é recusado ('expulso'):",
-    t3.opcoes === 11 - forcado.expulsos.length && /de 5$/.test(t3.count) && t3.naVaga && (!t3.cmd || (t3.cmd.ok === false && t3.cmd.motivo === "expulso")),
+    t3.opcoes === 11 - forcado.expulsos.length && / de 5 trocas( ·|$)/.test(t3.count) && t3.naVaga && (!t3.cmd || (t3.cmd.ok === false && t3.cmd.motivo === "expulso")),
     JSON.stringify(t3));
 
   // 4) Outro jogador sai normalmente.

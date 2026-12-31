@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 SUBST-FIFA-001 — Substituições durante o jogo pela Regra 3 da IFAB/FIFA
 
-Status: REVISÃO DO PM NECESSÁRIA (31/12/2026).
+Status: APROVADO (Murilo, 31/12/2026, "aprovado"; v13.47.0).
+Antes: REVISÃO DO PM NECESSÁRIA (31/12/2026).
 Antes: PRONTO PARA IMPLEMENTAÇÃO (31/12/2026). Pedido do Murilo: "Revise
 as substituições durante o jogo respeitando as regras da Fifa". Respostas
 de 31/12/2026:

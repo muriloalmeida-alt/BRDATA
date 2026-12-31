@@ -1,7 +1,7 @@
 // Testes do domínio da Partida: node --test --experimental-strip-types
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildLiveLineup, buildMatch, buildResult, buildSubs } from "./match.ts";
+import { buildLiveLineup, buildMatch, buildResult, buildSubs, subsBlocked, subsLine } from "./match.ts";
 import type { MatchSnapshot } from "../adapters/match.ts";
 
 const ev = (minuto: number, tipo: string, meu: boolean, extra = {}) => ({ minuto, tipo, meu, jogador: null, assistencia: null, entra: null, sai: null, penalti: false, ...extra });
@@ -201,4 +201,24 @@ test("SUBST-001: goleiro expulso, lateral no gol (vaga do goleiro, camisa de gol
   assert.equal(vagas.find((x) => x.index === 5)!.player, null);
   assert.equal(vagas.filter((x) => x.player).length, 9);
   assert.ok(!buildSubs(s)!.starters.some((x) => x.id === "m1" || x.id === "g"));
+});
+
+test("SUBST-FIFA-001: contador de trocas e paradas, motivo do bloqueio e quem saiu fora da lista", () => {
+  const p = (id: string, extra = {}) => ({ id, nome: `Jogador ${id}`, grupo: "M" as const, overall: 70, status: "ok", voltaRodada: null, condicao: 90, ...extra });
+  const s: MatchSnapshot = { ...snap(), substituicoes: { usadas: 2, total: 5, paradas: { usadas: 1, total: 3, livre: false, aberta: true, podeTrocar: true } },
+    escalacao: { formacao: "4-4-2", titulares: [p("a")], banco: [p("b"), p("c", { substituido: true })] } };
+  const m = buildMatch(s)!;
+  assert.equal(subsLine(m.subs), "2 de 5 trocas · 1 de 3 paradas");
+  assert.equal(subsBlocked(m.subs), null);
+  const subs = buildSubs(s)!;
+  assert.deepEqual(subs.bench.map((x) => x.id), ["b"]);
+  assert.deepEqual(subs.gone.map((x) => x.id), ["c"]);
+  const sem = buildMatch({ ...s, substituicoes: { usadas: 3, total: 5, paradas: { usadas: 3, total: 3, livre: false, aberta: false, podeTrocar: false } } })!;
+  assert.equal(subsBlocked(sem.subs), "As 3 paradas para substituição já foram usadas");
+  assert.equal(buildSubs({ ...s, substituicoes: { usadas: 3, total: 5, paradas: { usadas: 3, total: 3, livre: false, aberta: false, podeTrocar: false } } })!.left, 0);
+  const intervalo = buildMatch({ ...s, substituicoes: { usadas: 3, total: 5, paradas: { usadas: 3, total: 3, livre: true, aberta: false, podeTrocar: true } } })!;
+  assert.equal(subsLine(intervalo.subs), "3 de 5 trocas · 3 de 3 paradas · no intervalo não gasta parada");
+  assert.equal(subsBlocked(intervalo.subs), null);
+  // Sem o campo das paradas (regra desligada): só as trocas.
+  assert.equal(subsLine(buildMatch(snap())!.subs), "1 de 5 trocas");
 });

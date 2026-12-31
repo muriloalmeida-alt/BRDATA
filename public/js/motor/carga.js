@@ -1010,6 +1010,7 @@ function obrigatoriaDaPartida(lm, CAREER) {
   return {
     pendencias: pend.map((p) => (p.tipo === "lesao" ? { tipo: "lesao", jogadorId: p.id, jogador: nome(p.id), goleiro: !!p.goleiro } : { tipo: "goleiro" })),
     substituicoesRestantes: op.restam, podeTrocar: op.podeTrocar, podeTrocarGoleiro: op.podeTrocarGoleiro,
+    ...(op.semParada ? { semParada: true } : {}),
   };
 }
 
@@ -1049,7 +1050,9 @@ export function ponteEstado() {
     continental: lm.continentalContext ? ponteContinental(lm) : null,
     mandante: { id: String(lm.home.id), nome: lm.home.name }, visitante: { id: String(lm.away.id), nome: lm.away.name },
     souMandante: !!lm.isHome, gh: lm.gh, ga: lm.ga, velocidade: lm.speed === 2 ? 2 : 1,
-    substituicoes: { usadas: lm.subsUsed, total: MAX_SUBS_PER_MATCH + lm.subsBonus },
+    substituicoes: { usadas: lm.subsUsed, total: MAX_SUBS_PER_MATCH + lm.subsBonus,
+      // SUBST-FIFA-001: até 3 paradas durante o jogo; o intervalo não gasta.
+      ...(partida.SUBST.ativa ? { paradas: { usadas: lm.paradasUsadas || 0, total: subst.PARADAS_MAX, livre: subst.paradaLivre(lm), aberta: !!lm.paradaAberta, podeTrocar: subst.podeTrocarAgora(lm) } } : {}) },
     // EXPULSAO (17/11): quantos cada lado perdeu por expulsão.
     expulsos: { meus: (lm.expulsos || []).length, adversario: lm.expulsosCpu || 0 },
     // SUBST-001: o que falta resolver antes de o jogo seguir (lesão; ninguém
@@ -1072,7 +1075,7 @@ export function ponteEstado() {
         if (id === lm.goleiroImprovisado && subst.goleiroImprovisadoAtivo(lm, CAREER.lineup, CAREER.squad)) return { ...j, goleiroImprovisado: true };
         return j;
       }),
-      banco: CAREER.lineup.bench.map(ponteJogador).filter(Boolean),
+      banco: CAREER.lineup.bench.map(ponteJogador).filter(Boolean).map((j) => (subst.foiSubstituido(lm, j.id) ? { ...j, substituido: true } : j)),
     },
     // CAMPO-001 (etapa 2): o adversário (formação, XI por vaga e banco).
     adversario: ponteAdversario(lm),

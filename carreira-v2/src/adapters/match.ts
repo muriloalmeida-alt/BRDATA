@@ -28,7 +28,8 @@ export interface MatchSnapshot {
   continental?: ContinentalInfo | null;
   mandante?: { id: string; nome: string }; visitante?: { id: string; nome: string };
   souMandante?: boolean; gh?: number; ga?: number; velocidade?: 1 | 2;
-  substituicoes?: { usadas: number; total: number };
+  // SUBST-FIFA-001: paradas durante o jogo (até 3; o intervalo não gasta).
+  substituicoes?: { usadas: number; total: number; paradas?: { usadas: number; total: number; livre: boolean; aberta: boolean; podeTrocar: boolean } };
   // EXPULSAO (17/11): quantos cada lado perdeu por expulsão (sem reposição).
   expulsos?: { meus: number; adversario: number };
   // SUBST-001 (06/12): substituição obrigatória pendente (null sem pendência)
@@ -86,10 +87,10 @@ export interface Lance {
 export interface Presentation { bloco: number; ids: string[]; atual: number; desde: number | null; decorrido: number | null; ms: number | null; fimEventos?: number | null }
 // SUBST-001 (06/12): `foraDeCampo` = saiu lesionado sem troca (vaga vazia);
 // `goleiroImprovisado` = jogador de linha que foi para o gol.
-export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean; camisa?: number | null }
+export interface LivePlayer { id: string; nome: string; grupo: "G" | "D" | "M" | "F"; overall: number; status: string; voltaRodada: number | null; condicao: number | null; expulso?: boolean; foraDeCampo?: boolean; goleiroImprovisado?: boolean; camisa?: number | null; substituido?: boolean }
 // SUBST-001: o que falta resolver antes de o jogo seguir.
 export type MandatoryPending = { tipo: "lesao"; jogadorId: string; jogador: string; goleiro: boolean } | { tipo: "goleiro" };
-export interface MandatorySub { pendencias: MandatoryPending[]; substituicoesRestantes: number; podeTrocar: boolean; podeTrocarGoleiro: boolean }
+export interface MandatorySub { pendencias: MandatoryPending[]; substituicoesRestantes: number; podeTrocar: boolean; podeTrocarGoleiro: boolean; semParada?: boolean }
 export interface MatchSession {
   snapshot(): MatchSnapshot;
   subscribe(cb: (s: MatchSnapshot) => void): () => void;
