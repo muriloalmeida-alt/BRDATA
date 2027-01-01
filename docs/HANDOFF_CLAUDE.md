@@ -291,9 +291,66 @@ Relatório da implementação:
 
 ⸻
 
+ECON-005 — Recalibração da ECON-004 (R1 a R4)
+
+Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).
+Antes: REVISÃO DO PM NECESSÁRIA (01/01/2027).
+Antes: EM IMPLEMENTAÇÃO (01/01/2027). Murilo: "Faça do R1 ao R4".
+
+Pedido: aplicar as propostas R1 a R4 do relatório da ECON-004
+(docs/economia/09_Relatorio_ECON004_10_temporadas.md).
+
+Relatório (detalhes em docs/economia/10_Relatorio_ECON005_recalibracao.md):
+- R1 (12 meses): nenhum código. O diagnóstico da ECON-004 estava errado: da
+  2ª temporada em diante, os 12 meses já são cobrados (janeiro na virada).
+  Só a 1ª temporada de uma carreira nova começa em março, sem janeiro e
+  fevereiro de despesa e de receita. O relatório da ECON-004 foi corrigido.
+- R2 (bilheteria): feito. Acima de 72% de ocupação, o ingresso médio cai e
+  a renda do jogo fica em 1,2 × a renda com a ocupação de referência.
+  A 1º: R$ 193,2 → 170,7 mi na 1ª temporada; A 20º sem mudança.
+- R3 (elencos da CPU na virada): feito. A CPU da divisão do técnico é
+  completada até 22 (agente livre do nível, senão um gerado). Nas outras
+  divisões, o elenco fica entre 14 e 15, uma vaga abaixo do teto de 16.
+  - Recusas por "sem peças" ou "sem vaga" em T10: 29–36% → 0–5%.
+  - Transferências da CPU em 10 temporadas: A 1º 48 → 61, A 20º 32 → 53,
+    B 1º 44 → 71, C 20º 66 → 87.
+- R4 (teto da folha da CPU): feito, medido e retirado.
+  - Cortou as transferências da CPU pela metade (C 20º: 54 → 27).
+  - Causou 21–36% de recusas por folha já na criação.
+  - Não segurou a folha da CPU (A 1º: 451 com e 464 sem).
+  - A alta da folha vem do salário por atleta (overall e idade), não das
+    compras.
+- Sem mudança: caixa da CPU parado, razão fechado em todas as rodadas,
+  save de cerca de 100 KB em gzip, agentes livres no teto. Sem campo novo no
+  save e sem mudança nas telas.
+- Chave `estado.RECALIBRAGEM = { bilheteria, elencosCpu }`, desligada nos
+  testes de equivalência.
+- Testes:
+  - novo tests/unit/test_economia_recalibragem.js (3/3);
+  - tests/e2e/test_economia_temporadas_ponte.js (ECON-004) com as
+    verificações 6 e 7 (elencos e teto da bilheteria), 7/7;
+  - test_motor_jogo e test_motor_virada desligam a recalibração;
+    test_motor_jogo também desliga a regra do expulso, que a cópia
+    congelada não tem (ele já falhava no main antes desta demanda);
+  - test_motor_serie_d (D7) aceita o elenco completado ou cortado na virada;
+  - test_mercado_multi_season espera 14 (ou 22, se o clube entrou na
+    divisão do técnico);
+  - suíte completa: 257/262. Os 2 ligados à demanda foram ajustados; os 3
+    de tela (test_v2_dia, test_v2_lances, test_v2_semana) passam de novo
+    sozinhos.
+- Pontos abertos: a folha da CPU continua subindo (15–46% em 10
+  temporadas). Se precisar de freio, o caminho é a renovação e a evolução da
+  CPU, não o teto de compra.
+
+⸻
+
 ECON-004 — Simulação de 10 temporadas da economia v7
 
-Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:
+Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).
+Antes: REVISÃO DO PM NECESSÁRIA (31/12/2026). Relatório em
+docs/economia/09_Relatorio_ECON004_10_temporadas.md.
+Antes: EM IMPLEMENTAÇÃO (31/12/2026, Murilo: "Prosseguir").
+Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:
 "Simulação de 10 temporadas". Veio dos riscos 4 e 5 da ECON-002.
 - Medir, em 10 temporadas seguidas sem o técnico mexer, para clubes das
   Séries A, B e C:
@@ -307,6 +364,47 @@ Status: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:
 - Para isso, fazer o teste sem navegador passar da virada de temporada.
 - Se houver inflação, ou se a CPU parar de negociar, propor uma
   recalibração em números, sem mexer antes da aprovação.
+
+Relatório da medição (detalhes e tabelas no 09_Relatorio):
+- Como foi medido:
+  - o teste sem navegador passa da virada sem mudar o motor: a ponte já
+    tinha `proximaTemporada`;
+  - ferramenta nova `tests/e2e/sim_economia_temporadas.js`;
+  - quatro carreiras (A 1º, A 20º, B 1º, C 20º), 10 temporadas cada, com o
+    técnico sem mexer e a demissão desligada para a medição.
+- Resultado:
+  - caixa total da CPU: não infla (−0,4% a −0,7% em 10 temporadas);
+  - razão: fecha em todas as 1.520 rodadas e na virada;
+  - save: estável em cerca de 100 KB gzip (13% do limite);
+  - agentes livres: no teto de 32 a partir de T2;
+  - folha da CPU: sobe 16–25%, sem efeito no caixa da CPU;
+  - transferências da CPU: não param, mas caem de 2,7–12 por temporada
+    (T1–T3) para 3,3–4,3 (T4–T10).
+- Achados:
+  1. O clube do técnico acumula caixa todo ano e a CPU não. Na 1ª
+     temporada, com o elenco inteiro: +R$ 117,8 mi (A 1º), +31,1 (A 20º),
+     +5,7 (B 1º) e +1,4 (C 20º). A verba cresce junto. As causas, além da
+     margem de 5% da base:
+     - só 10 dos 12 meses de folha, despesas, TV e patrocínio são cobrados;
+     - a bilheteria de quem vence muito fica até 43% acima da base.
+  2. Os clubes que sobem ou caem para a divisão do técnico chegam com
+     elenco de 12 a 16 e nunca são completados. Isso trava o mercado da CPU:
+     "vendedor sem peças" e "comprador sem vaga" vão de 0% a 29–36% das
+     tentativas.
+  3. A folha da CPU sobe sem freio, porque o teto da CPU é 1,35× a própria
+     folha.
+- Propostas (nada mudado; números no relatório):
+  - R1: cobrar os 12 meses, lançando os 2 meses fora do calendário na
+    virada;
+  - R2: bilheteria presa à base (fase máxima até +20%);
+  - R3: na virada, completar até 22 quem entra na divisão do técnico e
+    cortar para 16 quem sai;
+  - R4 (opcional): teto da CPU pela base financeira (folha-base × 1,1).
+- Testes:
+  - novo `tests/e2e/test_economia_temporadas_ponte.js` (5/5, cerca de
+    15 s): duas temporadas da Série C passando pela virada;
+  - `test_economia_v7_ponte` segue passando;
+  - nenhuma mudança no motor ou nas telas.
 
 ⸻
 

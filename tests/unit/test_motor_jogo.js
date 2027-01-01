@@ -204,10 +204,15 @@ const ROTEIRO = (seed) => `(async () => {
     rodar("window.BRDATA_MOTOR.partida.GOLS.ativa = false;", "gols");
     // SUBST-001 (06/12): a cópia congelada não tem a substituição obrigatória.
     rodar("window.BRDATA_MOTOR.partida.SUBST.ativa = false;", "subst");
+    // A cópia congelada deixa substituir o expulso (a regra EXPULSAO veio depois);
+    // o roteiro só cai nisso quando sorteia trocar um expulso.
+    rodar("window.BRDATA_MOTOR.partida.EXPULSAO.ativa = false;", "expulsao");
     // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
     rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
     // ECON-002: a cópia congelada é da economia v6 (a v7 tem teste próprio: test_economia_v7, test_economia_v7_ponte).
     rodar("window.BRDATA_MOTOR.estado.LACUNAS.economiaV7 = false;", "economia-v7");
+    // ECON-005: a cópia congelada não tem a recalibração (teste próprio: test_economia_recalibragem).
+    rodar("window.BRDATA_MOTOR.estado.RECALIBRAGEM.bilheteria = false; window.BRDATA_MOTOR.estado.RECALIBRAGEM.elencosCpu = false;", "recalibragem");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_jogo_antes.js");

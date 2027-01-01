@@ -79,6 +79,31 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-01 — v13.49.0  (ECON-004 e ECON-005, branch `claude/new-session-ygru7q`)
+
+- **Economia em 10 temporadas e recalibração** (aprovado pelo Murilo em
+  01/01/2027):
+  - ECON-004: simulação de 10 temporadas (A 1º, A 20º, B 1º, C 20º) pela
+    ponte, sem navegador. Caixa da CPU parado, razão fechado, save de cerca
+    de 100 KB em gzip. Relatório em
+    `docs/economia/09_Relatorio_ECON004_10_temporadas.md`.
+  - ECON-005 R2: bilheteria com teto. Acima de 72% de ocupação, a renda do
+    jogo em casa fica em até 1,2 × a de um time sem fase
+    (`financas.rendaComTeto`).
+  - ECON-005 R3: na virada, a CPU da divisão do técnico é completada até 22
+    (agente livre do nível, senão um gerado); nas outras divisões, o elenco
+    fica entre 14 e 15 (`virada.ajustarElencosDaCpu`). O mercado da CPU não
+    trava mais com o tempo: recusas por "sem vaga/sem peças" em T10 de
+    29–36% para 0–5%.
+  - R1 sem código (o diagnóstico estava errado); R4 medido e retirado.
+    Relatório em `docs/economia/10_Relatorio_ECON005_recalibracao.md`.
+  - Chave `estado.RECALIBRAGEM = { bilheteria, elencosCpu }`. Sem campo novo
+    no save e sem mudança nas telas.
+- Testes: novos `tests/e2e/test_economia_temporadas_ponte.js` e
+  `tests/unit/test_economia_recalibragem.js`; ferramenta
+  `tests/e2e/sim_economia_temporadas.js`; ajustados `test_motor_jogo`,
+  `test_motor_virada`, `test_motor_serie_d` e `test_mercado_multi_season`.
+
 ### 2026-12-31 — v13.48.0  (AJUSTES-007, branch `claude/new-session-ygru7q`)
 
 - **Pontos em aberto de telas e notícias** (aprovado pelo Murilo em

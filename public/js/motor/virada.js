@@ -548,6 +548,74 @@ export function viradaDosAgentesLivres() {
   if (!PARIDADE_CPU.contratos || !CAREER.agentesLivres) return;
   CAREER.agentesLivres = CAREER.agentesLivres.filter((a) => !a.livreDesde || a.livreDesde.temporada >= CAREER.seasonYear - 1);
 }
+// ECON-005 (R3, recalibração da ECON-004): o elenco da CPU acompanha a
+// divisão, para o mercado da CPU não travar com o tempo. Na divisão do
+// técnico, quem tem menos de `alvoPropria` é completado. Nas outras (teto de
+// 16 pelo tamanho do save), o elenco fica entre `minOutras` e `alvoOutras`:
+// sobra 1 vaga para comprar e há peças para vender. Completa primeiro com
+// agentes livres do nível, depois com profissionais gerados perto do nível da
+// posição no clube, pela `composicao`; corta para os agentes livres o pior
+// reserva de posição coberta (o mais velho no empate).
+export const ELENCOS_CPU = { alvoPropria: 22, minOutras: 14, alvoOutras: MAX_LEAGUE_SQUAD_OTHER_DIVISION - 1, composicao: { G: 2, D: 7, M: 7, F: 6 }, cobertura: { G: 2, D: 4, M: 4, F: 3 } };
+function completarElencoDaCpu(CAREER, id, club, sq, alvo, env) {
+  const rng = ambiente.rngDaChave(`elenco-cpu:${id}:${CAREER.seasonYear}`);
+  const ids = new Set(sq.map((p) => String(p.id)));
+  let n = 0;
+  for (let i = 0; sq.length < alvo; i++) {
+    const conta = (g) => sq.filter((p) => p.group === g).length;
+    const g = Object.keys(ELENCOS_CPU.composicao).sort((a, b) => (conta(a) - ELENCOS_CPU.composicao[a]) - (conta(b) - ELENCOS_CPU.composicao[b]))[0];
+    const daPosicao = sq.filter((p) => p.group === g).sort((a, b) => (a.overall || 0) - (b.overall || 0));
+    const nivel = daPosicao.length ? daPosicao[Math.floor(daPosicao.length / 2)].overall : Math.round(sq.reduce((s, p) => s + (p.overall || 0), 0) / Math.max(1, sq.length));
+    const k = CAREER.agentesLivres.findIndex((a) => a.group === g && Math.abs((a.overall || 0) - nivel) <= 3 && (a.age || 0) <= 33 && String(a.ultimoClube) !== id && !ids.has(String(a.id)));
+    let p;
+    if (k >= 0) {
+      p = CAREER.agentesLivres.splice(k, 1)[0];
+      delete p.livreDesde; delete p.ultimoClube;
+      Object.assign(p, temporada.computeContractFields(p.overall, p.age, p.potential || null, rng, CAREER.seasonYear - 1, escalaDoClube(id), p.group));
+      p.status = "ok"; p.outUntilRound = null; p.injurySeverity = null; p.appsSeason = 0; p.goalsSeason = 0; p.assistsSeason = 0;
+      pushTransferLog(`${club.name} contratou ${p.name}, que estava livre no mercado.`, CAREER.currentRound);
+    } else {
+      p = temporada.buildGeneratedProPlayer(club, i, rng, env);
+      temporada.reporNoNivel(p, { group: g, overall: nivel }, rng, env, escalaDoClube(id));
+      p.id = `gen_${id}_${CAREER.seasonYear}_c${i}`;
+    }
+    ids.add(String(p.id));
+    sq.push(p);
+    n++;
+  }
+  return n;
+}
+function cortarElencoDaCpu(CAREER, id, sq, alvo) {
+  let n = 0;
+  while (sq.length > alvo) {
+    const cob = ELENCOS_CPU.cobertura;
+    const cands = sq.filter((p) => p.onLoanFromClubId == null && sq.filter((x) => x.group === p.group).length > (cob[p.group] || 1));
+    const sai = cands.sort((a, b) => ((a.overall || 0) - (b.overall || 0)) || ((b.age || 0) - (a.age || 0)) || String(a.id).localeCompare(String(b.id)))[0];
+    if (!sai) break;
+    sq.splice(sq.indexOf(sai), 1);
+    CAREER.agentesLivres.push({ ...sai, status: "ok", outUntilRound: null, injurySeverity: null, livreDesde: { temporada: CAREER.seasonYear - 1, rodada: 0 }, ultimoClube: id });
+    n++;
+  }
+  return n;
+}
+export function ajustarElencosDaCpu() {
+  const CAREER = carreiraAtual();
+  if (!estado.RECALIBRAGEM.elencosCpu || !CAREER || !CAREER.leagueSquads) return { completados: 0, cortados: 0 };
+  CAREER.agentesLivres = CAREER.agentesLivres || [];
+  const env = { ...envJogador(), liveSeason: CAREER.seasonYear };
+  let completados = 0, cortados = 0;
+  Object.keys(CAREER.leagueSquads).sort().forEach((id) => {
+    if (id === String(CAREER.clubId)) return;
+    const sq = CAREER.leagueSquads[id];
+    const club = teamById(id) || { id, name: id, atk: 1.3, def: 1.0 };
+    if (maxSquadSizeFor(id) === MAX_LEAGUE_SQUAD) {
+      if (sq.length < ELENCOS_CPU.alvoPropria) completados += completarElencoDaCpu(CAREER, id, club, sq, ELENCOS_CPU.alvoPropria, env);
+    } else if (sq.length > ELENCOS_CPU.alvoOutras) cortados += cortarElencoDaCpu(CAREER, id, sq, ELENCOS_CPU.alvoOutras);
+    else if (sq.length < ELENCOS_CPU.minOutras) completados += completarElencoDaCpu(CAREER, id, club, sq, ELENCOS_CPU.minOutras, env);
+  });
+  while (CAREER.agentesLivres.length > limiteDeAgentesLivres(CAREER)) CAREER.agentesLivres.shift();
+  return { completados, cortados };
+}
 export function renewLeagueSquad(club, squad) {
   const CAREER = carreiraAtual();
   return temporada.renewLeagueSquad({
@@ -734,6 +802,9 @@ export async function advanceSeason() {
   CAREER.schedule = calendario.generateAllRounds(ligaAtual().map((t) => t.id)); // Fase 12: motor/calendario.js
   const standings = tabela.emptyStandings(ligaAtual().map((t) => t.id));
   CAREER.standings = standings;
+  // ECON-005 (R3): com a tabela da temporada nova (ela diz quem é da sua
+  // divisão), os elencos da CPU no tamanho da divisão de cada um.
+  if (!CAREER.mundo) ajustarElencosDaCpu();
   CAREER.currentRound = 1;
   CAREER.resultsByRound = {};
   CAREER.recentForm = [];

@@ -272,5 +272,9 @@ export const CAMPO = { ativo: true, msPorBloco: { 1: 4000, 2: 2000 } };
 // AJUSTES-007 (d): resumo curto e real em cada notícia nova (os testes de
 // equivalência desligam: a cópia congelada não tem o campo).
 export const NOTICIA = { resumo: true };
+// ECON-005 (01/01/2027, recalibração da ECON-004): bilheteria presa à base do
+// clube e elencos da CPU no tamanho da divisão na virada. Chaves para os
+// testes de equivalência com cópias congeladas.
+export const RECALIBRAGEM = { bilheteria: true, elencosCpu: true };
 export const LACUNAS = { foraDePosicao: true, rescisao: true, confronto: true, janela: true, economiaV7: true }; // economiaV7: ECON-002 (carreira nova na v7 e migração v6→v7)
 export const PARIDADE_CPU = { convocacao: true, forca: true, tecnico: true, divisoes: true, financas: true, mercado: true, contratos: true, evolucao: true, troca: true };

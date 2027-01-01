@@ -124,7 +124,11 @@ const ROTEIRO = (seed, temporadas) => String.raw`(async () => {
       identidadeDeQuemSobe: depoisC.filter((id) => antesD.includes(id)).map((id) => {
         const t = (C().divisionTeams.serie_c || []).find((x) => String(x.id) === id);
         const sq = (C().leagueSquads[id] || []).map((p) => p.id), g = M.estado.ganchosMundo.elencoGerado(t).map((p) => p.id);
-        return sq.length > 0 && sq.every((pid, i) => pid === g[i]);
+        // ECON-005 (R3): na virada o elenco vai ao tamanho da divisão, com
+        // reforços (agentes livres ou gerados) ou cortes dos piores reservas.
+        // Os do elenco da Copa que ficam (pelo menos 12) seguem na mesma ordem.
+        const pos = sq.map((pid) => g.indexOf(pid)), daCopa = pos.filter((x) => x >= 0);
+        return daCopa.length >= 12 && daCopa.every((x, i) => i === 0 || x > daCopa[i - 1]);
       }),
       adversarioNaNovaCopa: (() => { const t = (C().cup.ties[C().cup.phase] || []).find((x) => String(x.home) === String(C().clubId) || String(x.away) === String(C().clubId)); return t ? String(String(t.home) === String(C().clubId) ? t.away : t.home) : null; })(),
       novaCopa: { participantes: C().cup.participantes, fase: C().cup.phase, prelim: (C().cup.ties.prelim || []).length },

@@ -4,6 +4,9 @@
 // Lote L3d (12/11/2026, plano "testes sem a tela antiga"): antes a virada
 // pela tela antiga (#btnAdvanceSeason); agora pelo comando do motor da v2
 // (proximaTemporada), gravando a rodada 39 e reabrindo antes, como antes.
+// ECON-005 (01/01/2027): na virada, a CPU de outra divisão fica entre 14 e 15
+// (virada.ELENCOS_CPU) para o mercado da CPU não travar; o reenchimento de
+// quem está abaixo do piso de 12 continua, e o R3 completa até 14.
 const { chromium } = require("playwright-core");
 const { check } = require("./_check");
 const { newCareer, noMotor, saveNoServidor, base } = require("./_v2_carreira");
@@ -29,8 +32,9 @@ const { newCareer, noMotor, saveNoServidor, base } = require("./_v2_carreira");
   const virada = await noMotor(page, ({ ponte }) => ponte.proximaTemporada());
   let saved = await saveNoServidor(page);
   for (const t0 = Date.now(); saved.currentRound === 39 && Date.now() - t0 < 15000; await page.waitForTimeout(200)) saved = await saveNoServidor(page);
-  const after = { sizeAfter: (saved.leagueSquads[before.otherId] || []).length, round: saved.currentRound, virada: virada && virada.ok };
-  check("1) Elenco de time de fora reenchido até o piso MENOR (12), não o de sempre (16):", after.sizeAfter === 12, JSON.stringify({ before, after }));
+  // Se o time subiu ou caiu para a divisão do técnico, a virada o completa até 22.
+  const after = { sizeAfter: (saved.leagueSquads[before.otherId] || []).length, round: saved.currentRound, virada: virada && virada.ok, naDivisao: !!(saved.standings && saved.standings[before.otherId]) };
+  check("1) Elenco de time de fora reenchido até 14 (piso menor 12 + ECON-005), não até o de sempre (16); 22 se entrou na divisão do técnico:", after.sizeAfter === (after.naDivisao ? 22 : 14), JSON.stringify({ before, after }));
 
   check("2) Sem erro na página:", erros.length === 0, erros.slice(0, 3).join(" | "));
   await browser.close();
