@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-01 — v13.50.0  (VISUAL-001 etapa 1, branch `claude/new-session-ygru7q`)
+
+- **Revolução visual, etapa 1: fontes e tela Hoje** (aprovado pelo Murilo em
+  01/01/2027, "Aprovado"). Saira Condensed (ação) e Inter Tight (texto)
+  locais em `public/fonts/`, no `index.html` da v2 e no cache do `sw.js`;
+  token `--bd-font-acao`; Inter Tight como fonte de texto da v2. O Início
+  vira "HOJE": próximo jogo em destaque com contagem grande e forma V/E/D,
+  decisão do dia em cartão dourado, atalhos Treino/Time/Mercado com estado
+  do save (`quickTiles`), números de Tabela e Caixa, 5 últimas notícias,
+  botão principal de 56 px e "+1 dia". Cores e logo mantidos. "Editar" da
+  revisão de nova carreira com largura mínima de 44 px. Testes de tela
+  ajustados ao título "Hoje" e ao CTA de 56 px.
+
 ### 2027-01-01 — v13.49.0  (ECON-004 e ECON-005, branch `claude/new-session-ygru7q`)
 
 - **Economia em 10 temporadas e recalibração** (aprovado pelo Murilo em

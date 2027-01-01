@@ -130,7 +130,7 @@
 .nc-preview dt { font-family: var(--bd-font-display); font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--bd-gold); }
 .nc-preview dd { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .nc-rev-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.nc-edit { display: inline-flex; align-items: center; min-height: var(--bd-touch); padding: 0 4px; color: var(--bd-accent); font-weight: 600; text-decoration: none; }
+.nc-edit { display: inline-flex; align-items: center; min-height: var(--bd-touch); min-width: var(--bd-touch); justify-content: center; padding: 0 4px; color: var(--bd-accent); font-weight: 600; text-decoration: none; }
 .nc-edit:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
 .nc-rev .ac-clubline { margin: 6px 0 0; }
 .nc-rev-text { margin: 4px 0 0; font-size: 17px; }

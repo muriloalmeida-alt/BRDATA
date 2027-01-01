@@ -73,7 +73,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
   });
   await at360("inicio");
   check("1) Início = 'Notícias' (data · período), faixa da semana, a pergunta e a manchete do dia com as opções acima da dobra; 'Ver todas' e abas:",
-    h1.title === "Notícias" && /^\S+, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && h1.headline.length > 0 && h1.q.length > 0 && h1.card >= 2 && h1.fold
+    h1.title === "Hoje" && /^\S+, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && h1.headline.length > 0 && h1.q.length > 0 && h1.card >= 2 && h1.fold
       && h1.todas && JSON.stringify(h1.tabs) === JSON.stringify(["Início", "Elenco", "Jogos", "Mais"]),
     JSON.stringify(h1));
 
@@ -178,7 +178,7 @@ const { signup, carreiraV2, ensureDailyClaimed, noMotor, serverCareer, base, res
     await v2.waitForSelector(".home .dy-strip", { timeout: 15000 });
     vindoDe[aba] = [await v2.textContent(".home-title"), new URL(v2.url()).pathname];
   }
-  check("6) Início a partir das abas Jogos e Mais mostra as Notícias:", Object.values(vindoDe).every(([t, p]) => t === "Notícias" && p === "/"), JSON.stringify(vindoDe));
+  check("6) Início a partir das abas Jogos e Mais mostra as Notícias:", Object.values(vindoDe).every(([t, p]) => t === "Hoje" && p === "/"), JSON.stringify(vindoDe));
 
   // 7b) Toque duplo no Avançar: um dia só.
   await responder();

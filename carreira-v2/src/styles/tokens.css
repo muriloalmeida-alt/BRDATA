@@ -29,7 +29,10 @@
 
   --bd-font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   /* AUDITORIA-TELAS-006: Inter é a fonte de texto (Barlow fica de reserva). */
-  --bd-font-text: "Inter", "Barlow", system-ui, sans-serif;
+  /* VISUAL-001 (01/01/2027): Inter Tight no texto (Inter fica de reserva) e
+     Saira Condensed para a ação (placar, números, títulos e botões). */
+  --bd-font-text: "Inter Tight", "Inter", "Barlow", system-ui, sans-serif;
+  --bd-font-acao: "Saira Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
 
   /* P3 (03/11): margens laterais 24 px; 20 px em telas de até 360 px (abaixo). */
   --bd-gutter: 24px;

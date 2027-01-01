@@ -43,6 +43,28 @@ export interface HomeModel {
   // MUNDO-001 (M9c): o jogo do clube na Libertadores ou na Sul-Americana na
   // semana (vem antes do resto da semana).
   continental: null | { line: string; opponent: string; home: boolean };
+  // VISUAL-001: pontos na tabela e os três atalhos do dia (Treino, Time,
+  // Mercado), cada um com o estado em poucas palavras.
+  points: number | null;
+  quick: QuickTiles;
+}
+export type QuickTone = "ok" | "warn" | "neutral";
+export interface QuickTiles {
+  treino: { sub: string; tone: QuickTone };
+  time: { sub: string; tone: QuickTone };
+  mercado: { sub: string; tone: QuickTone };
+}
+
+// VISUAL-001: o estado de cada atalho da tela Hoje, do próprio save.
+export function quickTiles(career: Career, filled: number): QuickTiles {
+  const treino = career.treinoDelegado ? { sub: "Com a comissão", tone: "neutral" as const } : { sub: "Você monta", tone: "neutral" as const };
+  const time = career.lineup && filled < 11 ? { sub: `${filled}/11 titulares`, tone: "warn" as const } : { sub: "Pronto", tone: "ok" as const };
+  const propostas = (career.pendingListings || []).reduce((n, l) => n + (l.offers || []).length, 0) + (career.loanOffersIn || []).length;
+  const negoc = (career.pendingOffersOut || []).length;
+  const mercado = propostas ? { sub: `${propostas} ${propostas === 1 ? "proposta" : "propostas"}`, tone: "warn" as const }
+    : negoc ? { sub: `${negoc} ${negoc === 1 ? "negociação" : "negociações"}`, tone: "neutral" as const }
+    : { sub: "Buscar reforços", tone: "neutral" as const };
+  return { treino, time, mercado };
 }
 
 // Critério da tabela (pontos → vitórias → saldo → gols pró): o mesmo do
@@ -133,5 +155,7 @@ export function buildHome(career: Career, teamById: (id: string | number) => Tea
     news,
     optionalFriendly,
     continental,
+    points: myRow && myRow.j > 0 ? myRow.pts ?? null : null,
+    quick: quickTiles(career, filled),
   };
 }

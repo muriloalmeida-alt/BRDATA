@@ -122,3 +122,21 @@ test("jogo da Champions pendente: CTA e a linha com a rodada da fase de liga", (
   assert.deepEqual(h.cta, { label: "Jogar a Champions League", action: "continental" });
   assert.deepEqual(h.continental, { line: "14 OUT · CHAMPIONS LEAGUE · FASE DE LIGA · RODADA 2", opponent: "Slavia Praha", home: true });
 });
+
+// VISUAL-001: pontos e atalhos do dia (Treino, Time, Mercado).
+test("atalhos do dia: pontos, time pronto/incompleto, propostas e negociações no mercado", () => {
+  const h = buildHome(base(), byId);
+  assert.equal(h.points, 20);
+  assert.deepEqual(h.quick, { treino: { sub: "Você monta", tone: "neutral" }, time: { sub: "Pronto", tone: "ok" }, mercado: { sub: "Buscar reforços", tone: "neutral" } });
+  const c = base();
+  c.treinoDelegado = true;
+  c.lineup = { starters: [...Array(9).fill("p"), null, null] } as Career["lineup"];
+  c.pendingListings = [{ playerId: "a", offers: [{ id: "1", clubId: "pal", clubName: "Palmeiras", value: 1, installments: 1 }, { id: "2", clubId: "cui", clubName: "Cuiabá", value: 1, installments: 1 }] }];
+  const q = buildHome(c, byId).quick;
+  assert.deepEqual(q, { treino: { sub: "Com a comissão", tone: "neutral" }, time: { sub: "9/11 titulares", tone: "warn" }, mercado: { sub: "2 propostas", tone: "warn" } });
+  const d = base();
+  d.pendingOffersOut = [{}] as Career["pendingOffersOut"];
+  assert.deepEqual(buildHome(d, byId).quick.mercado, { sub: "1 negociação", tone: "neutral" });
+  const s = base(); s.standings = {};
+  assert.equal(buildHome(s, byId).points, null);
+});

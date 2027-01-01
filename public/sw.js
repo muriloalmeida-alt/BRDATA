@@ -149,6 +149,16 @@ const APP_SHELL = [
   "/fonts/inter-latin-500-normal.woff2",
   "/fonts/inter-latin-600-normal.woff2",
   "/fonts/inter-latin-700-normal.woff2",
+  // VISUAL-001: Saira Condensed (ação) e Inter Tight (texto).
+  "/fonts/saira-condensed.css",
+  "/fonts/saira-condensed-latin-600-normal.woff2",
+  "/fonts/saira-condensed-latin-700-normal.woff2",
+  "/fonts/saira-condensed-latin-800-normal.woff2",
+  "/fonts/inter-tight.css",
+  "/fonts/inter-tight-latin-400-normal.woff2",
+  "/fonts/inter-tight-latin-500-normal.woff2",
+  "/fonts/inter-tight-latin-600-normal.woff2",
+  "/fonts/inter-tight-latin-700-normal.woff2",
   // Etapa G2c: a v2 abre o motor como módulo por este hospedeiro (com o
   // /js/data.js, já acima), sem a página escondida.
   "/js/motor/v2.js",

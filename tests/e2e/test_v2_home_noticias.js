@@ -12,7 +12,7 @@
 //  4) Depois do jogo: "Últimas notícias" em linhas, uma aberta por padrão,
 //     sem divisão por dia; fechar fica fechado ao recarregar; nada no save.
 //  5) "Ver todas (N)" abre o histórico com o filtro único e os dias.
-//  6) Rodapé: CTA de 44 px, 8 px acima do menu; a última notícia alcançável.
+//  6) Rodapé: CTA de 56 px, 8 px acima do menu; a última notícia alcançável.
 // CAP_OUT=<pasta>: grava as capturas (390 e 320) para o relatório.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -55,7 +55,7 @@ const OUT = process.env.CAP_OUT || null;
       hoje: document.querySelector(".dy-day.is-today span")?.textContent || "", font: getComputedStyle(document.querySelector(".nh-q") || document.body).fontFamily };
   });
   check("2) Cabeçalho só com marca, sino e escudo (sem nome/ano); 'Notícias' 21 px com a contagem; data completa com ano · período; calendário de 7 colunas iguais:",
-    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 72 && topo.t === "Notícias" && topo.tSize === "21px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
+    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 72 && topo.t === "Hoje" && topo.tSize === "32px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
       && /^(Segunda|Terça|Quarta|Quinta|Sexta|Sábado|Domingo), \d{1,2} de [a-zç]+ de \d{4} · (Manhã|Tarde|Noite)$/.test(topo.sub) && topo.dias.length === 7 && new Set(topo.dias).size === 1 && /^[A-ZÁ][a-zá]{2}$/.test(topo.hoje) && !/Condensed/.test(topo.font),
     JSON.stringify(topo));
   const d1 = await p.evaluate(() => {
@@ -158,7 +158,7 @@ const OUT = process.env.CAP_OUT || null;
       && (f1.cats.length ? f1.cats.every((c) => c === "Mundo") : /Nenhuma notícia neste filtro/.test(f1.vazio)) && f2.length >= 1,
     JSON.stringify({ total, h0, f1, f2: f2.slice(0, 3) }));
 
-  // 6) Rodapé: CTA de 44 px, 8 px acima do menu; o fim da lista alcançável.
+  // 6) Rodapé: CTA de 56 px, 8 px acima do menu; o fim da lista alcançável.
   await home();
   const fixo = await p.evaluate(async () => {
     const cta = document.querySelector(".nh-ctabar .cta").getBoundingClientRect();
@@ -174,8 +174,8 @@ const OUT = process.env.CAP_OUT || null;
     return { ctaH: Math.round(cta.height), gap: Math.round(tab.top - cta.bottom), ctaL: Math.round(cta.left), tabs, ativas, fixo: Math.round(cta2.top) === Math.round(cta.top), ultBottom: Math.round(ult.bottom), barTop: Math.round(bar2.top) };
   });
   if (OUT) await p.screenshot({ path: `${OUT}/07_fim_da_rolagem_390.png` });
-  check("6) Rodapé: CTA de 44 px a 16 px das bordas, 8 px acima do menu; abas ≥ 44 px e só a ativa verde; a última notícia termina acima da faixa do CTA:",
-    fixo.ctaH === 44 && fixo.gap === 8 && fixo.ctaL === 16 && fixo.tabs.every((h) => h >= 44) && fixo.ativas === 1 && fixo.fixo && fixo.ultBottom <= fixo.barTop, JSON.stringify(fixo));
+  check("6) Rodapé: CTA de 56 px a 16 px das bordas, 8 px acima do menu; abas ≥ 44 px e só a ativa verde; a última notícia termina acima da faixa do CTA:",
+    fixo.ctaH === 56 && fixo.gap === 8 && fixo.ctaL === 16 && fixo.tabs.every((h) => h >= 44) && fixo.ativas === 1 && fixo.fixo && fixo.ultBottom <= fixo.barTop, JSON.stringify(fixo));
   // Altura curta: a decisão e o CTA continuam usáveis.
   await p.setViewportSize({ width: 375, height: 600 }); await p.waitForTimeout(150);
   const curto = await medir();

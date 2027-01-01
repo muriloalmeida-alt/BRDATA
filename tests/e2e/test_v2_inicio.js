@@ -66,7 +66,7 @@ const { ensureDailyClaimed, noMotor, ateOInicio, pularPreTemporada } = require("
   }));
   // SEMANA-001 (R01): o título é a data do relógio diário; abaixo, o período e os dias até o jogo.
   // INICIO-NOTICIAS-001 (R2) + HOME-REDESIGN-005: o Início é Notícias; abaixo, a data completa e o período; a contagem do jogo ao lado do título.
-  check("3a) Topo 'Notícias', data do relógio (segunda de manhã, com ano), dias até o jogo e clube reais:", pre.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(pre.comp) && /^Jogo em \d+ dias$/.test(pre.count) && /^Flamengo, temporada/.test(pre.club), JSON.stringify(pre));
+  check("3a) Topo 'Hoje', data do relógio (segunda de manhã, com ano), dias até o jogo e clube reais:", pre.title === "Hoje" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(pre.comp) && /^Jogo em \d+ dias$/.test(pre.count) && /^Flamengo, temporada/.test(pre.club), JSON.stringify(pre));
   check("3b) Confronto real com escudo oficial, competição · rodada e fase da pré-temporada:",
     pre.teams.includes("Flamengo") && pre.crest && pre.crest.startsWith("/img/teams/") && /· Rodada 1$/.test(pre.line) && /Pré-temporada · semana \d+ de \d+$/.test(pre.phase), JSON.stringify(pre));
   // INICIO-NOTICIAS-001 (R3): o dia só avança com a decisão do dia respondida.
