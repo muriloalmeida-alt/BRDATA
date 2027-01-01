@@ -293,7 +293,10 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: AGUARDANDO DEFINIÇÃO (01/01/2027) — proposta visual entregue para
+Status: EM IMPLEMENTAÇÃO (01/01/2027, Murilo: "sim, pode iniciar") —
+etapa 1: fontes (Saira Condensed + Inter Tight, locais) e tela Hoje (Início)
+na `carreira-v2/`. Cores e logo não mudam.
+Antes: AGUARDANDO DEFINIÇÃO (01/01/2027) — proposta visual entregue para
 o Murilo escolher o caminho antes de qualquer código.
 Pedido do Murilo: "Quero uma revolução visual no jogo. Algo voltado a ação,
 com muito menos texto e com ações simplificadas para o dia a dia do
