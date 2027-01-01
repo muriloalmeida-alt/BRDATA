@@ -120,6 +120,8 @@ const ROTEIRO = (seed) => `(async () => {
     rodar("window.BRDATA_MOTOR.economia.ECONOMIA_V2.ativa = false;", "economia");
     // POSICOES-001: a cópia congelada escala pelo grupo (sem posição); a regra tem teste próprio (test_motor_posicoes).
     rodar("window.BRDATA_MOTOR.estado.LACUNAS.foraDePosicao = false;", "posicoes");
+    // ECON-005: a cópia congelada não tem a recalibração (teste próprio: test_economia_recalibragem).
+    rodar("window.BRDATA_MOTOR.estado.RECALIBRAGEM.bilheteria = false; window.BRDATA_MOTOR.estado.RECALIBRAGEM.elencosCpu = false;", "recalibragem");
     rodar(dataSrc, "data.js");
     rodar(pagina, "carreira.js");
     if (antes) rodar(ref, "ref_virada_antes.js");

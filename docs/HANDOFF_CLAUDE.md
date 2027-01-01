@@ -293,7 +293,8 @@ Relatório da implementação:
 
 ECON-005 — Recalibração da ECON-004 (R1 a R4)
 
-Status: REVISÃO DO PM NECESSÁRIA (01/01/2027).
+Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).
+Antes: REVISÃO DO PM NECESSÁRIA (01/01/2027).
 Antes: EM IMPLEMENTAÇÃO (01/01/2027). Murilo: "Faça do R1 ao R4".
 
 Pedido: aplicar as propostas R1 a R4 do relatório da ECON-004
@@ -345,7 +346,8 @@ Relatório (detalhes em docs/economia/10_Relatorio_ECON005_recalibracao.md):
 
 ECON-004 — Simulação de 10 temporadas da economia v7
 
-Status: REVISÃO DO PM NECESSÁRIA (31/12/2026). Relatório em
+Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).
+Antes: REVISÃO DO PM NECESSÁRIA (31/12/2026). Relatório em
 docs/economia/09_Relatorio_ECON004_10_temporadas.md.
 Antes: EM IMPLEMENTAÇÃO (31/12/2026, Murilo: "Prosseguir").
 Antes: PRONTO PARA IMPLEMENTAÇÃO (28/12/2026). Decisão do Murilo:

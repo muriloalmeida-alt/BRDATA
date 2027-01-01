@@ -125,6 +125,15 @@ export function attendancePct(recentForm) {
   const avgPts = form.reduce((s, x) => s + x, 0) / form.length;
   return clamp(0.35 + (avgPts / 3) * 0.6, 0.25, 0.98);
 }
+// ECON-005 (R2): na economia v2, a escala do tíquete é calibrada com a
+// ocupação de um time sem fase (60%). Acima de 60% × 1,2 de ocupação, o
+// público a mais entra com ingresso médio menor (sócios e promoções): a
+// renda do jogo fica em até +20% da base, e o estádio cheio continua cheio.
+export const BILHETERIA = { ocupacaoDaBase: 0.6, teto: 1.2 };
+export function rendaComTeto(revenue, pct) {
+  const lim = BILHETERIA.ocupacaoDaBase * BILHETERIA.teto;
+  return pct > lim ? Math.round(revenue * lim / pct) : revenue;
+}
 export function ticketRevenue(club, rng, upgradeBonus, recentForm) {
   const capacity = stadiumCapacity(club, rng, upgradeBonus);
   const pct = attendancePct(recentForm);

@@ -219,7 +219,7 @@ export function renovacoesDaCpu(players, seasonYear) {
 
 // A14: o gerado assume a posição e o nível (overall −3 a +2) de quem saiu;
 // atributos, potencial, salário, valor e contrato recalculados como no gerador.
-function reporNoNivel(p, ref, rng, env, escala = null) {
+export function reporNoNivel(p, ref, rng, env, escala = null) {
   const overall = clamp(Math.round(ref.overall + (rng() * 5 - 3)), 40, 90);
   const g = ref.group;
   p.group = g; p.overall = overall;

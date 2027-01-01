@@ -20,7 +20,7 @@
    terminam pela página até a etapa D2.
 =================================================================== */
 import * as bastidores from "./bastidores.js";
-import { LACUNAS, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, CAMPO, ganchosMundo, rodadasDaTemporada } from "./estado.js";
+import { LACUNAS, RECALIBRAGEM, carreiraAtual, ligaAtual, todosTimes, timePorId, forcaMediaDoElenco, partidaAtual, definirPartida, forcaDeJogo, PARIDADE_CPU, CAMPO, ganchosMundo, rodadasDaTemporada } from "./estado.js";
 import { ensureObjectivesFresh, bumpObjective, trailingWinStreak, rankByPoints } from "./registro.js";
 import { fmtBRL, abbreviateName } from "./texto.js";
 import { ambiente, avisar, leagueSquadFor } from "./semana.js";
@@ -167,7 +167,10 @@ export function computeTicketRevenue(club) {
   const r = financas.ticketRevenue(club, ambiente.rngDaChave(`stadium:${club.id}`), stadiumUpgradeBonusFor(club), CAREER.recentForm);
   // ECON-001b: na economia v2, o tíquete na escala do dia de jogo do clube.
   const f = CAREER.economia && CAREER.economia.versao >= 2 && CAREER.economia.bilheteria;
-  return f ? { ...r, price: Math.round(r.price * f), revenue: Math.round(r.revenue * f / 1000) * 1000 } : r;
+  if (!f) return r;
+  // ECON-005 (R2): a renda acima da ocupação de referência fica em até +20% da base.
+  const fator = RECALIBRAGEM.bilheteria ? financas.rendaComTeto(1e6, r.pct) / 1e6 : 1;
+  return { ...r, price: Math.round(r.price * f * fator), revenue: Math.round(r.revenue * f * fator / 1000) * 1000 };
 }
 
 export const MAX_MATCH_LOG = 200;
