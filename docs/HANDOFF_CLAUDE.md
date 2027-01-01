@@ -291,6 +291,30 @@ Relatório da implementação:
 
 ⸻
 
+VISUAL-001 — Revolução visual (proposta)
+
+Status: AGUARDANDO DEFINIÇÃO (01/01/2027) — proposta visual entregue para
+o Murilo escolher o caminho antes de qualquer código.
+Pedido do Murilo: "Quero uma revolução visual no jogo. Algo voltado a ação,
+com muito menos texto e com ações simplificadas para o dia a dia do
+treinador. Me faça uma proposta visual". Depois: "Pode mudar fonte,
+espaçamento. Mas não mude logo e cores".
+
+Proposta (canvas de design, 7 pranchas, link com o Murilo):
+- Conceito "Touchline Ação": uma ação principal por tela, número no lugar
+  de frase, escolhas com o efeito à vista, automático por padrão.
+- Mantidos: logo Touchline e todas as cores atuais (navy, lima, dourado,
+  azul do adversário, vermelho).
+- Novo: tipografia Saira Condensed 800/700 (placar, números, títulos) +
+  Inter Tight (rótulos); espaçamento 4/8/16/24/32, cantos 16–28, botão
+  principal de 56 px no polegar.
+- Telas: Hoje, Decisão do dia, Escalação, Ao vivo, Treino da semana,
+  Mercado, ligadas como protótipo.
+- Próximo passo: o Murilo escolhe o que segue; a implementação vai só em
+  carreira-v2/ (seção 0 do CLAUDE.md), em etapas, com testes de tela.
+
+⸻
+
 ECON-005 — Recalibração da ECON-004 (R1 a R4)
 
 Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).
