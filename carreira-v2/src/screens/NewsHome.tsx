@@ -15,7 +15,7 @@ import { weekStore } from "../adapters/week.ts";
 import { isSunday } from "../domain/weekreview.ts";
 import { NoticesSheet } from "./Week.tsx";
 import { CtaLink, Crest, TabBar, Wordmark } from "../ui/components.tsx";
-import { IconAlert, IconArrow, IconBack, IconBall, IconBell, IconCalendar, IconCheck, IconChevron, IconDown, IconGift, IconList, IconMail, IconPitch, IconPlus, IconShield, IconSwap, IconTrophy, IconUsers } from "../ui/icons.tsx";
+import { IconAlert, IconArrow, IconBack, IconBall, IconBell, IconCalendar, IconCheck, IconChevron, IconDown, IconGift, IconList, IconMail, IconPitch, IconPlus, IconShield, IconSwap, IconTactic, IconTraining, IconTrophy, IconUsers } from "../ui/icons.tsx";
 import { BASE, Link, goBack, navigate } from "../ui/router.tsx";
 import { Sheet } from "../ui/dialog.tsx";
 import "./home.css";
@@ -252,7 +252,7 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
   // HOME-07: as últimas notícias reais (sem repetir a manchete da decisão
   // nem o mesmo placar); a primeira que tem conteúdo abre sozinha uma vez
   // por dia, e o que o técnico fechou não reabre.
-  const items: HomeNewsItem[] = history ? [] : homeNews(news, daily ? [daily.headline] : [], 8);
+  const items: HomeNewsItem[] = history ? [] : homeNews(news, daily ? [daily.headline] : [], 5);
   const openKey = OPEN_KEY(career, news.today);
   const [opened, setOpened] = useState<OpenState>(() => readOpen(openKey) || { seen: [], hl: [], open: [] });
   const openKeyRef = useRef(openKey);
@@ -373,19 +373,66 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
   const status = !daily ? null : daily.closed ? { k: "ok", t: "Resolvida" } : daily.delegated ? { k: "dl", t: "Com a comissão" } : { k: "pend", t: "Pendente" };
   const hasAlerts = waiting.length > 0 || m.alerts.length > 0 || !!m.continental || news.attention.length > 0 || !!reward?.pending || (!!m.optionalFriendly && !ended);
 
+  // VISUAL-001: a contagem vira número grande ("3 / DIAS"); o texto inteiro
+  // continua no nó (leitor de tela e testes leem "Jogo em 3 dias").
+  const count = day && !ended && day.countdown ? day.countdown : null;
+  const countNode = count ? (() => {
+    const n = /^Jogo em (\d+) dias$/.exec(count);
+    if (n) return <span className="nh-count"><span className="sr-only">Jogo em </span><b>{n[1]}</b><span className="nh-count-u"> dias</span></span>;
+    // Dia de jogo: o "Hoje" já está no alto do cartão; no centro, o "VS".
+    if (count === "Jogo hoje") return <span className="nh-count nh-count--vs"><span className="sr-only">Jogo hoje</span></span>;
+    return <span className="nh-count"><span className="sr-only">Jogo </span><b className="nh-count-w">{count.replace(/^Jogo /, "")}</b></span>;
+  })() : null;
+  const tiles = [
+    { id: "treino", label: "Treino", to: `${BASE}/treino`, I: IconTraining, q: m.quick.treino },
+    { id: "time", label: "Time", to: `${BASE}/escalacao`, I: IconTactic, q: m.quick.time },
+    { id: "mercado", label: "Mercado", to: `${BASE}/mercado`, I: IconSwap, q: m.quick.mercado },
+  ];
+  // "+1 dia" ao lado do botão principal quando a forma de avançar é outra.
+  const oneDay = cta && !ended && !pending && !!day && !!mode && mode !== "dia";
+
   return (
     <div className="home dy nw nh tl" data-dia={diaPronto ? "pronto" : "abrindo"}>
       {header}
 
       <div className="nh-titlerow">
-        <h1 className="home-title nh-title">{ended ? "Temporada encerrada." : "Notícias"}</h1>
-        {day && !ended && day.countdown && <span className="nh-count">{day.countdown}</span>}
+        <h1 className="home-title nh-title">{ended ? "Temporada encerrada." : "Hoje"}</h1>
       </div>
       <p className="home-sub nh-sub">{ended || !day ? m.competition : `${day.fullDate} · ${day.period}`}</p>
       {day && !ended && <WeekStrip strip={day.strip} />}
 
       <main className="home-main nh-main">
         {ended && <p className="nh-ended">Temporada {m.club.season} concluída</p>}
+
+        {/* VISUAL-001: o próximo jogo em destaque (escudos, contagem, forma). */}
+        {!ended && (
+          <section aria-labelledby="nh-jogo-t" className="nh-sec nh-hero">
+            <div className="nh-sec-head">
+              <h2 className="nh-sec-t" id="nh-jogo-t">Próximo jogo</h2>
+              {m.next && <span className="nh-sec-r">{[m.competition, roundTxt ? roundTxt.replace("RODADA", "Rodada") : null].filter(Boolean).join(" · ")}</span>}
+            </div>
+            {m.next ? (
+              <div className="nh-game">
+                <Link className="nh-game-main" to={`${BASE}/pre-jogo`}>
+                  <span className="nh-game-when">{when}{m.next.phase ? ` · ${m.next.phase}` : ""}</span>
+                  <span className="nh-game-teams">
+                    <span className="nh-gt"><Crest team={m.next.home} size={52} /><b>{m.next.home.name}</b></span>
+                    <span className="nh-vs">{countNode ? <><span className="sr-only">contra. </span>{countNode}</> : <span aria-label="contra">×</span>}</span>
+                    <span className="nh-gt nh-gt--away"><Crest team={m.next.away} size={52} /><b>{m.next.away.name}</b></span>
+                  </span>
+                </Link>
+                {m.form.length > 0 && (
+                  <div className="nh-game-foot">
+                    <span className="nh-form-l">Forma</span>
+                    <span className="nh-form" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
+                      {m.form.map((r, i) => <span key={i} role="listitem" className={`nh-chip nh-chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : <p className="nh-empty">Nenhum jogo marcado no calendário.</p>}
+          </section>
+        )}
 
         {/* HOME-03: a decisão do dia, com as opções no cartão. */}
         {decShown && daily && status && (
@@ -397,6 +444,31 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
         )}
         {pause && <p className="dy-pause" role="status">{pause}</p>}
         {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
+
+        {/* VISUAL-001: três atalhos do dia e dois números (tabela e caixa). */}
+        {!ended && (
+          <nav className="nh-tiles" aria-label="Atalhos do dia">
+            {tiles.map(({ id, label, to, I, q }) => (
+              <Link key={id} className={`nh-tile nh-tile--${q.tone}`} to={to}>
+                <I className="nh-tile-i" /><b className="nh-tile-t">{label}</b><span className="nh-tile-s">{q.sub}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
+        {(m.position !== null || m.cash) && (
+          <div className={`nh-stats${m.position !== null && m.cash ? "" : " nh-stats--1"}`}>
+            {m.position !== null && (
+              <Link className="nh-stat nh-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela${m.points !== null ? `, ${m.points} pontos` : ""}. Ver tabela`}>
+                <span className="nh-stat-k">Tabela</span><b>{m.position}º</b>{m.points !== null && <span className="nh-stat-s">{m.points} pts</span>}
+              </Link>
+            )}
+            {m.cash && (
+              <Link className="nh-stat" to={`${BASE}/financas`} aria-label={`Caixa ${m.cash}. Ver finanças`}>
+                <span className="nh-stat-k">Caixa</span><b>{m.cash.replace(/^R\$ /, "")}</b>
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* HOME-04: alertas compactos (só quando houver). */}
         {hasAlerts && (
@@ -451,39 +523,6 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
         {/* AJUSTES-007 (a), TL-117: no domingo, o resumo da semana que fecha. */}
         {!ended && isSunday(career) && <Link className="text-btn dy-summary" to={`${BASE}/semana?domingo=1`}>Ver resumo da semana</Link>}
 
-        {/* HOME-05: o próximo jogo, um cartão só (também no dia do jogo). */}
-        {!ended && (
-          <section aria-labelledby="nh-jogo-t" className="nh-sec">
-            <div className="nh-sec-head">
-              <h2 className="nh-sec-t" id="nh-jogo-t">Próximo jogo</h2>
-              {m.next && <span className="nh-sec-r">{[m.competition, roundTxt ? roundTxt.replace("RODADA", "Rodada") : null].filter(Boolean).join(" · ")}</span>}
-            </div>
-            {m.next ? (
-              <div className="nh-game">
-                <Link className="nh-game-main" to={`${BASE}/pre-jogo`}>
-                  <span className="nh-game-when">{when}{m.next.phase ? ` · ${m.next.phase}` : ""}</span>
-                  <span className="nh-game-teams">
-                    <span className="nh-gt"><Crest team={m.next.home} size={24} /><b>{m.next.home.name}</b></span>
-                    <span className="nh-vs" aria-label="contra">×</span>
-                    <span className="nh-gt nh-gt--away"><b>{m.next.away.name}</b><Crest team={m.next.away} size={24} /></span>
-                  </span>
-                  <IconChevron className="nh-game-c" />
-                </Link>
-                {(m.position !== null || m.form.length > 0) && (
-                  <div className="nh-game-foot">
-                    {m.position !== null && <Link className="nh-pos" to={`${BASE}/tabela`} aria-label={`${m.position}º na tabela. Ver tabela`}><b>{m.position}º</b> na tabela</Link>}
-                    {m.form.length > 0 && (
-                      <span className="nh-form" role="list" aria-label="Últimos jogos, do mais antigo ao mais recente">
-                        {m.form.map((r, i) => <span key={i} role="listitem" className={`nh-chip nh-chip--${r}`} aria-label={FORM_WORD[r]}>{r}</span>)}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : <p className="nh-empty">Nenhum jogo marcado no calendário.</p>}
-          </section>
-        )}
-
         {/* HOME-07: as últimas notícias, em linhas; o histórico fica em "Ver todas". */}
         <section className="nh-sec nh-news" aria-labelledby="nh-hist">
           <div className="nh-sec-head">
@@ -499,11 +538,14 @@ export function NewsHome({ m, career, day, daily, news, filter, history = false,
         </section>
 
         {/* HOME-08: a ação principal, fixa acima da barra inferior. */}
-        <div className="nh-ctabar">
+        <div className={`nh-ctabar${oneDay ? " nh-ctabar--2" : ""}`}>
           {cta ? (
-            <button type="button" className="cta" onClick={() => advance()} aria-disabled={busy || pending || undefined} aria-busy={busy || undefined}>
-              {busy ? "Avançando…" : label}<IconArrow className="cta-arrow" />
-            </button>
+            <>
+              <button type="button" className="cta" onClick={() => advance()} aria-disabled={busy || pending || undefined} aria-busy={busy || undefined}>
+                {busy ? "Avançando…" : label}<IconArrow className="cta-arrow" />
+              </button>
+              {oneDay && <button type="button" className="nh-1dia" onClick={() => advance("dia")} aria-disabled={busy || undefined} aria-label="Avançar um dia">+1 dia</button>}
+            </>
           ) : <CtaLink cta={m.cta} className="cta" />}
         </div>
       </main>

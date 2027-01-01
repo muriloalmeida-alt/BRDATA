@@ -291,6 +291,91 @@ Relatório da implementação:
 
 ⸻
 
+VISUAL-001 — Revolução visual (proposta)
+
+Status: ETAPA 1 APROVADA (Murilo, 01/01/2027, "Aprovado"; v13.50.0) —
+etapas seguintes (Decisão do dia, Escalação, Ao vivo, Treino, Mercado) a
+implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (01/01/2027) — etapa 1 implementada
+(fontes + tela Hoje); código ainda não commitado, aguardando aprovação.
+Antes: EM IMPLEMENTAÇÃO (01/01/2027, Murilo: "sim, pode iniciar").
+Antes: AGUARDANDO DEFINIÇÃO (01/01/2027) — proposta visual entregue para
+o Murilo escolher o caminho antes de qualquer código.
+Pedido do Murilo: "Quero uma revolução visual no jogo. Algo voltado a ação,
+com muito menos texto e com ações simplificadas para o dia a dia do
+treinador. Me faça uma proposta visual". Depois: "Pode mudar fonte,
+espaçamento. Mas não mude logo e cores".
+
+Proposta (canvas de design, 7 pranchas, link com o Murilo):
+- Conceito "Touchline Ação": uma ação principal por tela, número no lugar
+  de frase, escolhas com o efeito à vista, automático por padrão.
+- Mantidos: logo Touchline e todas as cores atuais (navy, lima, dourado,
+  azul do adversário, vermelho).
+- Novo: tipografia Saira Condensed 800/700 (placar, números, títulos) +
+  Inter Tight (rótulos); espaçamento 4/8/16/24/32, cantos 16–28, botão
+  principal de 56 px no polegar.
+- Telas: Hoje, Decisão do dia, Escalação, Ao vivo, Treino da semana,
+  Mercado, ligadas como protótipo.
+- Próximo passo: o Murilo escolhe o que segue; a implementação vai só em
+  carreira-v2/ (seção 0 do CLAUDE.md), em etapas, com testes de tela.
+
+Relatório da etapa 1 (fontes + tela Hoje):
+- Fontes locais (OFFLINE-001, sem Google Fonts): Saira Condensed 600/700/800
+  e Inter Tight 400–700 em `public/fonts/` (woff2 do @fontsource, licença
+  OFL junto), ligadas no `carreira-v2/index.html` e no cache do `sw.js`.
+- Tokens: `--bd-font-text` passa a ser Inter Tight (Inter de reserva), o
+  que vale para todas as telas da v2; novo `--bd-font-acao` (Saira
+  Condensed) para números, títulos e botões. Nenhuma cor e nenhuma logo
+  mudaram.
+- Tela Hoje (o Início, `NewsHome.tsx` + `newshome.css`):
+  - título "HOJE" (antes "Notícias") em Saira 32 px; data e faixa da semana
+    como antes;
+  - próximo jogo em destaque: escudos de 52 px, nomes em caixa alta,
+    contagem em número grande ("6 / DIAS"; no dia do jogo, "VS"), forma
+    V/E/D em fichas coloridas;
+  - decisão do dia igual na regra (um toque decide), com cartão dourado e
+    botões de 48 px;
+  - três atalhos novos: Treino (Você monta / Com a comissão), Time (Pronto /
+    9/11 titulares) e Mercado (N propostas / N negociações / Buscar
+    reforços), tirados do save (`quickTiles` em `domain/home.ts`, com teste);
+  - dois números: Tabela (posição + pontos, abre a tabela) e Caixa (abre
+    Finanças);
+  - últimas notícias: 5 em vez de 8 ("Ver todas" continua com o histórico);
+  - botão principal de 56 px, cantos de 18 px, Saira em caixa alta; quando a
+    forma de avançar não é "dia", aparece ao lado o botão "+1 dia".
+  - O histórico "Ver todas" continua com o título "Notícias".
+- Ajuste colateral: com a Inter Tight (mais estreita), o "Editar" da
+  revisão da nova carreira ficou com 42 px de largura; ganhou largura
+  mínima de 44 px (`access.css`).
+- Fora desta etapa: barra inferior (continua Início/Elenco/Jogos/Mais) e
+  as outras telas da proposta (Decisão, Escalação, Ao vivo, Treino,
+  Mercado).
+
+Arquivos: `carreira-v2/index.html`, `src/styles/tokens.css`,
+`src/domain/home.ts` (+ `home.test.ts`), `src/screens/NewsHome.tsx`,
+`src/screens/newshome.css`, `src/screens/access.css`, `public/fonts/*`
+(novos), `public/sw.js`, build em `public/carreira/`; testes e2e ajustados
+ao título "Hoje" e ao CTA de 56 px: `test_v2_dia`, `test_v2_home_noticias`,
+`test_v2_inicio`, `test_v2_inicio_noticias`, `test_v2_semana`.
+
+Testes: `tsc` ok; `npm test` da v2 242/242; build ok; guarda da tela
+antiga ok; e2e do Início/dia/semana/tabela/offline 14/14; suíte completa
+261/262 — a falha era o "Editar" de 42 px (corrigido; `test_v2_onboarding_mundo`
+passou de novo, com `test_v2_home_noticias`, `test_v2_inicio` e
+`test_v2_tabela`).
+
+Evidências: `docs/carreira-v2/visual-001/evidencias/etapa1_*.png` (390 e
+320 px: decisão pendente, resolvida, dia de jogo, tela curta 375×600).
+
+Riscos: a troca da fonte de texto atinge todas as telas da v2 (Inter
+Tight é um pouco mais estreita que a Inter); a suíte mediu alvos de toque
+e rolagem horizontal nas telas que cobre.
+
+Recomendação: aprovar a etapa 1; a etapa 2 segue a proposta (Decisão do
+dia em tela cheia e Escalação), depois Ao vivo, Treino e Mercado.
+
+⸻
+
 ECON-005 — Recalibração da ECON-004 (R1 a R4)
 
 Status: APROVADO (Murilo, 01/01/2027, "Aprovado"; v13.49.0).

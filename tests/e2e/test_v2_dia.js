@@ -68,7 +68,7 @@ const base = "http://localhost:8787";
     cta: document.querySelector(".home-main .cta").tagName + ":" + document.querySelector(".home-main .cta").textContent.trim(), mode: !!document.querySelector(".nh-mode") }));
   await at360("inicio");
   check("1) Início = 'Notícias', 'Segunda, D de mês de AAAA · Manhã', faixa de 7 dias com hoje marcado, 'Avançar' (botão), sem forma escolhida:",
-    h1.title === "Notícias" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && /^SEG \d+, hoje/.test(h1.today || "") && h1.cta === "BUTTON:Avançar" && !h1.mode,
+    h1.title === "Hoje" && /^Segunda, \d{1,2} de [a-zç]+ de \d{4} · Manhã$/.test(h1.sub) && h1.days === 7 && /^SEG \d+, hoje/.test(h1.today || "") && h1.cta === "BUTTON:Avançar" && !h1.mode,
     JSON.stringify(h1));
 
   // 2) O 1º Avançar pede a forma; "Um dia" salva e avança no mesmo gesto.
@@ -126,7 +126,7 @@ const base = "http://localhost:8787";
   // LACUNAS-001 (G1): o prazo tem hora ("AAAA-MM-DDTHH"); adiar mantém a hora.
   const mais7 = (iso) => { const [dt, hh] = iso.split("T"); const d = new Date(`${dt}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10) + (hh ? `T${hh}` : ""); };
   check("4) /noticias é o Início: título; 'Ver todas' com os filtros Todas/Clube/Mercado/Competições/Mundo/Decisões; 'Deixar para depois' grava +7 dias:",
-    n4.path === "/" && n4.h1 === "Notícias" && n4.chips.join("|") === "Todas|Clube|Mercado|Competições|Mundo|Decisões" && depois === mais7(antes) && on === "Mercado",
+    n4.path === "/" && n4.h1 === "Hoje" && n4.chips.join("|") === "Todas|Clube|Mercado|Competições|Mundo|Decisões" && depois === mais7(antes) && on === "Mercado",
     JSON.stringify({ n4, antes, depois, on }));
 
   // 5) A forma fica: recarregar não pergunta; o próximo Avançar vai direto.

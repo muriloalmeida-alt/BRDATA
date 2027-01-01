@@ -56,10 +56,12 @@ const { retomarParadasAutomaticas, carreiraV2, base, saveNoServidor, saveNoApare
       }
     }
     const fonte = [...document.styleSheets].map((s) => s.href || "").filter(Boolean);
-    return { keys, privados, fonte, barlow: document.fonts.check('600 16px "Inter"') && [...document.fonts].some((f) => /Barlow/.test(f.family)) }; // AUDITORIA-TELAS-006: Inter local é a fonte de texto; a Barlow segue declarada
+    // VISUAL-001: Inter Tight (texto) e Saira Condensed (ação) locais; a Barlow segue declarada.
+    await Promise.all([document.fonts.load('600 16px "Inter Tight"'), document.fonts.load('800 16px "Saira Condensed"')]);
+    return { keys, privados, fonte, barlow: document.fonts.check('600 16px "Inter Tight"') && document.fonts.check('800 16px "Saira Condensed"') && [...document.fonts].some((f) => /Barlow/.test(f.family)) };
   });
   check("1) Service worker sem resposta privada da API em cache (sem o cache v1) e fontes do jogo locais (sem Google Fonts):",
-    sw.privados.length === 0 && !sw.keys.includes("brdata-api-v1") && sw.barlow && sw.fonte.some((h) => h.endsWith("/fonts/inter.css")) && !externos.some((h) => /fonts\.(googleapis|gstatic)/.test(h)),
+    sw.privados.length === 0 && !sw.keys.includes("brdata-api-v1") && sw.barlow && sw.fonte.some((h) => h.endsWith("/fonts/inter-tight.css")) && sw.fonte.some((h) => h.endsWith("/fonts/saira-condensed.css")) && !externos.some((h) => /fonts\.(googleapis|gstatic)/.test(h)),
     JSON.stringify({ ...sw, externos: [...new Set(externos)] }));
 
   // 2) Abertura a frio sem rede.

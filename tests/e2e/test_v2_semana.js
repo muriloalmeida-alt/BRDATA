@@ -204,7 +204,7 @@ const base = "http://localhost:8787";
   const nw = await v2.evaluate(() => ({ h1: document.querySelector("h1").textContent, squad: [...document.querySelectorAll(".nw-item--sq .row-title")].map((i) => i.textContent), heads: [...document.querySelectorAll(".nw-title")].map((i) => i.textContent) }));
   await at360("noticias");
   check("6) Notícias = Início (INICIO-NOTICIAS-001): título, elenco que pede atenção (lesionado com volta) e manchetes:",
-    nw.h1 === "Notícias" && nw.squad.some((t) => /lesionado · volta na rodada 6$/.test(t)) && nw.squad.every((t) => /· (lesionado|suspenso)/.test(t)) && nw.heads.includes("Flamengo assume a ponta") && new URL(v2.url()).pathname === "/",
+    nw.h1 === "Hoje" && nw.squad.some((t) => /lesionado · volta na rodada 6$/.test(t)) && nw.squad.every((t) => /· (lesionado|suspenso)/.test(t)) && nw.heads.includes("Flamengo assume a ponta") && new URL(v2.url()).pathname === "/",
     JSON.stringify(nw));
 
   // 7) Sino.
