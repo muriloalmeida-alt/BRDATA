@@ -293,7 +293,9 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: EM IMPLEMENTAÇÃO — etapa 2 (01/01/2027, Murilo: "Pode seguir"):
+Status: REVISÃO DO PM NECESSÁRIA (01/01/2027) — etapa 2 implementada
+(Decisão do dia em tela cheia + Escalação); código ainda não commitado.
+Antes: EM IMPLEMENTAÇÃO — etapa 2 (01/01/2027, Murilo: "Pode seguir"):
 Decisão do dia em tela cheia (efeito de cada opção à vista, confirmar,
 seguir a comissão) e Escalação (anel de condição, alerta de cansaço com
 troca em um toque, tipografia nova).
@@ -377,6 +379,53 @@ e rolagem horizontal nas telas que cobre.
 
 Recomendação: aprovar a etapa 1; a etapa 2 segue a proposta (Decisão do
 dia em tela cheia e Escalação), depois Ao vivo, Treino e Mercado.
+
+Relatório da etapa 2 (Decisão do dia em tela cheia + Escalação):
+- Decisão do dia (`/decisao`, `screens/Decision.tsx` + `decision.css`):
+  título em Saira caixa alta, a pergunta, as opções em botões de 56 px com
+  o chip do efeito de moral ("Moral +12" / "Moral −8", lido do texto do
+  motor por `effectChip` em `domain/day.ts`), a opção que a comissão
+  escolheria marcada ("Comissão") e pré-selecionada, o efeito completo da
+  opção escolhida, "Confirmar" (56 px, no polegar) e "Seguir a comissão"
+  quando outra opção está marcada. Escolher não grava; confirmar grava
+  pelo mesmo `DayGateway.answer` do Início e volta ao Início. Já
+  respondida, a tela mostra a resposta e "Voltar para Hoje".
+- Início: o cartão da decisão ganhou "Ver efeitos" (abre a tela cheia); o
+  toque direto na opção continua decidindo (TL-120). Decisões com tela
+  própria (treino) seguem com "Ajustar no Treino".
+- `DailyModel.suggested`: a opção padrão da comissão, só em decisão
+  delegável (campo `padrao` do motor; nenhuma regra nova).
+- Escalação: título, abas (Formação / Com bola / Sem bola, agora em
+  segmento) e formação em Saira; barra de condição sob a camisa de cada
+  titular (verde 85%+, dourado 70–84%, vermelho abaixo de 70%) com
+  legenda; alerta do titular mais cansado ("B. COSTA cansado · 55%") com
+  "Trocar", que abre a troca daquela vaga (`tiredStarter` /
+  `conditionTone` em `domain/lineup.ts`). Pré-jogo não muda (o campo só
+  mostra a barra na Escalação).
+- Fora desta etapa: o plano Atacar/Equilíbrio/Segurar da proposta (mexe
+  na tática) e "Jogar ao vivo / Simular" na Escalação; ficam para a etapa
+  do Ao vivo.
+
+Arquivos: `src/App.tsx` (rota), `src/screens/Decision.tsx` e
+`decision.css` (novos), `src/screens/NewsHome.tsx` e `newshome.css` ("Ver
+efeitos"), `src/screens/Lineup.tsx` e `lineup.css`, `src/ui/pitch.tsx`,
+`src/domain/day.ts` e `lineup.ts` (+ testes), build em `public/carreira/`;
+teste novo `tests/e2e/test_v2_visual_etapa2.js`.
+
+Testes: `tsc` ok; `npm test` da v2 244/244 (novos: chip de efeito,
+condição e titular mais cansado); build ok; guarda da tela antiga ok;
+e2e novo 5/5 (decisão com chips e sugestão, confirmar grava uma vez,
+escalação com barras e "Trocar", 320/360/390 sem rolagem lateral e alvos
+≥ 44 px); e2e de Início/dia/escalação/pré-jogo/treino 14/14; suíte
+completa 262/263 — a falha (`test_v2_saf`, regra da SAF, sem relação com
+as telas) passou ao rodar sozinha.
+
+Evidências: `docs/carreira-v2/visual-001/evidencias/etapa2_*.png`
+(decisão e escalação, 390 e 320 px).
+
+Recomendação: aprovar a etapa 2; a etapa 3 é o Ao vivo (placar grande,
+pressão, sugestão de troca, postura em 3 botões), com o plano de jogo na
+Escalação.
 
 ⸻
 
