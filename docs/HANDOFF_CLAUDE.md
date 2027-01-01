@@ -331,7 +331,12 @@ Relatório (detalhes em docs/economia/10_Relatorio_ECON005_recalibracao.md):
   - test_motor_jogo e test_motor_virada desligam a recalibração;
     test_motor_jogo também desliga a regra do expulso, que a cópia
     congelada não tem (ele já falhava no main antes desta demanda);
-  - test_motor_serie_d (D7) aceita o elenco completado ou cortado na virada.
+  - test_motor_serie_d (D7) aceita o elenco completado ou cortado na virada;
+  - test_mercado_multi_season espera 14 (ou 22, se o clube entrou na
+    divisão do técnico);
+  - suíte completa: 257/262. Os 2 ligados à demanda foram ajustados; os 3
+    de tela (test_v2_dia, test_v2_lances, test_v2_semana) passam de novo
+    sozinhos.
 - Pontos abertos: a folha da CPU continua subindo (15–46% em 10
   temporadas). Se precisar de freio, o caminho é a renovação e a evolução da
   CPU, não o teto de compra.

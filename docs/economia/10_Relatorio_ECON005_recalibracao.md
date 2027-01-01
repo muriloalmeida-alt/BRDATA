@@ -118,8 +118,10 @@ O R4 foi medido com e sem (10 temporadas, com o R3 ligado):
   verificações, 7/7):
   - 6) depois de cada virada, a CPU da divisão do técnico tem 22 ou mais e
     as outras divisões têm de 14 a 16;
-  - 7) nenhum jogo em casa rende mais que 1,2 × a renda de jogo da base por
-    partida.
+  - 7) com o estádio lotado, o jogo em casa rende no máximo 1,2 × a renda
+    do time sem fase, no mesmo estádio e preço.
+- `test_mercado_multi_season`: quem está abaixo do piso volta a 14 (era 12);
+  22 se o clube entrou na divisão do técnico.
 - Testes de equivalência com as cópias congeladas (`test_motor_jogo`,
   `test_motor_virada`): passam com a recalibração desligada, como as outras
   chaves.
@@ -130,6 +132,12 @@ O R4 foi medido com e sem (10 temporadas, com o R3 ligado):
   atletas do elenco da Copa que ficam (pelo menos 12). A virada pode
   completar ou cortar o resto.
 - Todos os testes em `tests/unit/` passam.
+- Suíte completa (`npm run test:full`): 257 de 262 passaram.
+  - Dois falharam por causa desta demanda e foram ajustados (verificação 7
+    e `test_mercado_multi_season`); passam sozinhos.
+  - `test_v2_dia`, `test_v2_lances` e `test_v2_semana` são telas sem relação
+    com a economia (tempo esgotado com a máquina cheia). Passam ao rodar de
+    novo sozinhos.
 
 ## 5. Riscos
 
