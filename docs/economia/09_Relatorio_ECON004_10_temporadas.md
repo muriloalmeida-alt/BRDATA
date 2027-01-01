@@ -130,7 +130,14 @@ Na primeira temporada, com o elenco inteiro e sem patrocínio novo (R$ mi):
 O resultado previsto pela base financeira é a margem de 5% da receita mais a
 folha que sobra abaixo do teto. O real passa dele por dois motivos:
 
-1. **Só 10 meses de contas por temporada.** Folha, despesas operacionais, TV
+> **Correção (01/01/2027, ECON-005):** o item 1 abaixo estava errado. Da 2ª
+> temporada em diante, os 12 meses são cobrados: janeiro na virada e
+> fevereiro a dezembro no calendário. Só a 1ª temporada de uma carreira nova
+> começa em março e não tem janeiro nem fevereiro, nem de despesa nem de
+> receita, o que é coerente. O R1 não precisou de código. Detalhes em
+> `10_Relatorio_ECON005_recalibracao.md`.
+
+1. ~~**Só 10 meses de contas por temporada.**~~ Folha, despesas operacionais, TV
    e patrocínio entram em 10 dos 12 meses (o real é 83% da base nos quatro
    tipos). Como as saídas mensais são maiores que as entradas mensais, os 2
    meses que faltam deixam no caixa: +R$ 15,7 mi (A 1º), +7 mi (A 20º),
@@ -169,6 +176,9 @@ partir de T6; o caixa médio de um clube da CPU é de R$ 31 mi).
   referência do destino) sobem com ela.
 
 ## 5. Propostas de recalibração (nada foi mudado)
+
+> Resultado na ECON-005: R1 sem mudança (diagnóstico corrigido acima); R2 e
+> R3 feitos; R4 medido, piorou o mercado e foi retirado.
 
 | # | O quê | Número proposto | Efeito esperado |
 |---|---|---|---|

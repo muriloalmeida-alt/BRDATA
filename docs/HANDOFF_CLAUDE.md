@@ -291,6 +291,53 @@ Relatório da implementação:
 
 ⸻
 
+ECON-005 — Recalibração da ECON-004 (R1 a R4)
+
+Status: REVISÃO DO PM NECESSÁRIA (01/01/2027).
+Antes: EM IMPLEMENTAÇÃO (01/01/2027). Murilo: "Faça do R1 ao R4".
+
+Pedido: aplicar as propostas R1 a R4 do relatório da ECON-004
+(docs/economia/09_Relatorio_ECON004_10_temporadas.md).
+
+Relatório (detalhes em docs/economia/10_Relatorio_ECON005_recalibracao.md):
+- R1 (12 meses): nenhum código. O diagnóstico da ECON-004 estava errado: da
+  2ª temporada em diante, os 12 meses já são cobrados (janeiro na virada).
+  Só a 1ª temporada de uma carreira nova começa em março, sem janeiro e
+  fevereiro de despesa e de receita. O relatório da ECON-004 foi corrigido.
+- R2 (bilheteria): feito. Acima de 72% de ocupação, o ingresso médio cai e
+  a renda do jogo fica em 1,2 × a renda com a ocupação de referência.
+  A 1º: R$ 193,2 → 170,7 mi na 1ª temporada; A 20º sem mudança.
+- R3 (elencos da CPU na virada): feito. A CPU da divisão do técnico é
+  completada até 22 (agente livre do nível, senão um gerado). Nas outras
+  divisões, o elenco fica entre 14 e 15, uma vaga abaixo do teto de 16.
+  - Recusas por "sem peças" ou "sem vaga" em T10: 29–36% → 0–5%.
+  - Transferências da CPU em 10 temporadas: A 1º 48 → 61, A 20º 32 → 53,
+    B 1º 44 → 71, C 20º 66 → 87.
+- R4 (teto da folha da CPU): feito, medido e retirado.
+  - Cortou as transferências da CPU pela metade (C 20º: 54 → 27).
+  - Causou 21–36% de recusas por folha já na criação.
+  - Não segurou a folha da CPU (A 1º: 451 com e 464 sem).
+  - A alta da folha vem do salário por atleta (overall e idade), não das
+    compras.
+- Sem mudança: caixa da CPU parado, razão fechado em todas as rodadas,
+  save de cerca de 100 KB em gzip, agentes livres no teto. Sem campo novo no
+  save e sem mudança nas telas.
+- Chave `estado.RECALIBRAGEM = { bilheteria, elencosCpu }`, desligada nos
+  testes de equivalência.
+- Testes:
+  - novo tests/unit/test_economia_recalibragem.js (3/3);
+  - tests/e2e/test_economia_temporadas_ponte.js (ECON-004) com as
+    verificações 6 e 7 (elencos e teto da bilheteria), 7/7;
+  - test_motor_jogo e test_motor_virada desligam a recalibração;
+    test_motor_jogo também desliga a regra do expulso, que a cópia
+    congelada não tem (ele já falhava no main antes desta demanda);
+  - test_motor_serie_d (D7) aceita o elenco completado ou cortado na virada.
+- Pontos abertos: a folha da CPU continua subindo (15–46% em 10
+  temporadas). Se precisar de freio, o caminho é a renovação e a evolução da
+  CPU, não o teto de compra.
+
+⸻
+
 ECON-004 — Simulação de 10 temporadas da economia v7
 
 Status: REVISÃO DO PM NECESSÁRIA (31/12/2026). Relatório em
