@@ -79,6 +79,18 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.53.0  (VISUAL-001 etapa 3, branch `claude/new-session-ygru7q`)
+
+- **Revolução visual, etapa 3: Ao vivo e plano de jogo** (aprovado pelo
+  Murilo em 02/01/2027, "Aprovado"). Partida ao vivo com painel de comando
+  abaixo do campinho: pressão por trecho de 15' (`pressureOf`), postura
+  Segurar/Equilíbrio/Atacar nos eixos ritmo, pressão e linha
+  (`postureOf`/`postureAxes`, via `aplicarTatica`, sem pausar) e troca
+  sugerida do titular mais cansado (`suggestedSub`, via `substituir`).
+  Placar em Saira; barra de controles acima do campinho ao rolar.
+  Escalação com "Plano de jogo" (`salvarTatica`). Sem regra nova nem campo
+  novo no save. Teste novo `test_v2_visual_etapa3.js`.
+
 ### 2027-01-02 — v13.52.0  (VISUAL-001 ajuste de fontes, branch `claude/new-session-ygru7q`)
 
 - **Fontes de ação menores** (pedido e aprovação do Murilo em 02/01/2027:

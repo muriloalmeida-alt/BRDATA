@@ -293,7 +293,13 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: AJUSTE DE FONTES APROVADO (Murilo, 02/01/2027, "Aprovado";
+Status: ETAPA 3 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.53.0;
+painel abaixo do campinho, regra do CAMPO-001 mantida) — etapas seguintes
+(Treino, Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 3 implementada
+(Ao vivo + plano de jogo); código ainda não commitado.
+Antes: EM IMPLEMENTAÇÃO — etapa 3 (02/01/2027, Murilo: "Pode começar").
+Antes: AJUSTE DE FONTES APROVADO (Murilo, 02/01/2027, "Aprovado";
 v13.52.0) — etapas seguintes (Ao vivo, Treino, Mercado) a implementar.
 Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — ajuste de fontes: o
 Murilo pediu "Estou achando as fontes muito grandes. Podemos experimentar
@@ -438,6 +444,47 @@ Evidências: `docs/carreira-v2/visual-001/evidencias/etapa2_*.png`
 Recomendação: aprovar a etapa 2; a etapa 3 é o Ao vivo (placar grande,
 pressão, sugestão de troca, postura em 3 botões), com o plano de jogo na
 Escalação.
+
+Relatório da etapa 3 (Ao vivo + plano de jogo), 02/01/2027:
+- O que mudou na Partida ao vivo (carreira-v2, `screens/Match.tsx`,
+  novo `ActionPanel`, logo abaixo do campinho):
+  - Pressão por trecho: 6 barras (0–90'), lima para o seu time e rosa para
+    o adversário, com o total de cada lado. Conta os lances já mostrados
+    na tela: gol vale 3, pênalti 2, chance perdida e finalização defendida
+    1; cartões não contam.
+  - Postura em 3 botões: Segurar / Equilíbrio / Atacar. Cada uma põe
+    ritmo, pressão e linha defensiva no mesmo nível (2, 3 ou 4), os mesmos
+    3 eixos que a sugestão de tática do motor já usa; o estilo de passe
+    fica como está. Usa o comando que a Pausa já usa (`aplicarTatica`) e o
+    jogo que estava rolando segue rolando. Tática fora desses níveis
+    aparece sem botão marcado.
+  - Troca sugerida: o titular de linha mais cansado (condição abaixo de
+    70%) pelo reserva disponível do mesmo setor com maior overall.
+    "Trocar" faz a substituição na hora (mesmo comando da Pausa,
+    `substituir`), respeitando limite e paradas; some quando não há troca
+    possível ou há substituição obrigatória.
+  - Placar e minuto na fonte de ação (Saira).
+- Escalação: "Plano de jogo" (Segurar / Equilíbrio / Atacar) abaixo da
+  formação, gravando os mesmos 3 eixos (`salvarTatica`). A partida ao vivo
+  começa com essa postura marcada.
+- Domínio novo com testes: `domain/posture.ts` (`postureOf`,
+  `postureAxes`, `pressureOf`, `suggestedSub`).
+- Nenhuma regra do jogo mudou; sem campo novo no save.
+- Correção junto: a bola e as faixas do campinho passavam por cima da
+  barra fixa de controles ao rolar (camada da barra).
+- Decisão pendente para o Murilo: testei o painel ACIMA do campinho, logo
+  abaixo do placar (postura e troca à vista sem rolar), mas isso quebra a
+  regra aprovada do CAMPO-001 de o campo caber inteiro acima dos controles
+  em 390 × 844 (`test_v2_campo`, item 10, na volta da Copa). Mantive o
+  painel abaixo do campo (é preciso rolar um pouco para chegar nele). Se
+  preferir o comando acima do campo, a regra do CAMPO-001 precisa mudar.
+- Fora desta etapa: botão "Simular" na Escalação. "Pular para o fim" na
+  partida já faz isso.
+- Testes: tsc; v2 `npm test` 250/250 (6 novos); build; verificação da tela
+  antiga; e2e novo `test_v2_visual_etapa3` 6/6; e2e da partida, campo,
+  lances, pausa, substituição obrigatória, resultado, escalação, pré-jogo,
+  etapa 2 e ao vivo 12/12; suíte completa 264/264.
+- Evidência: `docs/carreira-v2/visual-001/evidencias/etapa3_*.png`.
 
 ⸻
 

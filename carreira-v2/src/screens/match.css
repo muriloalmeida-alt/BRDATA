@@ -264,3 +264,36 @@
 .pz-must-name small { color: var(--bd-muted); font-size: 13px; }
 .pz-must-go { color: var(--bd-accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .pz-foot .mt-primary[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
+/* VISUAL-001 (etapa 3) — placar em Saira, pressão, troca sugerida e postura. */
+.mt.tl .mt-goals, .mt.tl .mt-min { font-family: var(--bd-font-acao); }
+.mt-act { display: grid; gap: 10px; margin: 10px var(--bd-gutter) 10px; }
+.mt-press { padding: 10px 14px 8px; border: 1px solid var(--bd-line); border-radius: 16px; background: var(--tl-surface); }
+.mt-press-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mt-press-k { font-family: var(--bd-font-acao); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-muted, #9aa7b6); }
+.mt-press-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--bd-font-acao); font-size: 13px; }
+.mt-press-sum .is-mine { color: var(--bd-accent); }
+.mt-press-sum .is-opp { color: var(--bd-danger); }
+.mt-press-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; height: 32px; margin: 10px 0 0; padding: 0; list-style: none; }
+.mt-press-bar { display: flex; align-items: flex-end; gap: 2px; padding: 0 2px; border-bottom: 1px solid var(--bd-line); }
+.mt-press-bar i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; }
+.mt-press-bar i.is-mine { background: var(--bd-accent); }
+.mt-press-bar i.is-opp { background: var(--bd-danger); opacity: .85; }
+.mt-press-bar.is-off { opacity: .25; }
+.mt-press-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--bd-muted, #9aa7b6); }
+.mt-sug { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border: 1px solid color-mix(in srgb, var(--bd-gold) 45%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--bd-gold) 10%, var(--tl-surface)); }
+.mt-sug-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bd-gold); color: var(--bd-bg); }
+.mt-sug-ic svg { width: 18px; height: 18px; }
+.mt-sug-t { min-width: 0; font-size: 14px; }
+.mt-sug-t b { font-family: var(--bd-font-acao); font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.mt-sug-t span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--bd-muted, #9aa7b6); }
+.mt-sug-go { min-height: var(--bd-touch, 44px); padding: 0 16px; border: 0; border-radius: 12px; background: var(--bd-accent); color: var(--bd-on-accent); font-family: var(--bd-font-acao); font-size: 15px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; cursor: pointer; }
+.mt-post { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mt-post-btn { min-height: 48px; border: 1px solid var(--bd-line); border-radius: 14px; background: var(--tl-surface); color: var(--bd-text, #fff); font-family: var(--bd-font-acao); font-size: 15px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; cursor: pointer; }
+.mt-post-btn.is-on { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
+.mt-post-btn--atacar.is-on { border-color: var(--bd-accent); }
+.mt-post-btn--segurar.is-on { border-color: var(--bd-gold); background: var(--bd-gold); color: var(--bd-bg); }
+.mt-act-note { margin: 0; font-size: 13px; color: var(--bd-muted, #9aa7b6); text-align: center; }
+@media (max-width: 360px) { .mt-post-btn { font-size: 14px; } .mt-sug-go { padding: 0 12px; } }
+/* O campinho (bola, faixas) passa por baixo da barra fixa ao rolar. */
+.mt-foot { z-index: 5; }

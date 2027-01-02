@@ -8,6 +8,7 @@ import { buildLineup, buildSubstitute, currentLineup, shortName, type LineupChan
 export type SaveOutcome = string | null | { recompose: Recomposicao };
 import type { Career, Player, Team } from "./domain/types.ts";
 import { NewsHome, PreferencesScreen } from "./screens/NewsHome.tsx";
+import { postureAxes, postureOf } from "./domain/posture.ts";
 import { DecisionScreen } from "./screens/Decision.tsx";
 import { Lineup } from "./screens/Lineup.tsx";
 import { Substitute } from "./screens/Substitute.tsx";
@@ -536,7 +537,9 @@ export function App() {
     const f = new URLSearchParams(loc.search).get("fase");
     return <Lineup m={buildLineup(data.career)} cta={home.cta} onFormation={async (formation) => { const o = await save({ kind: "formation", formation }); return typeof o === "string" || o === null ? o : null; }}
       onAutoLineup={bestLineup} phase={f === "com" || f === "sem" ? f : "formacao"} phases={data.career.taticaFases || {}}
-      onPhases={async (p) => { const r = await PrepGateway.savePhases({ comBola: p.comBola || null, semBola: p.semBola || null }); if (!r.ok) return errText(r); await reloadCareer(); return null; }} />;
+      onPhases={async (p) => { const r = await PrepGateway.savePhases({ comBola: p.comBola || null, semBola: p.semBola || null }); if (!r.ok) return errText(r); await reloadCareer(); return null; }}
+      plan={postureOf(data.career.lineup?.tactics)}
+      onPlan={async (id) => { const r = await PrepGateway.saveTactics(postureAxes(id, data.career.lineup?.tactics)); if (!r.ok) return errText(r); await reloadCareer(); return null; }} />;
   }
   if (loc.path === `${BASE}/escalacao/trocar`) {
     const q = new URLSearchParams(loc.search);
