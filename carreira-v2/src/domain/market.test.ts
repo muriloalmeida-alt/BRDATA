@@ -1,7 +1,7 @@
 // Testes do mercado (fase 8): node --test --experimental-strip-types
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_MARKET_FILTERS, buildHistory, buildNegotiation, buildSales, buildTarget, classifyLog, initialOffer, loanWage, marketFiltersActive, marketList, offerStatus, saleOf, type MarketInfo } from "./market.ts";
+import { nextTarget, NO_MARKET_FILTERS, buildHistory, buildNegotiation, buildSales, buildTarget, classifyLog, initialOffer, loanWage, marketFiltersActive, marketList, offerStatus, saleOf, type MarketInfo } from "./market.ts";
 import { DEFAULT_TERMS, engineTerms, offerCost, type Capacity } from "./market.ts";
 import type { Career, OfferOut, Player } from "./types.ts";
 
@@ -234,4 +234,14 @@ test("starterVerdict: compara com o titular mais fraco do setor", () => {
 });
 test("attrBars: valores limitados a 0–100 e null quando falta", () => {
   assert.deepEqual(attrBars({ atk: 81.6, def: 120, phys: undefined } as Player).map((b) => b.value), [82, 100, null]);
+});
+
+test("nextTarget: próximo da lista, pula o que sumiu; null fora da lista e no último", () => {
+  const o = [{ clubId: "1", id: "a" }, { clubId: "1", id: "b" }, { clubId: "2", id: "c" }];
+  const all = () => true;
+  assert.deepEqual(nextTarget(o, "1", "a", all), { clubId: "1", id: "b" });
+  assert.deepEqual(nextTarget(o, "1", "a", (r) => r.id !== "b"), { clubId: "2", id: "c" });
+  assert.equal(nextTarget(o, "2", "c", all), null);
+  assert.equal(nextTarget(o, "9", "z", all), null);
+  assert.equal(nextTarget([], "1", "a", all), null);
 });

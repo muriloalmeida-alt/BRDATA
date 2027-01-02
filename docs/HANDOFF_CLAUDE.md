@@ -17,7 +17,8 @@ novas entram aqui, acima das do TL Player.
 
 VISUAL-002 — Sobras da VISUAL-001 (Simular, Passar, nome na comissão)
 
-Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — código ainda não
+Status: APROVADO (Murilo, 02/01/2027, "Aprovado"; v13.56.0).
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — código ainda não
 commitado.
 Antes: EM IMPLEMENTAÇÃO (02/01/2027). Pedido do Murilo: "Pode fazer o 1,
 2 e 3", sobre as três sobras listadas ao fechar a VISUAL-001:

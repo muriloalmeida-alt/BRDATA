@@ -14,7 +14,7 @@
 import { empresarioDoAtleta } from "../../../public/js/motor/bastidores.js";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
-import { attrBars, starterVerdict, DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketWindows, offerCost, tradeOptions, type PayTerms } from "../domain/market.ts";
+import { attrBars, nextTarget, starterVerdict, DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketWindows, offerCost, tradeOptions, type PayTerms } from "../domain/market.ts";
 import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
@@ -190,6 +190,8 @@ let KEPT: MarketFilters = NO_MARKET_FILTERS;
 // quantidade carregada e na mesma rolagem (nesta visita ao jogo).
 let KEPT_SHOWN = PAGE;
 let KEPT_SCROLL = 0;
+// VISUAL-001 (sobras): a ordem da lista na tela, para o "Passar" do alvo.
+let KEPT_ORDER: { clubId: string; id: string }[] = [];
 // ONBOARDING-001: vitrine e nomes das ligas (null: save anterior).
 function useExtra(career: Career): MarketExtra | null | undefined {
   const [x, setX] = useState<MarketExtra | null | undefined>(career.mundoConfig ? undefined : null);
@@ -229,6 +231,7 @@ export function Market({ career, onChanged }: { career: Career; onChanged?: () =
   const q = useDeferredValue(f.q);
   const list = useMemo(() => (loaded && extra !== undefined ? marketList(career, info as MarketInfo, { ...f, q }, extra || undefined) : []),
     [career, info, extra, loaded, f.country, f.div, f.club, f.loan, f.sale, f.fav, f.pos, f.ovr, f.age, f.val, f.sort, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (loaded) KEPT_ORDER = list.filter((r) => !r.showcase).map((r) => ({ clubId: String(r.clubId), id: String(r.player.id) })); }, [list, loaded]);
   useEffect(() => {
     if (!loaded || !KEPT_SCROLL) return;
     const y = KEPT_SCROLL; KEPT_SCROLL = 0;
@@ -332,6 +335,7 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
   const club = (career.divisionTeams ? Object.values(career.divisionTeams).flat() : []).find((t) => String(t.id) === clubId);
   useEffect(() => { if (!p) navigate(M, { replace: true }); }, [p]);
   if (!p) return null;
+  const next = nextTarget(KEPT_ORDER, clubId, id, (r) => !!findTarget(career, r.clubId, r.id));
   return (
     <div className="wk pr tl tg-page">
       <Head ctx="Mercado" back={M} />
@@ -373,6 +377,7 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
             {t.pendingOfferId
               ? <Link className="cta" to={`${M}/negociacao?id=${encodeURIComponent(t.pendingOfferId)}`}>Ver negociação</Link>
               : <button type="button" className="cta" aria-disabled={!t.propose.ok || undefined} onClick={() => { if (t.propose.ok) navigate(`${M}/proposta?clube=${encodeURIComponent(clubId)}&id=${encodeURIComponent(p.id)}`); }}>{t.refused ? "Fazer nova proposta" : "Fazer proposta"}</button>}
+            {next && <button type="button" className="tg-pass" onClick={() => navigate(ALVO(next.clubId, next.id), { replace: true })}>Passar · próximo alvo</button>}
             <button type="button" className="link-back" onClick={() => goBackTo(M)}>Voltar ao mercado</button>
           </div>
         </>);

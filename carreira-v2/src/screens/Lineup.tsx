@@ -257,6 +257,10 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
 
       <div className="lu-foot">
         <CtaLink cta={cta} className="cta cta--inline" />
+        {/* VISUAL-001 (sobras): joga a partida direto até o fim, sem o Ao vivo. */}
+        {cta.action === "preparar" && m.issues.length === 0 && (
+          <Link className="lu-sim" to={`${BASE}/partida?iniciar=1&simular=1`}>Simular partida</Link>
+        )}
         <Link className="row lu-legacy" to={`${BASE}/tatica`}>
           <span className="row-body"><span className="row-title">Tática e instruções</span><span className="row-sub">Ritmo, pressão, setores, esquemas e marcação</span></span>
           <IconChevron className="row-chevron" />

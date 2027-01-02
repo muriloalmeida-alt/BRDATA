@@ -47,12 +47,15 @@ type View = { kind: "loading" } | { kind: "error"; message: string } | { kind: "
 export type MatchSub = "pausa" | "time" | "sai" | "entra" | "tatica" | "lances" | "tabela" | null;
 const PARTIDA = `${BASE}/partida`;
 
-export function Match({ start, sub, outId, competitionId, competitionName, teamById, onFinished, renderTable }: {
-  start: null | "jogo" | "amistoso" | "copa" | "continental"; sub: MatchSub; outId?: string | null; competitionId?: string; competitionName: string; teamById: (id: string | number) => Team;
+export function Match({ start, simulate, sub, outId, competitionId, competitionName, teamById, onFinished, renderTable }: {
+  start: null | "jogo" | "amistoso" | "copa" | "continental"; simulate?: boolean; sub: MatchSub; outId?: string | null; competitionId?: string; competitionName: string; teamById: (id: string | number) => Team;
   onFinished: () => void; renderTable: (ctx: TableMatchContext) => JSX.Element;
 }) {
   // Só a 1ª montagem decide se começa: trocar de vista (?tela=) não reinicia.
   const startOnce = useRef(start);
+  // "Simular partida" (Escalação): começa e já pula para o fim, uma vez.
+  const simulateOnce = useRef(!!simulate);
+  const simulating = useRef(!!simulate);
   const halftimeShown = useRef(false);
   const stoppageShown = useRef<string | null>(null);
   const guardPushed = useRef(false);
@@ -113,6 +116,9 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
         liveRef.current = !!m && (m.phase === "jogando" || m.phase === "pausada" || m.phase === "intervalo");
         guardRef.current = liveRef.current || (!!m && m.phase === "encerrada" && !postMatchRef.current);
         savedRef.current = m ? m.saved : null;
+        // "Simular partida": enquanto o motor pula para o fim, nada do Ao vivo aparece.
+        if (simulating.current && m && m.phase !== "encerrada") { setView({ kind: "loading" }); return; }
+        if (simulating.current) simulating.current = false;
         if (m) {
           setView({ kind: "live", m, snap });
           // Intervalo: abre a Pausa sozinho, uma vez por intervalo.
@@ -135,6 +141,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
         // Fase 3: o amistoso usa o mesmo motor ao vivo (iniciarAmistoso).
         // Fase 4: a perna da Copa do pós-jogo também (iniciarPernaCopa).
         beginRef.current = async (kind) => {
+          simulating.current = simulateOnce.current;
           // MUNDO-001 (M9c): o jogo da Libertadores/Sul-Americana (iniciarJogoContinental,
           // assíncrono: o adversário de fora entra no save com o elenco).
           const r = kind === "amistoso" ? s.run<{ ok: boolean; motivo?: string }>("iniciarAmistoso")
@@ -145,8 +152,10 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
           // "Escalar automaticamente" tenta de novo por aqui, na mesma
           // sessão (remontar reiniciaria o motor e perderia o pós-jogo da Copa).
           const rb = r as { ok: boolean; motivo?: string; pendencias?: { mensagem: string }[] };
+          if (!r.ok) simulating.current = false;
           if (!rb.ok && rb.motivo === "escalacao") setView({ kind: "blocked", start: kind, issues: (rb.pendencias || []).map((p) => p.mensagem), error: null });
           else if (!r.ok) setView({ kind: "none", message: r.motivo === "antes-do-jogo" ? "A partida é no dia do jogo. Avance os dias da semana pelas Notícias (cada dia pede a sua decisão) ou ligue a delegação de rotinas em Mais → Preferências." : r.motivo === "sem-jogo" ? "Não há jogo do seu clube nesta semana." : r.motivo === "sem-amistoso" ? "Não há amistoso nesta semana." : "Não foi possível iniciar a partida." });
+          else if (simulateOnce.current) { simulateOnce.current = false; s.skip(); }
           else apply();
         };
         beginRef.current(kind);
@@ -211,7 +220,7 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
   const viewKey = view.kind === "live" ? `live:${view.m.phase === "encerrada" ? "fim" : "jogo"}:${postMatch}` : view.kind;
   useEffect(() => { refocusIfLost(); }, [viewKey]);
 
-  if (view.kind === "loading") return <div className="state" role="status" aria-live="polite"><div className="state-line" />Preparando a partida…</div>;
+  if (view.kind === "loading") return <div className="state" role="status" aria-live="polite"><div className="state-line" />{simulating.current ? "Simulando a partida…" : "Preparando a partida…"}</div>;
   if (view.kind === "error") return <div className="state" role="alert">{view.message}<button className="state-btn" onClick={() => { engine.reset(); setAttempt((n) => n + 1); }}>Tentar novamente</button></div>;
   if (view.kind === "blocked") {
     const complete = async () => {
