@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.55.0  (VISUAL-001 etapa 5, branch `claude/new-session-ygru7q`)
+
+- **Revolução visual, etapa 5: Mercado** (aprovado pelo Murilo em
+  02/01/2027, "Sim"; encerra a VISUAL-001). Alvo de mercado com cartão:
+  overall grande, nome/posição/idade/clube, estrela de favorito, selo
+  "Vira titular" / "Briga pela vaga" / "Chega como reserva" contra o
+  titular mais fraco do setor (`starterVerdict`) e barras de ataque,
+  defesa e físico (`attrBars`). Sem regra nova nem campo novo no save.
+  Teste novo `test_v2_visual_etapa5.js`.
+
 ### 2027-01-02 — v13.54.0  (VISUAL-001 etapa 4, branch `claude/new-session-ygru7q`)
 
 - **Revolução visual, etapa 4: Treino** (aprovado pelo Murilo em

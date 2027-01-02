@@ -54,3 +54,27 @@
 .mk-sum dt { font-size: 12px; color: var(--bd-muted); }
 .mk-sum dd { margin: 2px 0 0; font-family: var(--bd-font-display); font-weight: 700; font-size: 18px; color: var(--bd-text); }
 .mk-sum dd.is-pos { color: var(--bd-gold); }
+
+/* VISUAL-001 (etapa 5) — cartão do alvo. */
+.tg-card { display: grid; gap: 14px; margin: 8px var(--bd-gutter) 8px; padding: 16px; border: 1px solid var(--bd-line); border-radius: 20px; background: var(--tl-surface); }
+.tg-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.tg-ovr { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 18px; background: var(--bd-accent); color: var(--bd-on-accent); line-height: 1; }
+.tg-ovr b { font-family: var(--bd-font-acao); font-weight: 800; font-size: 34px; }
+.tg-ovr small { margin-top: -6px; font-family: var(--bd-font-acao); font-weight: 700; font-size: 11px; letter-spacing: .08em; }
+.tg-id { display: grid; min-width: 0; }
+.tg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--bd-font-acao); font-weight: 800; font-size: 22px; text-transform: uppercase; }
+.tg-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 1.35; color: var(--bd-muted); }
+.tg-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--bd-accent) 12%, transparent); }
+.tg-verdict b { font-family: var(--bd-font-acao); font-weight: 800; font-size: 16px; letter-spacing: .03em; text-transform: uppercase; color: var(--bd-accent); }
+.tg-verdict span { font-size: 13px; color: var(--bd-muted); }
+.tg-verdict--briga { background: color-mix(in srgb, var(--bd-gold) 12%, transparent); }
+.tg-verdict--briga b { color: var(--bd-gold); }
+.tg-verdict--reserva { background: color-mix(in srgb, var(--bd-muted) 12%, transparent); }
+.tg-verdict--reserva b { color: var(--bd-text); }
+.tg-bars { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tg-bars li { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; gap: 10px; }
+.tg-bar-l { font-size: 13px; color: var(--bd-muted); }
+.tg-bar { height: 8px; border-radius: 4px; background: var(--bd-line); overflow: hidden; }
+.tg-bar i { display: block; height: 100%; border-radius: 4px; background: var(--bd-accent); }
+.tg-bar-v { font-family: var(--bd-font-acao); font-weight: 800; font-size: 16px; text-align: right; }
+.tg-page .screen-title { font-family: var(--bd-font-acao); font-weight: 800; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; }

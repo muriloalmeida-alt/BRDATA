@@ -219,3 +219,19 @@ test("JANELA-001: acordo fechado — situação, texto da negociação (sem desi
   const row = marketList(c, info(), NO_MARKET_FILTERS).find((r) => r.pendingOfferId);
   assert.equal(row!.pendingAgreed, true);
 });
+
+// VISUAL-001 (etapa 5).
+import { attrBars, starterVerdict } from "./market.ts";
+test("starterVerdict: compara com o titular mais fraco do setor", () => {
+  const pl = (id: string, group: Player["group"], overall: number): Player => ({ id, name: `Nome ${id}`, group, overall } as Player);
+  const career = { squad: [pl("a", "M", 70), pl("b", "M", 75), pl("g", "G", 80), pl("r", "M", 60)], lineup: { starters: ["g", "a", "b", null], bench: ["r"] } } as unknown as Career;
+  assert.equal(starterVerdict(career, pl("x", "M", 72)).kind, "titular");
+  assert.match(starterVerdict(career, pl("x", "M", 72)).sub, /No lugar de .*a \(O-70\)/);
+  assert.equal(starterVerdict(career, pl("x", "M", 70)).kind, "briga");
+  assert.equal(starterVerdict(career, pl("x", "M", 65)).label, "Chega como reserva");
+  assert.equal(starterVerdict(career, pl("x", "F", 50)).kind, "titular"); // sem titular no setor
+  assert.equal(starterVerdict(career, pl("x", "G", 79)).kind, "reserva");
+});
+test("attrBars: valores limitados a 0–100 e null quando falta", () => {
+  assert.deepEqual(attrBars({ atk: 81.6, def: 120, phys: undefined } as Player).map((b) => b.value), [82, 100, null]);
+});

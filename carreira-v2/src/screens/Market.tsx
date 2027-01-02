@@ -14,7 +14,7 @@
 import { empresarioDoAtleta } from "../../../public/js/motor/bastidores.js";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { MarketGateway, newOpId, type LoanPrep, type OfferPreview, type Preview, type WorldMarket } from "../adapters/market.ts";
-import { DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketWindows, offerCost, tradeOptions, type PayTerms } from "../domain/market.ts";
+import { attrBars, starterVerdict, DEFAULT_TERMS, ENTRY_PCTS, MONTHS, engineTerms, marketWindows, offerCost, tradeOptions, type PayTerms } from "../domain/market.ts";
 import { DIVISION, NO_MARKET_FILTERS, foraDaJanelaTexto, leagueNames, marketLeagues, type MarketExtra, ROLE, ROLES, YEARS, buildHistory, buildNegotiation, buildSales, buildTarget, findTarget, initialOffer, installmentsLabel, loanWage, marketFiltersActive, marketList, saleOf, wageHint, yearsLabel,
   type FreeAgent, type HistoryTab, type LoanClause, type LoanDuration, type MarketFilters, type MarketInfo, type Range } from "../domain/market.ts";
 import { POSITION } from "../domain/squadplus.ts";
@@ -333,20 +333,31 @@ export function Target({ career, clubId, id, onChanged }: { career: Career; club
   useEffect(() => { if (!p) navigate(M, { replace: true }); }, [p]);
   if (!p) return null;
   return (
-    <div className="wk pr tl">
+    <div className="wk pr tl tg-page">
       <Head ctx="Mercado" back={M} />
       <h1 className="screen-title">Alvo de mercado</h1>
       <span className="tb-bar" aria-hidden="true" />
       <Loading data={info}>{() => {
         const t = buildTarget(career, info as MarketInfo, clubId, p);
         return (<>
-          <section className="wk-sec">
-            <div className="mk-row"><PlayerRow name={t.short} position={`${t.position}${club ? ` · ${club.name}` : ""}`} />
-              <FavStar id={String(p.id)} name={t.short} on={(career.favoritos || []).includes(String(p.id))} onChanged={onChanged} /></div>
-            {isPartner(career, clubId) && <p className="mk-hint mk-partner-note"><span className="mk-partner">Parceiro</span> Empréstimo a 0% sem taxa; à vista pelo valor de mercado, o clube aceita; e ele não vende para outro clube enquanto a sua proposta estiver aberta.</p>}
-            <Rows rows={t.facts} />
+          {/* VISUAL-001 (etapa 5): cartão do alvo — overall grande, se vira titular e as barras. */}
+          <section className="tg-card" aria-label={`${t.short}, overall ${p.overall}`}>
+            <div className="tg-top">
+              <span className="tg-ovr"><b>{p.overall}</b><small>OVR</small></span>
+              <span className="tg-id"><b className="tg-name">{t.short}</b><span className="tg-meta">{[t.position, p.age != null ? `${p.age} anos` : null, club ? club.name : null].filter(Boolean).join(" · ")}</span></span>
+              <FavStar id={String(p.id)} name={t.short} on={(career.favoritos || []).includes(String(p.id))} onChanged={onChanged} />
+            </div>
+            {(() => { const v = starterVerdict(career, p); return <p className={`tg-verdict tg-verdict--${v.kind}`}><b>{v.label}</b><span>{v.sub}</span></p>; })()}
+            <ul className="tg-bars">
+              {attrBars(p).map((b) => (
+                <li key={b.label}><span className="tg-bar-l">{b.label}</span><span className="tg-bar" aria-hidden="true"><i style={{ width: `${b.value ?? 0}%` }} /></span><b className="tg-bar-v">{b.value ?? "—"}</b></li>
+              ))}
+            </ul>
           </section>
-          <section className="wk-sec" aria-labelledby="ta-a"><h2 className="kicker-caps" id="ta-a">Atributos</h2><Rows rows={t.attrs} /></section>
+          <section className="wk-sec">
+            {isPartner(career, clubId) && <p className="mk-hint mk-partner-note"><span className="mk-partner">Parceiro</span> Empréstimo a 0% sem taxa; à vista pelo valor de mercado, o clube aceita; e ele não vende para outro clube enquanto a sua proposta estiver aberta.</p>}
+            <Rows rows={t.facts.filter((f) => f.label !== "Idade" && f.label !== "Overall")} />
+          </section>
           <nav className="wk-sec" aria-label="Mais">
             {t.loan.ok ? <NavRow to={`${M}/emprestimo?clube=${encodeURIComponent(clubId)}&id=${encodeURIComponent(p.id)}`} title="Pedir empréstimo" />
               : <button type="button" className="row pr-row sp-off" aria-disabled="true" onClick={() => setErr(t.loan.why)}><span className="row-body"><span className="row-title">Pedir empréstimo</span><span className="row-sub">{t.loan.why}</span></span></button>}

@@ -293,7 +293,10 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 5 implementada
+Status: CONCLUÍDA — ETAPA 5 APROVADA (Murilo, 02/01/2027, "Sim";
+v13.55.0). As 5 etapas da proposta (Hoje, Decisão/Escalação, Ao vivo,
+Treino, Mercado) estão na main.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 5 implementada
 (Mercado, cartão do alvo); código ainda não commitado.
 Antes: EM IMPLEMENTAÇÃO — etapa 5 (02/01/2027, Murilo: "Sim").
 Antes: ETAPA 4 APROVADA (Murilo, 02/01/2027, "Sim"; v13.54.0) — etapa
