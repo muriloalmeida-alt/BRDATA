@@ -30,6 +30,7 @@ import { LiveRoundSheet } from "../ui/liveround.tsx";
 import { visualSnapshot } from "../domain/lances.ts";
 import { Jersey, shirtValue } from "../ui/components.tsx";
 import { shortName } from "../domain/lineup.ts";
+import { POSTURES, postureAxes, postureOf, pressureOf, suggestedSub, type PostureId } from "../domain/posture.ts";
 import "./lineup.css";
 import "./prematch.css";
 import "./table.css";
@@ -385,6 +386,9 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
 
       {campo && <LivePitch snap={snap} mineName={mineName} oppName={oppName} home={teamById(m.home.id)} away={teamById(m.away.id)} />}
 
+      {/* Abaixo do campinho: o campo segue inteiro acima dos controles (CAMPO-001). */}
+      <ActionPanel m={m} snap={snap} s={s} subs={subs} mineName={mineName} oppName={oppName} />
+
       <section className="mt-last" aria-labelledby="mt-last-t">
         <h2 className="kicker-caps" id="mt-last-t">Último evento</h2>
         {m.last ? (
@@ -428,6 +432,70 @@ export function Match({ start, sub, outId, competitionId, competitionName, teamB
     </div>
   );
   }
+}
+
+// VISUAL-001 (etapa 3): pressão por trecho, postura em 3 toques e a troca
+// sugerida, na tela da partida. Postura e troca usam os mesmos comandos da
+// Pausa (aplicarTatica / substituir); o jogo que estava rolando segue rolando.
+function ActionPanel({ m, snap, s, subs, mineName, oppName }: { m: MatchModel; snap: MatchSnapshot; s: MatchSession; subs: ReturnType<typeof buildSubs>; mineName: string; oppName: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const ended = m.phase === "encerrada" || m.phase === "pos-jogo";
+  const press = pressureOf(snap);
+  const posture = snap.tatica ? postureOf(snap.tatica.eixos) : null;
+  const sugg = !ended && !snap.obrigatoria ? suggestedSub(subs, subsBlocked(m.subs)) : null;
+  const keepRolling = (wasRunning: boolean, r: { ok: boolean }) => { if (r.ok && wasRunning && !snap.obrigatoria) s.resume(); };
+  const pickPosture = (id: PostureId) => {
+    if (!snap.tatica || id === posture) return;
+    const was = m.phase === "jogando";
+    const r = s.applyTactics(snap.tatica.formacao, postureAxes(id, snap.tatica.eixos));
+    keepRolling(was, r);
+    setNote(r.ok ? `${POSTURES.find((p) => p.id === id)!.label}: vale a partir do próximo trecho.` : "Não foi possível mudar a postura.");
+  };
+  const doSub = () => {
+    if (!sugg) return;
+    const was = m.phase === "jogando";
+    const r = s.substitute(sugg.out.id, sugg.in.id);
+    keepRolling(was, r);
+    setNote(r.ok ? `Entrou ${sugg.in.short}, saiu ${sugg.out.short}.` : "Não foi possível fazer a troca. Use Ajustes.");
+  };
+  if (!press && (ended || !snap.tatica) && !sugg) return null;
+  const max = press ? Math.max(1, ...press.blocks.map((b) => b.mine + b.opp)) : 1;
+  return (
+    <section className="mt-act" aria-label="Comando do jogo">
+      {press && (
+        <div className="mt-press">
+          <div className="mt-press-head">
+            <span className="mt-press-k">Pressão</span>
+            <span className="mt-press-sum"><b className="is-mine">{mineName} {press.mine}</b><span aria-hidden="true"> · </span><b className="is-opp">{press.opp} {oppName}</b></span>
+          </div>
+          <ol className="mt-press-bars" aria-label={`Pressão por trecho: ${press.blocks.filter((b) => b.played).map((b, i) => `${i * 15}–${i * 15 + 15}': ${b.mine} a ${b.opp}`).join("; ")}`}>
+            {press.blocks.map((b, i) => (
+              <li key={i} className={`mt-press-bar${b.played ? "" : " is-off"}`}>
+                <i className="is-mine" style={{ height: `${(b.mine / max) * 100}%` }} />
+                <i className="is-opp" style={{ height: `${(b.opp / max) * 100}%` }} />
+              </li>
+            ))}
+          </ol>
+          <div className="mt-press-axis" aria-hidden="true"><span>0’</span><span>45’</span><span>90’</span></div>
+        </div>
+      )}
+      {sugg && (
+        <div className="mt-sug" role="group" aria-label="Troca sugerida">
+          <span className="mt-sug-ic" aria-hidden="true"><IconSwap /></span>
+          <span className="mt-sug-t"><b>{sugg.out.short}</b> cansado · {sugg.out.condition}%<span>Entra {sugg.in.short} ({sugg.in.pos} · O-{sugg.in.overall})</span></span>
+          <button type="button" className="mt-sug-go" onClick={doSub}>Trocar</button>
+        </div>
+      )}
+      {!ended && snap.tatica && (
+        <div className="mt-post" role="group" aria-label="Postura">
+          {POSTURES.map((p) => (
+            <button key={p.id} type="button" className={`mt-post-btn mt-post-btn--${p.id}${posture === p.id ? " is-on" : ""}`} aria-pressed={posture === p.id} onClick={() => pickPosture(p.id)}>{p.label}</button>
+          ))}
+        </div>
+      )}
+      {note && <p className="mt-act-note" role="status">{note}</p>}
+    </section>
+  );
 }
 
 function saveStatus(saved: boolean | null, err: SaveError | null, busy: boolean): SaveStatus {

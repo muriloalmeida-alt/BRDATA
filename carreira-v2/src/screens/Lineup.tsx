@@ -4,6 +4,7 @@
 // instruções" abre a tática da v2 e "Escalar automaticamente" (com
 // confirmação) usa a mesma escalação automática do jogo.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { POSTURES, type PostureId } from "../domain/posture.ts";
 import { FORMATIONS, FORMATION_IDS, shortName, tiredStarter, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
 import * as taticafases from "../../../public/js/motor/taticafases.js";
 import { PitchPlayers } from "../ui/pitch.tsx";
@@ -88,11 +89,22 @@ function PhaseSheet({ phase, current, busy, error, onPick, onClose }: { phase: "
   );
 }
 
-export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", phases = {}, onPhases }: {
+export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", phases = {}, onPhases, plan, onPlan }: {
   m: LineupModel; cta: HomeModel["cta"]; onFormation: (f: string) => Promise<string | null>;
   onAutoLineup?: (includeBase: boolean) => Promise<string | null>;
   phase?: LineupPhase; phases?: Phases; onPhases?: (p: Phases) => Promise<string | null>;
+  // VISUAL-001 (etapa 3): plano de jogo (postura) — null = tática personalizada.
+  plan?: PostureId | null; onPlan?: (id: PostureId) => Promise<string | null>;
 }) {
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planErr, setPlanErr] = useState<string | null>(null);
+  const pickPlan = async (id: PostureId) => {
+    if (!onPlan || planBusy || id === plan) return;
+    setPlanBusy(true); setPlanErr(null);
+    const err = await onPlan(id);
+    setPlanBusy(false);
+    if (err) setPlanErr(err);
+  };
   const [phSheet, setPhSheet] = useState(false);
   const [phBusy, setPhBusy] = useState(false);
   const [phErr, setPhErr] = useState<string | null>(null);
@@ -155,6 +167,19 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
           <button type="button" className="lu-form-btn" aria-haspopup="dialog" aria-labelledby="lu-form-label lu-form-val" onClick={() => { setPhErr(null); setPhSheet(true); }}>
             <span id="lu-form-val">{design || `${m.formation} (formação)`}</span><IconDown />
           </button>
+        </div>
+      )}
+
+      {phase === "formacao" && onPlan && (
+        <div className="lu-plan">
+          <span className="kicker-caps" id="lu-plan-label">Plano de jogo</span>
+          <div className="lu-plan-seg" role="radiogroup" aria-labelledby="lu-plan-label" aria-busy={planBusy}>
+            {POSTURES.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} className={`lu-plan-btn lu-plan-btn--${p.id}${plan === p.id ? " is-on" : ""}`} onClick={() => pickPlan(p.id)}>{p.label}</button>
+            ))}
+          </div>
+          {plan == null && <p className="lu-plan-note">Tática personalizada. Escolher um plano ajusta ritmo, pressão e linha.</p>}
+          {planErr && <p className="inline-error" role="alert">{planErr}</p>}
         </div>
       )}
 

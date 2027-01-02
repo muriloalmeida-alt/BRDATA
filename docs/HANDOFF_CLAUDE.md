@@ -293,7 +293,10 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 3 implementada
+Status: ETAPA 3 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.53.0;
+painel abaixo do campinho, regra do CAMPO-001 mantida) — etapas seguintes
+(Treino, Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 3 implementada
 (Ao vivo + plano de jogo); código ainda não commitado.
 Antes: EM IMPLEMENTAÇÃO — etapa 3 (02/01/2027, Murilo: "Pode começar").
 Antes: AJUSTE DE FONTES APROVADO (Murilo, 02/01/2027, "Aprovado";
