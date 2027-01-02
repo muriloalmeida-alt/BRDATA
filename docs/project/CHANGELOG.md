@@ -79,6 +79,18 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.51.0  (VISUAL-001 etapa 2, branch `claude/new-session-ygru7q`)
+
+- **Revolução visual, etapa 2: Decisão do dia em tela cheia e Escalação**
+  (aprovado pelo Murilo em 02/01/2027, "Aprovado"). Nova tela `/decisao`:
+  opções de 56 px com chip do efeito de moral (`effectChip`), sugestão da
+  comissão marcada (`DailyModel.suggested`), efeito completo da opção,
+  "Confirmar" e "Seguir a comissão"; "Ver efeitos" no cartão do Início.
+  Escalação com título, abas e formação em Saira, barra de condição sob
+  cada titular (`conditionTone`) com legenda e alerta do titular mais
+  cansado com "Trocar" (`tiredStarter`). Teste novo
+  `test_v2_visual_etapa2.js`.
+
 ### 2027-01-01 — v13.50.0  (VISUAL-001 etapa 1, branch `claude/new-session-ygru7q`)
 
 - **Revolução visual, etapa 1: fontes e tela Hoje** (aprovado pelo Murilo em

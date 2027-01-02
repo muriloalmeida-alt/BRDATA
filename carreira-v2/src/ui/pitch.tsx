@@ -1,7 +1,7 @@
 // Campo com os titulares (Escalação e Pré-jogo). Com `slotHref`, cada
 // camisa leva ao "Quem entra?"; sem, é só leitura.
 import type { CSSProperties } from "react";
-import { shortName, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
+import { conditionOf, conditionTone, shortName, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
 import { Jersey, camisaAria, shirtValue } from "./components.tsx";
 import { Link } from "./router.tsx";
 
@@ -10,7 +10,7 @@ import { Link } from "./router.tsx";
 const STEP: Record<number, number> = { 1: 0, 2: 30, 3: 27, 4: 23.5, 5: 18.5 };
 const ROW_Y = [21, 45, 67, 89]; // ataque → goleiro (% da altura do campo)
 
-function Slot({ s, x, y, href, ovr }: { s: PitchSlot; x: number; y: number; href?: string; ovr: boolean }) {
+function Slot({ s, x, y, href, ovr, cond }: { s: PitchSlot; x: number; y: number; href?: string; ovr: boolean; cond?: boolean }) {
   const label = s.player
     ? `${s.label}: ${s.player.name}${camisaAria(s.player)}${ovr ? `, overall ${s.player.overall}` : ""}${s.out ? `, ${s.out.toLowerCase()}` : ""}${href ? ". Trocar" : ""}`
     : s.expelled ? `${s.label}: vaga vazia, ${s.expelled} expulso`
@@ -22,6 +22,8 @@ function Slot({ s, x, y, href, ovr }: { s: PitchSlot; x: number; y: number; href
         {s.out && <span className="lu-out" aria-hidden="true">!</span>}
         {s.expelled && <span className="lu-red" aria-hidden="true" />}
       </span>
+      {/* VISUAL-001: barra de condição física (Escalação). */}
+      {cond && s.player && !s.out && (() => { const c = conditionOf(s.player); return <span className={`lu-cbar lu-cbar--${conditionTone(c)}`} aria-hidden="true"><i style={{ width: `${c}%` }} /></span>; })()}
       <span className="lu-name">{s.player ? shortName(s.player.name) : s.expelled ? "Expulso" : s.label}</span>
       {s.player && ovr && <span className="lu-ovr" aria-hidden="true">O-{s.player.overall}</span>}
   </>);
@@ -49,9 +51,9 @@ function Pitch() {
 
 
 // CAMPO-009: `ovr={false}` esconde o "O-70" embaixo do jogador (Pré-jogo).
-export function PitchPlayers({ rows, slotHref, ovr = true }: { rows: LineupModel["rows"]; slotHref?: (index: number) => string; ovr?: boolean }) {
+export function PitchPlayers({ rows, slotHref, ovr = true, cond = false }: { rows: LineupModel["rows"]; slotHref?: (index: number) => string; ovr?: boolean; cond?: boolean }) {
   const slots = rows.map((row, ri) => row.map((s, i) => (
-    <Slot key={s.index} s={s} href={slotHref?.(s.index)} ovr={ovr} x={50 + (i - (row.length - 1) / 2) * (STEP[row.length] ?? 18)} y={ROW_Y[ri + (4 - rows.length)] ?? 50} />
+    <Slot key={s.index} s={s} href={slotHref?.(s.index)} ovr={ovr} cond={cond} x={50 + (i - (row.length - 1) / 2) * (STEP[row.length] ?? 18)} y={ROW_Y[ri + (4 - rows.length)] ?? 50} />
   )));
   return (<>
     <Pitch />

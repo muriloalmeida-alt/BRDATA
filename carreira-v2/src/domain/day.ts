@@ -354,6 +354,18 @@ export interface DailyModel {
   title: string | null; question: string; options: DailyOption[];
   answer: { label: string; by: "tecnico" | "comissao" | "auto"; effect: string | null } | null;
   other: string | null; closed: boolean; route: string | null; key: string | null; match: boolean; delegated: boolean;
+  // VISUAL-001: a opção que a comissão escolheria (decisão delegável).
+  suggested: string | null;
+}
+// VISUAL-001: o efeito da opção em um chip ("Moral +12"), lido do texto do
+// motor; sem número de moral, sem chip.
+export function effectChip(effect: string | null | undefined): { label: string; tone: "up" | "down" } | null {
+  if (!effect || !/moral/i.test(effect)) return null;
+  const m = /\(([+\-−])(\d+)\)/.exec(effect);
+  if (m) return m[1] === "+" ? { label: `Moral +${m[2]}`, tone: "up" } : { label: `Moral −${m[2]}`, tone: "down" };
+  if (/moral (sobe)/i.test(effect)) return { label: "Moral ▲", tone: "up" };
+  if (/moral (cai|desce)/i.test(effect) && !/quebrada, a moral cai/i.test(effect)) return { label: "Moral ▼", tone: "down" };
+  return null;
 }
 export function buildDaily(career: Career): DailyModel | null {
   const rel = dia.relogio(career);
@@ -370,6 +382,7 @@ export function buildDaily(career: Career): DailyModel | null {
     answer: r ? { label: r.rotulo, by: r.por, effect: r.efeito } : null,
     other: dec.outra ? dec.outra.texto : null,
     closed: !!(r || dec.outra), route: dec.rota || null, key: dec.chave || null, match: !!e.jogo, delegated: !!d.delegar && !!dec.delegavel,
+    suggested: dec.delegavel && dec.padrao && dec.opcoes.some((o) => o.id === dec.padrao) ? dec.padrao : null,
   };
 }
 // O histórico das decisões do diário (Notícias → filtro Decisões).

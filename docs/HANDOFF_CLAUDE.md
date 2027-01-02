@@ -293,7 +293,9 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: REVISÃO DO PM NECESSÁRIA (01/01/2027) — etapa 2 implementada
+Status: ETAPA 2 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.51.0) —
+etapas seguintes (Ao vivo, Treino, Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (01/01/2027) — etapa 2 implementada
 (Decisão do dia em tela cheia + Escalação); código ainda não commitado.
 Antes: EM IMPLEMENTAÇÃO — etapa 2 (01/01/2027, Murilo: "Pode seguir"):
 Decisão do dia em tela cheia (efeito de cada opção à vista, confirmar,

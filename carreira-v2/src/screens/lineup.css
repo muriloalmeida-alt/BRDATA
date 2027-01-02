@@ -93,3 +93,32 @@
 /* LACUNAS-001 (G3, G7d): avisos da formação (fora de posição, estrangeiros). */
 .lu-note { margin: 4px var(--bd-gutter) 8px; }
 .lu-note.is-neg { color: var(--bd-danger); }
+
+/* VISUAL-001 (etapa 2): Escalação voltada à ação. Cores do TL; Saira
+   Condensed (--bd-font-acao) no título, formação, nomes e botão; barra de
+   condição em cada titular; alerta de cansaço com "Trocar". */
+.lu.tl .screen-title { font-family: var(--bd-font-acao); font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; }
+.lu.tl .lu-form-btn { font-family: var(--bd-font-acao); font-size: 22px; font-weight: 800; letter-spacing: .02em; }
+.lu.tl .lu-form-btn svg { width: 18px; height: 18px; }
+.lu.tl .lu-phases { gap: 4px; padding: 4px; border: 1px solid var(--bd-line); border-radius: 16px; background: var(--tl-surface); }
+.lu.tl .lu-phase { flex: 1; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; font-family: var(--bd-font-acao); font-size: 16px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--bd-muted); }
+.lu.tl .lu-phase.is-on { background: var(--bd-accent); color: var(--bd-on-accent); }
+.lu.tl .lu-pitch { border-radius: 20px; }
+.lu.tl .lu-name { font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.lu-cbar { display: block; width: 36px; height: 4px; margin: 2px 0 1px; border-radius: 2px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+.lu-cbar i { display: block; height: 100%; border-radius: 2px; }
+.lu-cbar--ok i, .lu-dot--ok { background: var(--bd-accent); }
+.lu-cbar--mid i, .lu-dot--mid { background: var(--bd-gold); }
+.lu-cbar--low i, .lu-dot--low { background: var(--bd-danger); }
+.lu-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 32px var(--bd-gutter) 0; font-size: 12px; color: var(--bd-muted); }
+.lu-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+.lu-dot:first-child { margin-left: 0; }
+.lu-legend-k { margin-left: auto; font-family: var(--bd-font-acao); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.lu-tired { display: flex; align-items: center; gap: 12px; margin: 12px var(--bd-gutter) 8px; padding: 8px 8px 8px 16px; border: 1px solid rgba(255, 146, 152, .5); border-radius: 18px; background: #241419; }
+.lu-tired-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bd-danger); color: #35121a; font-family: var(--bd-font-acao); font-size: 18px; font-weight: 800; }
+.lu-tired-t { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; color: var(--bd-text); }
+.lu-tired-t b { font-family: var(--bd-font-acao); font-size: 17px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.lu.tl .lu-tired-go { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 88px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--bd-accent); color: var(--bd-on-accent); font-family: var(--bd-font-acao); font-size: 17px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; }
+.lu-tired-go:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.lu.tl .lu-foot .cta { min-height: 56px; border-radius: 18px; font-family: var(--bd-font-acao); font-size: 19px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.lu.tl .lu-bench-head .kicker-caps { font-family: var(--bd-font-acao); font-size: 15px; font-weight: 700; letter-spacing: .06em; }
