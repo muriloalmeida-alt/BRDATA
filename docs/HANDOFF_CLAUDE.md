@@ -480,7 +480,7 @@ Relatório da etapa 3 (Ao vivo + plano de jogo), 02/01/2027:
 - Testes: tsc; v2 `npm test` 250/250 (6 novos); build; verificação da tela
   antiga; e2e novo `test_v2_visual_etapa3` 6/6; e2e da partida, campo,
   lances, pausa, substituição obrigatória, resultado, escalação, pré-jogo,
-  etapa 2 e ao vivo 12/12.
+  etapa 2 e ao vivo 12/12; suíte completa 264/264.
 - Evidência: `docs/carreira-v2/visual-001/evidencias/etapa3_*.png`.
 
 ⸻
