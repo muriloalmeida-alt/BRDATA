@@ -49,7 +49,7 @@ Relatório, 02/01/2027:
 - Testes: tsc; v2 `npm test` 255/255; build; verificação da tela antiga;
   e2e novo `test_v2_visual_sobras` 5/5; 20 e2e de escalação, partida,
   pausa, substituição, mercado, treino e das etapas visuais, todos
-  passando.
+  passando; suíte completa 267/267.
 - Evidência: `docs/carreira-v2/visual-001/evidencias/sobras_*.png`.
 
 ⸻
