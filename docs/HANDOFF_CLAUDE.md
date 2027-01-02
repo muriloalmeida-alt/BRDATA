@@ -470,7 +470,7 @@ Relatório da etapa 4 (Treino), 02/01/2027:
   usa só a inicial do nome.
 - Testes: tsc; v2 `npm test` 252/252; build; verificação da tela antiga;
   e2e novo `test_v2_visual_etapa4` 5/5; e2e de treino, foco, tática,
-  semana e Jogos/Mais 7/7.
+  semana e Jogos/Mais 7/7; suíte completa 265/265.
 - Evidência: `docs/carreira-v2/visual-001/evidencias/etapa4_*.png`.
 
 Relatório da etapa 3 (Ao vivo + plano de jogo), 02/01/2027:
