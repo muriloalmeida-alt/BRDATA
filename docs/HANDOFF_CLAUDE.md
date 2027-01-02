@@ -15,6 +15,45 @@ novas entram aqui, acima das do TL Player.
 
 ⸻
 
+VISUAL-002 — Sobras da VISUAL-001 (Simular, Passar, nome na comissão)
+
+Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — código ainda não
+commitado.
+Antes: EM IMPLEMENTAÇÃO (02/01/2027). Pedido do Murilo: "Pode fazer o 1,
+2 e 3", sobre as três sobras listadas ao fechar a VISUAL-001:
+1. "Simular" na Escalação: jogar a partida direto até o fim, sem abrir o
+   Ao vivo;
+2. "Passar" no Mercado: pular para o próximo alvo sem voltar à lista;
+3. nome na sugestão da comissão do Treino: o nome curto, não só a
+   inicial ("Poupar F. e I.").
+
+Relatório, 02/01/2027:
+- 1) Escalação (`screens/Lineup.tsx`): botão secundário "Simular partida"
+  sob o CTA, só quando o próximo passo é a partida ("Preparar partida") e
+  a escalação não tem pendência. Ele abre `/partida?iniciar=1&simular=1`;
+  a Partida (`screens/Match.tsx`) começa o jogo com as mesmas regras do
+  "Iniciar partida" e chama o mesmo "Pular para o fim". Enquanto o motor
+  simula, a tela mostra "Simulando a partida…" e só depois o Resultado;
+  o pós-jogo (coletiva, etc.) segue igual. Se o motor recusar (fora do dia
+  do jogo, escalação com pendência), aparece a mesma mensagem de hoje.
+- 2) Mercado (`screens/Market.tsx`): a lista guarda a ordem que está na
+  tela (com os filtros e a ordenação); no alvo, "Passar · próximo alvo"
+  abre o seguinte, pulando quem saiu do save. A troca substitui a entrada
+  do histórico: "Voltar ao mercado" volta à lista. Aberto fora da lista
+  (clube, ficha, link direto) ou no último da lista, o botão não aparece.
+  Atletas da vitrine (clube ainda fora do save) ficam fora do "Passar".
+  Domínio com teste: `nextTarget` em `domain/market.ts`.
+- 3) Treino (`screens/Training.tsx`): "Poupar I. Santos e B. Costa e mais
+  1", com o nome curto de sempre (inicial e sobrenome).
+- Nenhuma regra do jogo mudou; sem campo novo no save.
+- Testes: tsc; v2 `npm test` 255/255; build; verificação da tela antiga;
+  e2e novo `test_v2_visual_sobras` 5/5; 20 e2e de escalação, partida,
+  pausa, substituição, mercado, treino e das etapas visuais, todos
+  passando.
+- Evidência: `docs/carreira-v2/visual-001/evidencias/sobras_*.png`.
+
+⸻
+
 SUBST-FIFA-001 — Substituições durante o jogo pela Regra 3 da IFAB/FIFA
 
 Status: APROVADO (Murilo, 31/12/2026, "aprovado"; v13.47.0).
