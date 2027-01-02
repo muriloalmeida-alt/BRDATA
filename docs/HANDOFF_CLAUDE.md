@@ -293,7 +293,10 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: ETAPA 4 APROVADA (Murilo, 02/01/2027, "Sim"; v13.54.0) — etapa
+Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 5 implementada
+(Mercado, cartão do alvo); código ainda não commitado.
+Antes: EM IMPLEMENTAÇÃO — etapa 5 (02/01/2027, Murilo: "Sim").
+Antes: ETAPA 4 APROVADA (Murilo, 02/01/2027, "Sim"; v13.54.0) — etapa
 seguinte (Mercado) a implementar.
 Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 4 implementada
 (Treino); código ainda não commitado.
@@ -449,6 +452,31 @@ Evidências: `docs/carreira-v2/visual-001/evidencias/etapa2_*.png`
 Recomendação: aprovar a etapa 2; a etapa 3 é o Ao vivo (placar grande,
 pressão, sugestão de troca, postura em 3 botões), com o plano de jogo na
 Escalação.
+
+Relatório da etapa 5 (Mercado, cartão do alvo), 02/01/2027:
+- Alvo de mercado (carreira-v2, `screens/Market.tsx`, `Target`): no lugar
+  da linha do jogador e da seção Atributos, um cartão com:
+  - overall grande (OVR) em bloco lima, nome, posição, idade e clube, e a
+    estrela de favorito (a mesma de antes);
+  - "Vira titular" / "Briga pela vaga" / "Chega como reserva", comparando
+    o overall do alvo com o titular mais fraco do mesmo setor (goleiro,
+    defesa, meio, ataque) na sua escalação, com o nome e o overall dele;
+  - barras de ataque, defesa e físico com os valores do motor.
+  - Título da tela em Saira.
+- Abaixo, sem mudança: potencial, contrato, salário, valor de mercado,
+  empréstimo, perfil completo, comparar, elenco do clube e "Fazer
+  proposta". Tirei da lista só idade e overall, que agora estão no cartão.
+- Domínio novo com testes: `starterVerdict` e `attrBars` em
+  `domain/market.ts`.
+- Nenhuma regra do jogo mudou; sem campo novo no save.
+- Fora desta etapa: o "Passar" da proposta (pular para o próximo alvo, em
+  estilo de baralho de cartas) pede uma lista navegável dentro do alvo;
+  hoje o "Voltar ao mercado" cumpre esse papel.
+- Testes: tsc; v2 `npm test` 254/254; build; verificação da tela antiga;
+  e2e novo `test_v2_visual_etapa5` 5/5; e2e de mercado, favoritos,
+  parceiros, janela, filtros, lances e onboarding 10/10; suíte completa
+  266/266.
+- Evidência: `docs/carreira-v2/visual-001/evidencias/etapa5_*.png`.
 
 Relatório da etapa 4 (Treino), 02/01/2027:
 - Treino da semana (carreira-v2, `screens/Training.tsx`), no topo:
