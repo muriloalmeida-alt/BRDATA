@@ -293,7 +293,9 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — ajuste de fontes: o
+Status: AJUSTE DE FONTES APROVADO (Murilo, 02/01/2027, "Aprovado";
+v13.52.0) — etapas seguintes (Ao vivo, Treino, Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — ajuste de fontes: o
 Murilo pediu "Estou achando as fontes muito grandes. Podemos experimentar
 diminuir um pouco ?". Tamanhos da fonte de ação ~20% menores nas telas
 Hoje, Decisão e Escalação (título 32→26 px, contagem 48→38, botão
