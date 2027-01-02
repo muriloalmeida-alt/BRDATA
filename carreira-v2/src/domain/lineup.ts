@@ -106,6 +106,20 @@ export function buildLineup(career: Career): LineupModel {
   };
 }
 
+// VISUAL-001: condição física em faixas (anel no campo) e o titular mais
+// cansado, com a vaga para trocar em um toque. Sem dado = 100 (legado).
+export const conditionOf = (p: Player | null | undefined) => Math.max(0, Math.min(100, Math.round(p && p.condition != null ? p.condition : 100)));
+export const conditionTone = (c: number): "ok" | "mid" | "low" => (c >= 85 ? "ok" : c >= 70 ? "mid" : "low");
+export function tiredStarter(m: Pick<LineupModel, "rows">): { index: number; name: string; condition: number } | null {
+  let best: { index: number; name: string; condition: number } | null = null;
+  for (const s of m.rows.flat()) {
+    if (!s.player || s.out) continue;
+    const c = conditionOf(s.player);
+    if (c < 70 && (!best || c < best.condition)) best = { index: s.index, name: shortName(s.player.name), condition: c };
+  }
+  return best;
+}
+
 // Alvo da troca: vaga de titular (índice) ou reserva (id de quem está lá).
 export type SwapTarget = { kind: "starter"; index: number } | { kind: "bench"; playerId: string } | { kind: "bench-empty" };
 

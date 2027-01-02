@@ -8,6 +8,7 @@ import { buildLineup, buildSubstitute, currentLineup, shortName, type LineupChan
 export type SaveOutcome = string | null | { recompose: Recomposicao };
 import type { Career, Player, Team } from "./domain/types.ts";
 import { NewsHome, PreferencesScreen } from "./screens/NewsHome.tsx";
+import { DecisionScreen } from "./screens/Decision.tsx";
 import { Lineup } from "./screens/Lineup.tsx";
 import { Substitute } from "./screens/Substitute.tsx";
 import { PreMatch } from "./screens/PreMatch.tsx";
@@ -559,6 +560,8 @@ export function App() {
       }} />
     );
   }
+  // VISUAL-001 (etapa 2): a Decisão do dia em tela cheia.
+  if (loc.path === `${BASE}/decisao`) return <DecisionScreen d={buildDaily(data.career)} onChanged={reloadCareer} onExpired={() => setExpired(true)} />;
   // INICIO-NOTICIAS-001 (R2): o Início são as Notícias do clube.
   {
     const f = new URLSearchParams(loc.search).get("filtro");

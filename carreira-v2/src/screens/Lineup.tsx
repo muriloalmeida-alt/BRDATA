@@ -4,7 +4,7 @@
 // instruções" abre a tática da v2 e "Escalar automaticamente" (com
 // confirmação) usa a mesma escalação automática do jogo.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { FORMATIONS, FORMATION_IDS, shortName, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
+import { FORMATIONS, FORMATION_IDS, shortName, tiredStarter, type LineupModel, type PitchSlot } from "../domain/lineup.ts";
 import * as taticafases from "../../../public/js/motor/taticafases.js";
 import { PitchPlayers } from "../ui/pitch.tsx";
 import type { HomeModel } from "../domain/home.ts";
@@ -105,6 +105,7 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
     setPhBusy(false);
     if (err) setPhErr(err); else setPhSheet(false);
   };
+  const tired = tiredStarter(m);
   const effect = taticafases.modificador({ vagas: FORMATIONS[m.formation], fases: phases, titulares: [] });
   const [sheet, setSheet] = useState(false);
   const [auto, setAuto] = useState(false);
@@ -157,6 +158,14 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
         </div>
       )}
 
+      {/* VISUAL-001 (etapa 2): o titular mais cansado, com a troca em um toque. */}
+      {phase === "formacao" && tired && (
+        <div className="lu-tired" role="status">
+          <span className="lu-tired-ic" aria-hidden="true">!</span>
+          <span className="lu-tired-t"><b>{tired.name}</b> cansado · {tired.condition}%</span>
+          <Link className="lu-tired-go" to={`${BASE}/escalacao/trocar?vaga=${tired.index}`} aria-label={`Trocar ${tired.name}, condição ${tired.condition}%`}>Trocar</Link>
+        </div>
+      )}
       {m.issues.length > 0 && (
         // FASE1-ESC (ESC-03/04): escalação com pendência (save antigo com
         // banco menor, lesão nova): o que falta e como resolver.
@@ -175,9 +184,12 @@ export function Lineup({ m, cta, onFormation, onAutoLineup, phase = "formacao", 
       )}
       <section className="lu-pitch" aria-label={phase === "formacao" ? `Titulares, formação ${m.formation}` : `Titulares, desenho ${phase === "com" ? "com" : "sem"} bola ${design || m.formation}`}>
         {phase === "formacao"
-          ? <PitchPlayers rows={m.rows} slotHref={(i) => `${BASE}/escalacao/trocar?vaga=${i}`} />
+          ? <PitchPlayers rows={m.rows} slotHref={(i) => `${BASE}/escalacao/trocar?vaga=${i}`} cond />
           : <PitchPlayers rows={phaseRows(m, design)} />}
       </section>
+      {phase === "formacao" && (
+        <p className="lu-legend" aria-hidden="true"><span className="lu-dot lu-dot--ok" />85%+<span className="lu-dot lu-dot--mid" />70–84%<span className="lu-dot lu-dot--low" />abaixo de 70%<span className="lu-legend-k">condição</span></p>
+      )}
       {phase !== "formacao" && (
         <div className="lu-foot lu-phase-foot">
           <p className="lu-effect" role="status">Ataque {pct(effect.atk)} · Defesa {pct(effect.def)}{effect.trocas ? ` · ${effect.trocas} ${effect.trocas === 1 ? "jogador troca" : "jogadores trocam"} de linha` : ""}</p>

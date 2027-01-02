@@ -1,0 +1,27 @@
+/* VISUAL-001 (etapa 2): Decisão do dia em tela cheia. Cores do TL; Saira
+   Condensed (--bd-font-acao) no título, nos chips e no botão. */
+.dc { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(56px + 44px + 32px + var(--bd-safe-bottom)); }
+.dc-main { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 24px var(--bd-gutter) 0; }
+.dc-main--done { align-items: center; text-align: center; }
+.dc-badge { align-self: center; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: rgba(240, 198, 106, .14); border: 2px solid var(--bd-gold); color: var(--bd-gold); }
+.dc-badge svg { width: 40px; height: 40px; }
+.dc-badge--ok { background: var(--tl-ok); border-color: var(--bd-accent); color: var(--bd-accent); }
+.dc-title { margin: 0; text-align: center; font-family: var(--bd-font-acao); font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; color: var(--bd-text); overflow-wrap: anywhere; }
+.dc-q { margin: -4px 0 0; text-align: center; font-size: 15px; line-height: 1.4; color: var(--bd-muted); }
+.dc-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.dc-opt { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px; border: 1px solid var(--bd-line); border-radius: 18px; background: var(--tl-surface); color: var(--bd-text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.dc-opt.is-on { border-color: var(--bd-accent); box-shadow: inset 0 0 0 1px var(--bd-accent); background: #16240f; }
+.dc-opt:disabled { opacity: .6; cursor: default; }
+.dc-opt:focus-visible, .dc-link:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+.dc-opt-l { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.dc-chip, .dc-sug { flex: none; padding: 4px 8px; border-radius: 8px; font-family: var(--bd-font-acao); font-size: 14px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.dc-chip--up { background: var(--bd-accent); color: var(--bd-on-accent); }
+.dc-chip--down { background: var(--bd-danger); color: #35121a; }
+.dc-sug { background: transparent; border: 1px solid var(--bd-gold); color: var(--bd-gold); font-size: 12px; text-transform: uppercase; }
+.dc-effect { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--tl-surface-2); font-size: 14px; line-height: 1.45; color: var(--bd-muted); }
+.dc-err { margin: 0; font-size: 14px; color: var(--bd-danger); }
+.dc .dc-link { align-self: center; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--bd-accent); text-decoration: none; }
+.dc-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; display: flex; flex-direction: column; gap: 4px; padding: 8px var(--bd-gutter) calc(8px + var(--bd-safe-bottom)); background: linear-gradient(180deg, rgba(11, 17, 27, 0) 0%, var(--bd-bg) 24%); }
+.dc .dc-cta { min-height: 56px; border-radius: 18px; font-family: var(--bd-font-acao); font-size: 19px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.dc-main--done .dc-cta { margin-top: 16px; }
+.dc .dc-auto { min-height: 44px; color: var(--bd-gold); font-weight: 600; }

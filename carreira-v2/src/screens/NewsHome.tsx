@@ -154,6 +154,8 @@ function DailyDecision({ d, onAnswer, onLater }: { d: DailyModel; onAnswer: (id:
       {/* DIARIO-TREINO-005: a decisão com opções e tela própria (o treino da
           semana) também deixa ajustar lá; aplicar na tela responde o dia. */}
       {d.route && <Link className="nh-adj" to={`${BASE}${d.route}`}>{d.route === "/treino" ? "Ajustar no Treino" : "Abrir"}</Link>}
+      {/* VISUAL-001 (etapa 2): a mesma decisão em tela cheia, com o efeito de cada opção. */}
+      {!d.route && <Link className="nh-full" to={`${BASE}/decisao`}>Ver efeitos</Link>}
       {err && <p className="dy-pause dy-pause--err" role="alert">{err}</p>}
     </div>
   );

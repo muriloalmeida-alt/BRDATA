@@ -165,3 +165,14 @@ test("ESC-04: vaga vazia no banco só oferece quem está fora da escalação e c
   assert.equal(r.lineup!.bench.length, 5);
   assert.ok(r.lineup!.bench.includes("x1"));
 });
+
+// VISUAL-001: faixas de condição e o titular mais cansado.
+import { conditionOf, conditionTone, tiredStarter } from "./lineup.ts";
+test("condição: faixas e titular mais cansado (ignora fora de jogo e vaga vazia)", () => {
+  assert.equal(conditionOf(null), 100);
+  assert.equal(conditionOf({ ...P("a", "M", 70), condition: 63.6 }), 64);
+  assert.deepEqual([conditionTone(90), conditionTone(85), conditionTone(84), conditionTone(70), conditionTone(69)], ["ok", "ok", "mid", "mid", "low"]);
+  const slot = (index: number, condition: number | null, out: "Lesionado" | null = null) => ({ index, group: "M" as const, label: "MEIA", player: condition === null ? null : { ...P(`p${index}`, "M", 70), condition }, out });
+  assert.deepEqual(tiredStarter({ rows: [[slot(0, 90), slot(1, 62), slot(2, 55, "Lesionado")], [slot(3, 68), slot(4, null)]] }), { index: 1, name: shortName("Jogador P1"), condition: 62 });
+  assert.equal(tiredStarter({ rows: [[slot(0, 90), slot(1, 75)]] }), null);
+});

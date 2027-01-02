@@ -164,3 +164,13 @@ test("LACUNAS-001 (G2): filtro Decisões lê o registro único com o desfecho", 
   assert.equal(items[0].meta, "Aberta · adiada 1× · vence amanhã, 18h");
   assert.match(items[1].meta, /^Decidida · Domingo, 4 de janeiro$/);
 });
+
+// VISUAL-001: chip de efeito da opção da decisão.
+import { effectChip } from "./day.ts";
+test("effectChip: moral com número, sem número, sem moral", () => {
+  assert.deepEqual(effectChip("Conversa de apoio: a moral de Lucas sobe (+12)."), { label: "Moral +12", tone: "up" });
+  assert.deepEqual(effectChip("A moral cai (−8) com a cobrança."), { label: "Moral −8", tone: "down" });
+  assert.deepEqual(effectChip("A moral de Lucas sobe (+10), com a expectativa de jogar 3 dos próximos 5 jogos da liga. Cumprida, mais moral; quebrada, a moral cai."), { label: "Moral +10", tone: "up" });
+  assert.equal(effectChip("Treino da semana: Equilíbrio Semanal, sugerido pela comissão."), null);
+  assert.equal(effectChip(null), null);
+});
