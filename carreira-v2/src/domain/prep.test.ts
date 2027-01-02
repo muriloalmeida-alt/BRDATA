@@ -45,3 +45,27 @@ test("Evolução: fadiga das últimas 8 rodadas (mais recente primeiro), overall
   assert.equal(novo.condition, "100%");
   assert.equal(novo.potential, "60");
 });
+
+// VISUAL-001 (etapa 4).
+import { weekRisk, weekStrip } from "./prep.ts";
+const dia = (dia: number, nome: string, foco: string, extra: Partial<TrainingDay> = {}): TrainingDay => ({ dia, nome, jogo: false, protegido: false, foco, intensidade: foco === "descanso" ? null : "moderada", grupo: null, duracao: null, jogador: null, ...extra });
+const semana: TrainingDay[] = [dia(0, "Segunda", "tatico", { intensidade: "intensa" }), dia(1, "Terça", "fisico", { intensidade: "leve" }), dia(2, "Quarta", "tecnico"),
+  dia(3, "Quinta", "descanso"), dia(4, "Sexta", "fisico", { protegido: true }), dia(5, "Sábado", "jogo", { jogo: true, intensidade: null }), dia(6, "Domingo", "descanso", { protegido: true })];
+
+test("weekStrip: um bloco por dia com foco, intensidade 0–3 e folga ocupada", () => {
+  const s = weekStrip({ dias: semana });
+  assert.deepEqual(s.map((x) => [x.abbr, x.kind, x.intensity, x.warn, x.editable]), [
+    ["Seg", "tatico", 3, false, true], ["Ter", "fisico", 1, false, true], ["Qua", "tecnico", 2, false, true], ["Qui", "descanso", 0, false, true],
+    ["Sex", "fisico", 2, true, true], ["Sáb", "jogo", 0, false, false], ["Dom", "descanso", 0, false, true]]);
+});
+
+test("weekRisk: nível pelo número de atletas que chegam a 80% de fadiga", () => {
+  const el = (f: number[]) => f.map((x, i) => ({ id: `p${i}`, nome: `Jogador ${i}`, posicao: null, condicao: 90, fadigaProjetada: x }));
+  const base = { dias: semana, resumo: { fadigaMedia: 30, moral: 70, folgas: 1 } };
+  const b = weekRisk({ ...base, elenco: el([10, 79]) });
+  assert.equal(b.level, "baixo"); assert.equal(b.atRisk, 0); assert.equal(b.intense, 1); assert.equal(b.folgas, 1);
+  const m = weekRisk({ ...base, elenco: el([80, 85, 20]) });
+  assert.equal(m.level, "medio"); assert.equal(m.label, "Médio"); assert.equal(m.atRisk, 2);
+  assert.equal(m.names.length, 2); assert.ok(m.names[0].includes("1"), m.names.join()); // mais cansado primeiro
+  assert.equal(weekRisk({ ...base, elenco: el([80, 85, 90]) }).level, "alto");
+});

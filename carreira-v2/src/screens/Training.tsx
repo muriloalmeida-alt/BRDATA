@@ -10,7 +10,7 @@
 // individual e os 5 modelos de semana.
 import { useState } from "react";
 import { PrepGateway } from "../adapters/prep.ts";
-import { RISK_FATIGUE, buildEvolution, dayLine, type TrainingData, type TrainingDay } from "../domain/prep.ts";
+import { RISK_FATIGUE, buildEvolution, dayLine, weekRisk, weekStrip, type TrainingData, type TrainingDay } from "../domain/prep.ts";
 import { shortName } from "../domain/lineup.ts";
 import type { Player } from "../domain/types.ts";
 import { Jersey } from "../ui/components.tsx";
@@ -45,17 +45,63 @@ function ApplyButton({ applied, onApplied }: { applied: boolean; onApplied: (msg
     <button type="button" className="cta" aria-disabled={busy || applied || undefined} onClick={go}>{applied ? "Treino da semana já aplicado" : busy ? "Aplicando…" : "Aplicar treino da semana"}</button>
   </>);
 }
-function Seg<T extends string>({ label, options, value, onChange, disabled }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
+function Seg<T extends string>({ label, options, value, onChange, disabled, tiles }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void; disabled?: boolean; tiles?: boolean }) {
   const id = `seg-${label.replace(/\W/g, "")}`;
   return (
     <div className="pr-field">
       <span className="pr-label" id={id}>{label}</span>
-      <div className="pr-seg" role="radiogroup" aria-labelledby={id}>
+      <div className={`pr-seg${tiles ? " pr-seg--tiles" : ""}`} role="radiogroup" aria-labelledby={id}>
         {options.map(([v, l]) => (
-          <button key={v} type="button" role="radio" aria-checked={value === v} disabled={disabled} className={`pr-seg-btn${value === v ? " is-on" : ""}`} onClick={() => onChange(v)}>{l}</button>
+          <button key={v} type="button" role="radio" aria-checked={value === v} disabled={disabled} className={`pr-seg-btn${value === v ? " is-on" : ""}${tiles ? ` pr-tile pr-tile--${v}` : ""}`} onClick={() => onChange(v)}>{tiles && <span className="pr-tile-g" aria-hidden="true">{TILE_GLYPH[v] || ""}</span>}{l}</button>
         ))}
       </div>
     </div>
+  );
+}
+
+// ---------- VISUAL-001 (etapa 4): faixa da semana e risco de lesão ----------
+const TILE_GLYPH: Record<string, string> = { tecnico: "TÉC", fisico: "FÍS", tatico: "TÁT", descanso: "OFF" };
+const STRIP_GLYPH: Record<string, string> = { tecnico: "TÉC", fisico: "FÍS", tatico: "TÁT", descanso: "OFF", jogo: "JOGO" };
+function WeekStrip({ d, onDay }: { d: TrainingData; onDay: (x: TrainingDay) => void }) {
+  const strip = weekStrip(d);
+  return (
+    <section className="tw" aria-labelledby="tw-t">
+      <h2 className="kicker-caps" id="tw-t">Semana</h2>
+      <ol className="tw-days">
+        {strip.map((x, i) => {
+          const day = d.dias[i];
+          const body = (<>
+            <span className="tw-abbr">{x.abbr}</span>
+            <span className="tw-g">{STRIP_GLYPH[x.kind]}</span>
+            <span className="tw-int" aria-hidden="true">{[1, 2, 3].map((k) => <i key={k} className={k <= x.intensity ? "is-on" : undefined} />)}</span>
+          </>);
+          const cls = `tw-day tw-day--${x.kind}${x.warn ? " is-warn" : ""}`;
+          return (
+            <li key={x.dia}>
+              {x.editable
+                ? <button type="button" className={cls} onClick={() => onDay(day)} aria-label={`${day.nome}: ${dayLine(day, d.elenco).value}. Editar`}>{body}</button>
+                : <span className={cls} aria-label={`${day.nome}: dia de jogo`}>{body}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+function RiskCard({ d }: { d: TrainingData }) {
+  const r = weekRisk(d);
+  const lv = r.level === "baixo" ? 1 : r.level === "medio" ? 2 : 3;
+  const who = r.atRisk ? `${r.names.join(" e ")}${r.atRisk > r.names.length ? ` e mais ${r.atRisk - r.names.length}` : ""} ${r.atRisk === 1 ? "chega" : "chegam"} a ${RISK_FATIGUE}% de fadiga` : `Ninguém chega a ${RISK_FATIGUE}% de fadiga`;
+  return (
+    <section className={`tw-risk tw-risk--${r.level}`} aria-labelledby="tw-r">
+      <div className="tw-risk-top">
+        <span className="tw-risk-k" id="tw-r">Risco de lesão</span>
+        <b className="tw-risk-v">{r.label}</b>
+      </div>
+      <span className="tw-meter" aria-hidden="true">{[1, 2, 3].map((k) => <i key={k} className={k <= lv ? "is-on" : undefined} />)}</span>
+      <p className="tw-risk-why">{who} · {r.intense} {r.intense === 1 ? "dia intenso" : "dias intensos"} · folgas {r.folgas}/2</p>
+      <Link className="tw-risk-go" to={`${TR}/condicao`}>Ver elenco</Link>
+    </section>
   );
 }
 
@@ -86,7 +132,7 @@ function DaySheet({ day, data, onClose, onSaved }: { day: TrainingDay; data: Tra
       <p className="wk-sheet-text">Escolha como o grupo vai treinar.</p>
       <div className="sheet-list pr-day">
         {warn && <p className="pr-warn" role="note"><IconAlert className="pr-warn-ico" />Você está ocupando uma folga protegida ({day.dia === 4 ? "véspera do" : "dia seguinte ao"} jogo): risco maior de fadiga e lesão.</p>}
-        <Seg label="Foco" options={[["tecnico", "Técnico"], ["fisico", "Físico"], ["tatico", "Tático"], ["descanso", "Descanso"]]} value={foco} onChange={(v) => { setFoco(v); setErr(null); }} />
+        <Seg label="Foco" tiles options={[["tecnico", "Técnico"], ["fisico", "Físico"], ["tatico", "Tático"], ["descanso", "Descanso"]]} value={foco} onChange={(v) => { setFoco(v); setErr(null); }} />
         <Seg label="Intensidade" disabled={rest} options={[["leve", "Leve"], ["moderada", "Moderada"], ["intensa", "Intensa"]]} value={intensidade} onChange={(v) => { setInt(v); setDur(data.duracao.padrao[v] || 60); }} />
         {!rest && (
           <div className="pr-field">
@@ -186,9 +232,11 @@ export function TrainingWeek({ onChanged }: { onChanged: () => void }) {
     const model = d.modelos.find((m) => m.id === d.modelo);
     const done = (m: string | null) => { setMsg(m); reload(); onChanged(); };
     return (
-      <div className="wk pr tl">
+      <div className="wk pr tl tr-week">
         <Head ctx="Treino" back={`${BASE}/`} />
         <h1 className="screen-title">Treino da semana</h1>
+        <WeekStrip d={d} onDay={setDay} />
+        <RiskCard d={d} />
         <Commission d={d} onDone={done} />
         <section className="wk-sec" aria-labelledby="tr-k">
           <h2 className="kicker-caps" id="tr-k">Esquema da semana</h2>

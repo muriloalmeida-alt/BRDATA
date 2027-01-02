@@ -79,6 +79,16 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.54.0  (VISUAL-001 etapa 4, branch `claude/new-session-ygru7q`)
+
+- **Revolução visual, etapa 4: Treino** (aprovado pelo Murilo em
+  02/01/2027, "Sim"). Treino da semana com faixa de 7 dias (sigla do foco,
+  intensidade em 3 pontos, folga ocupada em destaque; `weekStrip`) e risco
+  de lesão em 3 níveis pela fadiga projetada pelo motor (atletas que
+  chegam a 80%; `weekRisk`), com "Ver elenco". Folha do dia com os focos em
+  4 blocos. Sem regra nova nem campo novo no save. Teste novo
+  `test_v2_visual_etapa4.js`.
+
 ### 2027-01-02 — v13.53.0  (VISUAL-001 etapa 3, branch `claude/new-session-ygru7q`)
 
 - **Revolução visual, etapa 3: Ao vivo e plano de jogo** (aprovado pelo

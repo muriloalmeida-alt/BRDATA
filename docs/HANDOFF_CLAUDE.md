@@ -293,7 +293,9 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 4 implementada
+Status: ETAPA 4 APROVADA (Murilo, 02/01/2027, "Sim"; v13.54.0) — etapa
+seguinte (Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 4 implementada
 (Treino); código ainda não commitado.
 Antes: EM IMPLEMENTAÇÃO — etapa 4 (02/01/2027, Murilo: "Sim").
 Antes: ETAPA 3 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.53.0;
