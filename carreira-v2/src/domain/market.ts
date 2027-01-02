@@ -435,3 +435,23 @@ export function tradeOptions(career: Career, offerValue: number): TradeOption[] 
     .filter((t) => t.credit > 0)
     .sort((a, b) => b.credit - a.credit);
 }
+
+// ---------- VISUAL-001 (etapa 5): cartão do alvo ----------
+// "Vira titular": o alvo comparado ao titular mais fraco do mesmo setor
+// (goleiro, defesa, meio, ataque) na sua escalação, pelo overall.
+export interface StarterVerdict { kind: "titular" | "briga" | "reserva"; label: string; sub: string }
+export function starterVerdict(career: Career, p: Player): StarterVerdict {
+  const byId = new Map((career.squad || []).map((x) => [String(x.id), x]));
+  const mine = (career.lineup?.starters || []).map((id) => (id ? byId.get(String(id)) : undefined)).filter((x): x is Player => !!x && x.group === p.group);
+  if (!mine.length) return { kind: "titular", label: "Vira titular", sub: "Você não tem titular no setor" };
+  const weak = mine.slice().sort((a, b) => (a.overall - b.overall) || String(a.id).localeCompare(String(b.id)))[0];
+  const who = `${shortName(weak.name)} (O-${weak.overall})`;
+  if (p.overall > weak.overall) return { kind: "titular", label: "Vira titular", sub: `No lugar de ${who}` };
+  if (p.overall === weak.overall) return { kind: "briga", label: "Briga pela vaga", sub: `Mesmo nível de ${who}` };
+  return { kind: "reserva", label: "Chega como reserva", sub: `Abaixo de ${who}` };
+}
+/** Barras de ataque, defesa e físico (0–100); null quando o motor não tem o valor. */
+export function attrBars(p: Player): { label: string; value: number | null }[] {
+  const v = (x: number | undefined) => (x == null ? null : Math.max(0, Math.min(100, Math.round(x))));
+  return [{ label: "Ataque", value: v(p.atk) }, { label: "Defesa", value: v(p.def) }, { label: "Físico", value: v(p.phys) }];
+}
