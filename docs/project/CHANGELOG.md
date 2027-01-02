@@ -79,6 +79,19 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.56.0  (VISUAL-002, branch `claude/new-session-ygru7q`)
+
+- **Sobras da VISUAL-001** (aprovado pelo Murilo em 02/01/2027,
+  "Aprovado"):
+  - Escalação: "Simular partida" joga direto até o Resultado, sem o Ao
+    vivo (`/partida?iniciar=1&simular=1`, mesmo "Pular para o fim");
+  - Mercado: "Passar · próximo alvo" abre o próximo da lista, na ordem e
+    com os filtros da tela (`nextTarget`);
+  - Treino: a sugestão da comissão usa o nome curto ("Poupar I. Santos e
+    B. Costa e mais 1").
+  Sem regra nova nem campo novo no save. Teste novo
+  `test_v2_visual_sobras.js`.
+
 ### 2027-01-02 — v13.55.0  (VISUAL-001 etapa 5, branch `claude/new-session-ygru7q`)
 
 - **Revolução visual, etapa 5: Mercado** (aprovado pelo Murilo em

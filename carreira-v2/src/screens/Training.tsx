@@ -177,7 +177,7 @@ function Commission({ d, onDone }: { d: TrainingData; onDone: (msg: string | nul
   const [err, setErr] = useState<string | null>(null);
   const atencao = (d.atencao || []).filter((a) => !(d.planos || {})[a.id]);
   const nPlans = Object.keys(d.planos || {}).length;
-  const names = atencao.slice(0, 2).map((a) => firstName(a.name));
+  const names = atencao.slice(0, 2).map((a) => shortName(a.name));
   const rest = atencao.length - names.length;
   const spare = async () => {
     if (busy) return;

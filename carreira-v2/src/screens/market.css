@@ -78,3 +78,6 @@
 .tg-bar i { display: block; height: 100%; border-radius: 4px; background: var(--bd-accent); }
 .tg-bar-v { font-family: var(--bd-font-acao); font-weight: 800; font-size: 16px; text-align: right; }
 .tg-page .screen-title { font-family: var(--bd-font-acao); font-weight: 800; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; }
+/* VISUAL-001 (sobras) — Passar: pula para o próximo alvo da lista. */
+.tg-pass { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px; border: 1px solid var(--bd-line); border-radius: 18px; background: none; color: var(--bd-text); font-family: var(--bd-font-acao); font-size: 15px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; cursor: pointer; }
+.tg-pass:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }

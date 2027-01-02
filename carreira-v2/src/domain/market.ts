@@ -455,3 +455,14 @@ export function attrBars(p: Player): { label: string; value: number | null }[] {
   const v = (x: number | undefined) => (x == null ? null : Math.max(0, Math.min(100, Math.round(x))));
   return [{ label: "Ataque", value: v(p.atk) }, { label: "Defesa", value: v(p.def) }, { label: "Físico", value: v(p.phys) }];
 }
+
+// VISUAL-001 (sobras) — "Passar": o próximo alvo da lista do Mercado (na
+// ordem e com os filtros que estavam na tela), pulando o que não existe
+// mais no save. null quando o alvo não veio da lista ou é o último.
+export interface TargetRef { clubId: string; id: string }
+export function nextTarget(order: TargetRef[], clubId: string, id: string, exists: (r: TargetRef) => boolean): TargetRef | null {
+  const i = order.findIndex((r) => r.clubId === clubId && r.id === id);
+  if (i < 0) return null;
+  for (let j = i + 1; j < order.length; j++) if (exists(order[j])) return order[j];
+  return null;
+}
