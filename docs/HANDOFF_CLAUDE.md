@@ -293,7 +293,10 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: ETAPA 3 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.53.0;
+Status: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 4 implementada
+(Treino); código ainda não commitado.
+Antes: EM IMPLEMENTAÇÃO — etapa 4 (02/01/2027, Murilo: "Sim").
+Antes: ETAPA 3 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.53.0;
 painel abaixo do campinho, regra do CAMPO-001 mantida) — etapas seguintes
 (Treino, Mercado) a implementar.
 Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — etapa 3 implementada
@@ -444,6 +447,31 @@ Evidências: `docs/carreira-v2/visual-001/evidencias/etapa2_*.png`
 Recomendação: aprovar a etapa 2; a etapa 3 é o Ao vivo (placar grande,
 pressão, sugestão de troca, postura em 3 botões), com o plano de jogo na
 Escalação.
+
+Relatório da etapa 4 (Treino), 02/01/2027:
+- Treino da semana (carreira-v2, `screens/Training.tsx`), no topo:
+  - Faixa da semana: 7 blocos (Seg…Dom), cada um com a sigla do foco (TÉC,
+    FÍS, TÁT, OFF; sábado JOGO), a intensidade em 3 pontos e borda rosa na
+    folga protegida ocupada. Tocar num dia abre a folha do dia (a mesma de
+    antes). Em 320 px a faixa rola de lado para manter os 44 px de toque.
+  - Risco de lesão em 3 níveis (Baixo, Médio, Alto), pela fadiga que o
+    motor projeta para o plano da semana: quantos atletas chegam a 80% (a
+    mesma regra da tela Condição do elenco). 0 = Baixo, 1–2 = Médio, 3 ou
+    mais = Alto. Mostra quem chega a 80%, os dias intensos e as folgas;
+    "Ver elenco" abre a Condição. Muda na hora quando um dia é editado.
+  - Título em Saira (só nesta tela).
+- Folha do dia: o foco virou 4 blocos (TÉC/Técnico, FÍS/Físico,
+  TÁT/Tático, OFF/Descanso); intensidade, duração e grupo como antes.
+- Mantido abaixo, sem mudança: comissão técnica, lista dos dias, modelo da
+  semana, resumo do elenco e "Aplicar treino da semana".
+- Domínio novo com testes: `weekStrip` e `weekRisk` em `domain/prep.ts`.
+- Nenhuma regra do jogo mudou; sem campo novo no save.
+- Visto e não mexido (já existia): "Poupar F. e I. e mais 3" na comissão
+  usa só a inicial do nome.
+- Testes: tsc; v2 `npm test` 252/252; build; verificação da tela antiga;
+  e2e novo `test_v2_visual_etapa4` 5/5; e2e de treino, foco, tática,
+  semana e Jogos/Mais 7/7.
+- Evidência: `docs/carreira-v2/visual-001/evidencias/etapa4_*.png`.
 
 Relatório da etapa 3 (Ao vivo + plano de jogo), 02/01/2027:
 - O que mudou na Partida ao vivo (carreira-v2, `screens/Match.tsx`,
