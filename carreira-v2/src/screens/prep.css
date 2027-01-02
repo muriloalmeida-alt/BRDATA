@@ -75,3 +75,46 @@
 .vb-opt.is-on .row-title { color: var(--bd-accent); }
 .vb-opt[aria-disabled] { opacity: .4; cursor: default; }
 .vb-opt:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+
+/* VISUAL-001 (etapa 4) — faixa da semana, risco de lesão e focos em blocos. */
+.tr-week .screen-title { font-family: var(--bd-font-acao); font-weight: 800; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; }
+.tw { margin: 8px var(--bd-gutter) 0; }
+.tw-days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tw-day { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 76px; padding: 8px 0 8px; border: 1px solid var(--bd-line); border-radius: 14px; background: var(--tl-surface); color: var(--bd-text); font: inherit; cursor: pointer; }
+span.tw-day { cursor: default; }
+.tw-abbr { font-size: 12px; color: var(--bd-muted); }
+.tw-g { font-family: var(--bd-font-acao); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+.tw-int { display: flex; gap: 2px; }
+.tw-int i { width: 6px; height: 6px; border-radius: 2px; background: var(--bd-line); }
+.tw-day--tecnico .tw-g, .tw-day--tecnico .tw-int i.is-on { color: var(--bd-accent); background-color: transparent; }
+.tw-int i.is-on { background: var(--bd-accent); }
+.tw-day--fisico .tw-g { color: var(--bd-gold); }
+.tw-day--fisico .tw-int i.is-on { background: var(--bd-gold); }
+.tw-day--tatico .tw-g { color: #8fc8ff; }
+.tw-day--tatico .tw-int i.is-on { background: #8fc8ff; }
+.tw-day--tecnico .tw-int i.is-on { background: var(--bd-accent); }
+.tw-day--descanso .tw-g { color: var(--bd-muted); }
+.tw-day--jogo { border-color: var(--bd-accent); background: var(--bd-accent); color: var(--bd-on-accent); }
+.tw-day--jogo .tw-abbr { color: var(--bd-on-accent); }
+.tw-day.is-warn { border-color: var(--bd-danger); }
+.tw-risk { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; margin: 16px var(--bd-gutter) 0; padding: 14px 16px; border: 1px solid var(--bd-line); border-radius: 16px; background: var(--tl-surface); }
+.tw-risk-top { display: flex; align-items: baseline; gap: 10px; }
+.tw-risk-k { font-family: var(--bd-font-acao); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-muted); }
+.tw-risk-v { font-family: var(--bd-font-acao); font-weight: 800; font-size: 22px; text-transform: uppercase; }
+.tw-meter { display: grid; grid-template-columns: repeat(3, 20px); gap: 4px; justify-self: end; }
+.tw-meter i { height: 8px; border-radius: 3px; background: var(--bd-line); }
+.tw-risk--baixo .tw-risk-v { color: var(--bd-accent); } .tw-risk--baixo .tw-meter i.is-on { background: var(--bd-accent); }
+.tw-risk--medio .tw-risk-v { color: var(--bd-gold); } .tw-risk--medio .tw-meter i.is-on { background: var(--bd-gold); }
+.tw-risk--alto { border-color: color-mix(in srgb, var(--bd-danger) 55%, transparent); }
+.tw-risk--alto .tw-risk-v { color: var(--bd-danger); } .tw-risk--alto .tw-meter i.is-on { background: var(--bd-danger); }
+.tw-risk-why { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--bd-muted); }
+.tw-risk-go { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; min-height: var(--bd-touch, 44px); color: var(--bd-gold); font-weight: 600; font-size: 14px; text-decoration: none; }
+.pr-seg--tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 0; border: 0; background: transparent; }
+.pr-seg--tiles .pr-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--bd-line); border-radius: 14px; background: var(--tl-surface); text-align: left; }
+.pr-seg--tiles .pr-tile.is-on { border-color: var(--bd-accent); background: color-mix(in srgb, var(--bd-accent) 14%, var(--tl-surface)); }
+.pr-tile-g { font-family: var(--bd-font-acao); font-weight: 800; font-size: 18px; letter-spacing: .02em; color: var(--bd-accent); }
+.pr-tile--fisico .pr-tile-g { color: var(--bd-gold); }
+.pr-tile--tatico .pr-tile-g { color: #8fc8ff; }
+.pr-tile--descanso .pr-tile-g { color: var(--bd-muted); }
+@media (max-width: 340px) { .tw-days { grid-template-columns: repeat(7, 46px); overflow-x: auto; scrollbar-width: none; } }
+@media (max-width: 360px) { .tw-g { font-size: 12px; } .tw-day { min-height: 70px; } }

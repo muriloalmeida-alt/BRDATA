@@ -98,3 +98,27 @@ export function buildEvolution(p: Player): EvolutionModel {
     empty: !fatigue.length && !seasons.length && !injuries.length,
   };
 }
+
+// ---------- VISUAL-001 (etapa 4): semana em faixa e risco de lesão ----------
+// Faixa da semana: um bloco por dia (foco, intensidade em 0–3, folga
+// ocupada). Risco: quantos atletas chegam a RISK_FATIGUE de fadiga com o
+// plano desta semana (a projeção do motor, a mesma da Condição do elenco).
+export type StripKind = "jogo" | "descanso" | "tecnico" | "fisico" | "tatico";
+export interface StripDay { dia: number; abbr: string; kind: StripKind; intensity: 0 | 1 | 2 | 3; warn: boolean; editable: boolean }
+const INT_LEVEL: Record<string, 1 | 2 | 3> = { leve: 1, moderada: 2, intensa: 3 };
+export function weekStrip(d: Pick<TrainingData, "dias">): StripDay[] {
+  return d.dias.map((x) => {
+    const kind: StripKind = x.jogo ? "jogo" : x.foco === "descanso" ? "descanso" : (["tecnico", "fisico", "tatico"].includes(x.foco) ? x.foco : "tecnico") as StripKind;
+    const work = kind !== "jogo" && kind !== "descanso";
+    return { dia: x.dia, abbr: x.nome.slice(0, 3), kind, intensity: work ? INT_LEVEL[x.intensidade || "moderada"] || 2 : 0, warn: work && x.protegido, editable: !x.jogo };
+  });
+}
+export type RiskLevel = "baixo" | "medio" | "alto";
+export interface WeekRisk { level: RiskLevel; label: string; atRisk: number; names: string[]; intense: number; folgas: number }
+export function weekRisk(d: Pick<TrainingData, "dias" | "elenco" | "resumo">): WeekRisk {
+  const risky = d.elenco.filter((p) => p.fadigaProjetada >= RISK_FATIGUE).sort((a, b) => b.fadigaProjetada - a.fadigaProjetada);
+  const n = risky.length;
+  const level: RiskLevel = n === 0 ? "baixo" : n <= 2 ? "medio" : "alto";
+  return { level, label: level === "baixo" ? "Baixo" : level === "medio" ? "Médio" : "Alto", atRisk: n, names: risky.slice(0, 2).map((p) => shortName(p.nome)),
+    intense: d.dias.filter((x) => !x.jogo && x.foco !== "descanso" && x.intensidade === "intensa").length, folgas: d.resumo.folgas };
+}
