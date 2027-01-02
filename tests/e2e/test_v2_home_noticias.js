@@ -55,7 +55,7 @@ const OUT = process.env.CAP_OUT || null;
       hoje: document.querySelector(".dy-day.is-today span")?.textContent || "", font: getComputedStyle(document.querySelector(".nh-q") || document.body).fontFamily };
   });
   check("2) Cabeçalho só com marca, sino e escudo (sem nome/ano); 'Notícias' 21 px com a contagem; data completa com ano · período; calendário de 7 colunas iguais:",
-    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 72 && topo.t === "Hoje" && topo.tSize === "32px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
+    topo.txt.replace(/\d+|9\+/g, "") === "" && topo.bell && topo.crest && topo.headH <= 72 && topo.t === "Hoje" && topo.tSize === "26px" && /^Jogo (hoje|amanhã|em \d+ dias)$/.test(topo.count)
       && /^(Segunda|Terça|Quarta|Quinta|Sexta|Sábado|Domingo), \d{1,2} de [a-zç]+ de \d{4} · (Manhã|Tarde|Noite)$/.test(topo.sub) && topo.dias.length === 7 && new Set(topo.dias).size === 1 && /^[A-ZÁ][a-zá]{2}$/.test(topo.hoje) && !/Condensed/.test(topo.font),
     JSON.stringify(topo));
   const d1 = await p.evaluate(() => {

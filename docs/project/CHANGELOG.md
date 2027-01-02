@@ -79,6 +79,15 @@ bump.
 
 ## Histórico completo (mais recente primeiro)
 
+### 2027-01-02 — v13.52.0  (VISUAL-001 ajuste de fontes, branch `claude/new-session-ygru7q`)
+
+- **Fontes de ação menores** (pedido e aprovação do Murilo em 02/01/2027:
+  "Estou achando as fontes muito grandes..."; "Aprovado"). Saira Condensed
+  ~20% menor nas telas Hoje, Decisão e Escalação (título 32→26 px,
+  contagem 48→38, botão principal 19→16, título da decisão 30→24, atalhos
+  18→15, números 24→20, chips e nomes no campo −1 px). Texto comum e alvos
+  de toque sem mudança.
+
 ### 2027-01-02 — v13.51.0  (VISUAL-001 etapa 2, branch `claude/new-session-ygru7q`)
 
 - **Revolução visual, etapa 2: Decisão do dia em tela cheia e Escalação**

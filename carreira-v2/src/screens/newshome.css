@@ -21,7 +21,7 @@
 
 /* HOME-02: título, contagem e data completa. */
 .nh-titlerow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px var(--bd-gutter) 0; }
-.nh .nh-title { margin: 0; font-family: var(--bd-font-acao); font-weight: 800; font-size: 32px; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; }
+.nh .nh-title { margin: 0; font-family: var(--bd-font-acao); font-weight: 800; font-size: 26px; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; }
 .nh-count { flex: none; font-size: 12px; font-weight: 600; color: var(--nh-lime); }
 .nh .nh-sub { margin: 2px var(--bd-gutter) 0; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--nh-muted); }
 
@@ -132,7 +132,7 @@ button.nh-item-head { cursor: pointer; }
 
 /* HOME-08 / VISUAL-001: rodapé — CTA de 56 px, 8 px acima do menu; só a aba ativa verde. */
 .nh-ctabar { position: fixed; left: 0; right: 0; bottom: calc(var(--nh-tab-h) + var(--bd-safe-bottom)); z-index: 19; padding: 8px 16px; background: linear-gradient(180deg, rgba(11, 17, 27, 0) 0%, var(--nh-bg) 28%); }
-.nh .nh-ctabar .cta { min-height: var(--nh-cta-h); margin: 0; padding: 0 44px; border-radius: 18px; background: var(--nh-lime); color: var(--nh-on-lime); font-family: var(--bd-font-acao); font-size: 19px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.nh .nh-ctabar .cta { min-height: var(--nh-cta-h); margin: 0; padding: 0 44px; border-radius: 18px; background: var(--nh-lime); color: var(--nh-on-lime); font-family: var(--bd-font-acao); font-size: 16px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
 .nh-ctabar .cta-arrow { right: 14px; width: 18px; height: 18px; }
 .nh .tabbar { padding: 8px 4px calc(4px + var(--bd-safe-bottom)); background: var(--nh-bg); border-top: 1px solid var(--nh-line); }
 .nh .tab { min-height: 44px; gap: 3px; color: var(--nh-muted); font-size: 11px; }
@@ -152,27 +152,27 @@ button.nh-item-head { cursor: pointer; }
    Saira Condensed (--bd-font-acao) nos números, títulos e botões; escala
    4/8/16/24 e cantos 16–24. */
 .nh-main { gap: 16px; }
-.nh-sec-t { font-family: var(--bd-font-acao); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--nh-muted); }
-.nh-sec-r { font-family: var(--bd-font-acao); font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.nh-sec-t { font-family: var(--bd-font-acao); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--nh-muted); }
+.nh-sec-r { font-family: var(--bd-font-acao); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 
 /* Próximo jogo em destaque. */
 .nh-game { border: 1px solid var(--nh-line); border-radius: 24px; background: var(--nh-match); overflow: hidden; }
 .nh-game-main { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 16px 16px 12px; text-decoration: none; }
-.nh-game-when { text-align: center; font-family: var(--bd-font-acao); font-size: 14px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--nh-lime); }
+.nh-game-when { text-align: center; font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--nh-lime); }
 .nh-game-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .nh-gt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
-.nh-gt b { max-width: 100%; font-family: var(--bd-font-acao); font-size: 17px; font-weight: 700; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nh-gt b { max-width: 100%; font-family: var(--bd-font-acao); font-size: 15px; font-weight: 700; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nh-gt img, .nh-gt .crest { flex: none; }
-.nh-vs { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--nh-muted); font-family: var(--bd-font-acao); font-size: 22px; font-weight: 700; }
+.nh-vs { display: flex; flex-direction: column; align-items: center; min-width: 64px; color: var(--nh-muted); font-family: var(--bd-font-acao); font-size: 18px; font-weight: 700; }
 .nh-count { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--nh-text); }
-.nh-count b { font-family: var(--bd-font-acao); font-size: 48px; font-weight: 800; line-height: .95; }
-.nh-count b.nh-count-w { font-size: 26px; text-transform: uppercase; color: var(--nh-lime); }
-.nh-count--vs::before { content: "VS"; font-family: var(--bd-font-acao); font-size: 34px; font-weight: 800; color: var(--nh-lime); }
-.nh-count-u { margin-top: 2px; font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--nh-muted); }
+.nh-count b { font-family: var(--bd-font-acao); font-size: 38px; font-weight: 800; line-height: .95; }
+.nh-count b.nh-count-w { font-size: 21px; text-transform: uppercase; color: var(--nh-lime); }
+.nh-count--vs::before { content: "VS"; font-family: var(--bd-font-acao); font-size: 28px; font-weight: 800; color: var(--nh-lime); }
+.nh-count-u { margin-top: 2px; font-family: var(--bd-font-acao); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--nh-muted); }
 .nh-game-foot { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--nh-line); }
-.nh-form-l { font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--nh-muted); }
+.nh-form-l { font-family: var(--bd-font-acao); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--nh-muted); }
 .nh-form { display: flex; gap: 4px; }
-.nh-chip { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; font-family: var(--bd-font-acao); font-size: 14px; font-weight: 800; }
+.nh-chip { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; font-family: var(--bd-font-acao); font-size: 13px; font-weight: 800; }
 .nh-chip--V { color: var(--nh-on-lime); background: var(--nh-lime); }
 .nh-chip--E { color: #c2ccd8; background: #283442; }
 .nh-chip--D { color: #35121a; background: var(--nh-red); }
@@ -180,7 +180,7 @@ button.nh-item-head { cursor: pointer; }
 /* Decisão do dia: cartão dourado, botões de toque largo. */
 .nh-dec { gap: 12px; padding: 16px; border-color: rgba(240, 198, 106, .45); border-radius: 20px; }
 .nh-hl--pend .nh-dec { box-shadow: inset 4px 0 0 var(--nh-gold); }
-.nh-q { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.nh-q { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .nh-act { min-height: 48px; border-radius: 14px; font-size: 14px; }
 .nh-done { border-radius: 16px; }
 
@@ -188,7 +188,7 @@ button.nh-item-head { cursor: pointer; }
 .nh-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .nh .nh-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 96px; padding: 12px; border: 1px solid var(--nh-line); border-radius: 18px; background: var(--nh-match); color: var(--nh-text); text-decoration: none; }
 .nh-tile-i { width: 24px; height: 24px; margin-bottom: auto; color: var(--nh-lime); }
-.nh-tile-t { font-family: var(--bd-font-acao); font-size: 18px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; }
+.nh-tile-t { font-family: var(--bd-font-acao); font-size: 15px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; }
 .nh-tile-s { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--nh-muted); }
 .nh-tile--ok .nh-tile-s { color: var(--nh-lime); }
 .nh-tile--warn { border-color: rgba(240, 198, 106, .5); }
@@ -198,9 +198,9 @@ button.nh-item-head { cursor: pointer; }
 .nh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .nh-stats--1 { grid-template-columns: minmax(0, 1fr); }
 .nh .nh-stat { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px; border: 1px solid var(--nh-line); border-radius: 16px; color: var(--nh-text); text-decoration: none; }
-.nh-stat-k { align-self: center; font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--nh-muted); }
-.nh-stat b { margin-left: auto; font-family: var(--bd-font-acao); font-size: 24px; font-weight: 800; line-height: 1; white-space: nowrap; }
-.nh-stat-s { font-family: var(--bd-font-acao); font-size: 14px; font-weight: 700; color: var(--nh-muted); white-space: nowrap; }
+.nh-stat-k { align-self: center; font-family: var(--bd-font-acao); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--nh-muted); }
+.nh-stat b { margin-left: auto; font-family: var(--bd-font-acao); font-size: 20px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.nh-stat-s { font-family: var(--bd-font-acao); font-size: 13px; font-weight: 700; color: var(--nh-muted); white-space: nowrap; }
 .nh-tile:focus-visible, .nh-stat:focus-visible, .nh-1dia:focus-visible { outline: 2px solid var(--nh-lime); outline-offset: 2px; }
 
 /* Alertas e notícias: cantos da nova escala. */
@@ -209,21 +209,21 @@ button.nh-item-head { cursor: pointer; }
 /* Rodapé: botão principal + "+1 dia". */
 .nh-ctabar--2 { display: flex; gap: 8px; }
 .nh-ctabar--2 .cta { flex: 1; min-width: 0; }
-.nh .nh-1dia { flex: none; width: 88px; min-height: var(--nh-cta-h); border: 1px solid var(--nh-line); border-radius: 18px; background: var(--nh-match); color: var(--nh-text); font-family: var(--bd-font-acao); font-size: 17px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; cursor: pointer; }
+.nh .nh-1dia { flex: none; width: 88px; min-height: var(--nh-cta-h); border: 1px solid var(--nh-line); border-radius: 18px; background: var(--nh-match); color: var(--nh-text); font-family: var(--bd-font-acao); font-size: 15px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; cursor: pointer; }
 .nh-1dia[aria-disabled="true"] { opacity: .55; cursor: default; }
-.nh .dy-day b { font-family: var(--bd-font-acao); font-size: 17px; font-weight: 700; }
+.nh .dy-day b { font-family: var(--bd-font-acao); font-size: 15px; font-weight: 700; }
 .nh .dy-day { border-radius: 12px; }
 
 @media (max-width: 360px) {
-  .nh .nh-ctabar .cta { padding: 0 36px; font-size: 16px; white-space: nowrap; }
+  .nh .nh-ctabar .cta { padding: 0 36px; font-size: 15px; white-space: nowrap; }
 }
 @media (max-width: 340px) {
   .nh { --bd-gutter: 12px; }
   .nh .dy-strip { gap: 3px; }
   .nh-gt b { font-size: 15px; }
-  .nh-tile-t { font-size: 16px; }
+  .nh-tile-t { font-size: 14px; }
   .nh .nh-stat { padding: 8px 12px; }
-  .nh-stat b { font-size: 20px; }
+  .nh-stat b { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nh-chev, .nh-switch::after { transition: none; }

@@ -293,7 +293,17 @@ Relatório da implementação:
 
 VISUAL-001 — Revolução visual (proposta)
 
-Status: ETAPA 2 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.51.0) —
+Status: AJUSTE DE FONTES APROVADO (Murilo, 02/01/2027, "Aprovado";
+v13.52.0) — etapas seguintes (Ao vivo, Treino, Mercado) a implementar.
+Antes: REVISÃO DO PM NECESSÁRIA (02/01/2027) — ajuste de fontes: o
+Murilo pediu "Estou achando as fontes muito grandes. Podemos experimentar
+diminuir um pouco ?". Tamanhos da fonte de ação ~20% menores nas telas
+Hoje, Decisão e Escalação (título 32→26 px, contagem 48→38, botão
+principal 19→16, atalhos 18→15, números 24→20, chips 14→13, nomes no
+campo 13→12); a fonte de texto e os alvos de toque não mudam. Capturas
+enviadas ao Murilo; `test_v2_home_noticias` e `test_v2_visual_etapa2`
+passam. Código ainda não commitado.
+Antes: ETAPA 2 APROVADA (Murilo, 02/01/2027, "Aprovado"; v13.51.0) —
 etapas seguintes (Ao vivo, Treino, Mercado) a implementar.
 Antes: REVISÃO DO PM NECESSÁRIA (01/01/2027) — etapa 2 implementada
 (Decisão do dia em tela cheia + Escalação); código ainda não commitado.
